@@ -8,8 +8,8 @@ namespace Unblessed;
 /// One volume goes along with the eye; its shader reads from a map how much mist lies where, and on what height.
 public sealed partial class Hollows : FogVolume
 {
-    const int Cells = 121;
     const float Cell = 6f, Around = 22f;   // metres
+    const int Cells = (int)(WorldPlan.Size / Cell) / 2 * 2 + 1;
     const float Shallow = 1f, Deep = 4.5f; // metres lower than the land around it
 
     WorldPlan mapped;

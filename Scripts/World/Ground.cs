@@ -7,8 +7,8 @@ namespace Unblessed;
 /// what it is painted with, and what one walks on.
 public sealed partial class Ground : Node3D
 {
-    public const int Cells = 1024; // along one side; one point more than that
-    const int Pieces = 16, Side = Cells / Pieces;
+    public const int Cells = 1408; // along one side; one point more than that
+    const int Pieces = 22, Side = Cells / Pieces;
     public const float Cell = WorldPlan.Size / Cells, Half = WorldPlan.Size * 0.5f; // metres
 
     [Export] public ShaderMaterial Look;

@@ -5,12 +5,13 @@ using Godot;
 
 namespace Unblessed;
 
-/// The course of a hunt: three warlords, each called by the bell of its own arena. The one owner of its state: interface, sound
+/// The course of a hunt: seven warlords, each called by the bell of its own arena. The one owner of its state: interface, sound
 /// and players react to its phase, nothing else tracks it. Also passes on what happens to the world: bells struck, things broken.
 /// The host decides all of it.
 public sealed partial class Director : Node
 {
-    public const int WarlordsPerRun = WorldPlan.ArenaCount;
+    /// How many have to fall until the run is won. Up to WorldPlan.ArenaCount.
+    public const int WarlordsPerRun = 7;
     const float OmenTime = 2.9f; // seconds from the bell to the warlord
     const float BellRange = 6.5f * Arena.Larger; // metres
     const int MostBlows = 60;

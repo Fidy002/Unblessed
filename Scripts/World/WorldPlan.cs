@@ -10,8 +10,8 @@ public enum ArenaStyle { Ruin, Chapel, Carcass, Foundry }
 /// Only numbers, no objects. Every machine gets the same plan from the same seed.
 public sealed class WorldPlan
 {
-    public const int ArenaCount = 3;
-    public const float Size = 720f, Edge = 310f; // metres: the whole square, and how far from its middle one can go
+    public const int ArenaCount = 7;
+    public const float Size = 990f, Edge = 440f; // metres: the whole square, and how far from its middle one can go
     public const float Flat = Arena.Radius + 4f; // around the middle of an arena
     const float Blend = Arena.Radius + 32f, PathWidth = 5f, PathEdge = 15f;
 
@@ -28,7 +28,7 @@ public sealed class WorldPlan
     public readonly Place[] Arenas;
     /// The kinds a run can get. The carcass stays out until it has better bones.
     public static readonly ArenaStyle[] Shown = { ArenaStyle.Ruin, ArenaStyle.Chapel, ArenaStyle.Foundry };
-    /// What each of them looks like: no two alike in one run.
+    /// What each of them looks like: never the same as its neighbours, and all of them about equally often.
     public readonly ArenaStyle[] Styles;
     /// Where small enemies sit around a fire.
     public readonly Place[] Camps;
@@ -49,7 +49,9 @@ public sealed class WorldPlan
         float first = rng.Range(0f, 360f);
         for (int i = 0; i < ArenaCount; i++)
         {
-            Vector2 at = Way(first + (i + rng.Range(-0.16f, 0.16f)) * 360f / ArenaCount) * rng.Range(185f, 225f);
+            // In a ring, by turns nearer and farther, so that they never touch and nobody sees a circle in it.
+            bool near = i % 2 == 0 && i < ArenaCount - 1;
+            Vector2 at = Way(first + (i + rng.Range(-0.09f, 0.09f)) * 360f / ArenaCount) * (near ? rng.Range(175f, 205f) : rng.Range(300f, 335f));
             Arenas[i] = new Place(at, Hills(at), rng.Range(0f, 360f));
         }
         // From the start to every arena, and from each to the next, there is a way without a cliff.
@@ -60,7 +62,7 @@ public sealed class WorldPlan
         }
 
         var camps = new List<Place>();
-        for (int tries = 0; tries < 900 && camps.Count < 14; tries++)
+        for (int tries = 0; tries < 2000 && camps.Count < 26; tries++)
         {
             Vector2 at = Way(rng.Range(0f, 360f)) * rng.Range(42f, Edge - 22f);
             if (camps.Exists(c => (c.Flat - at).Length() < 44f) || System.Array.Exists(Arenas, a => (a.Flat - at).Length() < Arena.Radius + 35f)) continue;
@@ -70,13 +72,16 @@ public sealed class WorldPlan
 
         // From dice of their own, so that the same seed keeps its land.
         var pick = new Rng(seed ^ 0x2545f491);
-        var styles = (ArenaStyle[])Shown.Clone();
-        for (int i = 0; i < ArenaCount; i++)
+        Styles = new ArenaStyle[ArenaCount];
+        int turned = pick.Range(0, Shown.Length);
+        for (int i = 0; i < ArenaCount; i++) Styles[i] = Shown[(i + turned) % Shown.Length];
+        for (int tries = 0; tries < 200; tries++)
         {
-            int k = pick.Range(i, styles.Length);
-            (styles[i], styles[k]) = (styles[k], styles[i]);
+            for (int i = 0; i < ArenaCount; i++) { int k = pick.Range(i, ArenaCount); (Styles[i], Styles[k]) = (Styles[k], Styles[i]); }
+            bool twins = false;
+            for (int i = 0; i < ArenaCount; i++) twins |= Styles[i] == Styles[(i + 1) % ArenaCount];
+            if (!twins) break;
         }
-        Styles = styles[..ArenaCount];
         Wilds = new Wilderness(this); // asks for everything above
     }
 
