@@ -11,7 +11,7 @@ namespace Unblessed;
 /// Everything a hero can wear or hold, and which of it he has on.
 /// A new piece needs a mesh called slot + number (_R and _L for a pair) in Hero.glb, a material of that name in Art/Hero/Materials,
 /// and a line in the list below. A new texture for a piece needs its material, <piece>~<name>, and a line.
-/// Weapons need no line: every file in Data/Weapons is one.
+/// Weapons need no line: every file in Data/Weapons is one. A class needs a folder in Art/Classes, see README, and a line in classes.
 public sealed class Wardrobe
 {
     /// A piece there is, whether found or not. A left and a right one are one piece.
@@ -20,9 +20,11 @@ public sealed class Wardrobe
         public WeaponType Weapon { get; init; }
         /// Only in admin mode: it is never found.
         public bool Secret { get; init; }
+        /// A whole body with a folder of its own, brought only when somebody wears it.
+        public bool Whole { get; init; }
     }
 
-    const string Materials = "res://Art/Hero/Materials/", Weapons = "res://Data/Weapons/";
+    const string Materials = "res://Art/Hero/Materials/", Weapons = "res://Data/Weapons/", Classes = "res://Art/Classes/";
     const string GodotHead = "Hood99", Mannequin = "Figure01";
     const int Nothing = 255; // in a look: this slot is empty
 
@@ -60,6 +62,9 @@ public sealed class Wardrobe
         ("Head11~Rusted", "Rusted iron", false), ("Head11~Gilded", "Gilded iron", true)
     };
 
+    /// The bodies of the classes, by the names of their folders. What they have on is part of them.
+    static readonly (string Title, Stuff Sounds)[] classes = { ("Greed", Stuff.Cloth | Stuff.Leather | Stuff.Chain) };
+
     static Part[] parts;
     /// In the same order on every machine: a look counts them.
     public static IReadOnlyList<Part> Parts => parts ??= All().ToArray();
@@ -77,6 +82,7 @@ public sealed class Wardrobe
         yield return new Part(Slot.Hood, "Godot head", GodotHead, GodotHead, 0, true) { Secret = true };
         // Whole bodies, worn instead of all pieces and the cloak.
         yield return new Part(Slot.Figure, "Mannequin", Mannequin, Mannequin, 0, true) { Secret = true };
+        foreach ((string title, Stuff sounds) in classes) yield return new Part(Slot.Figure, title, title, "", sounds, true) { Secret = true, Whole = true };
         yield return new Part(Slot.Cape, "Cloak", "", "", Stuff.Cloth, false);
         // The one he starts with first.
         var start = GD.Load<PlayerClass>("res://Data/Classes/Wanderer.tres").Weapon;
@@ -135,14 +141,45 @@ public sealed class Wardrobe
     /// He is seen in another body.
     public static bool HasFigure(Look look) => In(look, Slot.Figure) != null;
 
+    /// And no blood stays on that one: it is there to see how it moves.
+    public static bool Spotless(Look look) => In(look, Slot.Figure) is { Mesh: Mannequin };
+
     public static WeaponType WeaponOf(Look look) => In(look, Slot.Weapon)?.Weapon;
 
     // ---------- on one body ----------
 
-    readonly MeshInstance3D[] meshes;
+    readonly Figure figure;
+    MeshInstance3D[] meshes;
+    readonly HashSet<string> brought = new(); // the classes that hang on this body
     readonly Dictionary<string, Material> loaded = new(); // stays in memory only as long as somebody may wear it
 
-    public Wardrobe(IEnumerable<MeshInstance3D> body) => meshes = body.ToArray();
+    /// What swings on the class he has on. Null: none.
+    public Hangings Hangs { get; private set; }
+
+    public Wardrobe(Figure figure, IEnumerable<MeshInstance3D> body) => (this.figure, meshes) = (figure, body.ToArray());
+
+    /// Joints called hold_<what> are where something of his own hangs or is held.
+    const string Hold = "hold_";
+
+    /// Hangs a class on the skeleton, with all the joints that skirts and scarves need besides.
+    void BringClass(string name)
+    {
+        if (!brought.Add(name)) return;
+        Node model = GD.Load<PackedScene>($"{Classes}{name}/{name}.glb").Instantiate();
+        var bones = (Skeleton3D)model.FindChildren("*", "Skeleton3D", true, false)[0];
+        figure.Grow(Enumerable.Range(0, bones.GetBoneCount()).Where(i => bones.GetBoneParent(i) >= 0 && (Hangings.Is(bones.GetBoneName(i)) || bones.GetBoneName(i).ToString().StartsWith(Hold)))
+            .Select(i => (bones.GetBoneName(i).ToString(), bones.GetBoneName(bones.GetBoneParent(i)).ToString(), bones.GetBoneRest(i))));
+        foreach (MeshInstance3D made in model.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>())
+        {
+            var mesh = new MeshInstance3D { Name = made.Name, Mesh = made.Mesh, Skin = made.Skin, Skeleton = "..", Visible = false, ExtraCullMargin = 2f };
+            figure.Skeleton.AddChild(mesh);
+            meshes = meshes.Append(mesh).ToArray();
+        }
+        model.Free();
+    }
+
+    /// Each mesh of a class has a material of its own, of the same name.
+    Material Skin(Part part, MeshInstance3D mesh) => part.Whole ? GD.Load<Material>($"{Classes}{part.Mesh}/{mesh.Name}.tres") : Woven(part.Cloth);
 
     /// The Godot head is not in Hero.glb but in a file of its own, made on him as he stands at rest. It hangs on his skull.
     public static void Bring(Figure figure)
@@ -179,6 +216,9 @@ public sealed class Wardrobe
     public bool Wear(Look look)
     {
         var on = Worn(look).Where(p => p.Mesh != "").ToDictionary(p => p.Mesh);
+        Part whole = on.Values.FirstOrDefault(p => p.Whole);
+        if (whole != null) BringClass(whole.Mesh);
+        if (Hangs?.Of != whole?.Mesh) Hangs = whole == null ? null : new Hangings(whole.Mesh, figure);
         bool changed = false, other = HasFigure(look), masked = on.ContainsKey(GodotHead); // no other face looks out of it
         foreach (MeshInstance3D mesh in meshes)
         {
@@ -192,7 +232,7 @@ public sealed class Wardrobe
             bool shown = on.TryGetValue(piece, out Part part) && !(masked && part.Slot == Slot.Head);
             changed |= mesh.Visible != shown;
             mesh.Visible = shown;
-            mesh.MaterialOverride = shown ? Woven(part.Cloth) : null;
+            mesh.MaterialOverride = shown ? Skin(part, mesh) : null;
         }
         return changed;
     }
@@ -204,10 +244,11 @@ public sealed class Wardrobe
     /// Only this one part of him, for a picture of it. Returns its meshes.
     public MeshInstance3D[] ShowOnly(Part part)
     {
+        if (part is { Whole: true }) BringClass(part.Mesh);
         foreach (MeshInstance3D mesh in meshes)
         {
             mesh.Visible = part != null && part.Mesh != "" && PieceOf(mesh) == part.Mesh;
-            if (mesh.Visible) mesh.MaterialOverride = Woven(part.Cloth);
+            if (mesh.Visible) mesh.MaterialOverride = Skin(part, mesh);
         }
         return Seen;
     }

@@ -357,6 +357,9 @@ msgstr "Figur"
 msgid "Mannequin"
 msgstr "Gliederpuppe"
 
+msgid "Greed"
+msgstr "Habgier"
+
 msgid "Admin mode"
 msgstr "Admin-Modus"
 

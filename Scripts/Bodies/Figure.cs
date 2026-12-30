@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Unblessed;
@@ -69,11 +70,13 @@ public sealed class Figure
     public readonly Skeleton3D Skeleton;
     /// Its feet, turned the way its legs go. Everything else hangs on it.
     public readonly Joint Root;
-    public readonly Joint[] Joints; // in the order of the skeleton
-    public readonly Transform3D[] Rest; // in the space of the skeleton
+    public Joint[] Joints { get; private set; } // in the order of the skeleton
+    public Transform3D[] Rest { get; private set; } // in the space of the skeleton
+    /// How many of them are his own. Those behind belong to what hangs on him, and no movement knows them.
+    public int Own { get; }
     readonly Joint[] known = new Joint[names.Length];
     readonly List<(Joint joint, Node3D node, Transform3D offset)> carried = new();
-    readonly bool[] grown; // bones whose size is not that of the bind pose
+    bool[] grown; // bones whose size is not that of the bind pose
 
     public Joint this[Bone bone] => known[(int)bone];
     public IEnumerable<Joint> Main => Array.FindAll(known, j => j != null);
@@ -85,7 +88,7 @@ public sealed class Figure
         skeleton.TopLevel = true;
         Root = new Joint("", on);
         int count = skeleton.GetBoneCount();
-        Joints = new Joint[count];
+        Joints = new Joint[Own = count];
         grown = new bool[count];
         Rest = new Transform3D[count];
         for (int i = 0; i < count; i++)
@@ -99,6 +102,24 @@ public sealed class Figure
             Rest[i] = skeleton.GetBoneGlobalRest(i);
         }
         for (int i = 0; i < names.Length; i++) known[i] = Array.Find(Joints, j => j.Name == names[i]);
+    }
+
+    /// More joints, for something that hangs on him. Each comes after the one it hangs on. Those that are there already stay as they are.
+    public void Grow(IEnumerable<(string name, string on, Transform3D rest)> more)
+    {
+        foreach ((string name, string on, Transform3D rest) in more)
+        {
+            if (Find(name) != null) continue;
+            Joint above = Find(on);
+            int i = Skeleton.AddBone(name);
+            Skeleton.SetBoneParent(i, above.Index);
+            Skeleton.SetBoneRest(i, rest);
+            Skeleton.ResetBonePose(i);
+            // Whoever keeps the old lists goes on with the body alone.
+            Joints = Joints.Append(new Joint(name, above, i) { LocalPosition = rest.Origin, LocalRotation = rest.Basis.GetRotationQuaternion() }).ToArray();
+            Rest = Rest.Append(Rest[above.Index] * rest).ToArray();
+            grown = grown.Append(false).ToArray();
+        }
     }
 
     public Joint Find(string name) => Array.Find(Joints, j => j.Name == name);

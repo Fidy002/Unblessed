@@ -64,6 +64,21 @@ Movements with too many poses to work on can be thinned out, `Bake.tscn -- Few H
 
 `addons/animation_desk/Bake.tscn` writes what is missing there from the animation library, makes the scenes to work in, and never touches a movement that exists: `Godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Sword_Regular_A`. With `-- Koloss Maul/Side` that body gets its own version of a blow all share, which starts out the same.
 
+## Classes
+
+A class is a whole body in `Art/Classes/<Name>`: `<Name>.glb` on the skeleton of the hero, and for each of its meshes a material `<Name>_<mesh>.tres`. It moves like the hero, with the same movements and weapons. One line in `Wardrobe.classes` puts it under `Figure` in admin mode.
+
+Joints called `hang_<what>_<thread>_<joint>` swing by themselves (`Hangings.cs`): `coat`, `vest` and `scarf` have a weight of their own, anything else swings like a pouch. Joints called `hold_<what>` are where he holds or wears something that is a model of its own.
+
+`Tools/classes` makes one out of a painted figure that stands straight with its arms lowered; ComfyUI with Pixal3D has to run on this machine. `greed.json` says for Greed what lies where in the picture:
+
+1. `greed_pictures.py` takes the picture apart into coat, legs, head and hand, `sculpt.py` makes a dense model of each.
+2. `camera.py` finds out where each was seen from, `place.py` puts them together.
+3. `bake.py` (Blender) makes a light mesh of them, `dress.py` lays the picture itself on it, sharp.
+4. `bind.py` hangs it on the skeleton and writes model and materials.
+
+In the import settings of the model `generate_lods` stays off: thinned out, skirts that swing are torn.
+
 Each machine decides about its own player, the host about the warlord and the hunt.
 
 ## Credits

@@ -32,7 +32,7 @@ public sealed partial class Drenched : Node3D
     readonly Cape cape;
     readonly List<Piece> held = new();
     readonly Queue<Gush> coming = new();
-    readonly Transform3D[] back, moved;
+    Transform3D[] back, moved;
     Piece body;
     BloodCoat cloth, pelt;
     byte[] clothBytes;
@@ -52,8 +52,7 @@ public sealed partial class Drenched : Node3D
         Name = "Blood";
         this.figure = figure;
         this.cape = cape;
-        back = Array.ConvertAll(figure.Rest, r => r.AffineInverse());
-        moved = new Transform3D[back.Length];
+        Measure();
         AddChild(clots = new Clots());
         AddChild(bowel = new Bowel());
         if (cape == null) return;
@@ -75,6 +74,13 @@ public sealed partial class Drenched : Node3D
         foreach (VisualInstance3D one in new VisualInstance3D[] { cape, cape.Fur }) one.Layers = Dry;
     }
 
+    void Measure()
+    {
+        back = Array.ConvertAll(figure.Rest, r => r.AffineInverse());
+        moved = new Transform3D[back.Length];
+        posed = false;
+    }
+
     /// Stains on the ground are only painted on what is in the first layer. He would wear them like a slide show while he walks through.
     const uint Dry = 2;
 
@@ -93,6 +99,7 @@ public sealed partial class Drenched : Node3D
             foreach (MeshInstance3D part in parts) part.Layers = Dry;
             return;
         }
+        if (figure.Joints.Length != back.Length) Measure(); // something with joints of its own hangs on him now
         body = Make(BloodMap.Of(figure, parts), null);
         foreach (MeshInstance3D part in parts) Coat(part, body);
         clots.Clear();
