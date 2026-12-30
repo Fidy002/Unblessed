@@ -7,15 +7,43 @@ namespace Unblessed;
 /// and each player's machine judges whether that attack touched its own player.
 public sealed partial class Warlord : Foe
 {
-    enum Mind : byte { Intro, Approach, Circle, Attack, Leap, Stunned, Dead }
+    enum Mind : byte { Wait, Intro, Approach, Circle, Attack, Leap, Stunned, Dead }
 
-    /// Seconds it stands at the gate before it fights.
+    /// Seconds it rises before it fights.
     public const float IntroTime = 2.8f;
     const float StunTime = 4.6f, StunnedDamage = 1.35f;
-    const float Told = 1f / 30f; // seconds between two messages about where it is
+    const float Told = 1f / 30f, ToldAsleep = 1f; // seconds between two messages about where it is
+    const float Rouse = 53f;    // metres from the middle of its arena: whoever comes closer wakes it
+    const float Forgets = 7f;   // seconds alone at its post until it waits again, and is whole
+    const float Coarse = 140f, Unseen = 360f; // metres from the eye: from here on one that does not fight moves in steps, or is not shown
 
-    /// The one that is there. Null: none.
-    public static Warlord Current { get; private set; }
+    static readonly List<Warlord> all = new();
+
+    /// The one that is roused and closest to this place, the living before the dead. Null: none.
+    public static Warlord Near(Vector3 to)
+    {
+        Warlord best = null;
+        float least = float.MaxValue;
+        foreach (Warlord w in all)
+        {
+            if (!w.Awake) continue;
+            float far = w.GlobalPosition.DistanceSquaredTo(to) + (w.IsAlive ? 0f : 1e9f);
+            if (far >= least) continue;
+            (best, least) = (w, far);
+        }
+        return best;
+    }
+    /// The one the player on this machine has to do with.
+    public static Warlord Current => Near(Player.Local?.GlobalPosition ?? Vector3.Zero);
+    /// The guardian of this arena is just rising.
+    public static bool Rouses(int arena) => all.Exists(w => w.home == arena && w.guards && w.IsAlive && w.JustRoused);
+
+    /// It is after somebody, or has been. A guardian waits at its bell until somebody comes.
+    public bool Awake { get; private set; } = true;
+    public bool JustRoused => Awake && Clock.Now - roused < IntroTime;
+    public override bool Hunts => Awake;
+    /// The arena whose bell it guards. -1: none.
+    public int Guards => guards ? home : -1;
 
     public WarlordGenome Genome { get; private set; }
     public WarlordBody Rig { get; private set; }
@@ -28,7 +56,7 @@ public sealed partial class Warlord : Foe
     public bool IsOpen => IsAlive && IsStunned && !seized && Rig.Limp > 0.6f;
     public Vector3 Weak => Rig.Weak;
     public override Element Nature => Genome.Element;
-    protected override bool Numb => mind == Mind.Intro;
+    protected override bool Numb => mind is Mind.Intro or Mind.Wait;
     protected override float Vigour { get => Health; set => Health = value; }
     protected override float Whole => MaxHealth;
     public override bool IsAlive => Health > 0f && !dead;
@@ -51,6 +79,8 @@ public sealed partial class Warlord : Foe
     bool showing, judged, dead;
     Aura aura;
     WeakSpot weak;
+    bool guards; // it belongs to a bell
+    float roused, unshown; // when it rose; how much time its body has not seen yet
     bool seized; // somebody is finishing it, nobody else can
 
     // Everybody but the host: where it is said to be.
@@ -64,6 +94,7 @@ public sealed partial class Warlord : Foe
     int home; // the number of its arena, -1: it was called into the wild and keeps to the spot
     Vector3 Home => home >= 0 ? World.Instance.Arenas[home].GlobalPosition : post;
     Vector3 leapFrom, leapTo, post; // post: where it waits while nobody is there
+    float postYaw, alone; // which way it looks there, and for how long it has been there with nobody about
     float kneels, outOfReach, mindTime, circleFor, circleSide = 1f, fall, reel, steady, telling;
     Beat[][] armsCalm, armsFurious, armsRear; // rows it has made up for the arms that should not be there
     Vector3 preyAt, preyPace; // how its prey moves
@@ -81,15 +112,19 @@ public sealed partial class Warlord : Foe
     bool Enraged => Health < MaxHealth * 0.5f;
 
     /// The same on every machine, right after it has been made. players: how many it has to hold its own against.
-    public void Prepare(int seed, int tier, int players, Vector3 at, float yaw, int arena)
+    /// waits: it guards the bell of that arena, and nobody has roused it yet.
+    public void Prepare(int seed, int tier, int players, Vector3 at, float yaw, int arena, bool waits)
     {
         home = arena;
+        guards = waits;
+        Awake = !waits;
+        roused = Clock.Now;
+        if (waits) mind = Mind.Wait;
         Genome = WarlordGenome.Create(seed, tier);
         Position = toldAt = at;
-        Yaw = toldYaw = yaw;
-        MaxHealth = Health = Genome.MaxHealth * (1f + 0.7f * (players - 1));
-        daze.Limit = 150f * Genome.Bulk * (Genome.Has(Strength.Unshakable) ? 1.7f : 1f) * (1f + 0.5f * (players - 1));
-        ails.Limit = Elements.WarlordHolds * Genome.Bulk * (Genome.Has(Strength.Unshakable) ? 1.4f : 1f) * (1f + 0.5f * (players - 1));
+        Yaw = toldYaw = postYaw = yaw;
+        if (guards && home == WorldPlan.Last) Enthrone();
+        Measure(players);
         known = WarlordMoves.Known(Genome);
         CollisionLayer = 0; // men are pushed out of its way by hand, see Player
         CollisionMask = Floor.Layer;
@@ -99,28 +134,44 @@ public sealed partial class Warlord : Foe
         AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = Radius, Height = height }, Position = Vector3.Up * (height * 0.5f) });
     }
 
+    /// The last of them is by far the largest and the hardest. Until it has a body of its own it is one of the others, grown.
+    void Enthrone()
+    {
+        Genome.Height *= 1.55f;
+        Genome.MaxHealth *= 2f;
+        Genome.DamageScale *= 1.25f;
+    }
+
+    /// What it can take, against so many.
+    void Measure(int players)
+    {
+        MaxHealth = Health = Genome.MaxHealth * (1f + 0.7f * (players - 1));
+        daze.Limit = 150f * Genome.Bulk * (Genome.Has(Strength.Unshakable) ? 1.7f : 1f) * (1f + 0.5f * (players - 1));
+        ails.Limit = Elements.WarlordHolds * Genome.Bulk * (Genome.Has(Strength.Unshakable) ? 1.4f : 1f) * (1f + 0.5f * (players - 1));
+    }
+
     public override void _EnterTree()
     {
         base._EnterTree();
-        Current = this;
+        all.Add(this);
     }
 
     public override void _ExitTree()
     {
         base._ExitTree();
-        if (Current == this) Current = null;
+        all.Remove(this);
         Drop();
-        Hazards.Clear();
+        if (Awake) Hazards.Clear();
     }
 
     public override void _Ready()
     {
         post = GlobalPosition;
-        post = post.Lerp(Home, 0.35f);
+        if (!guards) post = post.Lerp(Home, 0.35f);
         AddChild(Rig = Genome.Breed.Body());
         Rig.Build(Genome, GlobalPosition, Yaw);
         Rig.Swept = Judge;
-        Rig.Threaten(IntroTime - 0.2f);
+        if (Awake) Rig.Threaten(IntroTime - 0.2f);
         ArmMoves.Rows(Genome, Rig.ArmBlows, out armsCalm, out armsFurious, out armsRear);
         AddChild(aura = new Aura { Carries = Nature });
         AddChild(weak = new WeakSpot());
@@ -136,6 +187,7 @@ public sealed partial class Warlord : Foe
             else Follow(dt);
         }
         if (showing) ShowAttack(dt);
+        if (!Seen(ref dt)) return;
         Rig.Step(dt, GlobalPosition, Yaw);
         aura.Ailing = dead ? 0 : Ailing;
         aura.Step(dt, Rig.FleshParts, Rig.Blade, Rig.Size, !dead);
@@ -143,11 +195,71 @@ public sealed partial class Warlord : Foe
         if (!dead) Meadow.Press(GlobalPosition, Radius * 1.5f, Velocity);
     }
 
+    /// Six of them stand about all the time. Those that do nothing cost next to nothing from far away.
+    bool Seen(ref float dt)
+    {
+        float far = PlayerCamera.Instance?.GlobalPosition.DistanceTo(GlobalPosition) ?? 0f;
+        bool busy = Awake && !dead;
+        Rig.Visible = busy || far < Unseen;
+        unshown += dt;
+        if (!busy && far > Coarse && (!Rig.Visible || unshown < 0.1f)) return false;
+        dt = Mathf.Min(unshown, 0.1f);
+        unshown = 0f;
+        return true;
+    }
+
     // ---------- every machine ----------
+
+    /// Host. Somebody has come to its bell.
+    void Rise()
+    {
+        Enter(Mind.Intro);
+        alone = 0f;
+        prey = null;
+        Rpc(MethodName.RiseRpc, Director.Instance.Felled, Mathf.Max(1, Player.All.Count), true);
+        Director.Instance.GuardianRises();
+    }
+
+    /// felled: how many have been slain before it. The later it is roused, the harder it is. now: false if it has long been fighting.
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void RiseRpc(int felled, int players, bool now)
+    {
+        if (guards && home != WorldPlan.Last)
+        {
+            // Its body stays as it is, only its numbers grow.
+            WarlordGenome grown = WarlordGenome.Create(Genome.Seed, Mathf.Max(Director.GuardianTier, felled));
+            (Genome.Tier, Genome.MaxHealth, Genome.DamageScale) = (grown.Tier, grown.MaxHealth, grown.DamageScale);
+        }
+        (tierNow, playersNow) = (felled, players);
+        Measure(players);
+        Awake = true;
+        roused = now ? Clock.Now : -100f;
+        if (now) Rig.Threaten(IntroTime - 0.2f);
+    }
+    int tierNow, playersNow = 1;
+
+    /// They have left it alone: it stands before its bell again as if nobody had ever been there.
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void WaitRpc()
+    {
+        Awake = false;
+        Health = MaxHealth;
+        Dazed = 0f;
+        IsStunned = false;
+        showing = false;
+        Drop();
+    }
+
+    /// Host. For somebody who has just come into the game.
+    public void Greet(long peer)
+    {
+        if (Awake && guards) RpcId(peer, MethodName.RiseRpc, tierNow, playersNow, false);
+        if (dead) RpcId(peer, MethodName.DieRpc, GlobalPosition, Vector3.Zero, true);
+    }
 
     void Tell(float dt)
     {
-        if ((telling += dt) < Told || Multiplayer.GetPeers().Length == 0) return;
+        if ((telling += dt) < (mind == Mind.Wait ? ToldAsleep : Told) || Multiplayer.GetPeers().Length == 0) return;
         telling = 0f;
         Rpc(MethodName.StateRpc, GlobalPosition, Yaw, Health, Dazed, (IsStunned ? 1 : 0) + (seized ? 2 : 0), Ailing);
     }
@@ -300,7 +412,8 @@ public sealed partial class Warlord : Foe
 
     protected override void Suffer(float damage, bool heavy, Spot spot, Vector3 from, Vector3 at, int by)
     {
-        if (mind == Mind.Intro) return;
+        if (mind == Mind.Wait && Director.Instance.MayRise(home)) Rise();
+        if (mind is Mind.Wait or Mind.Intro) return;
         Vector3 to = (from - GlobalPosition).Flat();
         float angle = Mathx.Angle(Ahead, to);
 
@@ -345,6 +458,19 @@ public sealed partial class Warlord : Foe
         IsStunned = true;
     }
 
+    /// Nobody is left to fight.
+    void Rest()
+    {
+        Enter(Mind.Wait);
+        ails.Clear();
+        Ailing = 0;
+        daze.Clear();
+        Velocity = pace = pacePush = shove = Vector3.Zero;
+        rowBefore = null;
+        Rpc(MethodName.WaitRpc);
+        Director.Instance.GuardianRests();
+    }
+
     void Enter(Mind next)
     {
         IsStunned = seized = false;
@@ -358,6 +484,12 @@ public sealed partial class Warlord : Foe
     void Think(float dt)
     {
         mindTime += dt;
+        if (mind == Mind.Wait)
+        {
+            Turn(Mathx.Way(postYaw), 40f, dt);
+            if (Director.Instance.MayRise(home) && Player.All.Exists(p => !p.IsDown && (p.GlobalPosition - Home).Flat().Length() < Rouse)) Rise();
+            return;
+        }
         if (!turned) Coast(dt);
         turned = false;
         daze.Tick(dt);
@@ -375,6 +507,7 @@ public sealed partial class Warlord : Foe
         Vector3 velocity = Vector3.Zero;
         if (prey != null)
         {
+            alone = 0f;
             Vector3 to = prey.GlobalPosition - GlobalPosition;
             float above = to.Y;
             to.Y = 0f;
@@ -439,6 +572,11 @@ public sealed partial class Warlord : Foe
             {
                 Turn(Pillars.Around(GlobalPosition, back.Normalized(), back.Length(), Radius), 90f, dt);
                 velocity = Ahead * Genome.MoveSpeed;
+            }
+            else if (guards)
+            {
+                Turn(Mathx.Way(postYaw), 60f, dt);
+                if ((alone += dt) > Forgets) { Rest(); return; }
             }
         }
         else if (mindTime > 6f) Enter(Mind.Approach); // nobody is left, and its blow is long over
@@ -643,7 +781,7 @@ public sealed partial class Warlord : Foe
         Rpc(MethodName.AttackRpc, WarlordMoves.LeapIndex, (int)Timing.Straight, false, Enraged, false, 0f);
     }
 
-    bool Within(Player p) => (p.GlobalPosition - Home).Flat().Length() < Arena.Radius;
+    bool Within(Player p) => (p.GlobalPosition - Home).Flat().Length() < (home >= 0 ? World.Instance.Arenas[home].Reach : Arena.Radius);
 
     Player ChoosePrey()
     {

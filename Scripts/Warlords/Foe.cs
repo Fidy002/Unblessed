@@ -49,7 +49,11 @@ public abstract partial class Foe : CharacterBody3D
         return Spot.Body;
     }
 
-    public override void _EnterTree() => All.Add(this);
+    public override void _EnterTree()
+    {
+        All.Add(this);
+        CollisionMask |= Ban.Layer;
+    }
     public override void _ExitTree() => All.Remove(this);
 
     /// hunting: only what is after somebody.

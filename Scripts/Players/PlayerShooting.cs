@@ -218,6 +218,7 @@ public sealed partial class Player
             Director.Instance.Smash(thing, GlobalPosition, heavy);
             if (thing.Hard) return true;
         }
+        if (Ban.Struck(trace, Arrow.Thick, out Vector3 met) is Ban ban) { ban.Glance(met, heavy ? 1f : 0.55f); return true; }
         var one = new Capsule[1];
         if (Bell.Nearest(trace.Now.Tip) is Bell bell)
         {

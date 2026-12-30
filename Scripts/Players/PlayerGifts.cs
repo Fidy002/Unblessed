@@ -3,7 +3,7 @@ using Godot;
 
 namespace Unblessed;
 
-/// What he brings along and what he takes on the way: the boons of all he wears, the powers of slain warlords, oil and salt.
+/// What he brings along and what he takes on the way: the boons of all he wears, the elements of slain warlords, oil and salt.
 /// What a boon does stands in PlayerBoons, its numbers in Boons.
 public sealed partial class Player
 {
@@ -57,6 +57,14 @@ public sealed partial class Player
         Refresh();
     }
 
+    /// He has put on something else in the middle of a hunt. On his own machine.
+    public void Redress()
+    {
+        Gains = gifts.Set = Stash.Mine.Gained;
+        PutOn(Wardrobe.Dress(Stash.Mine.AllWorn));
+        Rpc(MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second);
+    }
+
     void PutOn(Look look)
     {
         Worn = look;
@@ -83,13 +91,7 @@ public sealed partial class Player
 
     // ---------- powers ----------
 
-    /// From a slain warlord. Some items take it twice.
-    public void TakePower(Strength power)
-    {
-        GainPower(power);
-        if (Chance.Value < Gains.Share(BoonKind.TwicePower)) GainPower(power);
-    }
-
+    /// Some items bring one along.
     void GainPower(Strength power)
     {
         powers[(int)power]++;
@@ -117,9 +119,7 @@ public sealed partial class Player
     /// The damage of a blow, with everything his items add to it against this foe.
     float BlowOn(Foe foe, float damage, bool heavy, Spot spot, float gained)
     {
-        int carries = 0;
-        foreach (int count in powers) carries += count;
-        return gifts.Hits(damage, heavy, foe, spot, gained, Health / Class.Health, Ails.Mask != 0, carries, All.Exists(Beside));
+        return gifts.Hits(damage, heavy, foe, spot, gained, Health / Class.Health, Ails.Mask != 0, Director.Instance.Felled, All.Exists(Beside));
     }
 
     /// On his feet, and near him.

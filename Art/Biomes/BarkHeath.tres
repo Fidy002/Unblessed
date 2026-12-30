@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://Art/Props/Wood_Color.jpg" id="1"]
+[ext_resource type="Texture2D" path="res://Art/Props/Wood_Normal.jpg" id="2"]
+
+[resource]
+resource_name = "BarkHeath"
+albedo_color = Color(0.6, 0.58, 0.58, 1)
+albedo_texture = ExtResource("1")
+roughness = 0.9
+normal_enabled = true
+normal_texture = ExtResource("2")
+texture_filter = 5

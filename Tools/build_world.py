@@ -107,11 +107,6 @@ where['Bark'] = 'Art/Props/Bark.tres'
 for n in ('Wood', 'Hoop', 'Clay'): where[n] = f'Art/Props/{n}.tres'
 for n in ('Statue', 'Masonry', 'Paving', 'FortWall', 'FortTrim', 'Iron'): where[n] = f'Art/Ruins/Materials/{n}.tres'
 
-f = File()
-tex = lambda p: f.use(p, 'Texture2D')
-f.resource('Art/Land/Ground.tres', 'ShaderMaterial', shader=f.use('Art/Shaders/ground.gdshader', 'Shader'), **{f'shader_parameter/{k}': tex(p) for k, p in dict(
-    heath_colour='Art/Grass/Turf_Color.jpg', heath_normal='Art/Grass/Turf_Normal.jpg', heath_orm='Art/Grass/Turf_ORM.png', mud_colour='Art/Ruins/Textures/Mud_Color.jpg', mud_normal='Art/Ruins/Textures/Mud_Normal.jpg', mud_orm='Art/Ruins/Textures/Mud_ORM.png').items()})
-
 # ---------- models ----------
 
 
@@ -372,8 +367,6 @@ def arena(style):
     f.node(style, 'Node3D', script=f.use('Scripts/Arena/Arena.cs', 'Script'), GroundMap=f'"res://{ground}"')
     f.node('Floor', 'StaticBody3D', '.')
     f.node('Shape', 'CollisionShape3D', 'Floor', transform=place((0, -1, 0)), shape=f.make('CylinderShape3D', radius=60.7, height=2.))
-    gate = next(g for g in root['children'] if g['name'] == 'Warlord Gate')
-    f.node('WarlordGate', 'Marker3D', '.', transform=place(gate['at'], gate['turn']))
     beams = next(g for g in root['children'] if g['name'] == 'Beams')
     f.node('Beams', None, '.', scene='Scenes/Effects/Beams.tscn', transform=place(beams['at']))
     f.node('Mirror', 'ReflectionProbe', '.', transform=place((0, 6, 0)), intensity=.8, blend_distance=8., max_distance=200., size=(136, 60, 136), origin_offset=(0, -2.5, -20), enable_shadows=True, ambient_mode=0)
@@ -414,8 +407,10 @@ scenes = lambda folder, names: 'Array[PackedScene]([' + ', '.join(f.use(f'Scenes
 ruin, chapel, foundry = (f.use(f'Scenes/Arenas/{n}.tscn', 'PackedScene') for n in ('FortressRuin', 'Chapel', 'Foundry'))
 f.node('World', 'Node3D', script=f.use('Scripts/World/World.cs', 'Script'), Styles=f'Array[PackedScene]([{ruin}, {chapel}, null, {foundry}])',
        Rocks=scenes('Modules', [f'Rock{k}' for k in range(1, 7)]), Trees=scenes('Land', ['TreeA', 'TreeB', 'TreeC']), Walls=scenes('Land', ['WallRuinA', 'WallRuinB', 'WallRuinC']), Columns=scenes('Land', ['ColumnBrokenA', 'ColumnBrokenB']),
-       Clutter=scenes('Modules', ['Crate', 'Barrel', 'Urn']), Fire=f.use('Scenes/Land/CampFire.tscn', 'PackedScene'), Pedestal=f.use('Scenes/Land/Pedestal.tscn', 'PackedScene'), Statue=f.use('Scenes/Modules/Statue.tscn', 'PackedScene'), Pad=f.use('Scenes/Land/JumpPad.tscn', 'PackedScene'), Rockface=f.use('Art/Land/Cliff.tres', 'Material'))
+       Clutter=scenes('Modules', ['Crate', 'Barrel', 'Urn']), Fire=f.use('Scenes/Land/CampFire.tscn', 'PackedScene'), Pedestal=f.use('Scenes/Land/Pedestal.tscn', 'PackedScene'), Statue=f.use('Scenes/Modules/Statue.tscn', 'PackedScene'), Pad=f.use('Scenes/Land/JumpPad.tscn', 'PackedScene'), Candle=f.use('Scenes/Biomes/Votive.tscn', 'PackedScene'))
 f.node('Ground', 'Node3D', '.', script=f.use('Scripts/World/Ground.cs', 'Script'), Look=f.use('Art/Land/Ground.tres', 'Material'))
+lands = ('Rye', 'Forest', 'Heath', 'Salt', 'Ash')
+f.node('Climate', 'Node3D', '.', script=f.use('Scripts/World/Climate.cs', 'Script'), process_priority=11, Moods='Array[Object]([' + ', '.join(f.use(f'Data/Moods/{n}.tres', 'Resource') for n in lands) + '])', Drifts=scenes('Biomes', [f'Drift{n}' for n in lands]))
 f.node('Hollows', None, '.', scene='Scenes/Effects/Hollows.tscn')
 f.node('Vermin', 'MultiMeshInstance3D', '.', script=f.use('Scripts/World/Vermin.cs', 'Script'))
 f.scene('Scenes/World.tscn')

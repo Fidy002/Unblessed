@@ -8,6 +8,7 @@ namespace Unblessed;
 public sealed partial class Hud : Control
 {
     const float FoundTime = 6f, WideOpen = 26f, Narrow = 9f;
+    const float BossSeen = 130f; // metres
 
     public static Hud Instance { get; private set; }
 
@@ -19,6 +20,7 @@ public sealed partial class Hud : Control
     Vector2 mark;
     bool markSeen, counts; // counts: pictures per second, with F3
     Minimap map;
+    WorldMap land;
     Entrance entrance;
     Texture2D rim;
 
@@ -34,10 +36,10 @@ public sealed partial class Hud : Control
         AddChild(map = new Minimap { MouseFilter = MouseFilterEnum.Ignore, Visible = false });
         map.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
         (map.OffsetLeft, map.OffsetTop, map.OffsetRight, map.OffsetBottom) = (-290f, 40f, -40f, 290f);
+        AddChild(land = new WorldMap { MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true }); // the bars stay in sight
+        land.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(entrance = new Entrance { MouseFilter = MouseFilterEnum.Ignore });
-        entrance.SetAnchorsPreset(LayoutPreset.FullRect);
-        Director.Instance.PowerTaken += Taken;
-        Director.Instance.ItemFound += Found;
+        entrance.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Director.Instance.PhaseChanged += Turned;
         MakeIcons();
     }
@@ -66,17 +68,20 @@ public sealed partial class Hud : Control
     public override void _Process(double delta)
     {
         float dt = Clock.Delta, real = Clock.Real;
-        Warlord now = Warlord.Current is { IsAlive: true } w ? w : null;
+        // Whoever is far away has nothing to do with a warlord that the others have roused.
+        Warlord now = Warlord.Current is { IsAlive: true } w && (Me == null || Me.GlobalPosition.DistanceTo(w.GlobalPosition) < BossSeen) ? w : null;
         if (now != boss)
         {
             boss = now;
             foe = 1f;
-            if (boss != null) entrance.Of(boss);
+            if (boss != null && boss.JustRoused) entrance.Of(boss);
         }
         entrance.Play();
         Hold(Title.Open && Session.Instance.IsAlone || Entrance.Still);
 
-        map.Visible = Me != null && Clear;
+        LandPicture.Tick();
+        land.Follow(Me != null && Clear);
+        map.Visible = Me != null && Clear && !WorldMap.Open;
         if (map.Visible) map.Follow();
         if (Me != null)
         {
@@ -112,6 +117,7 @@ public sealed partial class Hud : Control
             if (Director.Instance.CanRiseAgain) this.Words($"[{Glyphs.Event}]  Rise again", new Rect2(0f, Size.Y - 241f, Size.X, 50f), 26, Palette.Bone, HorizontalAlignment.Center);
             DrawBanner();
             DrawFound();
+            DrawLoot();
         }
         if (counts) this.Words(Engine.GetFramesPerSecond().ToString("0"), new Rect2(Size.X - 150f, 4f, 110f, 34f), 28, Colors.White.Dim(0.8f), HorizontalAlignment.Right);
     }
@@ -228,56 +234,53 @@ public sealed partial class Hud : Control
 
     string banner = "", under = "";
     Color bannerColor;
-    float bannerLeft, bannerSeen, foundAge = 99f; // below zero: "power taken" has its moment first
-    BuffIcon taken;
-    Item found;
+    float bannerLeft, bannerSeen;
 
-    public void Banner(string title, string sub, Color color, float seconds, Strength? power = null)
-    {
-        (banner, under, bannerColor, bannerLeft) = (title, sub, color, seconds);
-        taken = power is Strength s ? new BuffIcon(s.ToString(), 76f) : null;
-    }
+    public void Banner(string title, string sub, Color color, float seconds) => (banner, under, bannerColor, bannerLeft) = (title, sub, color, seconds);
 
     void Turned(RunPhase phase)
     {
         if (Director.Practice) return;
         if (phase == RunPhase.Camp) Banner("THE UNBLESSED", "", Palette.Bone, 5f);
         else if (phase == RunPhase.Lost) Banner("FORSAKEN", "No one is coming for you.", Palette.Blood, 9999f);
-        else if (phase == RunPhase.Won) Banner("STILL UNBLESSED", "Three crowns broken. The gods look away.", Palette.Ember, 9999f);
+        else if (phase == RunPhase.Won) Banner("STILL UNBLESSED", "Seven crowns broken. The gods look away.", Palette.Ember, 9999f);
         else if (phase == RunPhase.Hunt) bannerLeft = Mathf.Min(bannerLeft, 0.5f);
     }
-
-    void Taken(string fallen, Strength power) => Banner("POWER TAKEN", "", Palette.Ember, 6f, power);
-
-    void Found(Item item) => (found, foundAge) = (item, -1.4f);
 
     void TickBanner(float dt)
     {
         bannerLeft -= dt;
         bannerSeen = Clear ? Mathf.MoveToward(bannerSeen, bannerLeft > 0f ? 1f : 0f, dt * 1.6f) : 0f;
-        taken?.Show(bannerSeen > 0f);
-        bool waited = foundAge < 0f;
-        foundAge += dt;
-        if (waited && foundAge >= 0f) Sfx.PlayFlat(Sound.Magic, 0.8f);
     }
 
     void DrawBanner()
     {
         if (bannerSeen <= 0f) return;
-        bool lone = under == "" && taken == null;
+        bool lone = under == "";
         float grow = 1f + 0.04f * bannerSeen, high = lone ? 130f : 190f;
         DrawSetTransform(Size * 0.5f, 0f, Vector2.One * grow);
         DrawRect(new Rect2(-Size.X * 0.5f, (lone ? -285f : -250f) - high * 0.5f, Size.X, high), new Color(0f, 0f, 0f, 0.55f * bannerSeen));
         this.Words(banner, new Rect2(-850f, -340f, 1700f, 110f), 84, bannerColor.Dim(bannerSeen), HorizontalAlignment.Center);
         this.Words(under, new Rect2(-850f, -210f, 1700f, 40f), 28, Palette.Bone.Dim(bannerSeen), HorizontalAlignment.Center);
-        taken?.Draw(this, new Vector2(0f, -200f), bannerSeen);
         DrawSetTransform(Vector2.Zero);
+    }
+
+    /// What lies before him and what the event button does with it, or with what he has just taken.
+    void DrawLoot()
+    {
+        if (Spoils.Instance is not { Wanted: true } spoils || Me is not { IsDown: false }) return;
+        float low = Size.Y - 241f;
+        this.Words($"[{Glyphs.Event}]  " + (spoils.Near != null ? "Take" : "Wear"), new Rect2(0f, low, Size.X, 50f), 26, Palette.Bone, HorizontalAlignment.Center);
+        if (spoils.Near?.Item is not Item item) return;
+        float high = Paint.Regular.GetHeight(24) * item.Lines.Count;
+        this.Words(string.Join('\n', item.Lines), new Rect2(0f, low - high - 4f, Size.X, high), 24, Palette.Bone, HorizontalAlignment.Center);
+        this.Words(item.Title, new Rect2(0f, low - high - 56f, Size.X, 48f), 36, Palette.Ember, HorizontalAlignment.Center, VerticalAlignment.Center, Paint.Italic);
     }
 
     /// Comes out of the dark glowing, settles, and cools down to bone.
     void DrawFound()
     {
-        if (found == null || foundAge <= 0f || foundAge >= FoundTime) return;
+        if (Spoils.Instance is not { Taken: Item found, TakenFor: < FoundTime and > 0f and var foundAge }) return;
         float land = Mathf.Exp(-foundAge * 5f), alpha = Mathx.Smooth(0f, 1f, foundAge / 0.35f) * Mathx.Smooth(0f, 1f, (FoundTime - foundAge) / 1.2f);
         Color color = Mathx.Lerp(Palette.Bone, Mathx.Lerp(Palette.Ember, Colors.White, land), Mathf.Exp(-foundAge * 0.9f));
         DrawSetTransform(Size * 0.5f + Vector2.Up * 92f, 0f, Vector2.One * (1f + 0.45f * land + 0.01f * foundAge));

@@ -33,6 +33,14 @@ project/assembly_name="TheUnblessed"
 
 [input]
 
+ui_accept={
+"deadzone": 0.5,
+"events": [Object(InputEventJoypadButton,"device":-1,"button_index":0), Object(InputEventKey,"device":-1,"keycode":4194309), Object(InputEventKey,"device":-1,"keycode":4194310), Object(InputEventKey,"device":-1,"keycode":32)]
+}
+ui_cancel={
+"deadzone": 0.5,
+"events": [Object(InputEventJoypadButton,"device":-1,"button_index":1), Object(InputEventKey,"device":-1,"keycode":4194305)]
+}
 move_left={
 "deadzone": 0.15,
 "events": [Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":-1.0), Object(InputEventKey,"device":-1,"physical_keycode":65)]
@@ -131,7 +139,11 @@ aim_down={
 }
 lab={
 "deadzone": 0.5,
-"events": [Object(InputEventJoypadButton,"device":-1,"button_index":4), Object(InputEventKey,"device":-1,"physical_keycode":4194306)]
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":4194306)]
+}
+map={
+"deadzone": 0.5,
+"events": [Object(InputEventJoypadButton,"device":-1,"button_index":4), Object(InputEventKey,"device":-1,"physical_keycode":77)]
 }
 menu={
 "deadzone": 0.5,
@@ -143,6 +155,7 @@ menu={
 3d_physics/layer_1="Arena"
 3d_physics/layer_2="Players"
 3d_physics/layer_3="Remains"
+3d_physics/layer_4="Bans"
 3d_physics/layer_8="Shards"
 
 [physics]
@@ -151,9 +164,21 @@ menu={
 
 [shader_globals]
 
+biome_map={
+"type": "sampler2D",
+"value": ""
+}
+biome_land={
+"type": "vec2",
+"value": Vector2(-495, 0.0010101)
+}
 sun_way={
 "type": "vec3",
-"value": Vector3(-0.9239, 0.2924, 0.2475)
+"value": Vector3(-0.6463, 0.7431, 0.1732)
+}
+mist_share={
+"type": "float",
+"value": 0.3
 }
 
 [rendering]

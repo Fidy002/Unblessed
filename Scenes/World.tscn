@@ -1,5 +1,17 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://Scripts/World/Climate.cs" id="climate"]
+[ext_resource type="Resource" path="res://Data/Moods/Rye.tres" id="moodRye"]
+[ext_resource type="PackedScene" path="res://Scenes/Biomes/DriftRye.tscn" id="driftRye"]
+[ext_resource type="Resource" path="res://Data/Moods/Forest.tres" id="moodForest"]
+[ext_resource type="PackedScene" path="res://Scenes/Biomes/DriftForest.tscn" id="driftForest"]
+[ext_resource type="Resource" path="res://Data/Moods/Heath.tres" id="moodHeath"]
+[ext_resource type="PackedScene" path="res://Scenes/Biomes/DriftHeath.tscn" id="driftHeath"]
+[ext_resource type="Resource" path="res://Data/Moods/Salt.tres" id="moodSalt"]
+[ext_resource type="PackedScene" path="res://Scenes/Biomes/DriftSalt.tscn" id="driftSalt"]
+[ext_resource type="Resource" path="res://Data/Moods/Ash.tres" id="moodAsh"]
+[ext_resource type="PackedScene" path="res://Scenes/Biomes/DriftAsh.tscn" id="driftAsh"]
+[ext_resource type="PackedScene" path="res://Scenes/Biomes/Votive.tscn" id="votive"]
 [ext_resource type="PackedScene" path="res://Scenes/Arenas/FortressRuin.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://Scenes/Arenas/Chapel.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://Scenes/Arenas/Foundry.tscn" id="3"]
@@ -25,7 +37,6 @@
 [ext_resource type="PackedScene" path="res://Scenes/Land/Pedestal.tscn" id="23"]
 [ext_resource type="PackedScene" path="res://Scenes/Modules/Statue.tscn" id="24"]
 [ext_resource type="PackedScene" path="res://Scenes/Land/JumpPad.tscn" id="25"]
-[ext_resource type="Material" path="res://Art/Land/Cliff.tres" id="26"]
 [ext_resource type="Script" path="res://Scripts/World/Ground.cs" id="27"]
 [ext_resource type="Material" path="res://Art/Land/Ground.tres" id="28"]
 [ext_resource type="PackedScene" path="res://Scenes/Effects/Hollows.tscn" id="29"]
@@ -43,11 +54,17 @@ Fire = ExtResource("22")
 Pedestal = ExtResource("23")
 Statue = ExtResource("24")
 Pad = ExtResource("25")
-Rockface = ExtResource("26")
+Candle = ExtResource("votive")
 
 [node name="Ground" type="Node3D" parent="."]
 script = ExtResource("27")
 Look = ExtResource("28")
+
+[node name="Climate" type="Node3D" parent="."]
+process_priority = 11
+script = ExtResource("climate")
+Moods = Array[Object]([ExtResource("moodRye"), ExtResource("moodForest"), ExtResource("moodHeath"), ExtResource("moodSalt"), ExtResource("moodAsh")])
+Drifts = Array[PackedScene]([ExtResource("driftRye"), ExtResource("driftForest"), ExtResource("driftHeath"), ExtResource("driftSalt"), ExtResource("driftAsh")])
 
 [node name="Hollows" parent="." instance=ExtResource("29")]
 
