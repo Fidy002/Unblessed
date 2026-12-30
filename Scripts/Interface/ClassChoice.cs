@@ -4,20 +4,21 @@ using Godot;
 
 namespace Unblessed;
 
-/// All seven side by side, Scenes/ClassChoice.tscn. Each stands under Classes as a scene of its own, see ClassFigure. The one looked at stands out
-/// from the others, the one he plays has crossed its arms and has embers at its feet. The buttons are up to ClassPage, which shows it in the menus;
+/// All seven side by side, Scenes/ClassChoice.tscn. Each stands under Classes as a scene of its own, see ClassFigure. The one looked at stands
+/// in a light from above that lies on the ground around it, the one he plays has crossed its arms. The buttons are up to ClassPage, which shows it in the menus;
 /// started with "-- --classes" or by itself from the editor it brings its own.
 public sealed partial class ClassChoice : Node3D
 {
-    const float Haze = 0.6f; // how far those he does not look at step back
+    const float High = 4f, Shines = 5.5f, Glows = 1.6f; // metres up to where the light comes from; how strong it is, and that from the ground
 
     sealed class Place
     {
         public ClassFigure Figure;
         public Node3D Hips;
-        public GeometryInstance3D[] Furs;
-        public StandardMaterial3D Veil, Embers;
-        public float Clear, Burns;
+        public ShaderMaterial Pool, Shaft;
+        public SpotLight3D Lamp;
+        public OmniLight3D Ground;
+        public float Lit, Flares; // 0 to 1
     }
 
     readonly List<Place> places = new();
@@ -31,31 +32,33 @@ public sealed partial class ClassChoice : Node3D
     public override void _Ready()
     {
         eye = GetNode<Camera3D>("Camera");
-        Color air = GetNode<WorldEnvironment>("Air").Environment.BackgroundColor;
         foreach (ClassFigure figure in GetNode("Classes").GetChildren().Cast<ClassFigure>())
         {
-            var place = new Place
-            {
-                Figure = figure,
-                Veil = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, AlbedoColor = air, CullMode = BaseMaterial3D.CullModeEnum.Disabled },
-                Embers = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, AlbedoTexture = Soft, AlbedoColor = Palette.Ember.Dim(0f) }
-            };
-            MeshInstance3D[] all = figure.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToArray();
-            place.Furs = all.Where(m => m is FurCollar).ToArray(); // made of layers, which a veil would cover one by one
-            foreach (MeshInstance3D mesh in all.Except(place.Furs)) mesh.MaterialOverlay = place.Veil;
+            var place = new Place { Figure = figure, Pool = Light("pool"), Shaft = Light("shaft") };
             figure.GetNode<Skeleton3D>("Model/MannequinRig/Skeleton3D").AddChild(place.Hips = new BoneAttachment3D { BoneName = "pelvis" });
-            // Where his shadow lies, a little wider.
+            // Where his shadow lies, and wider.
             Transform3D ground = GetNode<Node3D>("Shadows/" + figure.Name).Transform;
             AddChild(new MeshInstance3D
             {
-                Mesh = new PlaneMesh { Size = Vector2.One, Material = place.Embers }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                Transform = new Transform3D(ground.Basis.Scaled(new Vector3(1.25f, 1f, 1.25f)), ground.Origin + Vector3.Up * 0.012f)
+                Mesh = new PlaneMesh { Size = Vector2.One, Material = place.Pool }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Transform = new Transform3D(ground.Basis.Scaled(new Vector3(1.7f, 1f, 2.8f)), ground.Origin + Vector3.Up * 0.012f)
             });
+            AddChild(new MeshInstance3D
+            {
+                Mesh = new QuadMesh { Size = new Vector2(2.1f, High), Material = place.Shaft }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Position = new Vector3(ground.Origin.X, High * 0.5f, ground.Origin.Z - 0.9f)
+            });
+            // The lamp itself shines on nobody else.
+            uint his = 1u << (10 + places.Count);
+            foreach (VisualInstance3D part in figure.FindChildren("*", "VisualInstance3D", true, false).Cast<VisualInstance3D>()) part.Layers |= his;
+            AddChild(place.Lamp = new SpotLight3D { SpotRange = 7f, SpotAngle = 32f, SpotAngleAttenuation = 0.6f, LightColor = new Color(1f, 0.9f, 0.74f), LightCullMask = his, ShadowEnabled = true });
+            AddChild(place.Ground = new OmniLight3D { Position = new Vector3(ground.Origin.X, 0.2f, ground.Origin.Z + 0.9f), OmniRange = 1.7f, LightColor = new Color(1f, 0.55f, 0.25f), LightCullMask = his });
+            place.Lamp.LookAtFromPosition(new Vector3(ground.Origin.X, 4.3f, ground.Origin.Z + 1.7f), new Vector3(ground.Origin.X, 0.9f, ground.Origin.Z), Vector3.Up);
             figure.Do(figure.Class == Classes.Chosen, 0.0, true);
             places.Add(place);
         }
         at = Mathf.Max(0, places.FindIndex(p => p.Figure.Class == Classes.Chosen));
-        foreach (Place p in places) p.Clear = 1f;
+        places[at].Lit = 1f;
         _Process(0);
         if (GetTree().CurrentScene != this && GetViewport() != GetTree().Root) return;
         // The whole window is his picture, and the lower part of it is covered: they stand higher.
@@ -66,12 +69,7 @@ public sealed partial class ClassChoice : Node3D
         over.AddChild(new ClassPage(this));
     }
 
-    /// Bright in the middle and gone at the edge.
-    static GradientTexture2D Soft => new()
-    {
-        Width = 128, Height = 128, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(1f, 0.5f),
-        Gradient = new Gradient { Offsets = new[] { 0f, 0.5f, 1f }, Colors = new[] { Colors.White, Colors.White.Dim(0.45f), Colors.White.Dim(0f) } }
-    };
+    static ShaderMaterial Light(string which) => new() { Shader = GD.Load<Shader>($"res://Art/Shaders/{which}.gdshader") };
 
     /// To the left or right.
     public void Step(int by) => at = (at + by + places.Count) % places.Count;
@@ -88,7 +86,7 @@ public sealed partial class ClassChoice : Node3D
     public void Take()
     {
         Classes.Choose(Seen.Class);
-        places[at].Burns = 2f; // flares up and settles
+        places[at].Flares = 1f;
     }
 
     public override void _Process(double delta)
@@ -98,14 +96,16 @@ public sealed partial class ClassChoice : Node3D
         for (int i = 0; i < places.Count; i++)
         {
             Place p = places[i];
-            bool his = p.Figure.Class == Classes.Chosen;
-            p.Clear = Mathf.MoveToward(p.Clear, i == at ? 1f : 0f, dt * 5f);
-            p.Burns = Mathf.MoveToward(p.Burns, his ? 1f : 0f, dt * 2.5f);
-            p.Veil.AlbedoColor = p.Veil.AlbedoColor with { A = Haze * (1f - Mathx.Smooth(0f, 1f, p.Clear)) };
-            foreach (GeometryInstance3D fur in p.Furs) fur.SetInstanceShaderParameter("veil", p.Veil.AlbedoColor);
-            p.Embers.AlbedoColor = Palette.Ember.Dim(Mathf.Min(1f, p.Burns * 0.6f));
-            p.Figure.Do(his, now);
-            p.Figure.Step(dt, p.Clear > 0f || (Engine.GetProcessFrames() + (ulong)i) % 3 == 0); // behind the haze nobody sees the difference
+            p.Lit = Mathf.MoveToward(p.Lit, i == at ? 1f : 0f, dt * 5f);
+            p.Flares = Mathf.MoveToward(p.Flares, 0f, dt * 1.6f);
+            float lit = Mathx.Smooth(0f, 1f, p.Lit), more = p.Flares * p.Flares;
+            p.Pool.SetShaderParameter("share", Mathf.Min(1f, lit * (0.85f + 0.15f * more)));
+            p.Shaft.SetShaderParameter("share", lit * (0.85f + 0.15f * more));
+            p.Lamp.LightEnergy = (Classes.Dolls ? 0.5f : 1f) * Shines * lit * (1f + 0.5f * more); // white takes less of it
+            p.Ground.LightEnergy = (Classes.Dolls ? 0.4f : 1f) * Glows * lit * (1f + 0.5f * more);
+            p.Lamp.Visible = p.Ground.Visible = lit > 0f;
+            p.Figure.Do(p.Figure.Class == Classes.Chosen, now);
+            p.Figure.Step(dt, i == at || (Engine.GetProcessFrames() + (ulong)i) % 2 == 0); // the cloaks of the others move in every second picture
         }
     }
 }

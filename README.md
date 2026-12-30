@@ -67,7 +67,7 @@ Movements with too many poses to work on can be thinned out, `Bake.tscn -- Few H
 
 ## Classes
 
-`Scenes/ClassChoice.tscn` shows all seven side by side, as in Fidy's picture of them, and below them perks, weapon and stats (`ClassPage.cs`). It is in the title menu, and on the training ground in the menu there as well, where a change shows at once. Left and right go through the seven, A takes one: it crosses its arms, has embers at its feet and is played from then on. Every class has one weapon that is always its own, and its stats: both are in the list `kinds` in `Scripts/Items/Classes.cs`. A weapon he finds and puts on lasts until the run is over. The stats do nothing yet, the places for perks are empty. By itself it starts with F6 or `-- --classes`.
+`Scenes/ClassChoice.tscn` shows all seven side by side, as in Fidy's picture of them, and below them perks, weapon and stats (`ClassPage.cs`). It is in the title menu, and on the training ground in the menu there as well, where a change shows at once. Left and right go through the seven, A takes one: it crosses its arms and is played from then on. The one looked at stands in a light from above. Every class has one weapon that is always its own, and its stats: both are in the list `kinds` in `Scripts/Items/Classes.cs`. A weapon he finds and puts on lasts until the run is over. The stats do nothing yet, the places for perks are empty. By itself it starts with F6 or `-- --classes`.
 
 It stands in for Appearance for now. `Classes.On` in `Scripts/Items/Classes.cs` is the one switch that brings Appearance back; found items and boons are the same either way. The admin mode is under Controls meanwhile. Where each one stands and how large it is there are the nodes under `Classes`, how it is seen is `Camera`.
 
