@@ -176,6 +176,7 @@ public sealed partial class Warlord : Foe
         AddChild(Rig = Genome.Breed.Body());
         Rig.Build(Genome, GlobalPosition, Yaw);
         Rig.Swept = Judge;
+        Rig.Again = () => judged = false;
         if (Awake) Rig.Threaten(IntroTime - 0.2f);
         ArmMoves.Rows(Genome, Rig.ArmBlows, out armsCalm, out armsFurious, out armsRear);
         AddChild(aura = new Aura { Carries = Nature });

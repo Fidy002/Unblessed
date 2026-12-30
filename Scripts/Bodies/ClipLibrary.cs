@@ -49,13 +49,31 @@ public static class ClipLibrary
     /// Movements made or reworked by hand lie here, one file each: <kind>/<clip>.tres. Where there is one, it is what is played.
     public static string FileOf(string kind, string clip) => $"res://Animations/{kind}/{clip}.tres";
 
-    /// kind: a name for this sort of body. clips: all it will ever play.
+    /// A blow of a moveset, <moveset>/<blow>, is made once for everybody who has hands, on the mannequin of the library.
+    public static string Shared(string clip) => $"res://Animations/Movesets/{clip}.tres";
+
+    /// What is played: that of this very kind, before the one for everybody. Null: there is none but perhaps in the library.
+    public static string Path(string kind, string clip) =>
+        ResourceLoader.Exists(FileOf(kind, clip)) ? FileOf(kind, clip) : clip.Contains('/') && ResourceLoader.Exists(Shared(clip)) ? Shared(clip) : null;
+
+    /// kind: a name for this sort of body. clips: all it will ever play, or all that it now needs besides what it had.
     public static Dictionary<string, Clip> For(string kind, Figure body, IReadOnlyList<string> clips)
     {
-        if (fitted.TryGetValue(kind, out var known)) return known;
-        known = new Dictionary<string, Clip>();
+        if (!fitted.TryGetValue(kind, out var known)) known = new Dictionary<string, Clip>();
+        var shared = new List<string>();
         foreach (string name in clips)
-            if (!known.ContainsKey(name) && ResourceLoader.Exists(FileOf(kind, name))) known[name] = Read(name, GD.Load<Animation>(FileOf(kind, name)), body);
+        {
+            if (known.ContainsKey(name) || Path(kind, name) is not string file) continue;
+            if (file == Shared(name)) shared.Add(name);
+            else known[name] = Read(name, GD.Load<Animation>(file), body);
+        }
+        if (shared.Count > 0)
+        {
+            Node scene = GD.Load<PackedScene>(sources[0]).Instantiate();
+            var skeleton = (Skeleton3D)scene.FindChildren("*", "Skeleton3D", true, false)[0];
+            foreach (string name in shared) known[name] = Fit(name, GD.Load<Animation>(Shared(name)), skeleton, body);
+            scene.Free();
+        }
         FitAll(body, clips, known);
         foreach (string name in clips) if (!known.ContainsKey(name)) throw new ArgumentException("There is no clip " + name);
         return fitted[kind] = known;

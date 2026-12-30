@@ -100,7 +100,7 @@ public static class WarlordMoves
         Weapon.Spear => Spear,
         _ => TwinBlades
     };
-    static School Of(WarlordGenome g) => g.Breed.School(g.Weapon);
+    public static School Of(WarlordGenome g) => g.Breed.School(g.Weapon);
 
     public static AttackDef[] Base(WarlordGenome g) => Of(g).Blows;
     static bool Own(int move) => move is not (RiteIndex or LeapIndex) && !ArmMoves.Is(move);
@@ -144,7 +144,7 @@ public static class WarlordMoves
     {
         bool far = distance > reach + 1.6f, away = distance > reach + 5.5f;
         var fit = new List<Beat[]>();
-        for (int i = 0; i < (enraged ? known.Length : KnownCalm); i++)
+        for (int i = 0; i < (enraged ? known.Length : Mathf.Min(KnownCalm, known.Length)); i++)
         {
             int first = known[i][0].Move;
             bool good = away ? Flies(ArtOf(g, first)) : far ? Bridges(g, first) : !Leaps(g, first);
