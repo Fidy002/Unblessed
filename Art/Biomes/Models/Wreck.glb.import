@@ -1,0 +1,25 @@
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+
+[deps]
+
+source_file="res://Art/Biomes/Models/Wreck.glb"
+
+[params]
+
+meshes/ensure_tangents=true
+meshes/generate_lods=true
+meshes/create_shadow_meshes=true
+meshes/light_baking=0
+animation/import=false
+_subresources={
+"materials": {
+"BarkShore": {
+"use_external/enabled": true,
+"use_external/path": "res://Art/Biomes/BarkShore.tres"
+}
+}
+}
