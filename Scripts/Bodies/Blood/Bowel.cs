@@ -18,6 +18,7 @@ public sealed partial class Bowel : MeshInstance3D
     const float Tick = 1f / 240f, Shrinks = 1.2f, Wraps = 0.16f; // Wraps: seconds it takes to lay itself around him
     const float Reach = 0.12f; // how far from a loose point his surface is felt
     const float Slack = 0.004f; // metres a loose point may move without being shown: nothing trembles
+    const float Twist = 0.9f; // how far one point may be turned against the next
     const int MostNear = 420;
     const int Rings = (Count - 1) * 7 + 1, Round = 14;
 
@@ -26,7 +27,7 @@ public sealed partial class Bowel : MeshInstance3D
     {
         public Vector4I Roots; // of the pelt, and how much of each
         public Vector4 Shares;
-        public Vector3 Rest; // or a place in the space of his body at rest, that goes along with one bone
+        public Vector3 Rest, Up; // or a place, and which way is outwards there, in the space of his body at rest, that goes along with one bone
     }
 
     enum State { Gone, Flies, Hangs, Falls }
@@ -40,7 +41,8 @@ public sealed partial class Bowel : MeshInstance3D
     int first, bone, nextFloor; // first: the first held point
     int[] near;
     Vector3[] nearAt, nearUp;
-    Vector3 root, firstSide = Vector3.Right, from;
+    Vector3 root, from;
+    float lean; // how it is turned around its own axis where it lies on him
     ShaderMaterial look;
     State state;
     bool onPelt, alone;
@@ -115,6 +117,7 @@ public sealed partial class Bowel : MeshInstance3D
                 one.floors[i] = one.floor;
             }
             one.at.CopyTo(one.shown, 0);
+            Array.Fill(one.sides, Vector3.Right);
             Stage.Add(one);
         }
     }
@@ -194,6 +197,8 @@ public sealed partial class Bowel : MeshInstance3D
         Array.Fill(was, from);
         Array.Fill(shown, from);
         Array.Clear(touches);
+        Array.Fill(sides, Vector3.Right);
+        lean = float.NaN;
         flight = Mathf.Clamp(from.DistanceTo(Lying(holds[holds.Length / 2], moved, cape)) / 6.5f, 0.35f, 0.9f);
         swirl = rng.Range(0f, Mathf.Tau);
         (age, rested, landed, owed, state, Visible) = (0f, 0f, 0f, 0f, State.Flies, true);
@@ -297,6 +302,7 @@ public sealed partial class Bowel : MeshInstance3D
         {
             float t = i / (way.Length - 1f), turn = begins + turns * t;
             Vector3 aside = x * Mathf.Cos(turn) + y * Mathf.Sin(turn);
+            way[i].Up = aside;
             way[i].Rest = begin + axis * (centre + slope * (t - 0.5f) + 0.006f * Mathf.Sin(t * 9f)) + aside * (Thick(turn) + thick * 0.95f);
         }
     }
@@ -315,6 +321,14 @@ public sealed partial class Bowel : MeshInstance3D
         return cape.GlobalPosition + p + n.Normalized() * (thick * 0.8f + (cape.Visible ? cape.Fur.Hair * 0.4f : 0f));
     }
 
+    Vector3 Outwards(in Hold h, Transform3D[] moved, Cape cape)
+    {
+        if (!onPelt) return (moved[bone].Basis * h.Up).Normalized();
+        Vector3 n = Vector3.Zero;
+        for (int k = 0; k < 4; k++) n += cape.Fur.Normals[h.Roots[k]] * h.Shares[k];
+        return n.Normalized();
+    }
+
     // ---------- how it moves ----------
 
     bool Held(int i) => state == State.Hangs && i >= first && i < first + holds.Length;
@@ -324,7 +338,7 @@ public sealed partial class Bowel : MeshInstance3D
         if (dt <= 0f) return;
         Vector3 way = figure.Root.Position - root;
         root = state == State.Falls ? at[Count / 2] : figure.Root.Position;
-        if (state == State.Flies) { Fly(dt, moved, cape); Draw(1f); return; }
+        if (state == State.Flies) { Fly(dt, moved, cape); Draw(1f, dt); return; }
         if (state == State.Falls) { Drop(dt); return; }
 
         age += dt;
@@ -357,7 +371,7 @@ public sealed partial class Bowel : MeshInstance3D
             if (Held(i)) { shown[i] = at[i]; continue; }
             Follow(i, i < first ? one : other);
         }
-        Draw(1f);
+        Draw(1f, dt, Outwards(holds[holds.Length / 2], moved, cape));
         if (age < stays) return;
 
         // All of it slips off him.
@@ -392,7 +406,7 @@ public sealed partial class Bowel : MeshInstance3D
         if (at[Count / 2].Y < floors[Count / 2] + thick + 0.05f || age > 6f) rested += dt;
         float lies = BloodLook.Now.GutLies;
         if (rested > lies + Shrinks) { Clear(); return; }
-        Draw(1f - Mathx.Smooth(0f, 1f, (rested - lies) / Shrinks));
+        Draw(1f - Mathx.Smooth(0f, 1f, (rested - lies) / Shrinks), dt);
     }
 
     /// What is seen lags behind by a hair, so that nothing trembles. along: how far what it hangs on has gone.
@@ -498,22 +512,58 @@ public sealed partial class Bowel : MeshInstance3D
         }
     }
 
-    void Draw(float grown)
+    /// grown: 1 is as thick as it is. dt: since the last picture. up: where the surface it lies on looks, at its middle. Zero: it lies on nothing.
+    void Draw(float grown, float dt, Vector3 up = default)
     {
         GlobalTransform = new Transform3D(Basis.Identity, root);
-        Vector3 side = firstSide;
+        Vector3 Way(int i) => (shown[Mathf.Min(i + 1, Count - 1)] - shown[Mathf.Max(i - 1, 0)]).Normalized();
+        // Which way round it lies is settled in the middle and handed on to both ends. Handed on from a loose end, every swing of that
+        // end would turn all of it around its own axis.
+        int middle = state == State.Hangs ? first + holds.Length / 2 : Count / 2;
+        Vector3 along = Way(middle), side = Across(sides[middle], along);
+        if (up != default)
+        {
+            Vector3 out_ = Across(up, along);
+            if (float.IsNaN(lean)) lean = out_.SignedAngleTo(side, along); // as it came in, so it stays
+            side = along.LengthSquared() > 0.5f ? out_.Rotated(along, lean) : side;
+        }
+        sides[middle] = side;
+        float gently = 1f - Mathf.Exp(-5f * dt);
+        for (int step = -1; step <= 1; step += 2)
+        {
+            Vector3 way = along;
+            side = sides[middle];
+            for (int i = middle + step; i >= 0 && i < Count; i += step)
+            {
+                Vector3 next = Way(i);
+                if (way.LengthSquared() > 0.5f && next.LengthSquared() > 0.5f && way.Dot(next) > -0.99f) side = new Quaternion(way, next) * side;
+                side = Across(side, next);
+                if (!Held(i))
+                {
+                    // A loose end keeps to itself how it is turned. Only if it is twisted too far against its neighbour does it give way, lazily.
+                    Vector3 own = Across(sides[i], next, side);
+                    float twisted = own.SignedAngleTo(side, next), much = Mathf.Max(Mathf.Abs(twisted) - Twist, 0f) * Mathf.Sign(twisted);
+                    side = much != 0f && next.LengthSquared() > 0.5f ? own.Rotated(next, much * gently) : own;
+                }
+                sides[i] = side;
+                way = next;
+            }
+        }
         for (int i = 0; i < Count; i++)
         {
-            Vector3 way = (shown[Mathf.Min(i + 1, Count - 1)] - shown[Mathf.Max(i - 1, 0)]).Normalized();
-            side = Mathx.OnPlane(side, way);
-            side = side.LengthSquared() > 1e-6f ? side.Normalized() : way.Cross(Mathf.Abs(way.Y) < 0.9f ? Vector3.Up : Vector3.Right).Normalized();
-            if (i == 0) firstSide = side;
-            sides[i] = side;
             Vector3 p = shown[i] - root;
             nodes[i] = new Vector4(p.X, p.Y, p.Z, thick * grown);
         }
         look.SetShaderParameter("nodes", nodes);
         look.SetShaderParameter("sides", sides);
         look.SetShaderParameter("beat", gap / 0.04f * 0.02f / thick);
+    }
+
+    /// The part of it that stands square on that way, one metre long. or: if there is none.
+    static Vector3 Across(Vector3 side, Vector3 way, Vector3 or = default)
+    {
+        side = Mathx.OnPlane(side, way);
+        if (side.LengthSquared() > 1e-6f) return side.Normalized();
+        return or != default ? or : way.Cross(Mathf.Abs(way.Y) < 0.9f ? Vector3.Up : Vector3.Right) is var any && any.LengthSquared() > 1e-6f ? any.Normalized() : Vector3.Right;
     }
 }

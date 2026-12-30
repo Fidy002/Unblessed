@@ -35,9 +35,9 @@ public sealed partial class Blood : Node3D
         AddChild(drops = new Motes(1500, false, Stage.Texture<Texture2D>("BloodDrop")) { Gravity = 9.81f, Streak = 0.022f, Lands = Land });
         AddChild(mist = new Motes(150, false, Stage.Texture<Texture2D>("Mist")) { Gravity = 2.45f, Grows = 4.7f, Tint = new Color(1f, 1f, 1f, 0.55f) });
         BloodLook look = BloodLook.Now;
-        Paint(drops, (look.Thin.SrgbToLinear() * 1.9f).LinearToSrgb()).SetShaderParameter("soft", 0.01f);
+        Paint(drops, (look.Thin.SrgbToLinear() * 2.3f).LinearToSrgb()).SetShaderParameter("soft", 0.01f);
         drops.Look.SetShaderParameter("clear", 1.5f);
-        Paint(mist, (look.Thin.SrgbToLinear() * 1.5f).LinearToSrgb()); // light goes through what flies
+        Paint(mist, (look.Thin.SrgbToLinear() * 2f).LinearToSrgb()); // light goes through what flies
         foreach (string flesh in new[] { "Gore", "Clot" }) look.On(GD.Load<ShaderMaterial>(Art + flesh + ".tres"));
         Color stain = look.Over(Painted, 0.1f);
         string[] kinds = { "Blood_A", "Blood_B", "Blood_C", "Blood_D" };
