@@ -30,7 +30,7 @@ Every movement of the hero is a file in `Animations/Hero`, made on his own bones
 
 `Godot --editor --path . -- --animation=Hero/Walk`
 
-This opens `Scenes/Animation/Hero.tscn` with that movement in the animation panel. Click a joint of the skeleton, turn it, press the key button, save. The length of his steps is measured from the movement, so the feet keep up with him however it is changed.
+This opens `Scenes/Animation/Hero.tscn` with that movement in the animation panel. Click a joint of the skeleton, turn it, press the key button, save. The eye at the end of the bar, or G, shows the body without bones and rings. The length of his steps is measured from the movement, so the feet keep up with him however it is changed.
 
 `addons/animation_desk/Bake.tscn` writes what is missing there from the animation library, and never touches a file that exists. Warlords play the library, fitted to their bones, until a file for them exists: `Godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Sword_Regular_A`
 
