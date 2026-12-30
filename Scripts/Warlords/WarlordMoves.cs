@@ -186,7 +186,7 @@ public static class WarlordMoves
         if (fit.Exists(r => r != last)) fit.RemoveAll(r => r == last);
         Beat[] row = fit[Chance.Range(0, fit.Count)];
         // Sometimes only one blow, and it takes its time.
-        float single = g.Has(Strength.Relentless) || enraged ? 0.06f : g.Weakness == Weakness.ShortWinded ? 0.5f : 0.2f - 0.04f * g.Tier;
+        float single = g.Has(Strength.Relentless) || enraged ? 0.06f : g.Weakness == Weakness.ShortWinded ? 0.5f : 0.2f - 0.04f * WarlordGenome.Climb(g.Tier);
         if (Chance.Value >= single) return row;
         float mood = Chance.Value;
         return new[] { new Beat(row[0].Move, mood < 0.3f ? Timing.Straight : mood < 0.65f ? Timing.Held : Timing.Late) };

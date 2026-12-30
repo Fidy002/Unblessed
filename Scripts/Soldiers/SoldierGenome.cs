@@ -34,7 +34,7 @@ public sealed class SoldierGenome
     public static SoldierGenome Create(int seed, int tier, WeaponKind holds)
     {
         var rng = new Rng(seed);
-        float hurts = 1f + 0.15f * tier, own = rng.Range(0.94f, 1.06f);
+        float hurts = 1f + 0.15f * WarlordGenome.Climb(tier), own = rng.Range(0.94f, 1.06f);
         var g = new SoldierGenome { Holds = holds, Walk = 1.45f * own, Run = 3.5f * own };
         (g.MaxHealth, g.Balance) = holds switch
         {
@@ -44,7 +44,7 @@ public sealed class SoldierGenome
             WeaponKind.Crossbow => (78f, 1.8f),
             _ => (96f, 3f)
         };
-        g.MaxHealth *= rng.Range(0.95f, 1.05f) * (1f + 0.3f * tier);
+        g.MaxHealth *= rng.Range(0.95f, 1.05f) * (1f + 0.3f * WarlordGenome.Climb(tier));
         if (holds == WeaponKind.Bow) (g.ArrowSpeed, g.ArrowDrop) = (30f, 7f);
         if (holds == WeaponKind.Crossbow) (g.ArrowSpeed, g.ArrowDrop, g.Reload) = (40f, 4f, 2.7f);
         g.Blows = holds switch
