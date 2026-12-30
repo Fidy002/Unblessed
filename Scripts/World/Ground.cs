@@ -58,6 +58,13 @@ public sealed partial class Ground : Node3D
         return i >= 0 && k >= 0 && i < Cells && k < Cells && paint[(k * Cells + i) * 3 + 2] > 127;
     }
 
+    /// 0 to 1: how much of it is rock.
+    public float Rock(float x, float z)
+    {
+        int i = Mathf.Clamp((int)((x + Half) / Cell), 0, Cells - 1), k = Mathf.Clamp((int)((z + Half) / Cell), 0, Cells - 1);
+        return paint[(k * Cells + i) * 3 + 2] / 255f;
+    }
+
     // ---------- making it ----------
 
     public void Raise(WorldPlan plan)

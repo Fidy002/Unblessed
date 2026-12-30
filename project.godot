@@ -917,6 +917,10 @@ biome_map_more={
 "type": "sampler2D",
 "value": ""
 }
+snow_land={
+"type": "sampler2D",
+"value": ""
+}
 sea_map={
 "type": "sampler2D",
 "value": ""

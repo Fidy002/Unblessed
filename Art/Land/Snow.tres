@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Art/Shaders/snow.gdshader" id="1"]
+
+[sub_resource type="FastNoiseLite" id="Noise"]
+noise_type = 1
+seed = 11
+frequency = 0.018
+fractal_octaves = 5
+fractal_gain = 0.55
+
+[sub_resource type="NoiseTexture2D" id="Grain"]
+width = 512
+height = 512
+generate_mipmaps = true
+seamless = true
+as_normal_map = true
+bump_strength = 6.0
+noise = SubResource("Noise")
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/grain = SubResource("Grain")
+shader_parameter/fresh = Color(0.93, 0.95, 0.98, 1)
+shader_parameter/deep = Color(0.62, 0.76, 0.93, 1)
+shader_parameter/sparkle = 1.0

@@ -36,9 +36,10 @@ public static class Dust
         ((ShaderMaterial)((QuadMesh)grit.Multimesh.Mesh).Material).SetShaderParameter("soft", 0.02f);
     }
 
-    /// force: about 0.3 for a light step, 1 for a giant's, 2 for a landing.
+    /// force: about 0.3 for a light step, 1 for a giant's, 2 for a landing. Where snow lies it is that which flies.
     public static void Burst(Vector3 at, float force)
     {
+        if (Snow.Blow(at, 0.3f + 0.6f * force, force)) return;
         Prepare();
         float half = force * 0.5f, turn = Chance.Range(0f, 360f);
         int count = Mathf.RoundToInt(Mathx.Lerp(5f, 26f, half));

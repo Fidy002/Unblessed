@@ -134,6 +134,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
         if (g.Weapon == Weapon.TwinBlades) Hold(g, 'l');
         recoil = new Recoil(spine, head, armL, armR);
         footing = new Footing(figure);
+        wade = Wade.Of(figure, size);
         kneel = new Kneel(figure, spine, true) { Landed = () => Stomp(at + figure.Root.Forward * (0.3f * size), Mathx.Lerp(0.7f, 1.3f, Heft), false) };
         gait = new Gait(figure);
         stoop = new Stoop(figure, spine);
@@ -294,6 +295,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
         where.Y = Ground;
         Dust.Burst(where, 2f * force);
         Sfx.Play(step ? Sound.Stomp : Sound.Slam, where, Mathx.Clamp01(force), Mathx.Lerp(0.95f, 0.75f, Heft));
+        if (Snow.At(where)) Sfx.Play(Sound.SnowLand, where, Mathx.Clamp01(force) * 0.8f, 0.7f);
         if (!step) gait.Give(0.06f);
         Player me = Player.Local;
         if (me == null || PlayerCamera.Instance == null) return;
@@ -328,6 +330,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
         }
         Animate(dt);
         Settle(dt);
+        wade.Step(dt);
         figure.Show();
         Sweep(dt);
         foreach (Weaponry w in weapons) w.Trail.Draw(dt);
@@ -518,6 +521,8 @@ public sealed partial class FiendRig : Node3D, IHitStop
     /// Called after it has moved, once for each weapon and picture in which that can cut: the way of the blade, and how thick it is.
     public Action<BladeTrace, float> Swept { get; set; }
 
+    Wade wade;
+
     void Sweep(float dt)
     {
         bool blow = doing == Doing.Attack;
@@ -530,7 +535,9 @@ public sealed partial class FiendRig : Node3D, IHitStop
             float light = live && w.Trace.Cuts ? attack.Heavy ? 1.3f : 1f : near ? 0.1f : 0f;
             if (Thrusting) w.Trail.AddStab(w.Trace, 2f * w.Thick * size, light * 1.5f, dt);
             else w.Trail.Add(w.Trace, light, dt);
-            if (live) Swept?.Invoke(w.Trace, w.Thick * size);
+            if (!live) continue;
+            Swept?.Invoke(w.Trace, w.Thick * size);
+            Snow.Cut(w.Trace, w.Thick * size);
         }
     }
 

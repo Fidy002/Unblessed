@@ -21,6 +21,7 @@ uniform sampler2D shore_normal : hint_normal, filter_linear_mipmap_anisotropic, 
 global uniform sampler2D biome_map_more : filter_linear, repeat_disable; // snow, shore
 global uniform sampler2D biome_map : filter_linear, repeat_disable; // forest, heath, salt, ash; the rest is rye
 global uniform vec2 biome_land;
+global uniform sampler2D snow_land : filter_linear, repeat_disable; // height of the ground, depth of the snow on it. See Snow.cs
 uniform sampler2D mud_colour : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mud_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mud_orm : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -126,4 +127,11 @@ void fragment() {
 	AO = orm.r;
 	ROUGHNESS = orm.g;
 	METALLIC = 0.0;
+	// Close by the snow itself lies on top (snow.gdshader). From afar only its colour is left.
+	vec2 points = vec2(textureSize(snow_land, 0));
+	float white = smoothstep(0.03, 0.16, texture(snow_land, ((place.xz - biome_land.x) * biome_land.y * (points - 1.0) + 0.5) / points).g);
+	ALBEDO = mix(ALBEDO, vec3(0.85, 0.89, 0.95), white);
+	NORMAL_MAP = mix(NORMAL_MAP, vec3(0.5, 0.5, 1.0), white * 0.8);
+	AO = mix(AO, 1.0, white);
+	ROUGHNESS = mix(ROUGHNESS, 0.85, white);
 }

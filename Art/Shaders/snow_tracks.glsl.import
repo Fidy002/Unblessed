@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dfl7i3qutuveg"
+path="res://.godot/imported/snow_tracks.glsl-43486b7f96843468b3441d24769eca84.res"
+
+[deps]
+
+source_file="res://Art/Shaders/snow_tracks.glsl"
+dest_files=["res://.godot/imported/snow_tracks.glsl-43486b7f96843468b3441d24769eca84.res"]
+
+[params]
+

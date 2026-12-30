@@ -11,6 +11,7 @@ public sealed partial class Remnant : RigidBody3D
     static readonly PhysicsMaterial stony = new() { Friction = 0.6f };
 
     Transform3D before, now;
+    readonly Wade wade = new();
 
     /// Goes wherever this goes. Null: nothing does.
     public Node3D Shows { get; set; }
@@ -43,7 +44,28 @@ public sealed partial class Remnant : RigidBody3D
     public override void _Process(double delta)
     {
         if (Shows != null) Shows.GlobalTransform = Seen * Offset;
+        if (!Sleeping) wade.Step(Clock.Delta);
     }
 
-    public void Add(Shape3D shape, Transform3D at) => AddChild(new CollisionShape3D { Shape = shape, Transform = at });
+    public void Add(Shape3D shape, Transform3D at)
+    {
+        AddChild(new CollisionShape3D { Shape = shape, Transform = at });
+        // Both its ends drag through the snow.
+        (Vector3 end, float round) = shape switch
+        {
+            CapsuleShape3D c => (Vector3.Up * (c.Height * 0.5f - c.Radius), c.Radius),
+            SphereShape3D s => (Vector3.Zero, s.Radius),
+            BoxShape3D b => (Longest(b.Size), Mathf.Clamp(b.Size[(int)b.Size.MinAxisIndex()] * 0.5f, 0.05f, 0.4f)),
+            _ => (Vector3.Zero, 0.1f)
+        };
+        wade.Add(() => Seen * (at * end), round);
+        if (end != Vector3.Zero) wade.Add(() => Seen * (at * -end), round);
+    }
+
+    static Vector3 Longest(Vector3 size)
+    {
+        Vector3 way = Vector3.Zero;
+        way[(int)size.MaxAxisIndex()] = size[(int)size.MaxAxisIndex()] * 0.45f;
+        return way;
+    }
 }

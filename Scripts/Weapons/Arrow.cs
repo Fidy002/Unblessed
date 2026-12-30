@@ -89,6 +89,7 @@ public sealed partial class Arrow : Node3D
         if (!stone) return;
         Sparks.Burst(wall, normal, 0.3f);
         Sfx.Play(Sound.Stick, wall, 0.5f);
+        Snow.Blow(wall, 0.2f, 0.25f);
         Stick(wall, way, null);
     }
 

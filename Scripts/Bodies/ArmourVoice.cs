@@ -5,7 +5,7 @@ using Godot;
 namespace Unblessed;
 
 /// His boots on the ground, and what he wears: heard with every step, when he jumps, lands, rolls, climbs and strikes. It only looks at
-/// what his body does. The boots lie in Sounds/StoneStep, SoftStep, StoneLand and SoftLand, the armour in <Stuff>Step, <Stuff>Move and
+/// what his body does. The boots lie in Sounds/StoneStep, SoftStep and SnowStep, StoneLand, SoftLand and SnowLand, the armour in <Stuff>Step, <Stuff>Move and
 /// <Stuff>Land. Tools/build_steps.py makes them, all equally loud; how loud they are in the game is said here.
 public sealed class ArmourVoice
 {
@@ -144,8 +144,8 @@ public sealed class ArmourVoice
     /// A boot comes down there, or both.
     void Tread(Cue cue, Vector3 there, float loud)
     {
-        bool soft = Floor.Soft(there), step = cue == Cue.Step;
-        Sfx.Play(step ? soft ? Sound.SoftStep : Sound.StoneStep : soft ? Sound.SoftLand : Sound.StoneLand, there, Boots * share * loud * Chance.Range(1f - Softer, 1f));
+        bool snow = Snow.At(there), soft = snow || Floor.Soft(there), step = cue == Cue.Step;
+        Sfx.Play(step ? snow ? Sound.SnowStep : soft ? Sound.SoftStep : Sound.StoneStep : snow ? Sound.SnowLand : soft ? Sound.SoftLand : Sound.StoneLand, there, Boots * share * loud * Chance.Range(1f - Softer, 1f));
         Say(cue, loud * Worn);
     }
 
