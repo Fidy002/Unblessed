@@ -299,7 +299,7 @@ public sealed partial class Player : CharacterBody3D
     void SwitchBlade()
     {
         do chosen = chosen >= Element.None ? 0 : chosen + 1;
-        while (chosen < Element.None && !elements[(int)chosen]);
+        while (chosen < Element.None && !elements[(int)chosen] && !Director.Practice);
         Sfx.Play(Sound.Item, GlobalPosition, 0.4f);
     }
 
