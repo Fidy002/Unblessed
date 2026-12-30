@@ -9,6 +9,7 @@ namespace Unblessed;
 public static class Floor
 {
     public const uint Layer = 1; // everything that stands around in an arena, and its ground
+    public const uint Fence = 16; // around the island: only whoever walks bumps into it
     const int Cells = 1200;
     const float Half = Arena.Radius, Lowest = -0.15f, Range = 0.3f; // metres: half its width, and what a byte of 0 and of 255 mean
     const float Muddy = 0.012f; // metres above the slab: from here on it is mud that lies on the stones

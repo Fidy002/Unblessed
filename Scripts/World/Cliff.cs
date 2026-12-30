@@ -14,6 +14,7 @@ public sealed class Cliff
     public readonly bool Pit;
     public readonly Vector2[] Rim; // its corners, with the clock seen from above
     public readonly float Reach;
+    readonly System.Func<Vector2, float> top; // null: level
 
     public Cliff(Vector2 middle, float radius, float level, bool pit, ref Rng rng)
     {
@@ -32,6 +33,14 @@ public sealed class Cliff
             Rim[i] = middle + way * far - axis * (Mathx.Dot(way, axis) * far * (1f - narrow));
         }
         Reach = Farthest();
+    }
+
+    /// The edge of the island, as if it were one large table.
+    public Cliff(WorldPlan plan)
+    {
+        Rim = plan.Coast.Rim(3.5f, 0f, 0f);
+        Reach = Farthest();
+        top = at => plan.Coast.Top(at, plan.Land(at));
     }
 
     /// The next step on top of another one: the same outline, smaller.
@@ -69,7 +78,7 @@ public sealed class Cliff
     public bool Near(Vector2 at, float metres) => (at - Middle).LengthSquared() < (Reach + metres) * (Reach + metres);
 
     /// The ground on top, or the floor, not quite even.
-    public float Ground(Vector2 at) =>
+    public float Ground(Vector2 at) => top != null ? top(at) :
         Level + (Perlin.Noise(at.X / 31f + 400f, at.Y / 31f + 400f) - 0.5f) * 1.2f + (Perlin.Noise(at.X / 7f + 700f, at.Y / 7f + 700f) - 0.5f) * 0.35f;
 
     /// The height of the terrain here, if it were this without the cliff.

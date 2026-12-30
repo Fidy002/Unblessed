@@ -19,7 +19,7 @@ public sealed partial class WorldMap : Control
     Vector2 mouse;
 
     /// The mountains around the land are its edge.
-    static float Reach => WorldPlan.Edge + 25f;
+    static float Reach => WorldPlan.Size * 0.5f - 1f;
     /// Pixels for a metre.
     float PerMetre => (Size.Y * 0.5f - Margin) / Reach * zoom;
 
@@ -107,7 +107,7 @@ public sealed partial class WorldMap : Control
         {
             Vector2 way = Vector2.Up.Rotated(i * Mathf.Tau / Sides);
             int a = 1 + i * 2, b = 1 + (i + 1) % Sides * 2;
-            Point(a, way * (WorldPlan.Edge + 5f), 0.94f);
+            Point(a, way * (WorldPlan.Edge + 32f), 0.94f);
             Point(a + 1, way * Reach, 0f);
             foreach (int corner in new[] { 0, a, b, a, a + 1, b + 1, a, b + 1, b }) index[k++] = corner;
         }

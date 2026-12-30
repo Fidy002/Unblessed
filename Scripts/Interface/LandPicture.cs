@@ -71,8 +71,8 @@ public static class LandPicture
                 color = Mathx.Lerp(color, Palette.Shadow * 0.5f, Mathx.Inverse(0.7f, 1.5f, Mathf.Sqrt(east * east + north * north)));
                 // How far its warlord goes.
                 color = Mathx.Lerp(color, pale ? Palette.Shadow : Palette.Bone, 0.45f * Mathx.Inverse(1.4f, 0.4f, Mathf.Abs(arena - Arena.Radius)));
-                // Nobody gets over the mountains.
-                color = Mathx.Lerp(color, Palette.Shadow * 0.5f, Mathx.Inverse(WorldPlan.Edge, WorldPlan.Edge + 25f, at.Length()));
+                // Around it lies the sea, paler where it is shallow.
+                if (plan.Coast.Out(at) > -45f) color = Mathx.Lerp(color, Mathx.Lerp(new Color(0.2f, 0.33f, 0.35f), new Color(0.06f, 0.12f, 0.15f), Mathx.Inverse(Coast.Sea, Coast.Sea - 3f, heights[here])), Mathx.Inverse(Coast.Sea + 0.5f, Coast.Sea - 0.3f, heights[here]));
                 (dots[dot], dots[dot + 1], dots[dot + 2]) = ((byte)color.R8, (byte)color.G8, (byte)color.B8);
             }
         Image image = Image.CreateFromData(side, side, false, Image.Format.Rgb8, dots);

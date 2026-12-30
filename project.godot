@@ -896,6 +896,7 @@ locale/translations=PackedStringArray("res://Texts/de.po")
 3d_physics/layer_2="Players"
 3d_physics/layer_3="Remains"
 3d_physics/layer_4="Bans"
+3d_physics/layer_5="Fence"
 3d_physics/layer_8="Shards"
 
 [physics]
@@ -913,6 +914,14 @@ occlusion_culling/use_occlusion_culling=true
 [shader_globals]
 
 biome_map={
+"type": "sampler2D",
+"value": ""
+}
+biome_map_more={
+"type": "sampler2D",
+"value": ""
+}
+sea_map={
 "type": "sampler2D",
 "value": ""
 }
