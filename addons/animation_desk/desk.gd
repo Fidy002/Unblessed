@@ -32,6 +32,9 @@ func _enter_tree() -> void:
 	back.pressed.connect(_restore)
 	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, back)
 	EditorInterface.get_selection().selection_changed.connect(_hold_joints)
+	EditorInterface.get_selection().selection_changed.connect(_to_skeleton)
+	scene_changed.connect(_scene_changed)
+	_scene_changed.call_deferred(EditorInterface.get_edited_scene_root())
 
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with(WORD):
@@ -42,11 +45,60 @@ func _exit_tree() -> void:
 	if bare == null:
 		return # this file was replaced while an older one was running
 	EditorInterface.get_selection().selection_changed.disconnect(_hold_joints)
+	EditorInterface.get_selection().selection_changed.disconnect(_to_skeleton)
+	scene_changed.disconnect(_scene_changed)
 	_strip(false)
 	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, bare)
 	bare.queue_free()
 	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, back)
 	back.queue_free()
+
+
+# ---------- the skeleton ----------
+
+## The one the movements of this scene move. Null: this is no scene of the desk.
+static func body_of(root: Node) -> Skeleton3D:
+	if root == null or not root.scene_file_path.begins_with("res://Scenes/Animation/") or not root.has_node("Animations") or not root.has_node("Model"):
+		return null
+	var found := root.get_node("Model").find_children("*", "Skeleton3D", true, false)
+	return found[0] if found else null
+
+
+## However such a scene was opened: its movements are in the animation panel and its joints can be turned at once.
+func _scene_changed(root: Node) -> void:
+	if body_of(root) == null:
+		return
+	for i in 3: # until the editor has chosen again what was chosen last time
+		await get_tree().process_frame
+	if root != EditorInterface.get_edited_scene_root():
+		return
+	EditorInterface.set_main_screen_editor("3D")
+	EditorInterface.edit_node(root.get_node("Animations"))
+	await get_tree().process_frame
+	_show_joints()
+
+
+## What there is to choose around the skeleton has nothing to work on. The skeleton is meant; the panel keeps the movement.
+func _to_skeleton() -> void:
+	var root := EditorInterface.get_edited_scene_root()
+	var body := body_of(root)
+	var chosen := EditorInterface.get_selection().get_selected_nodes()
+	if body and chosen.size() == 1 and (chosen[0] == root.get_node("Animations") or chosen[0].is_ancestor_of(body)):
+		_show_joints.call_deferred()
+
+
+## Bones and joints are only drawn, and can only be turned, while the skeleton is chosen and the button for its joints is down.
+func _show_joints() -> void:
+	var body := body_of(EditorInterface.get_edited_scene_root())
+	if body == null:
+		return
+	EditorInterface.edit_node(body)
+	await get_tree().process_frame
+	for menu: MenuButton in EditorInterface.get_base_control().find_children("*", "MenuButton", true, false):
+		if menu.text == "Skeleton3D" and menu.is_visible_in_tree():
+			var joints := menu.get_parent().get_child(menu.get_index() + 1) as Button
+			if joints and joints.toggle_mode:
+				joints.button_pressed = true
 
 
 ## Only the movement that is open changes, and only once the scene is saved does its file.
@@ -131,12 +183,5 @@ func _open(what: String) -> void:
 	EditorInterface.edit_node(player)
 	await get_tree().process_frame
 	player.seek(0.0, true)
-	# The animation panel keeps the movement; with the skeleton selected its joints can be turned at once.
-	EditorInterface.edit_node(root.get_node("Model").find_children("*", "Skeleton3D", true, false)[0])
-	await get_tree().process_frame
-	for menu: MenuButton in EditorInterface.get_base_control().find_children("*", "MenuButton", true, false):
-		if menu.text == "Skeleton3D" and menu.is_visible_in_tree():
-			var joints := menu.get_parent().get_child(menu.get_index() + 1) as Button
-			if joints and joints.toggle_mode:
-				joints.button_pressed = true
+	await _show_joints()
 	print("Animation desk: ", what)

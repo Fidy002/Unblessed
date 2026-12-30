@@ -30,7 +30,7 @@ Every movement is a file in `Animations`, made on the very body that plays it, a
 
 `Godot --editor --path . -- --animation=Hero/Walk`
 
-This opens `Scenes/Animation/Hero.tscn` with that movement in the animation panel. Click a joint of the skeleton, turn it, press the key button, save. The eye at the end of the bar, or G, shows the body without bones and rings.
+This opens `Scenes/Animation/Hero.tscn` with that movement in the animation panel. Opening one of these scenes by hand does as well: choose the movement in the panel, bones and joints are there. Click a joint of the skeleton, turn it, press the key button, save. The eye at the end of the bar, or G, shows the body without bones and rings.
 
 | Folder | What is in there |
 | --- | --- |
