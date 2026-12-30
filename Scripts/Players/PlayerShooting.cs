@@ -15,6 +15,7 @@ public sealed partial class Player
     int tilt; // degrees he aims up or down, for the others
     Vector3 sight, preyAt, preyPace;
     Foe prey;
+    WeaponType armed; // the one his quiver was filled for
 
     /// The weapon in his hand.
     public WeaponType Type => rig.Type;
@@ -39,14 +40,14 @@ public sealed partial class Player
     public void Take(WeaponType type)
     {
         if (type == null || type == Type) return;
-        rig.Take(type);
-        FillQuiver();
+        rig.Take(type); // if he lies there, once he is up again
         // Whatever he was doing, he did it with the other one.
         if (Mine && (PlayerMoves.IsAttack(Action) || Action is PlayerAction.Charge or PlayerAction.Draw or PlayerAction.Loose or PlayerAction.Reload)) Begin(PlayerAction.Free);
     }
 
     void FillQuiver()
     {
+        armed = Type;
         quiver = Type.Shot?.Most ?? 0f;
         rig.Loaded = loaded = true;
     }
@@ -62,6 +63,7 @@ public sealed partial class Player
     /// Once in every picture: whether he aims, how fast his target moves, and where he looks along his arrow.
     void Watch(float dt)
     {
+        if (Type != armed) FillQuiver();
         Aiming = input.Held("aim") && !input.Held("event") && Action is not (PlayerAction.Cling or PlayerAction.Climb or PlayerAction.Down or PlayerAction.Finisher);
         if (Type.Shot == null) { rig.AimWay = null; tilt = 0; return; }
         if (Target != null && !IsInstanceValid(Target)) Target = null;

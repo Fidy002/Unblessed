@@ -938,7 +938,7 @@ public sealed partial class Player : CharacterBody3D
         {
             NearDeath = NearDeathFirst + NearDeathStep * downs++;
             daze.Clear();
-            rig.Flinch(away, blow.Heavy ? 40f : 27f);
+            Rpc(MethodName.FellRpc, away * (blow.Heavy ? 4.6f : 3.2f) + Vector3.Up * 1.2f, cuts);
             Begin(PlayerAction.Down);
             return true;
         }
@@ -1022,6 +1022,9 @@ public sealed partial class Player : CharacterBody3D
         Blood.Burst(at, away * 1.6f, heavy ? 0.55f : 0.35f);
         Auras.Burst((Element)element, at, away, heavy ? 0.8f : 0.5f);
     }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void FellRpc(Vector3 push, bool cut) => rig.Fall(push, cut);
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void BlockedRpc(Vector3 at, Vector3 toAttacker, bool heavy)

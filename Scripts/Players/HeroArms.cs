@@ -7,6 +7,7 @@ namespace Unblessed;
 public sealed partial class HeroRig
 {
     HeldWeapon held;
+    WeaponType waits; // until he is on his feet again
     Stance stance; // how he holds what shoots. Null: it does not
     int[] upperBody;
     Vector3 leftFist, palmOut; // of the left hand: the axis of whatever it closes around, and from the wrist to its middle
@@ -24,6 +25,7 @@ public sealed partial class HeroRig
     /// Another weapon. He fights with it from now on.
     public void Take(WeaponType type)
     {
+        if (corpse is { Lies: true }) { waits = type ?? waits; return; }
         if (type == null || type == Type) return;
         stowed = false;
         held?.Free();
