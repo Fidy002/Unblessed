@@ -71,6 +71,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         head = figure[Bone.Head];
         armR = figure[Bone.RightUpperArm];
         figure.Stand(Vector3.Zero, Quaternion.Identity, 1f);
+        level = head.Rotation.Inverse();
         Take(kind.Weapon);
         FindLimbs();
         FindLeftHand();

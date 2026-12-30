@@ -47,6 +47,9 @@ public sealed partial class Cape : MeshInstance3D
     /// Metres from the middle of his chest to his back, with all he wears.
     public float Depth => fit?.Depth ?? 0.2f;
 
+    /// Where every point of the cloth is right now.
+    public Vector3[] Places => System.Array.ConvertAll(cloth.Points, p => p + GlobalPosition);
+
     public void Hang(Figure on, CapeFit measured, Color color)
     {
         body = on;

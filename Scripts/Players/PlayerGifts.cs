@@ -29,6 +29,8 @@ public sealed partial class Player
     public float DefianceLeft => Mathf.Max(0f, defianceLeft);
     /// Seen, or not: he stands between the lens and a warlord that makes its entrance.
     public void ShowBody(bool seen) { if (rig.Visible != seen) rig.Visible = seen; }
+    /// On his feet and whole again, wherever he is. For practice.
+    public void Raise() { Refresh(); Begin(PlayerAction.Free); }
     /// When he last wanted to do something and had no breath for it, or no mana.
     public float RefusedAt { get; private set; } = -10f;
     public float DryAt { get; private set; } = -10f;

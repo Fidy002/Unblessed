@@ -17,7 +17,8 @@ public sealed partial class PlayerInputs : Node
 
     /// The boss lab has the controls: the mouse is free, and of the controller only sticks, shoulders and triggers are his.
     public static bool Lent { get; set; }
-    static bool Taken(StringName action) => Lent && (action == "jump" || action == "dodge" || action == "skill" || action == "flask" || action == "mana_flask" || action == "item_left" || action == "item_right");
+    static bool Taken(StringName action) => Lent && (action == "jump" || action == "dodge" || action == "skill" || action == "flask" || action == "mana_flask" || action == "item_left" || action == "item_right"
+        || Glyphs.Now == Glyphs.Device.Keyboard && (action == "light" || action == "guard"));
 
     /// False while a menu is open, a warlord makes its entrance or another window is in front.
     public bool Listens => focused && !Title.Open && !Entrance.Runs;
@@ -64,7 +65,7 @@ public sealed partial class PlayerInputs : Node
     public Vector2I Flick()
     {
         Vector2 stick = Stick;
-        int turned = wheel;
+        int turned = Lent ? 0 : wheel;
         wheel = 0;
         bool far = stick.Length() > 0.75f, fresh = far && !flicked;
         flicked = far || flicked && stick.Length() > 0.35f;

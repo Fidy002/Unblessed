@@ -95,7 +95,7 @@ public sealed partial class Director : Node
     {
         if (!Runs || !Multiplayer.IsServer()) return;
         Forget();
-        SetPhase(RunPhase.Camp);
+        SetPhase(Practice ? RunPhase.Hunt : RunPhase.Camp);
         Admit(1);
     }
 
@@ -169,7 +169,7 @@ public sealed partial class Director : Node
         omen = 0f;
         Felled = 0;
         cast = WarlordGenome.Deal(World.Instance.Plan.Seed, WarlordsPerRun);
-        Camps.Instance.Lay(World.Instance.Plan);
+        if (!Practice) Camps.Instance.Lay(World.Instance.Plan);
     }
 
     void SetPhase(RunPhase next)
@@ -310,7 +310,7 @@ public sealed partial class Director : Node
     /// Host, from the warlord itself.
     public void WarlordFell(Warlord fallen)
     {
-        if (Phase != RunPhase.Hunt) return; // a last blow cannot undo a lost run
+        if (Practice || Phase != RunPhase.Hunt) return; // a last blow cannot undo a lost run
         Felled++;
         Rpc(MethodName.TakePowerRpc, fallen.Genome.Seed, fallen.Genome.Tier, Chance.Range(0, fallen.Genome.Strengths.Length));
         SetPhase(Felled >= WarlordsPerRun ? RunPhase.Won : RunPhase.Respite);

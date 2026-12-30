@@ -58,6 +58,15 @@ public static class Paint
     /// A line that fades out to the right.
     public static void Rule(this CanvasItem on, Vector2 from, float width, float thick = 2f) => on.DrawTextureRect(Fading, new Rect2(from.X, from.Y - thick * 0.5f, width, thick), false, Palette.Ember);
 
+    /// Shows what this small world films, as sharp as the screen can show it.
+    public static void Film(this TextureRect on, SubViewport film)
+    {
+        Vector2 seen = on.Size * on.GetScreenTransform().Scale;
+        var size = new Vector2I(Mathf.Clamp(Mathf.RoundToInt(seen.X), 64, 4096), Mathf.Clamp(Mathf.RoundToInt(seen.Y), 64, 4096));
+        if (film.Size != size) film.Size = size;
+        on.Texture ??= film.GetTexture();
+    }
+
     /// Part of a round picture, clockwise from the top.
     public static void Slice(this CanvasItem on, Texture2D picture, Rect2 place, float share, Color color)
     {

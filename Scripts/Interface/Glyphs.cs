@@ -47,3 +47,21 @@ public struct HeldStep
         return now;
     }
 }
+
+/// All controllers together, as they are right now.
+public static class Pads
+{
+    public static bool Down(JoyButton button)
+    {
+        foreach (int pad in Input.GetConnectedJoypads()) if (Input.IsJoyButtonPressed(pad, button)) return true;
+        return false;
+    }
+
+    /// The cross, and the left stick if wanted. y is down.
+    public static Vector2 Cross(bool stick)
+    {
+        var way = new Vector2((Down(JoyButton.DpadRight) ? 1f : 0f) - (Down(JoyButton.DpadLeft) ? 1f : 0f), (Down(JoyButton.DpadDown) ? 1f : 0f) - (Down(JoyButton.DpadUp) ? 1f : 0f));
+        if (stick) foreach (int pad in Input.GetConnectedJoypads()) way += new Vector2(Input.GetJoyAxis(pad, JoyAxis.LeftX), Input.GetJoyAxis(pad, JoyAxis.LeftY));
+        return way;
+    }
+}
