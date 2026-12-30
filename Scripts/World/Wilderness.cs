@@ -35,6 +35,7 @@ public sealed class Wilderness
         for (int i = 0; i < plan.Arenas.Length; i++) Pits(Land(i).Pits, i);
         for (int i = 0; i < plan.Arenas.Length; i++) Needles(Land(i).Needles, i);
         for (int i = 0; i < plan.Arenas.Length; i++) Outcrops(Land(i).Outcrops, i);
+        Stacks(16);
     }
 
     Biomes.Land Land(int region) => Biomes.Of(plan.Biomes[region]);
@@ -77,7 +78,7 @@ public sealed class Wilderness
 
     bool Room(Vector2 at, float reach, float between)
     {
-        if (at.Length() + reach > WorldPlan.Edge - 8f ) return false;
+        if (!plan.Coast.Dry(at, reach + 8f)) return false;
         if (plan.ToArena(at) < Arena.Radius + 20f + reach || plan.ToCamp(at) < 22f + reach) return false;
         foreach (Cliff other in feet) if ((other.Middle - at).Length() < other.Reach + reach + between) return false;
         // The paths wind: what counts is how close they come to the edge.
@@ -175,6 +176,21 @@ public sealed class Wilderness
             if (plan.Region(at) != where || !Room(at, radius * 1.22f, 9f)) continue;
             count--;
             Raise(at, radius, rng.Range(4.5f, 8f));
+        }
+    }
+
+    /// Needles that the sea has cut off from the island.
+    void Stacks(int count)
+    {
+        for (int tries = 0; tries < 200 && count > 0; tries++)
+        {
+            Vector2 way = Way(rng.Range(0f, 360f));
+            float radius = rng.Range(3.6f, 6.5f);
+            Vector2 at = way * (plan.Coast.Radius(way) + radius * 1.22f + rng.Range(2f, 13f));
+            if (at.Length() + radius * 1.22f + 3f > WorldPlan.Size * 0.5f || plan.Coast.Beach(at) > 0f) continue;
+            if (feet.Exists(other => (other.Middle - at).Length() < other.Reach + radius * 1.22f + 8f)) continue;
+            count--;
+            Raise(at, radius, rng.Range(9f, 27f));
         }
     }
 

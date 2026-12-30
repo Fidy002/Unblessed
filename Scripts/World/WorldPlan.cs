@@ -42,6 +42,9 @@ public sealed class WorldPlan
     /// Cliffs, pits and jump pads.
     public readonly Wilderness Wilds;
 
+    /// Where the land ends and the sea begins.
+    public readonly Coast Coast;
+
     readonly Vector2 shift;
     readonly Vector2[] spots = new Vector2[ArenaCount]; // the middles of the arenas
     readonly List<(Vector2 from, Vector2 to)> paths = new();
@@ -51,19 +54,25 @@ public sealed class WorldPlan
         Seed = seed;
         var rng = new Rng(seed);
         shift = new Vector2(rng.Range(200f, 900f), rng.Range(200f, 900f));
+        Coast = new Coast(this, rng.Range(50f, 900f));
         float begin = rng.Range(0f, 360f), first = rng.Range(0f, 360f);
         var turns = new float[ArenaCount];
-        for (int i = 0; i < Last; i++)
-        {
-            spots[i] = Way(first + (i + rng.Range(-0.12f, 0.12f)) * 360f / Last) * rng.Range(290f, 335f);
-            turns[i] = rng.Range(0f, 360f);
-        }
         // From dice of their own.
         var pick = new Rng(seed ^ 0x2545f491);
-        Styles = Spread(Shown, ref pick);
+        Styles = Spread(Shown, ref pick, _ => true);
         Styles[Last] = ArenaStyle.Ruin;
-        Biomes = Spread(new[] { Biome.Rye, Biome.Forest, Biome.Heath, Biome.Salt }, ref pick);
+        // Snow and salt are both white, so they lie apart. The start is not at the beach.
+        Biomes = Spread(new[] { Biome.Rye, Biome.Forest, Biome.Heath, Biome.Salt, Biome.Snow, Biome.Shore }, ref pick, all =>
+        {
+            int apart = Mathf.Abs(System.Array.IndexOf(all, Biome.Snow) - System.Array.IndexOf(all, Biome.Salt));
+            return apart is not (1 or Last - 1) && all[0] != Biome.Shore && all[Last - 1] != Biome.Shore;
+        });
         Biomes[Last] = Biome.Ash;
+        for (int i = 0; i < Last; i++)
+        {
+            spots[i] = Way(first + (i + rng.Range(-0.12f, 0.12f)) * 360f / Last) * (Biomes[i] == Biome.Shore ? rng.Range(256f, 266f) : rng.Range(290f, 330f)); // the beach needs room
+            turns[i] = rng.Range(0f, 360f);
+        }
 
         // Between two of the ring, before the hill.
         Vector2 start = Way(first - 180f / Last) * 218f;
@@ -78,13 +87,15 @@ public sealed class WorldPlan
         {
             paths.Add((Arenas[Last].Flat, Arenas[i].Flat));
             paths.Add((Arenas[i].Flat, Arenas[(i + 1) % Last].Flat));
+            // One leads down to the water.
+            if (Biomes[i] == Biome.Shore) paths.Add((Arenas[i].Flat, Arenas[i].Flat.Normalized() * (Edge - 20f)));
         }
 
         var camps = new List<Place>();
         for (int tries = 0; tries < 2000 && camps.Count < 26; tries++)
         {
             Vector2 at = Way(rng.Range(0f, 360f)) * rng.Range(LastFoot + 8f, Edge - 22f);
-            if (camps.Exists(c => (c.Flat - at).Length() < 44f) || (start - at).Length() < 42f || ToArena(at) < Arena.Radius + 35f) continue;
+            if (camps.Exists(c => (c.Flat - at).Length() < 44f) || (start - at).Length() < 42f || ToArena(at) < Arena.Radius + 35f || !Coast.Dry(at, 16f)) continue;
             camps.Add(new Place(at, Hills(at), rng.Range(0f, 360f)));
         }
         Camps = camps.ToArray();
@@ -93,7 +104,7 @@ public sealed class WorldPlan
     }
 
     /// One for each arena of the ring, all kinds about equally often, and never two alike beside each other in the ring.
-    static T[] Spread<T>(T[] kinds, ref Rng pick)
+    static T[] Spread<T>(T[] kinds, ref Rng pick, System.Func<T[], bool> fits)
     {
         var all = new T[Last];
         int turned = pick.Range(0, kinds.Length);
@@ -103,7 +114,7 @@ public sealed class WorldPlan
             for (int i = 0; i < Last; i++) { int k = pick.Range(i, Last); (all[i], all[k]) = (all[k], all[i]); }
             bool twins = false;
             for (int i = 0; i < Last; i++) twins |= all[i].Equals(all[(i + 1) % Last]);
-            if (!twins) break;
+            if (!twins && fits(all)) break;
         }
         System.Array.Resize(ref all, ArenaCount);
         return all;
@@ -214,11 +225,12 @@ public sealed class WorldPlan
     }
 
     /// As it would be without cliffs and pads.
-    public float Bare(Vector2 at)
+    public float Bare(Vector2 at) => Coast.Shape(at, Land(at));
+
+    /// And as it would be if there were no sea.
+    public float Land(Vector2 at)
     {
-        float out_ = at.Length(), height = Hills(at);
-        // Mountains all around, too high to look over.
-        height += Step(Edge - 4f, Edge + 31f, out_) * (34f + 16f * Noise(at, 30f, 900f)) * (0.55f + 0.45f * Noise(at, 12f, 77f));
+        float height = Mathf.Max(Hills(at), Coast.Sea + 4f);
         for (int i = 0; i < Arenas.Length; i++)
         {
             Place a = Arenas[i];

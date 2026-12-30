@@ -42,7 +42,8 @@ public sealed partial class Meadow : Node3D
     static readonly float[][] grows =
     {
         new[] { 0.6f, 0.35f, 0.15f, 0.8f, 1f, 1f, 0.13f }, new[] { 0.75f, 0.3f, 0.7f, 0f, 0.35f, 0f, 0.06f }, new[] { 1f, 0.4f, 1f, 0.5f, 1f, 0f, 1f },
-        new[] { 0f, 0f, 0.1f, 0.06f, 0f, 0f, 0.07f }, new[] { 0.05f, 0.04f, 0.28f, 0.1f, 0.06f, 0f, 0f }
+        new[] { 0f, 0f, 0.1f, 0.06f, 0f, 0f, 0.07f }, new[] { 0.05f, 0.04f, 0.28f, 0.1f, 0.06f, 0f, 0f },
+        new[] { 0f, 0f, 0.05f, 0.05f, 0f, 0f, 0.01f }, new[] { 0.06f, 0.1f, 0.75f, 0.25f, 0.2f, 0f, 0.05f }
     };
 
     [Export] public Material Near, Far;

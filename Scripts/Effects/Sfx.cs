@@ -7,7 +7,7 @@ namespace Unblessed;
 public enum Sound
 {
     Swing, HeavySwing, Hit, HeavyHit, Block, Hurt, Down, Dodge, Grab, Heal, Item, Magic, Roar, Growl, Death, Toll, Bell, Slam, Stomp,
-    Kindle, Move, Confirm, Gore, Scrap, Splinter, Crumble, Blast, Draw, Loose, Stick,
+    Kindle, Move, Confirm, Gore, Scrap, Splinter, Crumble, Blast, Draw, Loose, Stick, Splash,
     StoneStep, StoneLand, SoftStep, SoftLand, PawStone, PawSoft, PawLand,
     LeatherStep, LeatherMove, LeatherLand, PlateStep, PlateMove, PlateLand,
     ClothStep, ClothMove, ClothLand, ChainStep, ChainMove, ChainLand

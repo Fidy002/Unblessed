@@ -1,5 +1,14 @@
 [gd_scene format=3]
 
+[ext_resource type="Resource" path="res://Data/Moods/Snow.tres" id="moodSnow"]
+[ext_resource type="PackedScene" path="res://Scenes/Biomes/DriftSnow.tscn" id="driftSnow"]
+[ext_resource type="Resource" path="res://Data/Moods/Shore.tres" id="moodShore"]
+[ext_resource type="PackedScene" path="res://Scenes/Biomes/DriftShore.tscn" id="driftShore"]
+[ext_resource type="Material" path="res://Art/Biomes/CliffCoast.tres" id="wet"]
+[ext_resource type="Script" path="res://Scripts/World/Sea.cs" id="sea"]
+[ext_resource type="Material" path="res://Art/Land/Sea.tres" id="sealook"]
+[ext_resource type="PackedScene" path="res://Scenes/Effects/Spray.tscn" id="spray"]
+[ext_resource type="AudioStream" path="res://Music/Surf.wav" id="surf"]
 [ext_resource type="Script" path="res://Scripts/World/Climate.cs" id="climate"]
 [ext_resource type="Resource" path="res://Data/Moods/Rye.tres" id="moodRye"]
 [ext_resource type="PackedScene" path="res://Scenes/Biomes/DriftRye.tscn" id="driftRye"]
@@ -55,6 +64,7 @@ Pedestal = ExtResource("23")
 Statue = ExtResource("24")
 Pad = ExtResource("25")
 Candle = ExtResource("votive")
+Wet = ExtResource("wet")
 
 [node name="Ground" type="Node3D" parent="."]
 script = ExtResource("27")
@@ -63,10 +73,16 @@ Look = ExtResource("28")
 [node name="Climate" type="Node3D" parent="."]
 process_priority = 11
 script = ExtResource("climate")
-Moods = Array[Object]([ExtResource("moodRye"), ExtResource("moodForest"), ExtResource("moodHeath"), ExtResource("moodSalt"), ExtResource("moodAsh")])
-Drifts = Array[PackedScene]([ExtResource("driftRye"), ExtResource("driftForest"), ExtResource("driftHeath"), ExtResource("driftSalt"), ExtResource("driftAsh")])
+Moods = Array[Object]([ExtResource("moodRye"), ExtResource("moodForest"), ExtResource("moodHeath"), ExtResource("moodSalt"), ExtResource("moodAsh"), ExtResource("moodSnow"), ExtResource("moodShore")])
+Drifts = Array[PackedScene]([ExtResource("driftRye"), ExtResource("driftForest"), ExtResource("driftHeath"), ExtResource("driftSalt"), ExtResource("driftAsh"), ExtResource("driftSnow"), ExtResource("driftShore")])
 
 [node name="Hollows" parent="." instance=ExtResource("29")]
 
 [node name="Vermin" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("30")
+
+[node name="Sea" type="MeshInstance3D" parent="."]
+script = ExtResource("sea")
+Look = ExtResource("sealook")
+Spray = ExtResource("spray")
+Surf = ExtResource("surf")

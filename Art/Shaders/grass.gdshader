@@ -4,14 +4,15 @@
 shader_type spatial;
 render_mode cull_disabled, skip_vertex_transform;
 
-// By biome: rye, forest, heath, salt, ash. See Biomes.
-uniform vec3 root[5] : source_color;
-uniform vec3 lush[5] : source_color;
-uniform vec3 dry[5] : source_color;
-uniform vec3 dead[5] : source_color;
-uniform vec3 afar[5] : source_color;
-uniform vec3 bloom[5] : source_color;
+// By biome: rye, forest, heath, salt, ash, snow, shore. See Biomes.
+uniform vec3 root[7] : source_color;
+uniform vec3 lush[7] : source_color;
+uniform vec3 dry[7] : source_color;
+uniform vec3 dead[7] : source_color;
+uniform vec3 afar[7] : source_color;
+uniform vec3 bloom[7] : source_color;
 global uniform sampler2D biome_map : filter_linear, repeat_disable;
+global uniform sampler2D biome_map_more : filter_linear, repeat_disable;
 global uniform vec2 biome_land;
 uniform float come_from = 0.0;
 uniform float thin_from = 28.0;
@@ -111,12 +112,14 @@ void vertex() {
 
 		far = smoothstep(60.0, 155.0, away); // the same for fine and coarse ones, so nobody sees them change
 		vec4 zone = textureLod(biome_map, (at - biome_land.x) * biome_land.y, 0.0);
+		vec2 more = textureLod(biome_map_more, (at - biome_land.x) * biome_land.y, 0.0).rg;
 		// Each plant belongs to one of them.
 		float pick = own;
 		int kind = 0;
-		for (int i = 0; i < 4; i++) {
-			if (pick < zone[i]) { kind = i + 1; break; }
-			pick -= zone[i];
+		for (int i = 0; i < 6; i++) {
+			float share = i < 4 ? zone[i] : more[i - 4];
+			if (pick < share) { kind = i + 1; break; }
+			pick -= share;
 		}
 		float flower = step(1.5, CUSTOM0.w), dried = clamp(smoothstep(0.42, 0.86, patches + (own - 0.5) * 0.4) + CUSTOM0.w * (1.0 - flower), 0.0, 1.0);
 		body = mix(lush[kind], dry[kind], dried);

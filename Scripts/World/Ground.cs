@@ -3,7 +3,7 @@ using Godot;
 
 namespace Unblessed;
 
-/// The ground of a WorldPlan: hills, mountains and the tops of cliffs, in pieces that get coarser with distance,
+/// The ground of a WorldPlan: hills, the beach and the tops of cliffs, in pieces that get coarser with distance,
 /// what it is painted with, and what one walks on.
 public sealed partial class Ground : Node3D
 {
@@ -16,8 +16,8 @@ public sealed partial class Ground : Node3D
 
     float[] heights;
     byte[] paint; // heath, mud and rock, one after the other
-    byte[] zones; // forest, heath, salt and ash, one after the other; the rest is rye
-    ImageTexture picture, map;
+    byte[] zones, more; // forest, heath, salt and ash, one after the other; snow and shore; the rest is rye
+    ImageTexture picture, map, second, sea;
     StaticBody3D body;
 
     // ---------- questions, also from other threads ----------
@@ -48,7 +48,7 @@ public sealed partial class Ground : Node3D
     {
         int i = Mathf.Clamp((int)((x + Half) / (Cell * 4f)), 0, Zones - 1), k = Mathf.Clamp((int)((z + Half) / (Cell * 4f)), 0, Zones - 1);
         shares[0] = 1f;
-        for (int b = 1; b < Biomes.Count; b++) shares[0] -= shares[b] = zones[(k * Zones + i) * 4 + b - 1] / 255f;
+        for (int b = 1; b < Biomes.Count; b++) shares[0] -= shares[b] = (b < 5 ? zones[(k * Zones + i) * 4 + b - 1] : more[(k * Zones + i) * 2 + b - 5]) / 255f;
     }
 
     /// Bare rock, not earth or grass.
@@ -71,18 +71,43 @@ public sealed partial class Ground : Node3D
         Parallel.For(0, Cells, z => { for (int x = 0; x < Cells; x++) Paint(plan, x, z); });
 
         zones = new byte[Zones * Zones * 4];
+        more = new byte[Zones * Zones * 2];
         Parallel.For(0, Zones, z =>
         {
             System.Span<float> shares = stackalloc float[Biomes.Count];
             for (int x = 0; x < Zones; x++)
             {
                 plan.Shares(new Vector2((x + 0.5f) * Cell * 4f - Half, (z + 0.5f) * Cell * 4f - Half), 16f, shares);
-                for (int b = 1; b < Biomes.Count; b++) zones[(z * Zones + x) * 4 + b - 1] = (byte)(shares[b] * 255f);
+                for (int b = 1; b < 5; b++) zones[(z * Zones + x) * 4 + b - 1] = (byte)(shares[b] * 255f);
+                for (int b = 5; b < Biomes.Count; b++) more[(z * Zones + x) * 2 + b - 5] = (byte)(shares[b] * 255f);
             }
         });
         map?.Dispose();
         map = ImageTexture.CreateFromImage(Image.CreateFromData(Zones, Zones, false, Image.Format.Rgba8, zones));
         RenderingServer.GlobalShaderParameterSet("biome_map", map);
+        second?.Dispose();
+        second = ImageTexture.CreateFromImage(Image.CreateFromData(Zones, Zones, false, Image.Format.Rg8, more));
+        RenderingServer.GlobalShaderParameterSet("biome_map_more", second);
+
+        // What the water has to know: how high the ground is, and how far away the edge of the island. Pits are deep, but dry.
+        const int wide = Cells / 2;
+        var shore = new float[wide * wide * 2];
+        Parallel.For(0, wide, z =>
+        {
+            for (int x = 0; x < wide; x++)
+            {
+                float out_ = plan.Coast.Out(new Vector2((x + 0.5f) * Cell * 2f - Half, (z + 0.5f) * Cell * 2f - Half)), high = At(x * 2 + 1, z * 2 + 1);
+                shore[(z * wide + x) * 2] = out_ < -45f ? Mathf.Max(high, Coast.Sea + 5f) : high;
+                shore[(z * wide + x) * 2 + 1] = out_;
+            }
+        });
+        var told = new byte[shore.Length * sizeof(float)];
+        System.Buffer.BlockCopy(shore, 0, told, 0, told.Length);
+        Image water = Image.CreateFromData(wide, wide, false, Image.Format.Rgf, told);
+        water.Convert(Image.Format.Rgh);
+        sea?.Dispose();
+        sea = ImageTexture.CreateFromImage(water);
+        RenderingServer.GlobalShaderParameterSet("sea_map", sea);
         RenderingServer.GlobalShaderParameterSet("biome_land", new Vector2(-Half, 1f / WorldPlan.Size));
 
         Image colours = Image.CreateFromData(Cells, Cells, false, Image.Format.Rgb8, paint);
@@ -126,6 +151,8 @@ public sealed partial class Ground : Node3D
         float worn = Mathf.Max(plan.Trodden(at), 1f - Mathx.Inverse(Arena.Radius + 1f, Arena.Radius + 5f, plan.ToArena(at)));
         worn = Mathf.Max(worn, 1f - Mathx.Inverse(2.2f, 5f, plan.ToCamp(at)));
         worn = Mathf.Max(worn, 1f - Mathx.Inverse(1.5f, 2.6f, plan.Wilds.ToPad(at)));
+        // What lies under water below the cliffs, and the last step to it.
+        if (At(x, z) < Coast.Sea + 1.5f && plan.Coast.Beach(at) < 0.5f && plan.Coast.Out(at) > -45f) stone = 1f;
         int i = (z * Cells + x) * 3;
         paint[i] = (byte)((1f - stone) * (1f - worn) * 255f + 0.5f);
         paint[i + 1] = (byte)((1f - stone) * worn * 255f + 0.5f);
