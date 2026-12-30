@@ -22,7 +22,7 @@ To test co-op on one PC, start two games: `-- --host` in one, `-- --join=127.0.0
 | `Scripts/Arena`, `Scripts/Effects` | Ground, bell, grass, fire; dust, blood, waves, sound |
 | `Scripts/World` | The open land: its plan, ground, cliffs, jump pads, camps, and what can be broken in it |
 | `Scripts/Net`, `Scripts/Interface` | Sessions and the course of a hunt; title and bars |
-| `Tools` | Scripts that converted the art. `carve_stones.py` gives walls and columns real stones; run it once on every new wall. `build_world.py` writes the chapel, the foundry and the land. `build_biomes.py` makes the ground, the plants and the buildings of the biomes. `build_lever.py` makes the lever and the step at the gates. `make_blood_pattern.py` makes the pattern by which blood lies on a hero. `build_steps.py` mixes boots, armour and the steps of strays |
+| `Tools` | Scripts that converted the art. `build_mannequin.py` makes the mannequin. `carve_stones.py` gives walls and columns real stones; run it once on every new wall. `build_world.py` writes the chapel, the foundry and the land. `build_biomes.py` makes the ground, the plants and the buildings of the biomes. `build_lever.py` makes the lever and the step at the gates. `make_blood_pattern.py` makes the pattern by which blood lies on a hero. `build_steps.py` mixes boots, armour and the steps of strays |
 
 ## Changing a movement
 
@@ -37,7 +37,7 @@ This opens `Scenes/Animation/Hero.tscn` with that movement in the animation pane
 - Click one to get the arrows and rings of the editor for exact work.
 - K puts the whole pose into the movement as ordinary keys, `Auto key` does so by itself. Ctrl+Z takes it back. Then save.
 
-`Hold feet` and `Hold hands` keep them in place while hips or back are moved, `Both hands` takes the other hand along with the weapon, `Fingers` shows those too, `Rig` hides it all for the plain joints. The eye at the end of the bar, or G, shows the body alone.
+`Hold feet` and `Hold hands` keep them in place while hips or back are moved, `Both hands` takes the other hand along with the weapon, `Fingers` shows those too, `Rig` hides it all for the plain joints. `Mannequin` shows the white jointed doll in place of the hero, to judge a pose by; in the game it is under `Figure` in admin mode. The eye at the end of the bar, or G, shows the body alone.
 
 | Folder | What is in there |
 | --- | --- |

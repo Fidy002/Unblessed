@@ -7,6 +7,7 @@ const WORD := "--animation="
 # Where the 3D editor draws what is not part of the scene: bones and frames, and from there on the rings of each of its views.
 const GIZMOS := 26
 const VIEWS := 4
+const HERO := "res://Art/Hero/Models/Hero.glb"
 const Handles := preload("handles.gd")
 
 var bare: Button
@@ -20,6 +21,8 @@ var taken := -1 # the handle the button went down on
 var taken_at: Vector2
 var pointer: Vector2
 var said := false # a name is on the screen
+var doll: Button
+var doll_seen: MeshInstance3D # in place of the hero, and never saved with the scene
 
 
 func _enter_tree() -> void:
@@ -60,6 +63,7 @@ func _enter_tree() -> void:
 	whole.tooltip_text = "Put the whole pose into the movement, at the moment the timeline is at"
 	whole.pressed.connect(_key_pose)
 	bar.add_child(whole)
+	doll = _switch("Mannequin", "Show the white jointed mannequin in place of the hero", false, _show_doll)
 	EditorInterface.get_selection().selection_changed.connect(_to_skeleton)
 	scene_changed.connect(_scene_changed)
 	_scene_changed.call_deferred(EditorInterface.get_edited_scene_root())
@@ -76,6 +80,7 @@ func _exit_tree() -> void:
 	EditorInterface.get_selection().selection_changed.disconnect(_to_skeleton)
 	scene_changed.disconnect(_scene_changed)
 	_strip(false)
+	_show_doll(false)
 	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, bare)
 	bare.queue_free()
 	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, back)
@@ -284,6 +289,29 @@ func _key(movement: Animation, path: NodePath, type: Animation.TrackType, at: fl
 	movement.track_insert_key(track, at, value)
 
 
+## The same bones in another body. Only what is drawn changes: nothing of it gets into the scene or its file.
+func _show_doll(yes: bool) -> void:
+	if is_instance_valid(doll_seen):
+		doll_seen.queue_free()
+	doll_seen = null
+	var hero := is_instance_valid(body) and body.owner != null and body.owner.scene_file_path == HERO
+	if not hero:
+		return
+	if yes:
+		var model: Node = load("res://Art/Mannequin/Mannequin.glb").instantiate()
+		var made: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
+		doll_seen = MeshInstance3D.new()
+		doll_seen.mesh = made.mesh
+		doll_seen.skin = made.skin
+		doll_seen.material_override = load("res://Art/Hero/Materials/Figure01.tres")
+		model.free()
+		body.get_parent().add_child(doll_seen, false, Node.INTERNAL_MODE_BACK)
+		doll_seen.skeleton = doll_seen.get_path_to(body)
+	for part in body.get_children():
+		if part is MeshInstance3D and part.owner != null:
+			RenderingServer.instance_set_visible(part.get_instance(), not yes and part.is_visible_in_tree())
+
+
 # ---------- the skeleton ----------
 
 ## However such a scene was opened: its movements are in the animation panel and its joints can be turned at once.
@@ -291,6 +319,8 @@ func _scene_changed(root: Node) -> void:
 	handles.forget()
 	bar.visible = Handles.body_of(root) != null
 	_follow(Handles.body_of(root))
+	doll.visible = body != null and body.owner != null and body.owner.scene_file_path == HERO
+	_show_doll(doll.button_pressed)
 	if body == null:
 		return
 	for i in 3: # until the editor has chosen again what was chosen last time

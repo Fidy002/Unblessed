@@ -345,6 +345,12 @@ msgstr "Wie du einst warst"
 msgid "Godot head"
 msgstr "Godot-Kopf"
 
+msgid "Figure"
+msgstr "Figur"
+
+msgid "Mannequin"
+msgstr "Gliederpuppe"
+
 msgid "Admin mode"
 msgstr "Admin-Modus"
 

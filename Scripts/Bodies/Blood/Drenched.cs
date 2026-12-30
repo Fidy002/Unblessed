@@ -81,9 +81,16 @@ public sealed partial class Drenched : Node3D
 
     // ---------- what it lies on ----------
 
-    /// He has something else on, and that is clean.
-    public void Dress(MeshInstance3D[] parts)
+    /// He has something else on, and that is clean. spotless: and stays so, with all he holds.
+    public void Dress(MeshInstance3D[] parts, bool spotless = false)
     {
+        if (spotless)
+        {
+            Wash();
+            body = null;
+            foreach (MeshInstance3D part in parts) part.Layers = Dry;
+            return;
+        }
         body = Make(BloodMap.Of(figure, parts), null);
         foreach (MeshInstance3D part in parts) Coat(part, body);
         clots.Clear();

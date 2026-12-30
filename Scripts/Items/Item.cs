@@ -4,8 +4,8 @@ using System.Linq;
 
 namespace Unblessed;
 
-/// Places on the hero that something can be worn or held at. The number is what travels over the network: only add at the end, 24 at most.
-public enum Slot : byte { Head, Hood, Neck, Chest, Shoulders, Arms, Hips, Legs, Weapon, Shield, Cape }
+/// Places on the hero that something can be worn or held at. Figure: another body in place of his own, only in admin mode. The number is what travels over the network: only add at the end, 24 at most.
+public enum Slot : byte { Head, Hood, Neck, Chest, Shoulders, Arms, Hips, Legs, Weapon, Shield, Cape, Figure }
 
 /// One thing to wear: a part of the hero, with boons of its own. The same part can be found many times.
 /// Kept by names, so nothing is lost when parts or boons are added.

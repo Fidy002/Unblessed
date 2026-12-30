@@ -67,6 +67,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         foreach (MeshInstance3D part in parts) part.ExtraCullMargin = 2f;
         wardrobe = new Wardrobe(parts);
         wardrobe.Wear(look);
+        spotless = Wardrobe.HasFigure(look);
         dye = accent * 0.95f;
 
         mixer = new Mixer("Hero", figure, Clips(kind));
@@ -107,13 +108,14 @@ public sealed partial class HeroRig : Node3D, IHitStop
     Wardrobe wardrobe;
     Color dye;
     string cutFor;
+    bool spotless; // no blood stays on the figure he has on
     static readonly Dictionary<string, CapeFit> fits = new(); // whoever wears the same pieces shares one
 
     /// From now on blood stays on him.
     public Drenched Bleeds()
     {
         AddChild(blood = new Drenched(figure, cape));
-        blood.Dress(wardrobe.Seen);
+        blood.Dress(wardrobe.Seen, spotless);
         blood.Arm(held);
         return blood;
     }
@@ -121,10 +123,11 @@ public sealed partial class HeroRig : Node3D, IHitStop
     /// Another look, at any time. What he holds is not changed here.
     public void Wear(Look look)
     {
+        spotless = Wardrobe.HasFigure(look);
         if (cape == null) { wardrobe.Wear(look); return; }
         cape.Visible = Wardrobe.Worn(look).Any(p => p.Slot == Slot.Cape);
         if (wardrobe.Wear(look) || cape.Visible && cutFor != wardrobe.Outline) Fit();
-        blood?.Dress(wardrobe.Seen);
+        blood?.Dress(wardrobe.Seen, spotless);
     }
 
     /// The cloak is cut and laid on him for what he has on, while he stands with his arms down.

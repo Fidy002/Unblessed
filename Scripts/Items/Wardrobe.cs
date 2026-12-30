@@ -23,7 +23,7 @@ public sealed class Wardrobe
     }
 
     const string Materials = "res://Art/Hero/Materials/", Weapons = "res://Data/Weapons/";
-    const string GodotHead = "Hood99";
+    const string GodotHead = "Hood99", Mannequin = "Figure01";
     const int Nothing = 255; // in a look: this slot is empty
 
     // ---------- all there is ----------
@@ -75,6 +75,8 @@ public sealed class Wardrobe
                 if (cloth.StartsWith(piece + "~")) yield return new Part(slot, its, piece, cloth, sounds, true, rare);
         }
         yield return new Part(Slot.Hood, "Godot head", GodotHead, GodotHead, 0, true) { Secret = true };
+        // Whole bodies, worn instead of all pieces and the cloak.
+        yield return new Part(Slot.Figure, "Mannequin", Mannequin, Mannequin, 0, true) { Secret = true };
         yield return new Part(Slot.Cape, "Cloak", "", "", Stuff.Cloth, false);
         // The one he starts with first.
         var start = GD.Load<PlayerClass>("res://Data/Classes/Wanderer.tres").Weapon;
@@ -84,7 +86,7 @@ public sealed class Wardrobe
     }
 
     /// Under everything else there is nothing: without it he would have a hole. The heads are open at the back, so a hood belongs to it.
-    public static bool MayBeBare(Slot slot) => slot is Slot.Neck or Slot.Shoulders or Slot.Cape;
+    public static bool MayBeBare(Slot slot) => slot is Slot.Neck or Slot.Shoulders or Slot.Cape or Slot.Figure;
 
     // ---------- looks ----------
 
@@ -123,8 +125,15 @@ public sealed class Wardrobe
         return there.Find(p => !p.Earned) ?? (MayBeBare(slot) ? null : there.FirstOrDefault());
     }
 
-    /// Everything he has on with this look.
-    public static IEnumerable<Part> Worn(Look look) => Enum.GetValues<Slot>().Select(slot => In(look, slot)).Where(p => p != null);
+    /// Everything he has on with this look. Another figure wears nothing, and only holds his weapon.
+    public static IEnumerable<Part> Worn(Look look)
+    {
+        IEnumerable<Part> all = Enum.GetValues<Slot>().Select(slot => In(look, slot)).Where(p => p != null);
+        return HasFigure(look) ? all.Where(p => p.Slot is Slot.Figure or Slot.Weapon) : all;
+    }
+
+    /// He is seen in another body.
+    public static bool HasFigure(Look look) => In(look, Slot.Figure) != null;
 
     public static WeaponType WeaponOf(Look look) => In(look, Slot.Weapon)?.Weapon;
 
@@ -144,6 +153,16 @@ public sealed class Wardrobe
         Mesh mesh = ((MeshInstance3D)model.FindChildren("*", "MeshInstance3D", true, false)[0]).Mesh;
         figure.Skeleton.AddChild(new MeshInstance3D { Name = GodotHead, Mesh = mesh, Skin = skin, Skeleton = "..", Visible = false });
         model.Free();
+        BringMannequin(figure);
+    }
+
+    /// Made on the very bones of the hero, see Tools/build_mannequin.py: only its mesh is needed.
+    static void BringMannequin(Figure figure)
+    {
+        Node model = GD.Load<PackedScene>("res://Art/Mannequin/Mannequin.glb").Instantiate();
+        var body = (MeshInstance3D)model.FindChildren("*", "MeshInstance3D", true, false)[0];
+        figure.Skeleton.AddChild(new MeshInstance3D { Name = Mannequin, Mesh = body.Mesh, Skin = body.Skin, Skeleton = "..", Visible = false });
+        model.Free();
     }
 
     static string PieceOf(Node mesh) => mesh.Name.ToString().Split('_')[0];
@@ -160,11 +179,16 @@ public sealed class Wardrobe
     public bool Wear(Look look)
     {
         var on = Worn(look).Where(p => p.Mesh != "").ToDictionary(p => p.Mesh);
-        bool changed = false, masked = on.ContainsKey(GodotHead); // no other face looks out of it
+        bool changed = false, other = HasFigure(look), masked = on.ContainsKey(GodotHead); // no other face looks out of it
         foreach (MeshInstance3D mesh in meshes)
         {
             string piece = PieceOf(mesh);
-            if (piece == "Under") continue;
+            if (piece == "Under")
+            {
+                changed |= mesh.Visible == other;
+                mesh.Visible = !other;
+                continue;
+            }
             bool shown = on.TryGetValue(piece, out Part part) && !(masked && part.Slot == Slot.Head);
             changed |= mesh.Visible != shown;
             mesh.Visible = shown;

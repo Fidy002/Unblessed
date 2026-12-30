@@ -211,7 +211,7 @@ public sealed partial class Appearance : Control
     {
         foreach (Slot slot in Enum.GetValues<Slot>())
         {
-            if (Stash.Mine.Of(slot).Count == 0) continue;
+            if (slot == Slot.Figure || Stash.Mine.Of(slot).Count == 0) continue;
             List<Item> options = OptionsOf(slot);
             Put(slot, options[Chance.Range(0, options.Count)]);
         }
