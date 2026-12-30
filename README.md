@@ -9,11 +9,11 @@ A co-op action game about hunting gigantic warlords. Made with Godot 4.8 (.NET) 
 3. Press F5. A controller is recommended.
 
 To test co-op on one PC, start two games: `-- --host` in one, `-- --join=127.0.0.1` in the other. Only the window in front listens to the controller. The game uses UDP port 7777.
-`-- --alone --hunt` goes straight into a fight, `-- --alone --fort` to the fort in the snow, `-- --test` within seconds to the test area, `-- --classes` to the seven classes side by side, `-- --training` to the training ground, `-- --host-training` there with others. F3 shows the frame rate.
+`-- --alone --hunt` goes straight into a fight, `-- --alone --fort` to the fort in the snow, `-- --classes` to the seven classes side by side, `-- --training` within seconds to the training ground without the island (`--test` and `--lab` mean the same), `-- --host-training` there with others. F3 shows the frame rate.
 
 ## Test area
 
-`Scenes/TestArea.tscn` is a plain piece of ground with a sandbag, a wall, an edge, a slope and stairs, without the island. Open it and press F6, start with `-- --test`, or choose it in the title menu while the admin mode is on. Its pieces under `Land` can be pulled about in the editor, the markers `Start`, `Sandbag` and `Open` say where the hero begins, where the sandbag hangs and where foes come. Y with View, or Tab, gives the controller to the panel that calls bosses and small enemies; View alone, or M, puts everything back. Weapon and looks are changed in the menu under Appearance: whatever can be chosen there can be tried here. The first foe of each kind takes a moment, as it is only read then.
+`Scenes/TestArea.tscn`, the training ground, is a plain piece of ground with a sandbag, a wall, an edge, a slope and stairs, without the island. Open it and press F6, start with `-- --training`, or choose Training ground in the title menu. The title itself lies over it as well: the island is only raised for a hunt. With guests the host calls the foes. Its pieces under `Land` can be pulled about in the editor, the markers `Start`, `Sandbag` and `Open` say where the hero begins, where the sandbag hangs and where foes come. Y with View, or Tab, gives the controller to the panel that calls bosses and small enemies; View alone, or M, puts everything back. Weapon and looks are changed in the menu under Appearance: whatever can be chosen there can be tried here. The first foe of each kind takes a moment, as it is only read then.
 
 ## Where things are
 

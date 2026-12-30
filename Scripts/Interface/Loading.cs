@@ -86,11 +86,14 @@ public sealed partial class Loading : CanvasLayer
     }
     public static void Behind(Action work) => Behind(() => { work(); return Array.Empty<Task>(); });
 
-    /// The title, with a land of its own behind it.
-    public static void Title() => Behind(Open);
+    /// The title, over the training ground. The island is only raised once there is a hunt.
+    public static void Title() => Behind(OpenTitle);
 
-    /// The test area, without the land and without the title.
-    public static void Test() => Behind(OpenSmall);
+    /// The island, and then this. seed: which one, 0 is any.
+    public static void Hunt(Action then, int seed = 0) => Behind(() => Then(OpenLand(seed), then));
+
+    /// The training ground, without the island, and then this.
+    public static void Training(Action then) => Behind(() => Then(OpenSmall(), then));
 
     /// The seven classes side by side, without the land and without the title.
     public static void Classes() => Behind(OpenClasses);
@@ -228,19 +231,35 @@ public sealed partial class Loading : CanvasLayer
         yield return Beat;
     }
 
-    static IEnumerable<Task> Open()
+    static IEnumerable<Task> Then(IEnumerable<Task> work, Action then)
     {
+        foreach (Task step in work) yield return step;
+        then();
+    }
+
+    static IEnumerable<Task> OpenTitle()
+    {
+        foreach (Task step in Swap(Small, 0.9f)) yield return step;
+        Still(false);
+    }
+
+    static IEnumerable<Task> OpenLand(int seed)
+    {
+        if (World.Instance != null) yield break; // started by itself from the editor
         foreach (Task step in Blocks.Lay()) yield return step;
         foreach (Task step in Swap(Game, 0.25f)) yield return step;
-        foreach (Task step in Part(0.25f, 0.65f, World.Instance.Rise(Chance.Range(1, int.MaxValue)))) yield return step;
+        foreach (Task step in Part(0.25f, 0.65f, World.Instance.Rise(seed != 0 ? seed : Chance.Range(1, int.MaxValue)))) yield return step;
         foreach (Task step in Part(0.65f, 0.92f, Director.Instance.Rehearse())) yield return step;
         Still(false);
     }
 
+    /// Foes are only read once they are called, see BossLab.
     static IEnumerable<Task> OpenSmall()
     {
-        foreach (Task step in Swap(Small, 0.8f)) yield return step;
-        foreach (Task step in TestArea.Begin()) yield return step;
+        if (TestArea.Instance == null) foreach (Task step in Swap(Small, 0.8f)) yield return step; // else the title lies over it
+        Hazards.Prepare();
+        yield return null;
+        Still(false);
     }
 
     static IEnumerable<Task> OpenClasses()

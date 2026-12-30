@@ -30,6 +30,10 @@ public sealed partial class Session : Node
         Multiplayer.ConnectedToServer += () => Director.Instance?.Await();
         Multiplayer.ConnectionFailed += () => { Multiplayer.MultiplayerPeer = new OfflineMultiplayerPeer(); Set(false, "Nobody answered."); };
         Multiplayer.PeerConnected += BearWith;
+        var net = (SceneMultiplayer)Multiplayer;
+        net.AuthTimeout = 0; // he may have to raise the island first. Whoever is gone is noticed all the same, see BearWith
+        net.AuthCallback = Callable.From<long, byte[]>(Told);
+        net.PeerAuthenticating += Tell;
         Multiplayer.ServerDisconnected += () => Leave("The host has left.");
     }
 
@@ -37,6 +41,32 @@ public sealed partial class Session : Node
     void BearWith(long peer)
     {
         if ((Multiplayer.IsServer() || peer == 1) && Multiplayer.MultiplayerPeer is ENetMultiplayerPeer net) net.GetPeer((int)peer)?.SetTimeout(0, Silent, Gone);
+    }
+
+    // Before a guest is let in he has to stand in the same scene as the host, or nothing of what he is told arrives.
+
+    /// Host, to whoever knocks: training ground or hunt, and which land.
+    void Tell(long peer)
+    {
+        BearWith(peer);
+        if (!Multiplayer.IsServer()) return;
+        var net = (SceneMultiplayer)Multiplayer;
+        net.SendAuth((int)peer, BitConverter.GetBytes(World.Instance?.Plan.Seed ?? 0));
+        net.CompleteAuth((int)peer);
+    }
+
+    /// Guest: goes there, and then in. 0: the training ground.
+    void Told(long peer, byte[] what)
+    {
+        if (Multiplayer.IsServer() || what.Length != 4) return;
+        int seed = BitConverter.ToInt32(what);
+        if (seed == 0) Loading.Training(Knock); else Loading.Hunt(Knock, seed);
+    }
+
+    void Knock()
+    {
+        var net = (SceneMultiplayer)Multiplayer;
+        if (Array.IndexOf(net.GetAuthenticatingPeers(), 1) >= 0) net.CompleteAuth(1); // else the host is gone
     }
 
     public override void _Process(double delta) => Clock.Tick(delta);

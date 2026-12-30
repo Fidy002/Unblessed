@@ -1,8 +1,8 @@
 """Starts this copy of the game to look after something while somebody works at the same machine.
 
-    python Tools/trial.py [--seconds 60] [--frames 900] [--size 1280x720] [--headless] [more for the engine] -- [--test | --alone --hunt]
+    python Tools/trial.py [--seconds 60] [--frames 900] [--size 1280x720] [--headless] [more for the engine] -- [--training | --alone --hunt]
 
-The quickest way in is "-- --test": the test area, without the island, so nothing has to be raised first. Foes are called there by hand.
+The quickest way in is "-- --training": the training ground, without the island, so nothing has to be raised first. Foes are called there by hand.
 "-- --alone --hunt" raises the whole island and puts the hero before the first guardian.
 
 It runs in a plain window on the second screen, never takes the focus or the mouse, is silent, opens no console, and keeps

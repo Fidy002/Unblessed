@@ -1,14 +1,13 @@
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Godot;
 
 namespace Unblessed;
 
-/// A small place to try things out in, instead of the island: no World, no arenas, nothing that has to be raised first. All of it stands in
+/// The training ground, and what lies behind the title: a small place to try things out in, instead of the island: no World, no arenas, nothing that has to be raised first. All of it stands in
 /// Scenes/TestArea.tscn and can be moved about there: Start is where he begins, Sandbag where that hangs, Open the middle of the free ground,
 /// where the boss comes. The blue arrow of each says which way it looks. It is an arena large enough for the largest and for those that fly, and behind its
 /// gate a yard with the sandbag and things to climb. All of it is put together from the pieces in Scenes/Blocks, on a grid of 4 metres, see Tools/build_blocks.py.
-/// What can be done here is up to TrainingGround and BossLab, which are both in the scene. Started with "-- --test", or by itself from the editor.
+/// What can be done here is up to TrainingGround and BossLab, which are both in the scene. Started with "-- --training", or by itself from the editor.
+/// Guests play on the same one; foes are called by the host.
 public sealed partial class TestArea : Node3D
 {
     public static TestArea Instance { get; private set; }
@@ -20,16 +19,7 @@ public sealed partial class TestArea : Node3D
     {
         Pillars.Forget(); // those of the last land
         foreach (Node piece in GetTree().GetNodesInGroup(Pillars.Group)) if (piece is Node3D stands) Pillars.Add(stands);
-        if (!Loading.Runs) Loading.Behind(Begin);
-    }
-
-    /// He comes in. Foes are only read once they are called, see BossLab.
-    public static IEnumerable<Task> Begin()
-    {
-        Hazards.Prepare();
-        yield return null;
-        Loading.Still(false);
-        Session.Instance.Alone();
+        if (!Loading.Runs) Loading.Training(Session.Instance.Alone);
     }
 
     (Vector3 at, float yaw) Place(string marker)
@@ -38,7 +28,12 @@ public sealed partial class TestArea : Node3D
         return (node.GlobalPosition, Mathx.YawOf((node.GlobalBasis * Mathx.Ahead).Flat()));
     }
 
-    public (Vector3 at, float yaw) Start => Place("Start");
+    /// Side by side, the first in the middle.
+    public (Vector3 at, float yaw) StartOf(int number)
+    {
+        (Vector3 at, float yaw) = Place("Start");
+        return (at + Mathx.Way(yaw + 90f) * (number switch { 1 => 2f, 2 => -2f, 3 => 4f, _ => 0f }), yaw);
+    }
     public (Vector3 at, float yaw) Sandbag => Place("Sandbag");
     public Vector3 Middle => Place("Open").at;
 

@@ -58,8 +58,8 @@ public sealed partial class World : Node3D
     /// To look at the fort: with "-- --alone --fort" one begins before its gate.
     static readonly bool atFort = Array.IndexOf(OS.GetCmdlineUserArgs(), "--fort") >= 0;
 
-    /// Where the player with that number begins here or in the test area, and which way he looks.
-    public static (Vector3 at, float yaw) Beginning(int number) => TestArea.Instance is { } small ? small.Start : Instance.StartOf(number);
+    /// Where the player with that number begins here or on the training ground, and which way he looks.
+    public static (Vector3 at, float yaw) Beginning(int number) => TestArea.Instance is { } small ? small.StartOf(number) : Instance.StartOf(number);
 
     /// The same on the island.
     public (Vector3 at, float yaw) StartOf(int number)

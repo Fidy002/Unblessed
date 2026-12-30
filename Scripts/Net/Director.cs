@@ -102,7 +102,7 @@ public sealed partial class Director : Node
         return files;
     }
 
-    /// For the test area: only what this one needs.
+    /// For the training ground: only what this one needs.
     public static IEnumerable<Task> Fetch(Kind kind)
     {
         foreach (IEnumerable<Task> folder in Files(kind)) foreach (Task step in folder) yield return step;
@@ -160,7 +160,7 @@ public sealed partial class Director : Node
         while (!unsettled && later.TryDequeue(out Action next)) next();
     }
 
-    /// Guest: from now on the host tells what happens, but nothing of it holds for the land behind the title.
+    /// Guest: from now on the host tells what happens. It has to wait until his land is the same as the host's.
     public void Await()
     {
         unsettled = true;
@@ -198,17 +198,18 @@ public sealed partial class Director : Node
     void Welcome(long peer)
     {
         if (!Multiplayer.IsServer() || !Runs || Later(() => Welcome(peer))) return;
-        RpcId(peer, MethodName.LandRpc, World.Instance.Plan.Seed, (int)Phase, Felled, Array.ConvertAll(watches, w => (int)w), dented.ToArray(), dents.ToArray(), smashed.ToArray(), raised.ToArray(), TrainingGround.Open);
+        RpcId(peer, MethodName.LandRpc, World.Instance?.Plan.Seed ?? 0, (int)Phase, Felled, Array.ConvertAll(watches, w => (int)w), dented.ToArray(), dents.ToArray(), smashed.ToArray(), raised.ToArray());
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void LandRpc(int seed, int phase, int felled, int[] stand, int[] bells, Vector4[] blows, int[] broken, int[] open, bool training) =>
-        told = () => Land(seed, phase, felled, stand, bells, blows, broken, open, training);
+    void LandRpc(int seed, int phase, int felled, int[] stand, int[] bells, Vector4[] blows, int[] broken, int[] open) =>
+        told = () => Land(seed, phase, felled, stand, bells, blows, broken, open);
 
-    IEnumerable<Task> Land(int seed, int phase, int felled, int[] stand, int[] bells, Vector4[] blows, int[] broken, int[] open, bool training)
+    IEnumerable<Task> Land(int seed, int phase, int felled, int[] stand, int[] bells, Vector4[] blows, int[] broken, int[] open)
     {
-        if (training) AddSibling(new TrainingGround());
-        foreach (Task step in Raise(seed)) yield return step;
+        // On the training ground there is no land. Foes come there in the middle of the game, so what they all share is read now.
+        if (World.Instance != null) foreach (Task step in Raise(seed)) yield return step;
+        else foreach (IEnumerable<Task> folder in Files()) foreach (Task step in folder) yield return step;
         foreach (int thing in broken) World.Instance.Thing(thing)?.Break(default, false, false);
         foreach (int arena in open) World.Instance.Arenas[arena].Gate?.Raise(false);
         for (int i = 0; i < bells.Length; i++) World.Instance.Arenas[bells[i]].Bell.Batter(blows[i]);
