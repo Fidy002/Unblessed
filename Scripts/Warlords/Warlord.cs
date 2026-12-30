@@ -36,6 +36,7 @@ public sealed partial class Warlord : Foe
     public override float Radius => 0.18f * Genome.Height * Mathx.Lerp(1f, Genome.Bulk, 0.5f);
     public override IReadOnlyList<Capsule> Flesh => Rig.FleshParts.Parts;
     public override IHitStop Struck => Rig;
+    public override Figure Body => Rig.Body;
     public override bool Exposes(Spot spot) => Genome.Exposes(spot);
     public override IReadOnlyList<Capsule> Part(Spot spot) => Rig.FleshParts.Of(spot);
     public override Vector3 Aim(Spot spot) => Rig.FleshParts.Middle(spot);
@@ -324,10 +325,10 @@ public sealed partial class Warlord : Foe
         {
             reel = 0.45f;
             steady = 4f;
-            shove = -to.Normalized() * (1.4f / Mathf.Max(0.8f, Genome.Bulk));
+            shove = -to.Normalized() * (1.4f * Mathf.Clamp(struckBy.Jolt, 1f, 1.5f) / Mathf.Max(0.8f, Genome.Bulk));
         }
         if (mind == Mind.Stunned) return;
-        bool full = daze.Add(weight * (heavy ? Genome.Weakness == Weakness.GlassJaw ? 3.4f : 1.6f : 1f));
+        bool full = daze.Add(weight * struckBy.Jolt * (heavy ? Genome.Weakness == Weakness.GlassJaw ? 3.4f : 1.6f : 1f));
         Dazed = daze.Share;
         if (!full) return;
         daze.Limit *= 1.2f; // it learns

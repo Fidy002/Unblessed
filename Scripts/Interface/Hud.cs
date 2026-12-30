@@ -158,7 +158,7 @@ public sealed partial class Hud : Control
         if (target != null && !IsInstanceValid(target)) target = null;
         Spot spot = target != null ? Me.Aimed : Spot.Body;
         if (target != marked || spot != markedSpot) (marked, markedSpot, markAge) = (target, spot, 0f);
-        markSeen = target != null && Clock.Now - sightAt > 0.1f && GetViewport().GetCamera3D() is Camera3D eye && !eye.IsPositionBehind(target.Aim(spot));
+        markSeen = target != null && !Me.Sighting && GetViewport().GetCamera3D() is Camera3D eye && !eye.IsPositionBehind(target.Aim(spot));
         if (!markSeen) return;
         markAge += dt;
         float edge = Size.Y * 0.05f; // up close a head leaves the screen, the mark does not
@@ -181,24 +181,20 @@ public sealed partial class Hud : Control
         DrawSetTransform(Vector2.Zero);
     }
 
-    float sightAt = -1f, drawn, spread = WideOpen, spreadPace, sight;
-    bool sightOn;
-
-    /// To be called with every picture while he aims with something that shoots. drawn: 0 to 1. on: a foe is in the middle.
-    public void Sight(float drawn, bool on) => (sightAt, this.drawn, sightOn) = (Clock.Now, drawn, on);
+    float spread = WideOpen, spreadPace, sight;
 
     void TickSight(float dt)
     {
-        bool aims = Clock.Now - sightAt < 0.1f;
+        bool aims = Me is { Sighting: true };
         sight = Mathf.MoveToward(sight, aims ? 1f : 0f, dt * 8f);
-        if (aims) spread = Mathx.Damp(spread, Mathx.Lerp(WideOpen, Narrow, drawn), ref spreadPace, 0.05f, dt);
+        if (aims) spread = Mathx.Damp(spread, Mathx.Lerp(WideOpen, Narrow, Me.Drawn), ref spreadPace, 0.05f, dt);
     }
 
     /// Four strokes around the middle of the picture. They close as he draws, and glow over a foe.
     void DrawSight()
     {
         if (sight <= 0f) return;
-        Color color = (sightOn ? Palette.Ember : Palette.Bone).Dim(0.9f * sight);
+        Color color = (Me is { SightOn: true } ? Palette.Ember : Palette.Bone).Dim(0.9f * sight);
         foreach (Vector2 way in new[] { Vector2.Right, Vector2.Left, Vector2.Up, Vector2.Down })
         {
             Vector2 at = Size * 0.5f + way * spread;

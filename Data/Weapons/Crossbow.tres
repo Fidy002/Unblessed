@@ -1,0 +1,149 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/WeaponType.cs" id="type"]
+[ext_resource type="Script" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="Script" path="res://Scripts/Data/Shot.cs" id="shot"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Crossbow.glb" id="Crossbow"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Bolt.glb" id="Bolt"]
+
+[sub_resource type="Resource" id="Draw"]
+script = ExtResource("move")
+Action = 24
+Swing = 0
+Windup = 0.0
+Active = 0.0
+Recovery = 0.0
+Damage = 0.0
+Lunge = 0.0
+Heavy = false
+Breath = 10.0
+Clip = ""
+From = 0.0
+Draw = 0.0
+Hit = 0.0
+HitEnd = 0.0
+To = 0.0
+Rest = ""
+
+[sub_resource type="Resource" id="Reload"]
+script = ExtResource("move")
+Action = 28
+Swing = 0
+Windup = 0.0
+Active = 0.0
+Recovery = 0.0
+Damage = 0.0
+Lunge = 0.0
+Heavy = false
+Breath = 6.0
+Clip = ""
+From = 0.0
+Draw = 0.0
+Hit = 0.0
+HitEnd = 0.0
+To = 0.0
+Rest = ""
+
+[sub_resource type="Resource" id="Bash"]
+script = ExtResource("move")
+Action = 26
+Swing = 0
+Windup = 0.24
+Active = 0.13
+Recovery = 0.42
+Damage = 13.0
+Lunge = 1.1
+Heavy = false
+Breath = 15.0
+Clip = "Sword_Regular_A"
+From = 0.0
+Draw = 0.15
+Hit = 0.2
+HitEnd = 0.305
+To = 0.8
+Rest = "Sword_Regular_A_Rec"
+
+[sub_resource type="Resource" id="Skill"]
+script = ExtResource("move")
+Action = 11
+Swing = 2
+Windup = 0.7
+Active = 0.05
+Recovery = 0.6
+Damage = 88.0
+Lunge = 0.0
+Heavy = true
+Breath = 30.0
+Clip = ""
+From = 0.0
+Draw = 0.0
+Hit = 0.0
+HitEnd = 0.0
+To = 0.0
+Rest = ""
+Arrows = 1
+Fan = 0
+Costless = false
+Pierces = true
+
+[sub_resource type="Resource" id="Ultimate"]
+script = ExtResource("move")
+Action = 20
+Swing = 2
+Windup = 1.2
+Active = 0.05
+Recovery = 0.8
+Damage = 60.0
+Lunge = 0.0
+Heavy = true
+Breath = 0.0
+Clip = ""
+From = 0.0
+Draw = 0.0
+Hit = 0.0
+HitEnd = 0.0
+To = 0.0
+Rest = ""
+Arrows = 9
+Fan = 46
+Costless = true
+Pierces = true
+
+[sub_resource type="Resource" id="Shot"]
+script = ExtResource("shot")
+Arrow = ExtResource("Bolt")
+Length = 0.4
+Damage = 62
+Weakest = 1
+Nock = 0.06
+Draw = 0.2
+Least = 1
+Quick = 1
+After = 0.4
+Nimble = 1
+Speed = 66
+Gravity = 4
+Walk = 2.1
+Most = 10
+Back = 7
+PerBash = 1
+Reload = 1.45
+Jolt = 2.2
+
+[resource]
+script = ExtResource("type")
+Title = "Crossbow"
+Model = ExtResource("Crossbow")
+Hands = 4
+Tip = 0.684
+Thickness = 0.16
+Heel = -0.3
+Blunt = true
+Gives = 0
+String = 0.011
+Top = Vector3(-0.2605, 0.0876, 0.4685)
+Bottom = Vector3(0.2581, 0.0876, 0.4682)
+Latch = Vector3(0, 0.0876, 0.254)
+Fore = Vector3(0, -0.0192, 0.294)
+Shot = SubResource("Shot")
+Moves = [SubResource("Draw"), SubResource("Reload"), SubResource("Bash"), SubResource("Skill"), SubResource("Ultimate")]

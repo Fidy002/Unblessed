@@ -12,7 +12,6 @@ public sealed partial class Hud
 
     BuffIcon defiance, arrows, oil, stunned, spent, healthFlask, manaFlask, leftItem, rightItem;
     BuffIcon[] powers, blades, ailments; // the last two by Element: on his blade, and in his flesh
-    float arrowsAt = -1f;
 
     void MakeIcons()
     {
@@ -32,21 +31,15 @@ public sealed partial class Hud
         rightItem = Quarter(nameof(PlayerItem.GraveSalt));
     }
 
-    /// To be called with every picture while he holds something that shoots. next: how far the next arrow has come, 0 to 1.
-    public void Arrows(int count, float next)
-    {
-        arrowsAt = Clock.Now;
-        arrows.Count(count, true);
-        arrows.Light(count > 0);
-        arrows.Ring(next);
-    }
-
     void TickIcons(Player me)
     {
         defiance.Show(true);
         defiance.Light(me.DefianceLeft <= 0f && me.Mana >= me.Class.Defiance.Mana);
         defiance.Ring(me.DefianceLeft > 0f ? 1f - me.DefianceLeft / me.Class.Defiance.Cooldown : 0f); // fills until it is ready
-        arrows.Show(Clock.Now - arrowsAt < 0.1f);
+        arrows.Show(me.Type.Shot != null);
+        arrows.Count(me.Arrows, true);
+        arrows.Light(me.Arrows > 0);
+        arrows.Ring(me.NextArrow); // the next one on its way
         oil.Last(me.OilLeft);
         for (Element e = 0; e < Element.None; e++)
         {
