@@ -307,7 +307,6 @@ public sealed partial class Warlord : Foe
         shownTime = 0f;
         showing = true;
         judged = sent = false;
-        warned = Art.None;
         Drop();
         Rig.Attack(shown, move);
         if (move is WarlordMoves.LeapIndex or WarlordMoves.RiteIndex) Sfx.Play(Sound.Roar, GlobalPosition, 0.8f);
@@ -371,7 +370,6 @@ public sealed partial class Warlord : Foe
         // Whatever comes down from above shakes the ground; a leap lands with the whole body.
         bool leap = shownMove == WarlordMoves.LeapIndex, above = shown.Swing is Swing.Overhead or Swing.Cast;
         float down = leap ? shown.Windup : shown.Lands;
-        ShowWarning();
         if (above && before < down && shownTime >= down)
         {
             Vector3 at = leap ? GlobalPosition : GlobalPosition + Ahead * Rig.Front;
@@ -785,7 +783,7 @@ public sealed partial class Warlord : Foe
         Rpc(MethodName.LooseRpc, (int)art, aim, Chance.Range(1, int.MaxValue), more, prey.Peer);
     }
 
-    /// What flies straight is aimed a moment before it leaves, so that the ground can show its way.
+    /// What flies straight is aimed a moment before it leaves, so that whoever watches it can get out of its way.
     void Aim()
     {
         Art art = WarlordMoves.ArtOf(Genome, row[beat].Move);
@@ -796,7 +794,6 @@ public sealed partial class Warlord : Foe
         float left = Mathf.Max(0.05f, release - mindTime);
         aim = Reckon(art, left);
         if (art == Art.Charge) aim = GlobalPosition + (aim - GlobalPosition).Flat().Normalized() * current.Lunge;
-        Rpc(MethodName.WarnRpc, (int)art, aim, left);
     }
 
     /// Where its prey will be when it gets there. wait: seconds until it leaves.
@@ -850,7 +847,6 @@ public sealed partial class Warlord : Foe
         current = WarlordMoves.Get(Genome, WarlordMoves.LeapIndex, Enraged);
         row = System.Array.Empty<Beat>();
         Enter(Mind.Leap);
-        Rpc(MethodName.LandingRpc, leapTo);
         Rpc(MethodName.AttackRpc, WarlordMoves.LeapIndex, (int)Timing.Straight, false, Enraged, false, 0f);
     }
 

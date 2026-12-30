@@ -155,12 +155,11 @@ public sealed partial class Warlord
         return speed - outward * Mathf.Max(0f, speed.Dot(outward));
     }
 
-    /// From here on it is decided where it comes down, and the ground shows it.
+    /// From here on it is decided where it comes down.
     void Settle()
     {
         aimed = true;
         Path(out swoopTo, out deepest, out lowest);
-        Rpc(MethodName.WarnRpc, (int)Art.Charge, swoopTo with { Y = lowest }, current.Windup - mindTime);
     }
 
     /// Down to its prey and as far beyond.

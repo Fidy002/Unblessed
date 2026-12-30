@@ -3,53 +3,50 @@ using Godot;
 
 namespace Unblessed;
 
-/// Draws every circle that warns of an attack on an area, what it leaves, and the waves that run over the ground.
-/// All of them together are two draw calls. How they look: Art/Shaders/omen*. When and where: Hazards and Shock.
+/// Draws what an attack makes of the ground: where something is going to burst out of it, what that leaves, where a wave has run through
+/// and where an attack runs along. All of it together is one draw call. How it looks: Art/Shaders/omen*, the pictures of
+/// Tools/build_grounds.py, and Data/Grounds for how it comes and goes. When and where: Hazards and Shock.
 public sealed partial class Omens : Node3D
 {
-    /// At so many places around its edge a circle knows how high the ground is. The shaders know this number as well.
+    /// At so many places around its edge a mark knows how high the ground is. The shaders know this number as well.
     public const int Around = 32;
-    const int Most = 256, Steps = 64, Texels = 6 + Around / 4, Numbers = Texels * 4;
+    const int Most = 256, Steps = 64, Texels = 4 + Around / 4, Numbers = Texels * 4;
 
-    public enum Kind { Sign, Scar, Wave, Lane }
+    /// The names of the files in Data/Grounds too.
+    public enum Kind { Sign, Burst, Wave, Path }
 
     /// The same as in omen.gdshaderinc.
     public struct Mark
     {
-        internal Vector4 Place, Time, Core, Rim, Look, Size;
+        internal Vector4 Place, Time, Tint, Size;
 
-        /// reach: metres. Nothing is drawn beyond it. seed: 0 to 1, no two should look the same.
-        public Mark(Kind kind, Vector3 at, float reach, in ElementLook its, float seed, float strength = 1f)
+        /// reach: metres. now: how far the fuse has burnt, 0 to 1; or seconds since it burst; or metres its front has run, and goes on running
+        /// until all of it is gone. seed: 0 to 1, no two should look the same.
+        public Mark(Kind kind, Vector3 at, float reach, float now, in ElementLook its, float seed)
         {
             Place = new Vector4(at.X, at.Y, at.Z, reach);
-            Time = new Vector4(0f, 0f, seed * Mathf.Tau, (float)kind);
-            Core = new Vector4(its.Core.R, its.Core.G, its.Core.B, strength);
-            Rim = new Vector4(its.Rim.R, its.Rim.G, its.Rim.B, seed);
-            Look = new Vector4(its.Cracks, its.Veins, its.Runes, its.Flicker);
-            Size = new Vector4(reach, 1f, its.Fringe, 0.55f);
+            Time = new Vector4(now, 1f, 0f, (float)kind);
+            Tint = new Vector4(its.Rim.R, its.Rim.G, its.Rim.B, seed);
+            Size = new Vector4(0f, its.Ground, 1f, 0f);
         }
 
-        /// How far the fuse has burnt, or how long ago it burst. Both 0 to 1.
-        public Mark When(float share, float gone) { Time.X = share; Time.Y = gone; return this; }
-        public Mark Fringe(float metres) { Size.Z = metres; return this; }
-        public Mark Front(float metres, float behind) { Size.X = metres; Size.Y = behind; return this; }
+        /// speed: metres per second.
+        public Mark Running(float speed) { Time.Y = speed; return this; }
 
-        /// A way over the ground instead of a circle. half: metres from its middle to its edge. bow: how far what flies there swings out to both sides.
-        public Mark Along(Vector3 way, float half, float bow)
-        {
-            Time.Z = Mathf.Atan2(way.X, way.Z);
-            Size.X = half;
-            Size.Y = bow;
-            return this;
-        }
+        /// Along a line that begins there instead of all around. half: metres from its middle to its edge.
+        public Mark Along(Vector3 way, float half) { Time.Z = Mathf.Atan2(way.X, way.Z); Size.X = half; return this; }
     }
+
+    static GroundCourse Course(Kind kind) => Kept.File<GroundCourse>($"res://Data/Grounds/{kind}.tres");
+    /// Seconds until nothing of it is left at a place it has reached.
+    public static float Lasts(Kind kind) => Course(kind).Seconds;
 
     static Omens shared;
     static Omens Here => IsInstanceValid(shared) ? shared : shared = Stage.Add(new Omens());
 
     readonly float[] told = new float[Most * Numbers];
     readonly byte[] bytes = new byte[Most * Numbers * sizeof(float)];
-    MultiMesh ground, fringe;
+    MultiMesh ground;
     Image image;
     ImageTexture marks;
     int count;
@@ -59,20 +56,24 @@ public sealed partial class Omens : Node3D
         ProcessPriority = 1100; // after everybody has shown what there is
         image = Image.CreateEmpty(Texels, Most, false, Image.Format.Rgbaf);
         marks = ImageTexture.CreateFromImage(image);
-        ground = Drawn(new BoxMesh(), "omen_ground", -20);
-        fringe = Drawn(Tube(), "omen_fringe", -10);
-    }
-
-    MultiMesh Drawn(Mesh mesh, string shader, int order)
-    {
-        var look = new ShaderMaterial { Shader = GD.Load<Shader>("res://Art/Shaders/" + shader + ".gdshader"), RenderPriority = order };
+        Image courses = Image.CreateEmpty(Steps, 4, false, Image.Format.Rgbaf);
+        var lasts = new Vector4();
+        foreach (Kind kind in Enum.GetValues<Kind>())
+        {
+            GroundCourse course = Course(kind);
+            lasts[(int)kind] = course.Seconds;
+            for (int i = 0; i < Steps; i++) courses.SetPixel(i, (int)kind, course.At(i / (Steps - 1f)));
+        }
+        var look = new ShaderMaterial { Shader = GD.Load<Shader>("res://Art/Shaders/omen_ground.gdshader"), RenderPriority = -20 };
         look.SetShaderParameter("marks", marks);
+        look.SetShaderParameter("course", ImageTexture.CreateFromImage(courses));
+        look.SetShaderParameter("lasts", lasts);
         look.SetShaderParameter("pattern", Stage.Texture<Texture2D>("OmenPattern"));
-        if (order == -20) look.SetShaderParameter("runes", Stage.Texture<Texture2D>("OmenRunes"));
-        var all = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = Most, VisibleInstanceCount = 0 };
-        for (int i = 0; i < Most; i++) all.SetInstanceTransform(i, Transform3D.Identity); // the shaders put them in their places
-        AddChild(new MultiMeshInstance3D { Multimesh = all, MaterialOverride = look, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(Vector3.One * -2000f, Vector3.One * 4000f) });
-        return all;
+        look.SetShaderParameter("colours", Stage.Texture<TextureLayered>("Grounds_Color"));
+        look.SetShaderParameter("slopes", Stage.Texture<TextureLayered>("Grounds_Normal"));
+        ground = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = new BoxMesh(), InstanceCount = Most, VisibleInstanceCount = 0 };
+        for (int i = 0; i < Most; i++) ground.SetInstanceTransform(i, Transform3D.Identity); // the shader puts them in their places
+        AddChild(new MultiMeshInstance3D { Multimesh = ground, MaterialOverride = look, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(Vector3.One * -2000f, Vector3.One * 4000f) });
     }
 
     /// For this picture only. rim: how high the ground is around its edge, see Feel.
@@ -82,13 +83,13 @@ public sealed partial class Omens : Node3D
         if (me.count == Most) return;
         Span<float> row = me.told.AsSpan(me.count++ * Numbers, Numbers);
         int n = 0;
-        foreach (Vector4 v in stackalloc[] { mark.Place, mark.Time, mark.Core, mark.Rim, mark.Look, mark.Size }) { row[n++] = v.X; row[n++] = v.Y; row[n++] = v.Z; row[n++] = v.W; }
+        foreach (Vector4 v in stackalloc[] { mark.Place, mark.Time, mark.Tint, mark.Size }) { row[n++] = v.X; row[n++] = v.Y; row[n++] = v.Z; row[n++] = v.W; }
         rim.AsSpan(0, Around).CopyTo(row[n..]);
     }
 
     public override void _Process(double delta)
     {
-        ground.VisibleInstanceCount = fringe.VisibleInstanceCount = count;
+        ground.VisibleInstanceCount = count;
         if (count == 0) return;
         Buffer.BlockCopy(told, 0, bytes, 0, count * Numbers * sizeof(float));
         image.SetData(Texels, Most, false, Image.Format.Rgbaf, bytes);
@@ -96,13 +97,14 @@ public sealed partial class Omens : Node3D
         count = 0;
     }
 
-    /// The height of the ground around a circle. every: it is measured at every so many places, and guessed in between.
+    /// The height of the ground around a place, or of the snow on it. every: it is measured at every so many places, and guessed in between.
     public static void Feel(Vector3 middle, float radius, float[] into, int every)
     {
         for (int i = 0; i < Around; i += every)
         {
             float angle = i * Mathf.Tau / Around;
-            into[i] = Floor.Under(middle + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius, 1.5f, 3f, out float high) ? high : middle.Y;
+            Vector3 at = middle + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius;
+            into[i] = Floor.Under(at, 1.5f, 3f, out float high) ? high + Snow.Depth(at with { Y = high }) : middle.Y;
         }
         for (int i = 0; i < Around; i++)
             if (i % every != 0) into[i] = Mathf.Lerp(into[i - i % every], into[(i - i % every + every) % Around], i % every / (float)every);
@@ -117,30 +119,7 @@ public sealed partial class Omens : Node3D
             Vector3 at = from + way * (length * i / (Around - 1f));
             at.Y = last; // it follows a slope
             if (Floor.Under(at, 1.5f, 4f, out float high)) last = high;
-            into[i] = last;
+            into[i] = last + Snow.Depth(at with { Y = last });
         }
-    }
-
-    /// x: once around. y: from the ground up.
-    static ArrayMesh Tube()
-    {
-        var at = new Vector3[(Steps + 1) * 2];
-        var corners = new int[Steps * 6];
-        for (int i = 0; i <= Steps; i++)
-        {
-            at[i * 2] = new Vector3(i / (float)Steps, 0f, 0f);
-            at[i * 2 + 1] = new Vector3(i / (float)Steps, 1f, 0f);
-            if (i == Steps) break;
-            int a = i * 2, n = i * 6;
-            corners[n] = a; corners[n + 1] = a + 1; corners[n + 2] = a + 2;
-            corners[n + 3] = a + 2; corners[n + 4] = a + 1; corners[n + 5] = a + 3;
-        }
-        var arrays = new Godot.Collections.Array();
-        arrays.Resize((int)Mesh.ArrayType.Max);
-        arrays[(int)Mesh.ArrayType.Vertex] = at;
-        arrays[(int)Mesh.ArrayType.Index] = corners;
-        var mesh = new ArrayMesh();
-        mesh.Fill(arrays);
-        return mesh;
     }
 }

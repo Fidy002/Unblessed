@@ -66,8 +66,7 @@ public sealed partial class Warlord
 
     // ---------- what flies ----------
 
-    const float Notice = 0.95f; // seconds the ground shows what is going to burst out of it: circles this wide take time to leave
-    const float Man = 0.3f; // half as wide as a man: whoever stands in a lane with his middle is hit
+    const float Fuse = 0.95f; // seconds until it bursts out of the ground: places this wide take time to leave
     const float ThrownShare = 0.6f; // of its weapon, for whatever flies on its own
 
     /// Half the length of what it throws.
@@ -118,12 +117,9 @@ public sealed partial class Warlord
         spear.Sticks = true;
         spear.Sting = Stinging(24f, true, false);
         spear.Trailing(Element, 0.7f, 0.3f).Lit(Element, 9f);
-        // The wounded do not leave it at a hole in the ground.
-        if (enraged) spear.Ends = at => { if (Stands) Hazards.Burst(at, 2.6f, 0f, Notice, Element, Stinging(20f)); };
+        // The wounded do not leave it at a hole in the ground: where it sticks it bursts.
+        if (enraged) spear.Ends = at => { if (Stands) Hazards.Burst(at, 2.6f, 0f, Fuse, Element, Stinging(20f)); };
     }
-
-    /// Half as wide as what comes along with a charge.
-    float ChargeHalf => 0.36f * Rig.Length + Man;
 
     const float JavelinSpeed = 21f, JavelinFar = 43f, JavelinThick = 0.35f, JavelinFrom = 0.3f;
     const float CrescentSpeed = 12f, CrescentLife = 1.6f, CrescentWide = 4.2f, CrescentThick = 0.3f, QuakeReach = 17f;
@@ -189,72 +185,18 @@ public sealed partial class Warlord
         flying.Spin = new Vector3(230f, 60f, 0f);
         flying.Sting = sting;
         flying.Trailing(Element, 1.9f, 0.3f);
-        // The ground shows where it comes down as soon as it flies, and bursts with it.
-        Hazards.Burst(aim, 3.6f, 0f, flight, Element, sting);
-        // And what flies off it bursts as well, all around.
+        // It is seen flying. Where it comes down the ground bursts with it.
+        Hazards.Burst(aim, 3.6f, 0f, flight, Element, sting, Notice.Sudden);
+        // And what flies off it bursts as well, anywhere around: that the ground shows beforehand.
         var rng = new Rng(dice);
         int pieces = enraged ? 9 : 6;
         float first = rng.Range(0f, 360f);
         for (int i = 0; i < pieces; i++)
-            Hazards.Burst(aim + Mathx.Way(first + i * 360f / pieces) * rng.Range(4.6f, 6.6f), 1.8f, flight + 0.2f + 0.12f * i, Notice, Element, sting);
+            Hazards.Burst(aim + Mathx.Way(first + i * 360f / pieces) * rng.Range(4.6f, 6.6f), 1.8f, flight + 0.2f + 0.12f * i, Fuse, Element, sting);
     }
 
     /// Seconds it is in the air. Never so short that nobody could get out of its way.
-    static float BoulderFlies(float distance) => Mathf.Clamp(0.55f + distance * 0.05f, Notice, 1.7f);
-
-    // ---------- what the ground shows beforehand ----------
-
-    Art warned; // what is about to fly
-    Vector3 warnedAim, landing, chargeFrom;
-    float warnedAt, warnedFor;
-
-    /// The host has made up its mind where the next one flies. From now on that does not change any more.
-    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void WarnRpc(int art, Vector3 aim, float seconds)
-    {
-        warned = (Art)art;
-        warnedAim = aim;
-        warnedAt = Clock.Now;
-        warnedFor = seconds;
-        chargeFrom = GlobalPosition with { Y = Rig.Ground };
-    }
-
-    /// Where its leap is going to end.
-    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void LandingRpc(Vector3 at) => landing = at;
-
-    /// For every picture of a blow: where it will come down and how far its wave will run, or which way something will fly.
-    void ShowWarning()
-    {
-        bool leap = shownMove == WarlordMoves.LeapIndex, quake = WarlordMoves.ArtOf(Genome, shownMove) == Art.Quake;
-        float reach = quake ? QuakeReach : shown.Shock, lands = leap ? shown.Windup : shown.Lands;
-        if (reach > 0f && shown.Swing is Swing.Overhead or Swing.Cast && shownTime < lands)
-        {
-            float notice = Mathf.Min(leap ? 1.7f : 1.3f, lands * 0.9f), share = 1f - (lands - shownTime) / notice;
-            Vector3 at = leap ? landing : (GlobalPosition + Ahead * Rig.Front) with { Y = Rig.Ground };
-            if (share > 0f) Hazards.Warn(at, reach, Element, share);
-        }
-
-        float since = Clock.Now - warnedAt;
-        if (warned == Art.None || since > warnedFor + 0.35f) { warned = Art.None; return; }
-        float ready = Mathx.Clamp01(since / warnedFor), gone = Mathx.Clamp01((since - warnedFor) / 0.35f);
-        Vector3 way = Toward(warnedAim, out float distance), from = GlobalPosition with { Y = Rig.Ground };
-        switch (warned)
-        {
-            case Art.Hurl: Hazards.Warn(from, way, HurlFar(distance) + ThrownHalf, ThrownHalf + HurlThick + Man, 2.4f, Element, ready, gone); break;
-            case Art.Crescent: Hazards.Warn(from + way * (Rig.Reach * 0.55f), way, CrescentSpeed * CrescentLife, 0.42f * CrescentWide + CrescentThick + Man, 0f, Element, ready, gone); break;
-            case Art.Charge: Hazards.Warn(chargeFrom + way * (Rig.Reach * 0.6f), way, distance, ChargeHalf, 0f, Element, ready, gone); break;
-            case Art.Javelin: Line(warnedAim); break;
-            case Art.Fan: foreach (float turn in fan) Line(Beside(warnedAim, turn)); break;
-        }
-
-        void Line(Vector3 aim)
-        {
-            Vector3 way = Toward(aim, out _), start = Low(way, JavelinFrom, 1.3f), line = (aim + Vector3.Up * 0.95f - start).Normalized();
-            float far = Floor.Ray(start, start + line * JavelinFar, out Vector3 stopped) ? stopped.DistanceTo(start) : JavelinFar;
-            Hazards.Warn(start + Vector3.Down * 1.2f, way, Mathf.Max(2f, far * line.Flat().Length()), JavelinThick + Man, 0f, Element, ready, gone);
-        }
-    }
+    static float BoulderFlies(float distance) => Mathf.Clamp(0.55f + distance * 0.05f, Fuse, 1.7f);
 
     // ---------- what comes out of the ground ----------
 
@@ -262,11 +204,16 @@ public sealed partial class Warlord
     {
         Vector3 way = Toward(aim, out float distance), from = GlobalPosition + way * (Rig.Reach * 0.5f);
         Sting sting = Stinging(26f);
-        const float apart = 2.6f;
+        const float apart = 2.6f, pace = 0.14f, wide = 1.9f;
         int steps = Mathf.CeilToInt(Mathf.Clamp(distance + 3f, 10f, 24f) / apart);
         foreach (float turn in enraged ? new[] { 0f, 24f, -24f } : new[] { 0f })
-            for (int i = 0; i < steps; i++)
-                Hazards.Burst(from + Mathx.Yaw(turn) * way * (i * apart), 1.9f, i * 0.14f, Notice, Element, sting);
+        {
+            Vector3 line = Mathx.Yaw(turn) * way;
+            for (int i = 0; i < steps; i++) Hazards.Burst(from + line * (i * apart), wide, i * pace, Fuse, Element, sting, Notice.Running);
+            // The ground turns with it and not before. It begins as far behind the first of them as that one reaches.
+            const float speed = apart / pace;
+            Hazards.Run(from - line * wide, line, (steps - 1) * apart + 2f * wide, wide, speed, Fuse - wide / speed, Element);
+        }
     }
 
     void Quake(bool enraged)
@@ -318,7 +265,7 @@ public sealed partial class Warlord
             float away = 4.4f + ring * 3.9f;
             int around = Mathf.RoundToInt(away * 1.65f);
             for (int i = 0; i < around; i++)
-                Hazards.Burst(middle + Mathx.Way(first + i * 360f / around) * away, 1.75f, ring * 0.65f + i * 0.02f, Notice, Element, sting);
+                Hazards.Burst(middle + Mathx.Way(first + i * 360f / around) * away, 1.75f, ring * 0.65f + i * 0.02f, Fuse, Element, sting);
         }
     }
 
