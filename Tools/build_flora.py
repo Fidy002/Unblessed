@@ -1,6 +1,9 @@
 """What grows and stands in the biomes, made of nothing but numbers. Called by build_biomes.py models.
-Metres, y up. A plant has two models: Near, and Far for whoever is more than some fifty metres away. Its colours lie in its points;
-in their alpha how far the wind moves them."""
+Metres, y up. Its colours lie in its points; in their alpha how far the wind moves them.
+A plant has two models: Near, and Far for whoever is more than some fifty metres away. Far has the same boughs in the same places, only
+made of fewer triangles. Each point of Near knows the way to where it lies in Far, and both know when their bough changes places, from
+0 to 1 (melt). So flora.gdshader lets one flow into the other, bough after bough, and nobody sees it. They must be imported without the
+levels of detail the engine makes itself: those jump for a whole square of trees at once."""
 import json, os, struct
 import numpy as np
 from scene_files import *
@@ -10,13 +13,14 @@ where.update({n: f'{OUT}{n}.tres' for n in ('Leaves', 'RockHeath', 'RockForest',
 where.update(Wood='Art/Props/Wood.tres', Iron='Art/Ruins/Materials/Iron.tres', CandleFlame='Art/Arenas/Materials/CandleFlame.tres', Molten='Art/Arenas/Materials/Molten.tres', Masonry='Art/Ruins/Materials/Masonry.tres')
 rng = np.random.default_rng(20)
 linear = lambda c: np.where(np.asarray(c, float) <= .04045, np.asarray(c, float) / 12.92, ((np.asarray(c, float) + .055) / 1.055) ** 2.4)
+printed = lambda c: np.where(np.asarray(c, float) <= .0031308, np.asarray(c, float) * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)  # what linear undoes
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 
 
 class Model:
-    def __init__(self): self.parts = {}
+    def __init__(self): self.parts, self.melts = {}, False
 
-    def add(self, material, points, faces, normals=None, uv=None, colour=(1, 1, 1), sway=0.):
+    def add(self, material, points, faces, normals=None, uv=None, colour=(1, 1, 1), sway=0., melt=None):
         points, faces = np.asarray(points, float), np.asarray(faces, int).reshape(-1, 3)
         if normals is None:
             flat = np.cross(points[faces[:, 1]] - points[faces[:, 0]], points[faces[:, 2]] - points[faces[:, 0]])
@@ -25,7 +29,9 @@ class Model:
         colour = np.broadcast_to(linear(colour), (len(points), 3))
         colour = np.concatenate([colour, np.broadcast_to(np.asarray(sway, float), (len(points),))[:, None]], 1)
         uv = np.full((len(points), 2), -1.) if uv is None else np.asarray(uv, float)
-        self.parts.setdefault(material, []).append((points, faces, unit(np.asarray(normals, float)), uv, colour))
+        if melt is not None: self.melts = True
+        melt = np.broadcast_to((0, 0, 0, .5) if melt is None else np.asarray(melt, float), (len(points), 4))
+        self.parts.setdefault(material, []).append((points, faces, unit(np.asarray(normals, float)), uv, colour, melt))
 
     def save(self, path):
         blob, views, access, parts = b'', [], [], []
@@ -38,10 +44,10 @@ class Model:
         count = 0
         for k, some in enumerate(self.parts.values()):
             start = np.cumsum([0] + [len(s[0]) for s in some])
-            p, n, uv, c = (np.concatenate([s[i] for s in some]).astype(np.float32) for i in (0, 2, 3, 4))
+            p, n, uv, c, melt = (np.concatenate([s[i] for s in some]).astype(np.float32) for i in (0, 2, 3, 4, 5))
             f = np.concatenate([s[1] + o for s, o in zip(some, start)]).astype(np.uint32).reshape(-1)
             count += len(f) // 3
-            parts.append(dict(attributes=dict(POSITION=put(p, 'VEC3', 34962, min=p.min(0).tolist(), max=p.max(0).tolist()), NORMAL=put(n, 'VEC3', 34962), TEXCOORD_0=put(uv, 'VEC2', 34962), COLOR_0=put(c, 'VEC4', 34962)), indices=put(f, 'SCALAR', 34963), material=k))
+            parts.append(dict(attributes=dict(POSITION=put(p, 'VEC3', 34962, min=p.min(0).tolist(), max=p.max(0).tolist()), NORMAL=put(n, 'VEC3', 34962), TEXCOORD_0=put(uv, 'VEC2', 34962), COLOR_0=put(c, 'VEC4', 34962), **(dict(TEXCOORD_2=put(melt[:, :2], 'VEC2', 34962), TEXCOORD_3=put(melt[:, 2:], 'VEC2', 34962)) if self.melts else {})), indices=put(f, 'SCALAR', 34963), material=k))
         name = os.path.basename(path)[:-4]
         head = json.dumps(dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=name)], meshes=[dict(name=name, primitives=parts)], materials=[dict(name=n) for n in self.parts], accessors=access, bufferViews=views, buffers=[dict(byteLength=len(blob))])).encode()
         head += b' ' * (-len(head) % 4)
@@ -49,7 +55,7 @@ class Model:
         with open(f'{here}/{path}', 'wb') as out:
             out.write(struct.pack('<III', 0x46546C67, 2, 28 + len(head) + len(blob)) + struct.pack('<II', len(head), 0x4E4F534A) + head + struct.pack('<II', len(blob), 0x004E4942) + blob)
         mats = ',\n'.join(f'"{n}": {{\n"use_external/enabled": true,\n"use_external/path": "res://{where[n]}"\n}}' for n in self.parts)
-        if not os.path.exists(f'{here}/{path}.import'): write(path + '.import', f'[remap]\n\nimporter="scene"\nimporter_version=1\ntype="PackedScene"\n\n[deps]\n\nsource_file="res://{path}"\n\n[params]\n\nmeshes/ensure_tangents=true\nmeshes/generate_lods=true\nmeshes/create_shadow_meshes=true\nmeshes/light_baking=0\nanimation/import=false\n_subresources={{\n"materials": {{\n{mats}\n}}\n}}\n')
+        if not os.path.exists(f'{here}/{path}.import'): write(path + '.import', f'[remap]\n\nimporter="scene"\nimporter_version=1\ntype="PackedScene"\n\n[deps]\n\nsource_file="res://{path}"\n\n[params]\n\nmeshes/ensure_tangents={str(not self.melts).lower()}\nmeshes/generate_lods={str(not self.melts).lower()}\nmeshes/create_shadow_meshes=true\nmeshes/light_baking=0\nanimation/import=false\n_subresources={{\n"materials": {{\n{mats}\n}}\n}}\n')
         print(name, count, 'triangles')
 
 
@@ -66,15 +72,17 @@ def grid(rows, around, closed=True):
     return f
 
 
-def tube(m, material, line, radii, sides=8, colour=(1, 1, 1), sway=0., repeat=1., rough=0., cap=True):
-    """Along a line. colour, sway: for all, or one for each ring, or colour for each point."""
+def tube(m, material, line, radii, sides=8, colour=(1, 1, 1), sway=0., repeat=1., rough=0., cap=True, melt=None, dice=True):
+    """Along a line. colour, sway: for all, or one for each ring, or colour for each point.
+    dice: rough or not, it takes its share of the random numbers. What is made for Far does not, or it would change Near."""
     line, radii = np.asarray(line, float), np.asarray(radii, float)
     along = unit(np.gradient(line, axis=0))
     side = unit(np.cross(along, [0, 0, 1.] if abs(along[0][2]) < .9 else [1., 0, 0]))
     other = np.cross(along, side)
     a = np.linspace(0, 2 * np.pi, sides + 1)
     out = side[:, None] * np.cos(a)[None, :, None] + other[:, None] * np.sin(a)[None, :, None]
-    wide = radii[:, None] * (1 + rough * (lambda r: np.concatenate([r, r[:, :1]], 1))(rng.normal(size=(len(line), sides))))
+    wide = np.repeat(radii[:, None], sides + 1, 1)
+    if dice: wide = wide * (1 + rough * (lambda r: np.concatenate([r, r[:, :1]], 1))(rng.normal(size=(len(line), sides))))
     p = line[:, None] + out * wide[..., None]
     far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
     uv = np.stack([np.broadcast_to(np.linspace(0, max(1, round(2 * np.pi * radii.max() / repeat)), sides + 1), p.shape[:2]), np.broadcast_to(far[:, None] / repeat, p.shape[:2])], -1)
@@ -84,10 +92,10 @@ def tube(m, material, line, radii, sides=8, colour=(1, 1, 1), sway=0., repeat=1.
     sway = np.repeat(np.broadcast_to(np.asarray(sway, float), (len(line),)), sides + 1)
     f = np.asarray(grid(len(line), sides))
     if np.dot(np.cross(p.reshape(-1, 3)[f[0][1]] - p.reshape(-1, 3)[f[0][0]], p.reshape(-1, 3)[f[0][2]] - p.reshape(-1, 3)[f[0][0]]), out[0, 0]) < 0: f = f[:, ::-1]
-    m.add(material, p.reshape(-1, 3), f, out.reshape(-1, 3), uv.reshape(-1, 2), colour, sway)
+    m.add(material, p.reshape(-1, 3), f, out.reshape(-1, 3), uv.reshape(-1, 2), colour, sway, melt)
     if cap:
         end = np.concatenate([p[-1], line[-1:]])
-        m.add(material, end, [(i + 1, i, sides + 1) for i in range(sides)] if np.dot(np.cross(p[-1][0] - p[-1][1], line[-1] - p[-1][1]), along[-1]) > 0 else [(i, i + 1, sides + 1) for i in range(sides)], np.tile(along[-1], (sides + 2, 1)), end[:, [0, 2]] / repeat, (1, 1, 1) if colour.ndim > 1 else colour, sway[-1])
+        m.add(material, end, [(i + 1, i, sides + 1) for i in range(sides)] if np.dot(np.cross(p[-1][0] - p[-1][1], line[-1] - p[-1][1]), along[-1]) > 0 else [(i, i + 1, sides + 1) for i in range(sides)], np.tile(along[-1], (sides + 2, 1)), end[:, [0, 2]] / repeat, (1, 1, 1) if colour.ndim > 1 else colour, sway[-1], melt)
 
 
 def skin(m, material, radius, low, high, rows=40, around=40, repeat=1., colour=(1, 1, 1), sway=0., top=True):
@@ -135,10 +143,17 @@ def waves(seed, strength, sharp=1.):
 
 # ---------- plants ----------
 
+def mean(points, faces, colours):
+    """The colour of all of it together."""
+    points, faces = np.asarray(points), np.asarray(faces)
+    size = np.linalg.norm(np.cross(points[faces[:, 1]] - points[faces[:, 0]], points[faces[:, 2]] - points[faces[:, 0]]), axis=1)
+    return (colours[faces].mean(1) * size[:, None]).sum(0) / size.sum()
+
+
 def fir(name, high, wide, seed, bare=1.5, broken=False, snow=False):
     global rng
     rng = np.random.default_rng(seed)
-    near, far = Model(), Model()
+    near, far, own = Model(), Model(), np.random.default_rng(seed + 1000)
     bark, dark, light = (.20, .165, .14), np.array([.055, .10, .06]), np.array([.15, .23, .10])
     if snow: dark, light = np.array([.13, .18, .16]), np.array([1.1, 1.14, 1.18])
     top = high * (.8 if broken else 1)
@@ -147,7 +162,8 @@ def fir(name, high, wide, seed, bare=1.5, broken=False, snow=False):
     line = np.array([lean(y) for y in ys])
     thick = np.maximum(.24 * high / 10 * (1 - ys / high), .03)
     tube(near, 'Leaves', line, thick, 8, bark, np.clip(ys / high, 0, 1) ** 2 * .35, .7, .05)
-    tube(far, 'Leaves', line[::4], thick[::4], 4, bark, 0., .7)
+    tube(far, 'Leaves', line[::2], thick[::2] * 1.08, 4, bark, np.clip(ys[::2] / high, 0, 1) ** 2 * .35, .7, melt=(0, 0, 0, .5), dice=False)
+    rng.normal(size=(3, 4))  # Near shall stay what it was
     rows = int(high * 1.9)
     for r in range(rows):
         t = np.clip((r + rng.uniform(-.2, .2)) / (rows - 1), 0, 1)
@@ -167,6 +183,10 @@ def fir(name, high, wide, seed, bare=1.5, broken=False, snow=False):
             p = np.concatenate([spine, spine + side * half[:, None] - [0, 1, 0] * sag[:, None], spine - side * half[:, None] - [0, 1, 0] * sag[:, None]])
             f = [t_ for i in range(4) for t_ in ((i, i + 1, 5 + i), (5 + i, i + 1, 6 + i), (i, 10 + i, i + 1), (10 + i, 11 + i, i + 1))]
             # Twigs that hang down at both sides make its edge ragged.
+            # From afar it is a kite with a fold: foot, tip, and a corner on each side.
+            corner = lambda sign: spine[2] + side * sign * .31 * l - [0, .12 * l, 0]
+            edge = lambda s_, sign: spine[0] + (corner(sign) - spine[0]) * 2 * s_ if s_ < .5 else corner(sign) + (spine[4] - corner(sign)) * (2 * s_ - 1)
+            goal = [spine[0] + (spine[4] - spine[0]) * s_ for s_ in s] + [edge(s_, 1) for s_ in s] + [edge(s_, -1) for s_ in s]
             more, extra = [], []
             for i in range(1, 5):
                 for sign in (-1, 1):
@@ -176,11 +196,18 @@ def fir(name, high, wide, seed, bare=1.5, broken=False, snow=False):
                     out_ = side * sign * w
                     more += [at + out_ * .3 - way * l * .06, at + out_ * .3 + way * l * .09, at + out_ * 1.7 + way * l * .13 - [0, l * rng.uniform(.1, .2), 0]]
                     extra += [(k, k + 1, k + 2)]
+                    goal += [edge(s[i] - .1, sign)] * 3
             p = np.concatenate([p, more])
-            normal = unit(way * .75 + np.array([0, .75, 0]) + (p - foot) * .25)
+            facing = lambda p: unit(way * .75 + np.array([0, .75, 0]) + (p - foot) * .25)
+            swing = lambda p, fresh: np.clip(p[:, 1] / high, 0, 1) ** 2 * .35 + fresh * .10
+            when = own.random()
             fresh = np.concatenate([s, s, s, np.tile([.4, .5, 1.], len(more) // 3)])
             shade = np.minimum((dark + (light - dark) * (np.sqrt(fresh) * rng.uniform(.6, .9) if snow else fresh * rng.uniform(.5, 1.))[:, None]) * rng.uniform(.85, 1.15), .95)
-            near.add('Leaves', p, f + extra, normal, None, shade, np.clip(p[:, 1] / high, 0, 1) ** 2 * .35 + fresh * .10)
+            near.add('Leaves', p, f + extra, facing(p), None, shade, swing(p, fresh), np.concatenate([goal - p, np.full((len(p), 1), when)], 1))
+            kite, folds, ages = np.array([spine[0], spine[4], corner(1), corner(-1)]), [(0, 1, 2), (0, 3, 1)], np.array([0, 1, .5, .5])
+            plain = linear(shade[[0, 4, 7, 12]])
+            plain *= mean(p, f + extra, linear(shade)) / mean(kite, folds, plain)
+            far.add('Leaves', kite, folds, facing(kite), None, printed(plain), swing(kite, ages), (0, 0, 0, when))
     levels = 7
     for k in range(levels):
         t = k / levels
@@ -201,7 +228,7 @@ def fir(name, high, wide, seed, bare=1.5, broken=False, snow=False):
 def birch(name, high, seed):
     global rng
     rng = np.random.default_rng(seed)
-    near, far = Model(), Model()
+    near, far, own = Model(), Model(), np.random.default_rng(seed + 1000)
     ys = np.linspace(-.3, high, 34)
     curve = lambda y: np.array([np.sin(y * .33 + seed) * .22 + y * .03, y, np.cos(y * .27 + seed * 2) * .2]) - np.array([np.sin(seed) * .22, 0, np.cos(seed * 2) * .2])
     line = np.array([curve(y) for y in ys])
@@ -212,29 +239,35 @@ def birch(name, high, seed):
     tint = np.where(marks[..., None], black, white * rng.uniform(.9, 1.05, (34, 9, 1)))
     tint[:, -1] = tint[:, 0]
     tube(near, 'Leaves', line, thick, 8, tint, np.clip(ys / high, 0, 1) ** 2 * .5, .5, .04)
-    tube(far, 'Leaves', line[::8], thick[::8] * 1.15, 4, white * .92, 0., .5)
+    whole = printed(np.array([linear(tint[max(0, k - 1):k + 2]).mean((0, 1)) for k in range(0, 34, 3)]))
+    tube(far, 'Leaves', line[::3], thick[::3] * 1.08, 4, whole, np.clip(ys[::3] / high, 0, 1) ** 2 * .5, .5, melt=(0, 0, 0, .5), dice=False)
+    rng.normal(size=(5, 4))  # Near shall stay what it was
     gold, green = np.array([.70, .56, .20]), np.array([.42, .47, .17])
-    leaves, clumps = [], []
+    leaves = []
     for b in range(15):
         y = high * (.32 + .62 * b / 14)
         turn, l = b * 2.4 + rng.uniform(-.4, .4), high * .29 * (1.15 - .75 * b / 14) * rng.uniform(.8, 1.1)
         way, s = np.array([np.sin(turn), 0, np.cos(turn)]), np.linspace(0, 1, 6)
         arm = curve(y) + way * (l * s)[:, None] + np.array([0, 1, 0]) * (l * (1.1 * s - 1.25 * s ** 2.4))[:, None]
-        tube(near, 'Leaves', arm, .032 * high / 8 * (1 - s * .9), 4, (.24, .2, .18), y / high * .4 + s * .2, .5, cap=False)
-        clumps.append(arm[3:])
+        tube(near, 'Leaves', arm, .032 * high / 8 * (1 - s * .9), 4, (.24, .2, .18), y / high * .4 + s * .2, .5, cap=False, melt=(0, 0, 0, when := own.random()))
+        few = [0, 2, 3, 5]
+        tube(far, 'Leaves', arm[few], .036 * high / 8 * (1 - s[few] * .9), 3, (.24, .2, .18), y / high * .4 + s[few] * .2, .5, cap=False, melt=(0, 0, 0, when), dice=False)
         for k in range(46):
             at = rng.uniform(.3, 1)
             c = arm[int(at * 5)] * (1 - at * 5 % 1) + arm[min(5, int(at * 5) + 1)] * (at * 5 % 1)
             leaves.append((c + rng.normal(size=3) * [.17, .1, .17] - [0, abs(rng.normal()) * .42 * at, 0], y))
     middle = curve(high * .7)
-    def leafy(m, spots, size, sway):
-        for c, y in spots:
-            u, v = unit(rng.normal(size=3)), rng.normal(size=3)
-            v = unit(np.cross(u, v))
-            p = np.array([c - u * size, c + v * size * .55, c + u * size, c - v * size * .55])
-            m.add('Leaves', p, [(0, 1, 2), (0, 2, 3)], unit(np.tile(unit(c - middle) + [0, .7, 0], (4, 1))), None, gold + (green - gold) * rng.random() * .9, sway * (y / high * .4 + .28))
-    leafy(near, leaves, .085, 1.)
-    leafy(far, [(c + rng.normal(size=3) * .2, 0) for some in clumps for c in some for _ in range(2)], .34, 0.)
+    # Of every five leaves one grows until it covers as much as all of them, while the others shrink away.
+    group = 5
+    for i, (c, y) in enumerate(leaves):
+        if i % group == 0: when = own.random()
+        u, v = unit(rng.normal(size=3)), rng.normal(size=3)
+        v = unit(np.cross(u, v))
+        p = np.array([-u, v * .55, u, -v * .55]) * .085
+        look = dict(faces=[(0, 1, 2), (0, 2, 3)], normals=np.tile(unit(c - middle) + [0, .7, 0], (4, 1)), colour=gold + (green - gold) * rng.random() * .9, sway=y / high * .4 + .28)
+        grown = p * (group ** .5 if i % group == 0 else 0)
+        near.add('Leaves', c + p, **look, melt=np.concatenate([grown - p, np.full((4, 1), when)], 1))
+        if i % group == 0: far.add('Leaves', c + grown, **look, melt=(0, 0, 0, when))
     near.save(f'{OUT}Models/{name}.glb'); far.save(f'{OUT}Models/{name}Far.glb')
     plant(name, .2, high * .4, True)
 
@@ -255,32 +288,40 @@ def plant(name, radius, high, far=False, shape=None, groups=True, extra=None):
 STRAW, OLD = np.array([.72, .58, .29]), np.array([.46, .35, .18])
 
 
-def straw(m, foot, tip, count, spread, long_):
-    """Single stalks that stand out at the end of a bundle."""
+def straw(m, foot, tip, count, spread, long_, far=None, own=None):
+    """Single stalks that stand out at the end of a bundle. In far one stands for four."""
     foot, tip = np.asarray(foot, float), np.asarray(tip, float)
     way = unit(tip - foot)
-    for _ in range(count):
+    for k in range(count):
         a = foot + rng.normal(size=3) * spread * .5
         b = a + unit(way + rng.normal(size=3) * .28) * long_ * rng.uniform(.6, 1.2)
         side = unit(np.cross(b - a, rng.normal(size=3))) * .012
-        m.add('Leaves', [a - side, a + side, b], [(0, 1, 2)], np.tile(unit(way * .4 + [0, .8, 0]), (3, 1)), None, OLD + (STRAW - OLD) * rng.uniform(.4, 1.15), [0, 0, .12])
+        look = dict(faces=[(0, 1, 2)], normals=np.tile(unit(way * .4 + [0, .8, 0]), (3, 1)), colour=OLD + (STRAW - OLD) * rng.uniform(.4, 1.15), sway=[0, 0, .12])
+        p = np.array([a - side, a + side, b])
+        if far is None: m.add('Leaves', p, **look); continue
+        if k % 4 == 0: when = own.random()
+        goal = np.array([a - side * 4, a + side * 4, b]) if k % 4 == 0 else np.array([a, a, a])
+        m.add('Leaves', p, **look, melt=np.concatenate([goal - p, np.full((3, 1), when)], 1))
+        if k % 4 == 0: far.add('Leaves', goal, **look, melt=(0, 0, 0, when))
 
 
 def stook():
     """Sheaves of rye that lean against each other, as if somebody would still come for them."""
     global rng
     rng = np.random.default_rng(31)
-    near, far = Model(), Model()
+    near, far, own = Model(), Model(), np.random.default_rng(1031)
     for k in range(7):
         a = k / 7 * 2 * np.pi
         out_ = np.array([np.sin(a), 0, np.cos(a)]) * [.62, 1, .85]
         s = np.array([0, .25, .5, .62, .8, 1.])
         line = out_ * (.62 - .52 * s)[:, None] + np.array([0, 1, 0]) * (1.62 * s)[:, None]
         tint = STRAW * np.array([.72, .85, .92, .5, 1., 1.06])[:, None]
-        tube(near, 'Leaves', line, np.array([.22, .19, .145, .125, .19, .23]), 9, tint, s * .03, 9., .07, cap=True)
-        tube(far, 'Leaves', line[[0, 3, 5]], [.23, .14, .24], 5, STRAW * .85, 0., 9., cap=True)
-        straw(near, line[-1], line[-1] + [out_[0] * -.1, 1, out_[2] * -.1], 26, .22, .3)
-        straw(near, line[0] + [0, .05, 0], line[0] + out_ + [0, .25, 0], 8, .2, .24)
+        tube(near, 'Leaves', line, np.array([.22, .19, .145, .125, .19, .23]), 9, tint, s * .03, 9., .07, cap=True, melt=(0, 0, 0, when := own.random()))
+        few = [0, 2, 3, 5]
+        tube(far, 'Leaves', line[few], [.225, .15, .13, .235], 5, tint[few], s[few] * .03, 9., cap=True, melt=(0, 0, 0, when), dice=False)
+        rng.normal(size=(3, 5))  # Near shall stay what it was
+        straw(near, line[-1], line[-1] + [out_[0] * -.1, 1, out_[2] * -.1], 26, .22, .3, far, own)
+        straw(near, line[0] + [0, .05, 0], line[0] + out_ + [0, .25, 0], 8, .2, .24, far, own)
     near.save(f'{OUT}Models/Stook.glb'); far.save(f'{OUT}Models/StookFar.glb')
     plant('Stook', .7, 1.6, True)
 

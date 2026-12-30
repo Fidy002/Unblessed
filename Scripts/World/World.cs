@@ -127,7 +127,16 @@ public sealed partial class World : Node3D
             float end = Mathf.Max(least, (thing.GlobalTransform * thing.GetAabb()).GetLongestAxisSize() * times);
             if (end < sight) thing.VisibilityRangeEnd = end;
         }
+        if (node is MeshInstance3D or MultiMeshInstance3D) Fade((GeometryInstance3D)node);
         foreach (Node child in node.GetChildren()) Vanish(child);
+    }
+
+    /// What ends at some distance does not go out there at once, but pales on the last metres.
+    public static void Fade(GeometryInstance3D thing)
+    {
+        if (thing.VisibilityRangeEnd <= 0f || thing.VisibilityRangeFadeMode != GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled) return;
+        thing.VisibilityRangeEndMargin = thing.VisibilityRangeEnd * 0.06f;
+        thing.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Self;
     }
 
     static void Gather(Node node, List<Breakable> found)

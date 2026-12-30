@@ -8,7 +8,8 @@ namespace Unblessed;
 /// Whatever carries a light stands for itself.
 public sealed partial class Grove : Node3D
 {
-    const float Square = 48f, Close = 62f, Gone = 260f; // metres; from the second on the simple models are enough, and those that have none are lost in the haze at the third
+    const float Square = 48f, Gone = 260f; // metres; what has no simple model is lost in the haze at the second
+    const float Close = 42f, Far = 76f;    // metres from a plant: between them its boughs change one by one into those of the simple model
 
     /// One thing, taken apart: its meshes from near and from afar, and what one bumps into.
     sealed class Kind
@@ -187,6 +188,15 @@ public sealed partial class Grove : Node3D
 
     void Build()
     {
+        var leaves = GD.Load<ShaderMaterial>("res://Art/Biomes/Leaves.tres");
+        Material near = Part(1f), far = Part(-1f);
+        Material Part(float which)
+        {
+            var part = (ShaderMaterial)leaves.Duplicate();
+            part.SetShaderParameter("change", new Vector3(Close, Far, which));
+            return part;
+        }
+
         var bodies = new Dictionary<(int, int), StaticBody3D>();
         foreach (((Kind kind, int x, int z), List<Transform3D> some) in all)
         {
@@ -199,21 +209,24 @@ public sealed partial class Grove : Node3D
                 body.ShapeOwnerAddShape(owner, kind.Shape);
             }
 
-            // Both models have to change places at the same distance, so both claim the same room.
+            // The shader changes every plant by its own distance. A square only has to be there as long as one in it needs that model.
             var room = new Aabb(some[0].Origin, Vector3.Zero);
             foreach (Transform3D where in some)
                 foreach ((Mesh mesh, Transform3D place) in kind.Near) room = room.Merge(where * place * mesh.GetAabb());
+            float half = room.Size.Length() * 0.5f;
             bool simple = kind.Far.Count > 0;
-            foreach ((Mesh mesh, Transform3D place) in kind.Near) Draw(kind, mesh, place, some, room, 0f, simple ? Close : Gone);
-            foreach ((Mesh mesh, Transform3D place) in kind.Far) Draw(kind, mesh, place, some, room, Close, 0f);
+            foreach ((Mesh mesh, Transform3D place) in kind.Near) Draw(simple ? near : kind.Look, mesh, place, some, room, 0f, simple ? Far + half : Gone);
+            foreach ((Mesh mesh, Transform3D place) in kind.Far) Draw(far, mesh, place, some, room, Mathf.Max(0f, Close - half), 0f);
         }
         all.Clear();
     }
 
-    void Draw(Kind kind, Mesh mesh, Transform3D place, List<Transform3D> some, Aabb room, float from, float until)
+    void Draw(Material look, Mesh mesh, Transform3D place, List<Transform3D> some, Aabb room, float from, float until)
     {
         var many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = some.Count };
         for (int i = 0; i < some.Count; i++) many.SetInstanceTransform(i, some[i] * place);
-        AddChild(new MultiMeshInstance3D { Multimesh = many, MaterialOverride = kind.Look, CustomAabb = room, VisibilityRangeBegin = from, VisibilityRangeEnd = until });
+        var drawn = new MultiMeshInstance3D { Multimesh = many, MaterialOverride = look, CustomAabb = room, VisibilityRangeBegin = from, VisibilityRangeEnd = until };
+        if (until == Gone) World.Fade(drawn);
+        AddChild(drawn);
     }
 }
