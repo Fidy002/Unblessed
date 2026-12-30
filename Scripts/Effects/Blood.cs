@@ -76,6 +76,12 @@ public sealed partial class Blood : Node3D
     /// Spreads under whatever this is, once it has come to rest.
     public static void Pool(Corpse of, Joint under, float size) => Here.puddles.Add(new Puddle { Of = of, Under = under, Size = size, Wait = 1.1f });
 
+    /// The same for those without limbs of their own: right away, on the floor below there.
+    public static void Pool(Vector3 at, float size)
+    {
+        if (Floor.Ray(at + Vector3.Up * 0.6f, at + Vector3.Down * 5.4f, out Vector3 floor, out Vector3 normal, out _)) Here.Leave(floor, normal, Chance.Range(1.7f, 2.2f) * size, 7f);
+    }
+
     /// A small stain on the floor, as from something crushed.
     public static void Smear(Vector3 at, float size) => Here.Leave(at, Vector3.Up, size, 0.12f);
 

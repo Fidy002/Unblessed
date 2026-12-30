@@ -57,6 +57,7 @@ public sealed partial class Player
     {
         Worn = look;
         rig.Wear(look);
+        Take(Wardrobe.WeaponOf(look));
         armour.Dress(Wardrobe.Worn(look));
     }
 
