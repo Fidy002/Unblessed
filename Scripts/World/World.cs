@@ -35,6 +35,7 @@ public sealed partial class World : Node3D
     }
 
     Node3D root;
+    Grove grove;
     Breakable[] things = Array.Empty<Breakable>();
     Rng rng;
 
@@ -83,10 +84,12 @@ public sealed partial class World : Node3D
         Votives();
         Camp(Plan.Start, false);
         foreach (WorldPlan.Place camp in Plan.Camps) Camp(camp, true);
+        Pillars.Forget();
+        root.AddChild(grove = new Grove { Name = "Grove" });
+        grove.Plant(Plan);
         Wilds();
 
         var found = new List<Breakable>();
-        Pillars.Forget();
         Gather(root, found);
         things = found.ToArray();
         for (int i = 0; i < things.Length; i++) things[i].Number = i;
@@ -166,12 +169,19 @@ public sealed partial class World : Node3D
         return Put(what, new Transform3D(new Basis(way).Scaled(Vector3.One * scale), at));
     }
 
+    /// Small things are not drawn from farther away than anybody would notice them.
+    static Node3D Until(Node3D thing, float metres)
+    {
+        foreach (Node part in thing.FindChildren("*", "GeometryInstance3D", true, false)) ((GeometryInstance3D)part).VisibilityRangeEnd = metres;
+        return thing;
+    }
+
     static void Clad(Node3D thing, Material look)
     {
         foreach (Node part in thing.FindChildren("*", "MeshInstance3D", true, false)) ((MeshInstance3D)part).MaterialOverride = look;
     }
 
-    void Drop(Vector3 at) => Put(Clutter[rng.Range(0, Clutter.Length)], at, rng.Range(0f, 360f), rng.Range(0.88f, 1.12f), 0.03f);
+    void Drop(Vector3 at) => Until(Put(Clutter[rng.Range(0, Clutter.Length)], at, rng.Range(0f, 360f), rng.Range(0.88f, 1.12f), 0.03f), 95f);
 
     /// Each beside the way that leads down to its arena.
     void Votives()
@@ -211,7 +221,7 @@ public sealed partial class World : Node3D
         for (int i = 0; i < 2200; i++)
         {
             var at = new Vector2(rng.Range(-1f, 1f), rng.Range(-1f, 1f)) * (WorldPlan.Edge + 8f);
-            if (at.Length() > WorldPlan.Edge + 8f || Plan.ToArena(at) < Arena.Radius + 15f || Plan.ToCamp(at) < 13f) continue;
+            if (at.Length() > WorldPlan.Edge + 8f || Plan.ToArena(at) < Arena.Radius + 15f || Plan.ToCamp(at) < 13f || !grove.Free(at, 1.5f)) continue;
             float free = Plan.OffPath(at);
             var here = new Vector3(at.X, 0f, at.Y);
             float kind = rng.Value, turn = rng.Range(0f, 360f);
@@ -223,10 +233,10 @@ public sealed partial class World : Node3D
             {
                 float scale = Mathx.Lerp(0.5f, 2.6f, Mathf.Pow(rng.Value, 2.2f));
                 if (scale > 0.9f && free < 0.9f || !Plan.Wilds.Free(at, scale)) continue; // nothing big in the way
-                Clad(Put(Rocks[rng.Range(0, Rocks.Length)], here, turn, scale, 0.25f * scale, 12f), Biomes.Stone("Rock", biome));
+                Clad(Until(Put(Rocks[rng.Range(0, Rocks.Length)], here, turn, scale, 0.25f * scale, 12f), 40f + 130f * scale), Biomes.Stone("Rock", biome));
             }
             else if (free < 0.7f || !Plan.Wilds.Free(at, what == 3 ? 2.5f : 1f)) continue;
-            else if (what == 1) Clad(Put(Trees[rng.Range(0, Trees.Length)], here, turn, rng.Range(0.8f, 1.35f), 0f, 5f), Biomes.Stone("Bark", biome));
+            else if (what == 1) Clad(Until(Put(Trees[rng.Range(0, Trees.Length)], here, turn, rng.Range(0.8f, 1.35f), 0f, 5f), 240f), Biomes.Stone("Bark", biome));
             else if (what == 2) Put(Columns[rng.Range(0, Columns.Length)], here, turn, 1f, 0.3f, 7f);
             else if (what == 3) Put(Walls[rng.Range(0, Walls.Length)], here, turn, 1f, 0.8f, 3f);
             else if (what == 4)
