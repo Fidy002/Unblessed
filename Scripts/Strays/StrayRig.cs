@@ -542,13 +542,13 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         if (wasUp && !up && dt > 0f)
         {
             Dust.Burst(here, 0.4f * size);
-            Sfx.Play(Sound.PawLand, here, 0.5f, Deep);
+            Sfx.Play(Sound.PawLand, here, 0.3f, Deep);
         }
         wasUp = up;
     }
 
     /// How loudly it treads, and how deep that sounds. Pilgrims creep: one hears them late.
-    float Tread => g.Kind switch { StrayKind.Sexton => 0.36f, StrayKind.Pilgrim => 0.12f, _ => 0.2f };
+    float Tread => g.Kind switch { StrayKind.Sexton => 0.14f, StrayKind.Pilgrim => 0.05f, _ => 0.07f };
     float Deep => (g.Kind switch { StrayKind.Sexton => 0.8f, StrayKind.Wolf => 1.1f, _ => 1f }) / Mathf.Sqrt(size);
 
     /// The clips move it; its feet stay where they have come down until the clip lifts them again.

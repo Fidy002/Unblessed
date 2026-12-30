@@ -17,8 +17,8 @@ public sealed partial class PlayerClass : Resource
 
     [ExportGroup("Pace, metres per second")]
     [Export] public float Walk = 1.6f, Run = 5f, Sprint = 9f, Guard = 2.2f, Roll = 9.5f;
-    /// Breath a second of sprinting takes, and what a roll and a jump take. 0: it is free.
-    [Export] public float SprintBreath = 18f, RollBreath = 8f, JumpBreath = 0f;
+    /// Breath that bursting into a sprint takes at once, running on is free; and what a roll and a jump take. 0: it is free.
+    [Export] public float BurstBreath = 15f, RollBreath = 8f, JumpBreath = 0f;
 
     [ExportGroup("Equipment")]
     [Export] public WeaponType Weapon;
