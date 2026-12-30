@@ -162,7 +162,7 @@ for n in ('Stump', 'ScrapA', 'ScrapB'):
     still(f'{unity}/Art/Fiends/Gore/{n}.fbx', f'{here}/Art/Gore/{n}.glb', n)
 for n in ('Maul', 'Cleaver', 'Spear'):
     body(f'{unity}/Art/Fiends/Koloss/{n}.fbx', f'{here}/Art/Koloss/Models/{n}.glb', n, rest=True)
-body(f'{unity}/Art/Fiends/Koloss/Koloss.fbx', f'{here}/Art/Koloss/Models/Koloss.glb', 'Koloss', rest=True)
+body(f'{unity}/Art/Fiends/Koloss/Koloss.fbx', f'{here}/Art/Koloss/Models/Koloss.glb', 'Koloss', rest=True)  # afterwards Tools/fit_robe.py
 # Everything he can wear, see Scripts/Items/Wardrobe.cs. The game shows one piece of each kind.
 body('C:/ComfyUI/teile/entwurf_waffenrock/Unblessed_mit_Waffenrock.fbx', f'{here}/Art/Hero/Models/Hero.glb', 'Hero')
 body(f'{unity}/Art/UI/Title/Title.fbx', f'{here}/Art/Interface/Title/Title.glb', 'Title')
