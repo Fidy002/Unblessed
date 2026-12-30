@@ -56,6 +56,7 @@ public sealed partial class LookStage : TextureRect
     {
         var player = Director.Instance.PlayerScene.Instantiate<Player>();
         var rig = player.GetNode<HeroRig>("Rig");
+        rig.Owner = null;
         player.RemoveChild(rig);
         room.AddChild(rig);
         rig.Build(player.Class, player.Accent, Vector3.Up * Up, facing);

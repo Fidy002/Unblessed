@@ -60,7 +60,6 @@ public sealed partial class Player
     void PutOn(Look look)
     {
         Worn = look;
-        Take(Wardrobe.WeaponOf(look));
         rig.Wear(look);
         Take(Wardrobe.WeaponOf(look));
         armour.Dress(Wardrobe.Worn(look));
