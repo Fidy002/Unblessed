@@ -118,10 +118,10 @@ public sealed partial class Hud : Control
             DrawSight();
             DrawBosses();
             // The only hint: without it nobody would know how to go on.
-            if (Director.Instance.CanRiseAgain) this.Words($"[{Glyphs.Event}]  " + "Rise again".Told(), new Rect2(0f, Size.Y - 241f, Size.X, 50f), 26, Palette.Bone, HorizontalAlignment.Center);
+            if (Director.Instance.CanRiseAgain) Hint("Rise again");
             DrawBanner();
             DrawFound();
-            DrawLoot();
+            if (Me?.Handy != null) Hint("Open"); else DrawLoot();
         }
         if (counts) this.Words(Engine.GetFramesPerSecond().ToString("0"), new Rect2(Size.X - 150f, 4f, 110f, 34f), 28, Colors.White.Dim(0.8f), HorizontalAlignment.Right);
     }
@@ -286,12 +286,15 @@ public sealed partial class Hud : Control
         DrawSetTransform(Vector2.Zero);
     }
 
+    /// What the event button does now. In English, see Tongue.
+    void Hint(string does) => this.Words($"[{Glyphs.Event}]  " + does.Told(), new Rect2(0f, Size.Y - 241f, Size.X, 50f), 26, Palette.Bone, HorizontalAlignment.Center);
+
     /// What lies before him and what the event button does with it, or with what he has just taken.
     void DrawLoot()
     {
         if (Spoils.Instance is not { Wanted: true } spoils || Me is not { IsDown: false }) return;
         float low = Size.Y - 241f;
-        this.Words($"[{Glyphs.Event}]  " + (spoils.Near != null ? "Take" : "Wear").Told(), new Rect2(0f, low, Size.X, 50f), 26, Palette.Bone, HorizontalAlignment.Center);
+        Hint(spoils.Near != null ? "Take" : "Wear");
         if (spoils.Near?.Item is not Item item) return;
         float high = Paint.Regular.GetHeight(24) * item.Lines.Count;
         this.Words(string.Join('\n', item.Lines), new Rect2(0f, low - high - 4f, Size.X, high), 24, Palette.Bone, HorizontalAlignment.Center);

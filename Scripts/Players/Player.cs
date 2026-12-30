@@ -213,6 +213,11 @@ public sealed partial class Player : CharacterBody3D
             case PlayerAction.Dodge: rig.Dodge(DodgeTime); Sfx.Play(Sound.Dodge, at, 0.5f); break;
             case PlayerAction.Flask: rig.Drink(FlaskTime); Sfx.Play(Sound.Heal, at, 0.6f); break;
             case PlayerAction.Item: rig.Drink(ItemTime); Sfx.Play(Sound.Item, at, 0.6f); break;
+            case PlayerAction.Pull:
+                Lever pulled = Portcullis.Pulled(at);
+                rig.Pull(PullTime, () => IsInstanceValid(pulled) ? pulled.Grip : GlobalPosition + Ahead * 0.5f + Vector3.Up * 1.2f);
+                Sfx.Play(Sound.Grab, at, 0.5f);
+                break;
             case PlayerAction.Stagger:
                 rig.Stagger(blownAway.LengthSquared() > 0.01f ? blownAway : -Ahead, blownAway.Length() > 5f, 0.5f);
                 Sfx.Play(Sound.Hurt, at);
@@ -371,6 +376,28 @@ public sealed partial class Player : CharacterBody3D
         Vector3 way = (victim.Weak + victim.Ahead * Type.StandOff - GlobalPosition).Flat();
         Turn(-victim.Ahead, 720f, dt);
         return Mathx.Clamp(way / Mathf.Max(0.32f - actionTime, 0.08f), 7f);
+    }
+
+    // ---------- levers ----------
+
+    const float PullAt = 0.45f, PullTime = 1.5f; // seconds: his hand is on it, and he is done
+
+    Lever lever;
+
+    /// The lever that a tap of the event button would pull now, or null.
+    public Lever Handy => Action != PlayerAction.Free || Director.Instance.CanRiseAgain || Spoils.Instance?.Near != null ? null : Portcullis.Near(GlobalPosition);
+
+    Vector3 PullStep(Vector3 wish, float dt)
+    {
+        if (actionTime >= PullTime || !IsInstanceValid(lever)) { Begin(PlayerAction.Free); return Vector3.Zero; }
+        Turn(lever.Way, 720f, dt);
+        if (!applied && actionTime >= PullAt)
+        {
+            applied = true;
+            Director.Instance.Raise(lever.GetParent<Portcullis>());
+        }
+        if (actionTime > PullAt + 0.35f && TryBuffered(wish)) return Started();
+        return Mathx.Clamp((lever.Stand - GlobalPosition).Flat() / Mathf.Max(PullAt - actionTime, 0.1f), 4.5f);
     }
 
     // ---------- climbing ----------
@@ -571,7 +598,7 @@ public sealed partial class Player : CharacterBody3D
         }
         else
         {
-            if (eventHeld > 0f && eventHeld < TapTime) Spoils.Instance?.Tapped(this);
+            if (eventHeld > 0f && eventHeld < TapTime) { if (Handy != null) Buffer(PlayerAction.Pull); else Spoils.Instance?.Tapped(this); }
             eventHeld = 0f;
         }
         if (input.Pressed("light"))
@@ -712,6 +739,9 @@ public sealed partial class Player : CharacterBody3D
                 if (actionTime >= ItemTime) Begin(PlayerAction.Free);
                 return wish * 1.4f;
 
+            case PlayerAction.Pull:
+                return PullStep(wish, dt);
+
             case PlayerAction.Stagger:
                 float gone = Mathx.Clamp01(actionTime / staggerTime);
                 if (actionTime >= staggerTime) Begin(PlayerAction.Free);
@@ -786,6 +816,7 @@ public sealed partial class Player : CharacterBody3D
             PlayerAction.Item => Count(wantedItem) > 0,
             PlayerAction.Finisher => Finishable != null && IsOnFloor(),
             PlayerAction.Jump => !Rooted,
+            PlayerAction.Pull => Handy != null && IsOnFloor(),
             PlayerAction.Skill => Class.Skill != null && skillLeft <= 0f && Mana >= Class.Skill.Mana && (Type.Shot == null || Arrows > 0),
             PlayerAction.Draw => Type.Shot != null && Arrows > 0,
             PlayerAction.Charge => true,
@@ -818,6 +849,7 @@ public sealed partial class Player : CharacterBody3D
             case PlayerAction.Ultimate: UltimateCharge = 0f; SpendMana(Class.Ultimate.Mana); break;
             case PlayerAction.Finisher: victim = Finishable; break;
             case PlayerAction.Item: usedItem = wantedItem; break;
+            case PlayerAction.Pull: lever = Handy; break;
             case PlayerAction.Flask: drinksMana = wantsMana; break;
             case PlayerAction.Jump:
                 travel = wish * (surging || dashing ? Class.Sprint : Class.Run);

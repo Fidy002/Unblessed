@@ -1,8 +1,58 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://Art/Ruins/Models/Portcullis.glb" id="1"]
+[ext_resource type="Script" path="res://Scripts/Arena/Portcullis.cs" id="2"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Lever.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Torch.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://Art/Ruins/Models/GateStep.glb" id="5"]
+
+[sub_resource type="BoxShape3D" id="Bars"]
+size = Vector3(6.9, 10.27, 0.36)
+
+[sub_resource type="BoxShape3D" id="Sill"]
+size = Vector3(6.7, 0.77, 4.7)
+
+[sub_resource type="BoxShape3D" id="Step"]
+size = Vector3(6.4, 0.535, 0.6)
 
 [node name="Portcullis" type="Node3D"]
+script = ExtResource("2")
 
-[node name="Model" parent="." instance=ExtResource("1")]
+[node name="Grille" type="AnimatableBody3D" parent="."]
+sync_to_physics = false
+
+[node name="Model" parent="Grille" instance=ExtResource("1")]
 transform = Transform3D(1.818182, 0, 0, 0, 1.818182, 0, 0, 0, 1.818182, 0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Grille"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.045, -1.636)
+shape = SubResource("Bars")
+
+[node name="LeverInside" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 1.6)
+
+[node name="LeverOutside" parent="." instance=ExtResource("3")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5, 0, -6.2)
+
+[node name="TorchOutside" parent="." instance=ExtResource("4")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5, 3.4, -4.3)
+
+[node name="Threshold" type="StaticBody3D" parent="."]
+
+[node name="StepInside" parent="Threshold" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.28)
+
+[node name="StepOutside" parent="Threshold" instance=ExtResource("5")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -5.05)
+
+[node name="Sill" type="CollisionShape3D" parent="Threshold"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.085, -2.36)
+shape = SubResource("Sill")
+
+[node name="Inside" type="CollisionShape3D" parent="Threshold"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0325, 0.28)
+shape = SubResource("Step")
+
+[node name="Outside" type="CollisionShape3D" parent="Threshold"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0325, -5.05)
+shape = SubResource("Step")

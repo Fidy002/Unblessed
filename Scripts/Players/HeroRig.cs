@@ -16,7 +16,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     static readonly string[] own =
     {
         "Idle_Loop", "Walk", "Run", "Sprint", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01", "ClimbUp_1m",
-        "Sword_Idle", "Sword_Block", "Sword_Attack"
+        "Sword_Idle", "Sword_Block", "Sword_Attack", Pulls
     };
 
     Figure figure;
@@ -410,6 +410,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
             footing.Apply(dt, 1f, !clinging && wallBlend < 0.1f && kneel.Share < 0.1f);
             PushOff(dt);
             Reach(dt);
+            Haul(dt);
             held.Flail?.Swing(dt, Drag(), charging, at, Mathx.Yaw(facing));
             momentum.Remember();
         }

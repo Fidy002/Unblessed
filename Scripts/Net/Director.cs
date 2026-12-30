@@ -52,6 +52,7 @@ public sealed partial class Director : Node
     readonly List<Vector4> dents = new(); // so that latecomers find every bell as battered as it is
     readonly List<int> dented = new();    // the arena of each of them
     readonly List<int> smashed = new();
+    readonly List<int> raised = new();    // the arenas whose gate is open
     (Kind kind, Weapon weapon)[] cast;    // who waits in which arena
     int posted = WorldPlan.ArenaCount;    // so many of them stand at their bells
     int tried;       // seed of the next one. 0: none yet
@@ -122,14 +123,15 @@ public sealed partial class Director : Node
     void Welcome(long peer)
     {
         if (!Multiplayer.IsServer() || !Runs) return;
-        RpcId(peer, MethodName.LandRpc, World.Instance.Plan.Seed, (int)Phase, Felled, Array.ConvertAll(watches, w => (int)w), dented.ToArray(), dents.ToArray(), smashed.ToArray());
+        RpcId(peer, MethodName.LandRpc, World.Instance.Plan.Seed, (int)Phase, Felled, Array.ConvertAll(watches, w => (int)w), dented.ToArray(), dents.ToArray(), smashed.ToArray(), raised.ToArray());
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void LandRpc(int seed, int phase, int felled, int[] stand, int[] bells, Vector4[] blows, int[] broken)
+    void LandRpc(int seed, int phase, int felled, int[] stand, int[] bells, Vector4[] blows, int[] broken, int[] open)
     {
         World.Instance.Raise(seed);
         foreach (int thing in broken) World.Instance.Thing(thing)?.Break(default, false, false);
+        foreach (int arena in open) World.Instance.Arenas[arena].Gate?.Raise(false);
         for (int i = 0; i < bells.Length; i++) World.Instance.Arenas[bells[i]].Bell.Batter(blows[i]);
         for (int i = 0; i < stand.Length; i++) watches[i] = (Watch)stand[i];
         WayOpen = Opened;
@@ -189,6 +191,7 @@ public sealed partial class Director : Node
         dents.Clear();
         dented.Clear();
         smashed.Clear();
+        raised.Clear();
         ending = searched = 0f;
         tried = 0;
         Felled = 0;
@@ -365,6 +368,22 @@ public sealed partial class Director : Node
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void SmashedRpc(int thing, Vector3 from, bool heavy) => World.Instance.Thing(thing)?.Break(from, heavy);
+
+    // ---------- gates ----------
+
+    /// Somebody has pulled a lever of this one.
+    public void Raise(Portcullis gate) => RpcId(1, MethodName.RaiseRpc, gate.Number);
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void RaiseRpc(int arena)
+    {
+        if (!Multiplayer.IsServer() || arena < 0 || arena >= World.Instance.Arenas.Length || World.Instance.Arenas[arena].Gate == null || raised.Contains(arena)) return;
+        raised.Add(arena);
+        Rpc(MethodName.RaisedRpc, arena);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void RaisedRpc(int arena) => World.Instance.Arenas[arena].Gate?.Raise();
 
     // ---------- warlords ----------
 
