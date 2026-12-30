@@ -6,7 +6,7 @@ import numpy as np
 from scene_files import *
 
 OUT = 'Art/Biomes/'
-where.update({n: f'{OUT}{n}.tres' for n in ('Leaves', 'RockHeath', 'RockForest', 'RockAsh', 'SaltStone', 'AshStone', 'Tallow', 'Coal')})
+where.update({n: f'{OUT}{n}.tres' for n in ('Leaves', 'RockHeath', 'RockForest', 'RockAsh', 'SaltStone', 'AshStone', 'SandStone', 'BarkShore', 'Tallow', 'Coal')})
 where.update(Wood='Art/Props/Wood.tres', Iron='Art/Ruins/Materials/Iron.tres', CandleFlame='Art/Arenas/Materials/CandleFlame.tres', Molten='Art/Arenas/Materials/Molten.tres', Masonry='Art/Ruins/Materials/Masonry.tres')
 rng = np.random.default_rng(20)
 linear = lambda c: np.where(np.asarray(c, float) <= .04045, np.asarray(c, float) / 12.92, ((np.asarray(c, float) + .055) / 1.055) ** 2.4)
@@ -49,7 +49,7 @@ class Model:
         with open(f'{here}/{path}', 'wb') as out:
             out.write(struct.pack('<III', 0x46546C67, 2, 28 + len(head) + len(blob)) + struct.pack('<II', len(head), 0x4E4F534A) + head + struct.pack('<II', len(blob), 0x004E4942) + blob)
         mats = ',\n'.join(f'"{n}": {{\n"use_external/enabled": true,\n"use_external/path": "res://{where[n]}"\n}}' for n in self.parts)
-        write(path + '.import', f'[remap]\n\nimporter="scene"\nimporter_version=1\ntype="PackedScene"\n\n[deps]\n\nsource_file="res://{path}"\n\n[params]\n\nmeshes/ensure_tangents=true\nmeshes/generate_lods=true\nmeshes/create_shadow_meshes=true\nmeshes/light_baking=0\nanimation/import=false\n_subresources={{\n"materials": {{\n{mats}\n}}\n}}\n')
+        if not os.path.exists(f'{here}/{path}.import'): write(path + '.import', f'[remap]\n\nimporter="scene"\nimporter_version=1\ntype="PackedScene"\n\n[deps]\n\nsource_file="res://{path}"\n\n[params]\n\nmeshes/ensure_tangents=true\nmeshes/generate_lods=true\nmeshes/create_shadow_meshes=true\nmeshes/light_baking=0\nanimation/import=false\n_subresources={{\n"materials": {{\n{mats}\n}}\n}}\n')
         print(name, count, 'triangles')
 
 
@@ -135,11 +135,12 @@ def waves(seed, strength, sharp=1.):
 
 # ---------- plants ----------
 
-def fir(name, high, wide, seed, bare=1.5, broken=False):
+def fir(name, high, wide, seed, bare=1.5, broken=False, snow=False):
     global rng
     rng = np.random.default_rng(seed)
     near, far = Model(), Model()
     bark, dark, light = (.20, .165, .14), np.array([.055, .10, .06]), np.array([.15, .23, .10])
+    if snow: dark, light = np.array([.13, .18, .16]), np.array([1.1, 1.14, 1.18])
     top = high * (.8 if broken else 1)
     ys = np.linspace(-.4, top, 9)
     lean = lambda y: np.array([np.sin(y * .5 + seed) * .06, y, np.cos(y * .4 + seed) * .06])
@@ -178,7 +179,7 @@ def fir(name, high, wide, seed, bare=1.5, broken=False):
             p = np.concatenate([p, more])
             normal = unit(way * .75 + np.array([0, .75, 0]) + (p - foot) * .25)
             fresh = np.concatenate([s, s, s, np.tile([.4, .5, 1.], len(more) // 3)])
-            shade = (dark + (light - dark) * (fresh * rng.uniform(.5, 1.))[:, None]) * rng.uniform(.85, 1.15)
+            shade = np.minimum((dark + (light - dark) * (np.sqrt(fresh) * rng.uniform(.6, .9) if snow else fresh * rng.uniform(.5, 1.))[:, None]) * rng.uniform(.85, 1.15), .95)
             near.add('Leaves', p, f + extra, normal, None, shade, np.clip(p[:, 1] / high, 0, 1) ** 2 * .35 + fresh * .10)
     levels = 7
     for k in range(levels):
@@ -436,11 +437,73 @@ def votive():
     f.scene('Scenes/Biomes/Votive.tscn')
 
 
+def wreck():
+    """What the sea has left of a ship: the ribs of one side stand, the other lies broken."""
+    global rng
+    rng = np.random.default_rng(81)
+    m = Model()
+    long_ = 6.8
+    beam = lambda z: 2.3 * (1 - np.abs(z / (long_ + .5)) ** 2.4)
+    rise = lambda z: 1.1 * np.abs(z / long_) ** 3
+    z = np.linspace(-long_, long_, 14)
+    tube(m, 'BarkShore', np.stack([z * 0, .05 + rise(z), z], 1), np.full(14, .19), 6, repeat=1., rough=.05)
+    s = np.linspace(0, 1, 8)
+    for k, at in enumerate(np.linspace(-long_ + .7, long_ - .7, 13)):
+        for side in (-1, 1):
+            whole = rng.uniform(.75, 1.05) if side > 0 else rng.uniform(.2, .62)
+            if rng.random() < .1: continue
+            t = s * whole
+            curve = np.stack([side * beam(at) * np.sin(t * 1.5) ** .8, .08 + rise(at) + 2.7 * t ** 2.1, np.full(8, at) + .1 * np.sin(k * 2.)], 1)
+            tube(m, 'BarkShore', curve, .115 - .045 * s, 6, repeat=1., rough=.09)
+    # Planks that still hold.
+    for r, (a, b) in enumerate(((-5.6, 5.8), (-5.2, 4.9), (-3.9, 5.4), (-1.2, 4.6), (1.3, 5.1))):
+        zz, t = np.linspace(a, b, 12), .24 + r * .125
+        line = np.stack([beam(zz) * np.sin(t * 1.5) ** .8 + .09, .1 + rise(zz) + 2.7 * t ** 2.1, zz], 1)
+        for i in range(11):
+            p, q = line[i], line[i + 1]
+            up = np.array([.10, .15, 0])
+            o = np.array([p - up, q - up, q + up, p + up])
+            n = unit(np.cross(q - p, up))
+            n = n if n[0] > 0 else -n
+            uv = np.array([[0, zz[i]], [0, zz[i + 1]], [.3, zz[i + 1]], [.3, zz[i]]])
+            for way in (1, -1):
+                f = [(0, 1, 2), (0, 2, 3)] if np.dot(np.cross(o[1] - o[0], o[2] - o[0]), n * way) > 0 else [(0, 2, 1), (0, 3, 2)]
+                m.add('BarkShore', o + n * .03 * way, f, np.tile(n * way, (4, 1)), uv)
+    tube(m, 'BarkShore', [(0, .9, long_ - .1), (0, 2.4, long_ + .5), (.05, 4.1, long_ + .75)], [.2, .17, .12], 7, repeat=1., rough=.05)
+    # The mast lies beside it.
+    tube(m, 'BarkShore', [(-2.2, .15, -4.5), (-3.1, .22, 0), (-4.2, .1, 4.4)], [.2, .18, .11], 8, repeat=1., rough=.04)
+    m.save(f'{OUT}Models/Wreck.glb')
+    def more(f):
+        f.node('Other', 'CollisionShape3D', '.', transform='Transform3D(0.9, -0.43, 0, 0.43, 0.9, 0, 0, 0, 1, -1.1, 0.35, 0)', shape=f.make('BoxShape3D', size=(1.6, .5, 11.)))
+        f.node('Mast', 'CollisionShape3D', '.', transform='Transform3D(0.976, 0, -0.218, 0, 1, 0, 0.218, 0, 0.976, -3.1, 0.15, 0)', shape=f.make('BoxShape3D', size=(.4, .4, 9.)))
+        f.node('Keel', 'CollisionShape3D', '.', transform=f'Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, {num(long_ + .2)})', shape=f.make('BoxShape3D', size=(.5, 3.6, 1.)))
+        f.node('Hull', 'CollisionShape3D', '.', transform='Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.1, 0)', shape=f.make('BoxShape3D', size=(.7, 2.6, 11.5)))
+    plant('Wreck', 3., 1., shape=lambda f: f.make('BoxShape3D', size=(1.4, .5, 11.)), extra=more)
+
+
+def grave():
+    """For somebody the sea has brought. Nobody knew his name."""
+    global rng
+    rng = np.random.default_rng(82)
+    m = Model()
+    tube(m, 'BarkShore', [(0, -.4, 0), (.02, .5, .01), (0, 1.35, 0)], [.06, .055, .045], 6, repeat=.7, rough=.09)
+    tube(m, 'BarkShore', [(-.42, .98, .05), (0, 1.01, .055), (.4, .95, .05)], [.04, .045, .036], 6, repeat=.7, rough=.09)
+    for k in range(4): tube(m, 'Leaves', [(-.07, .93 + k * .045, -.05 + k * .01), (0, .97 + k * .035, .1), (.07, 1.05 - k * .03, -.05)], [.013, .015, .013], 4, (.5, .42, .28), 0., .3, cap=False)
+    lump = waves(83, .05)
+    a, r = np.meshgrid(np.linspace(0, 2 * np.pi, 21), [1., .8, .5, .2, .0])
+    p = np.stack([np.sin(a) * r * .42, .24 * (1 - r ** 2) - .04 + lump(a, r) * .3 * (r > 0), .95 + np.cos(a) * r * .95], -1)
+    f = np.asarray(grid(5, 20))
+    if np.cross(p.reshape(-1, 3)[f[50][1]] - p.reshape(-1, 3)[f[50][0]], p.reshape(-1, 3)[f[50][2]] - p.reshape(-1, 3)[f[50][0]])[1] < 0: f = f[:, ::-1]
+    m.add('SandStone', p.reshape(-1, 3), f)
+    m.save(f'{OUT}Models/Grave.glb')
+    plant('Grave', .12, 1.3)
+
+
 # ---------- materials ----------
 
 f = File()
 f.resource(OUT + 'Leaves.tres', 'ShaderMaterial', resource_name='"Leaves"', shader=f.use('Art/Shaders/flora.gdshader', 'Shader'), **{'shader_parameter/bark': f.use('Art/Props/Wood_Color.jpg', 'Texture2D')})
-for n, picture, metres, rough in (('SaltStone', 'Salt', 1.6, .6), ('AshStone', 'Ash', 3., .95)):
+for n, picture, metres, rough in (('SaltStone', 'Salt', 1.6, .6), ('AshStone', 'Ash', 3., .95), ('SandStone', 'Shore', 4.4, .95)):
     f = File()
     f.resource(f'{OUT}{n}.tres', 'StandardMaterial3D', resource_name=f'"{n}"', albedo_texture=f.use(f'{OUT}Textures/{picture}_Color.png', 'Texture2D'), roughness=rough, normal_enabled=True, normal_texture=f.use(f'{OUT}Textures/{picture}_Normal.png', 'Texture2D'), uv1_triplanar=True, uv1_scale=(1 / metres,) * 3, texture_filter=5)
 f = File()
@@ -449,6 +512,8 @@ f = File()
 f.resource(OUT + 'Coal.tres', 'StandardMaterial3D', resource_name='"Coal"', albedo_color=color(.16, .15, .15), albedo_texture=f.use('Art/Props/Wood_Color.jpg', 'Texture2D'), roughness=.92, normal_enabled=True, normal_texture=f.use('Art/Props/Wood_Normal.jpg', 'Texture2D'), texture_filter=5)
 
 fir('FirA', 11., 2.7, 1); fir('FirB', 14., 2.5, 2, 2.4); fir('FirC', 9.5, 2.3, 3, 2., True)
+fir('FirSnowA', 10.5, 2.6, 6, snow=True); fir('FirSnowB', 13., 2.3, 7, 2.2, snow=True)
+wreck(); grave()
 birch('BirchA', 8., 4); birch('BirchB', 6.6, 5)
 stook(); scarecrow(); shrine(); kiln(); votive()
 menhir('MenhirA', 61, 3.6, .72, .42); menhir('MenhirB', 62, 2.5, .85, .5); menhir('MenhirC', 63, 4.8, .8, .55)

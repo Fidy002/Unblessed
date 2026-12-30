@@ -14,10 +14,50 @@ public sealed partial class Sea : MeshInstance3D
     [Export] public PackedScene Spray;
     [Export] public AudioStream Surf;
 
+    static Sea here;
+
+    /// Where somebody has stirred it: x, z, seconds ago, strength. As many as the shader knows.
+    readonly Vector4[] rings = new Vector4[24];
+    int ring;
+    bool stirred;
+    /// Whoever is near it: where he was, how far he has waded since the last splash, and whether his feet were wet.
+    readonly Dictionary<ulong, (Vector3 at, float walked, bool wet)> waders = new();
+
     readonly GpuParticles3D[] sprays = new GpuParticles3D[7];
     AudioStreamPlayer3D surf;
     int next;
     float wait;
+
+    // ---------- questions ----------
+
+    /// Metres of water above somebody's feet. 0 on land, in the air and in a pit, however deep that is.
+    public static float Depth(Vector3 at) =>
+        at.Y >= Coast.Sea || World.Instance?.Plan is not WorldPlan plan || plan.Coast.Out(new Vector2(at.X, at.Z)) < -45f ? 0f : Coast.Sea - at.Y;
+
+    /// How fast somebody gets on in it who would go like this on land. The deeper, the slower; and where it reaches to his hips
+    /// the sea pushes him back, so that nobody ever has to swim. size: how much larger than a man he is.
+    public static Vector3 Wade(Vector3 speed, Vector3 at, float size = 1f)
+    {
+        float deep = Depth(at);
+        if (deep <= 0f) return speed;
+        Vector3 flat = speed.Flat() * Mathf.Lerp(1f, 0.5f, Mathx.Inverse(0.15f, 1f, deep / size)), out_ = at.Flat().Normalized();
+        float leaves = Mathx.Dot(flat, out_);
+        if (leaves > 0f) flat -= out_ * (leaves * Mathx.Inverse(Coast.Wading - 0.25f, Coast.Wading, deep));
+        return flat + Vector3.Up * speed.Y;
+    }
+
+    /// Rings run over the water from here.
+    public static void Stir(Vector3 at, float strength)
+    {
+        if (!IsInstanceValid(here)) return;
+        here.rings[here.ring = (here.ring + 1) % here.rings.Length] = new Vector4(at.X, at.Z, 0f, strength);
+        here.stirred = true;
+    }
+
+    // ---------- the water ----------
+
+    public override void _EnterTree() => here = this;
+    public override void _ExitTree() { if (here == this) here = null; }
 
     public override void _Ready()
     {
@@ -72,6 +112,10 @@ public sealed partial class Sea : MeshInstance3D
         GlobalPosition = new Vector3(Mathf.Round(from.X / Step) * Step, Coast.Sea, Mathf.Round(from.Z / Step) * Step);
         if (Daylight.Instance != null) Look.SetShaderParameter("haze", Daylight.Instance.Now.Haze);
 
+        Rings((float)delta);
+        foreach (Player player in Player.All) Follow(player, from, 1f, (float)delta);
+        foreach (Foe foe in Foe.All) Follow(foe, from, Mathf.Clamp(foe.Radius / 0.4f, 1f, 5f), (float)delta);
+
         // It is heard from where it is nearest.
         var at = new Vector2(from.X, from.Z);
         if (at.LengthSquared() < 1f) return;
@@ -86,6 +130,47 @@ public sealed partial class Sea : MeshInstance3D
         GpuParticles3D spray = sprays[next = (next + 1) % sprays.Length];
         spray.GlobalPosition = new Vector3(edge.X, Coast.Sea + 0.3f, edge.Y);
         spray.Restart();
+    }
+
+    void Rings(float dt)
+    {
+        if (!stirred) return;
+        stirred = false;
+        for (int i = 0; i < rings.Length; i++)
+        {
+            if (rings[i].W <= 0f) continue;
+            rings[i].Z += dt;
+            if (rings[i].Z > 2.2f) rings[i].W = 0f;
+            stirred = true;
+        }
+        Look.SetShaderParameter("rings", rings);
+    }
+
+    /// Whoever wades splashes with every step, and more if he jumps in.
+    void Follow(Node3D who, Vector3 eye, float size, float dt)
+    {
+        ulong id = who.GetInstanceId();
+        Vector3 at = who.GlobalPosition;
+        float deep = at.DistanceSquaredTo(eye) < 60f * 60f ? Depth(at) : 0f;
+        waders.TryGetValue(id, out var last);
+        if (deep < 0.05f)
+        {
+            // Nothing is kept of those who are far away or have died, only of who may jump in next.
+            if (at.Y < Coast.Sea + 4f && last.at != Vector3.Zero) waders[id] = (at, 0f, false);
+            else if (at.Y < Coast.Sea + 4f) waders[id] = (at, 0f, true);
+            else waders.Remove(id);
+            return;
+        }
+        Vector3 moved = at - last.at;
+        if (last.at == Vector3.Zero || moved.LengthSquared() > 25f) { waders[id] = (at, 0f, true); return; }
+        float falls = -moved.Y / Mathf.Max(dt, 0.001f), walked = last.walked + moved.Flat().Length();
+        if (!last.wet && falls > 3f) { Splash.Burst(at, moved.Flat() / Mathf.Max(dt, 0.001f), Mathf.Min(0.5f + falls * 0.05f * size, 2.5f)); walked = 0f; }
+        else if (walked > 0.8f * size)
+        {
+            Splash.Burst(at, moved.Flat() / Mathf.Max(dt, 0.001f), Mathf.Min((0.16f + 0.3f * Mathf.Min(deep, 1f)) * size, 2f));
+            walked = 0f;
+        }
+        waders[id] = (at, walked, true);
     }
 
     /// The foot of the cliffs that way.

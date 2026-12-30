@@ -89,7 +89,37 @@ public sealed partial class Grove : Node3D
         foreach (Vector2 at in Spots(Biome.Ash, 8.5f, 1f, 1f, 4f))
             if (rng.Chance(Clump(at, 30f) * 0.6f)) Stand(rng.Pick(stakes), at, rng.Range(0.8f, 1.7f), 9f);
 
+        Kind[] white = { new("Biomes/FirSnowA"), new("Biomes/FirSnowB") };
+        foreach (Vector2 at in Spots(Biome.Snow, 7f, 1f, 1.2f, 4.5f))
+            if (rng.Chance(Clump(at, 38f) * 0.75f)) Stand(rng.Pick(white), at, rng.Range(0.65f, 1.3f), 2.5f);
+
+        Shore();
         Build();
+    }
+
+    /// Two wrecks at the edge of the water, and in the dunes the graves of those who came with them.
+    void Shore()
+    {
+        int home = System.Array.IndexOf(plan.Biomes, Biome.Shore);
+        Vector2 middle = plan.Arenas[home].Flat.Normalized();
+        foreach (float side in new[] { -1f, 1f })
+        {
+            Vector2 way = middle.Rotated(side * rng.Range(7f, 13f) * Mathx.Rad), at = way * (plan.Coast.Radius(way) - rng.Range(15f, 22f));
+            if (plan.Coast.Beach(at) > 0.95f) Alone("Wreck", at, Mathx.YawOf(new Vector3(way.X, 0f, way.Y)) + rng.Range(35f, 125f), 8f);
+        }
+        Kind grave = new("Biomes/Grave");
+        foreach (Vector2 at in Spots(Biome.Shore, 48f, 0.75f, 6.5f))
+        {
+            float turn = Mathx.YawOf(new Vector3(at.X, 0f, at.Y)) + rng.Range(-12f, 12f); // they look out to sea
+            for (int row = -1; row <= 1; row++)
+                for (int k = -2; k <= 2; k++)
+                {
+                    if (rng.Chance(0.25f)) continue;
+                    Vector3 off = Mathx.Way(turn) * (row * 3.4f + rng.Range(-0.4f, 0.4f)) + Mathx.Way(turn + 90f) * (k * 2f + rng.Range(-0.3f, 0.3f));
+                    Stand(grave, at + new Vector2(off.X, off.Z), rng.Range(0.85f, 1.15f), 7f, turn + rng.Range(-9f, 9f));
+                }
+            taken.Add((at, 6f));
+        }
     }
 
     /// 0 to 1: they stand together, and leave clearings.
