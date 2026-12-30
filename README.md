@@ -42,6 +42,7 @@ This opens `Scenes/Animation/Hero.tscn` with that movement in the animation pane
 | Folder | What is in there |
 | --- | --- |
 | `Hero` | everything he does, climbing, kicking off a wall, kneeling, bow and crossbow, the blow that ends a warlord (`Finisher`) and how he shoulders what is heavy (`Shoulder_Loop`) included |
+| `Hero/Morningstar` `Club` `Bow` `Crossbow` | everything a player does with that weapon: standing, guard, chain, heavy blows, abilities, finisher. The markers `raised`, `hit_from` and `hit_to` time the blow itself; at the finisher they are its two pounds |
 | `Movesets` | every blow with a weapon, a folder for each: `Cleaver` `Maul` `Spear` `TwinBlades`. Made once on a mannequin and with the right hand, and fitted to whoever strikes it |
 | `Bell` `Saint` `Root` `Wax` `Veil` `Koloss` | how each of them stands, walks, runs, kneels, and goes down while arms that have grown on it strike (`Arms_`). Also blows of its own: `Koloss/Maul/Side.tres` goes before `Movesets/Maul/Side.tres` |
 | `Arm` | the arms that grow on warlords: five blows and what they do for themselves, on a right arm. A left one is its mirror image |
@@ -52,7 +53,7 @@ The game only lays on top what it cannot know beforehand: where somebody aims, h
 
 The markers above the keys of a blow say what happens when: `raised` drawn back as far as it goes, in a leap `jump` for the feet leaving the ground, `hit_from` and `hit_to` for when it cuts. Drag them along if you move those poses. The clips run as fast as a man would strike; the game stretches them for giants. For the hero these moments are fixed: `Strike` in the code says which seconds of the clip they are.
 
-A new movement can start as a few written poses, `Bake.tscn -- Pose Hero Shoulder_Idle poses.json`: where hips, feet and fists are, where the blade points. All bones get their keys at the same moments, and the rest is done in the editor. That one is how he stands with his sword when nobody is after him (`Ease` of the weapon).
+A new movement can start as a few written poses, `Bake.tscn -- Pose Hero Shoulder_Idle poses.json` (several at once, with the weapon in hand: `Poses Hero many.json`): where hips, feet and fists are, where the blade points. All bones get their keys at the same moments, and the rest is done in the editor. That one is how he stands with his sword when nobody is after him (`Ease` of the weapon).
 
 Movements with too many poses to work on can be thinned out, `Bake.tscn -- Few Hero Roll`. What they were lies in `Animations/Originals`, and the button "Original" next to the eye puts back the one that is open.
 
