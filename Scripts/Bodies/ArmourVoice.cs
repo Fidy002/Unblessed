@@ -4,18 +4,21 @@ using Godot;
 
 namespace Unblessed;
 
-/// What somebody wears makes itself heard: with every step, when he jumps, lands, rolls, climbs and strikes. It only looks at what his
-/// body does. The sounds lie in Sounds/<Stuff>Step, <Stuff>Move and <Stuff>Land; how loud they are is said here.
+/// His boots on the ground, and what he wears: heard with every step, when he jumps, lands, rolls, climbs and strikes. It only looks at
+/// what his body does. The boots lie in Sounds/StoneStep, SoftStep, StoneLand and SoftLand, the armour in <Stuff>Step, <Stuff>Move and
+/// <Stuff>Land. Tools/build_steps.py makes them, all equally loud; how loud they are in the game is said here.
 public sealed class ArmourVoice
 {
     enum Cue { Step, Move, Land }
 
     const int Stuffs = 4;
     const float Volume = 0.45f, Others = 0.85f; // everything together; the other players, compared to oneself
+    const float Boots = 0.62f, Worn = 0.4f; // with a step or a landing the boots lead, and the armour only goes along
     const float Walk = 0.3f, Run = 0.5f, Sprint = 0.85f, Jumps = 0.6f, Rolls = 0.8f, Climbs = 0.45f, Blow = 0.4f, HeavyBlow = 0.6f;
     const float LandSoft = 0.75f, LandHard = 1.4f, OwnJump = 1.3f, HardFall = 6f; // the last two in metres
     const float Enough = 5f; // from this much on, a material is heard in full
-    const float Softer = 0.35f; // how much softer one time may be than another
+    const float Faintest = 0.35f; // what makes less of the whole than this is not heard with a step
+    const float Softer = 0.2f; // how much softer one time may be than another
     const float Pull = 0.65f, Soonest = 0.16f; // metres he climbs with one hand; seconds between two steps
 
     static readonly float[] tones = { 0.7f, 0.7f, 0.75f, 0.8f }; // cloth, leather, chain, plate
@@ -95,16 +98,18 @@ public sealed class ArmourVoice
         {
             float fallen = Mathf.Max(0f, top - at.Y);
             airborne = false;
-            Say(Cue.Land, fallen < OwnJump ? LandSoft * Mathx.Lerp(0.4f, 1f, fallen / OwnJump) : Mathx.Lerp(LandSoft, LandHard, Mathx.Inverse(OwnJump, HardFall, fallen)));
+            Tread(Cue.Land, at, fallen < OwnJump ? LandSoft * Mathx.Lerp(0.4f, 1f, fallen / OwnJump) : Mathx.Lerp(LandSoft, LandHard, Mathx.Inverse(OwnJump, HardFall, fallen)));
             sinceStep = 0f;
         }
 
         velocity = Mathx.Lerp(velocity, moved.Flat() / dt, Mathx.Fade(14f, dt));
         float speed = velocity.Length();
         bool walks = speed > 0.7f && !airborne && action is PlayerAction.Free or PlayerAction.Flask or PlayerAction.Item;
-        if (!Falls(speed > 0.1f ? Mathx.Dot(left.Position - right.Position, velocity / speed) : 0f) || !walks || sinceStep < Soonest) return;
+        float spread = speed > 0.1f ? Mathx.Dot(left.Position - right.Position, velocity / speed) : 0f;
+        if (!Falls(spread) || !walks || sinceStep < Soonest) return;
         sinceStep = 0f;
-        Say(Cue.Step, speed < 5f ? Mathx.Lerp(Walk, Run, Mathx.Inverse(1.5f, 5f, speed)) : Mathx.Lerp(Run, Sprint, Mathx.Inverse(5f, 9f, speed)));
+        Vector3 foot = (spread > 0f ? left : right).Position;
+        Tread(Cue.Step, new Vector3(foot.X, at.Y, foot.Z), speed < 5f ? Mathx.Lerp(Walk, Run, Mathx.Inverse(1.5f, 5f, speed)) : Mathx.Lerp(Run, Sprint, Mathx.Inverse(5f, 9f, speed)));
     }
 
     bool Drops(float height, float dt)
@@ -130,10 +135,19 @@ public sealed class ArmourVoice
         return true;
     }
 
+    /// A boot comes down there, or both.
+    void Tread(Cue cue, Vector3 there, float loud)
+    {
+        bool soft = Floor.Soft(there), step = cue == Cue.Step;
+        Sfx.Play(step ? soft ? Sound.SoftStep : Sound.StoneStep : soft ? Sound.SoftLand : Sound.StoneLand, there, Boots * share * loud * Chance.Range(1f - Softer, 1f));
+        Say(cue, loud * Worn);
+    }
+
     void Say(Cue cue, float loud)
     {
         for (int i = 0; i < Stuffs; i++)
         {
+            if (cue == Cue.Step && amounts[i] < Faintest) continue;
             float volume = Volume * share * loud * amounts[i] * tones[i] * Chance.Range(1f - Softer, 1f);
             if (volume >= 0.01f) Sfx.Play(sounds[i * 3 + (int)cue], before + Vector3.Up, volume);
         }
