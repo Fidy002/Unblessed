@@ -115,6 +115,7 @@ public sealed partial class Corpse : Node3D
         Vector3 heart = thigh.Position.Lerp(figure[Bone.Head].Position, 0.6f);
         Blood.Burst(heart, push, (pieces > 0 ? 1.6f : 1f) * Mathf.Min(size, 3f));
         if (pieces > 0) Blood.Scraps(heart, push, size, 3 + pieces * 2);
+        if (pieces > 0) Player.Local?.Gutted(heart, size);
         Blood.Pool(this, thigh, size * (pieces > 0 ? 1.25f : 0.85f));
         Follow();
     }

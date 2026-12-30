@@ -22,7 +22,7 @@ To test co-op on one PC, start two games: `-- --host` in one, `-- --join=127.0.0
 | `Scripts/Arena`, `Scripts/Effects` | Ground, bell, grass, fire; dust, blood, waves, sound |
 | `Scripts/World` | The open land: its plan, ground, cliffs, jump pads, camps, and what can be broken in it |
 | `Scripts/Net`, `Scripts/Interface` | Sessions and the course of a hunt; title and bars |
-| `Tools` | Scripts that converted the art. `carve_stones.py` gives walls and columns real stones; run it once on every new wall. `build_world.py` writes the chapel, the foundry and the land. `build_biomes.py` makes the ground, the plants and the buildings of the biomes. `build_steps.py` mixes boots, armour and the steps of strays |
+| `Tools` | Scripts that converted the art. `carve_stones.py` gives walls and columns real stones; run it once on every new wall. `build_world.py` writes the chapel, the foundry and the land. `build_biomes.py` makes the ground, the plants and the buildings of the biomes. `make_blood_pattern.py` makes the pattern by which blood lies on a hero. `build_steps.py` mixes boots, armour and the steps of strays |
 
 ## Changing a movement
 

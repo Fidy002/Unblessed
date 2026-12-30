@@ -61,6 +61,7 @@ public sealed partial class Blood : Node3D
     public static void Burst(Vector3 at, Vector3 push, float force)
     {
         Blood b = Here;
+        Drenched.Splash(at, force);
         for (int i = Mathf.RoundToInt(55f * force); i > 0; i--)
             b.Fly(at, push * Chance.Range(0.3f, 1.5f) + Chance.OnSphere() * (Chance.Range(0.6f, 3.4f) * Mathf.Sqrt(force)) + Vector3.Up * Chance.Range(0.3f, 2.2f), Mathx.Lerp(0.8f, 1.5f, force * 0.6f));
         for (int i = Mathf.RoundToInt(7f * force); i > 0; i--) // they begin at a third of their size
