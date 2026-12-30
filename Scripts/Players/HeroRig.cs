@@ -80,6 +80,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         recoil = new Recoil(spine, head, figure[Bone.LeftUpperArm], armR);
         kneel = new Kneel(figure, spine) { Landed = () => { Dust.Burst(at, 0.5f); Sfx.Play(Sound.Down, at, 0.5f); } };
         footing = new Footing(figure);
+        wade = Wade.Of(figure, 1f);
         momentum = new Momentum(figure);
         Flesh = new HurtBody(figure, 1f, 1f);
         AddChild(corpse = new Corpse(figure, 1f, 1f));
@@ -297,6 +298,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         bool still = freeze > 0f;
         Animate(dt);
         Settle(dt, still);
+        wade.Step(dt);
         figure.Show();
         held.Show();
         Sweep(dt);
@@ -595,6 +597,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     public void Imbue(Element e) => slash.Tint = e < Element.None ? Elements.Of(e).Rim * 1.3f : steelLight;
 
     readonly BladeTrace blade = new();
+    Wade wade;
     BladeTrail slash;
     float kept = -1f, sweptAt;
 
@@ -612,6 +615,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         sweptAt = actionTime;
         if (!live) return;
         Swept?.Invoke(blade);
+        Snow.Cut(blade, attack.Heavy ? 0.16f : 0.11f);
         // A heavy blow from above ends in the ground.
         if (thudded || !attack.Heavy || attack.Swing != Swing.Overhead || blade.Now.Tip.Y > at.Y + 0.3f) return;
         thudded = true;

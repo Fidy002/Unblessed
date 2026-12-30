@@ -10,6 +10,7 @@ public sealed partial class World : Node3D
 {
     [Export] public PackedScene[] Styles; // one of each ArenaStyle
     [Export] public PackedScene[] Rocks, Trees, Walls, Columns, Clutter; // clutter breaks
+    [Export] public Material Wet; // rock that stands in the sea
     [Export] public PackedScene Fire, Pedestal, Statue, Pad, Candle;
 
     public static World Instance { get; private set; }
@@ -35,6 +36,7 @@ public sealed partial class World : Node3D
     }
 
     Node3D root;
+    Snow snow;
     Grove grove;
     Breakable[] things = Array.Empty<Breakable>();
     Rng rng;
@@ -45,6 +47,7 @@ public sealed partial class World : Node3D
     public override void _Ready()
     {
         Ground = GetNode<Ground>("Ground");
+        AddChild(snow = new Snow { Name = "Snow" });
         Raise(Chance.Range(1, int.MaxValue));
     }
 
@@ -67,6 +70,7 @@ public sealed partial class World : Node3D
         Plan = new WorldPlan(seed);
         rng = new Rng(seed ^ 0x5bd1e995);
         Ground.Raise(Plan);
+        snow.Fall(Plan, Ground);
         AddChild(root = new Node3D { Name = "Land" });
         Cliffs();
         Fence();
@@ -91,6 +95,7 @@ public sealed partial class World : Node3D
 
         var found = new List<Breakable>();
         Gather(root, found);
+        Vanish(root);
         things = found.ToArray();
         for (int i = 0; i < things.Length; i++) things[i].Number = i;
         Crackle();
@@ -112,6 +117,19 @@ public sealed partial class World : Node3D
         }
     }
 
+    /// Whatever would be only a few dots high in the distance is left out there. Most of what lies about in an arena is that small.
+    static void Vanish(Node node)
+    {
+        const float times = 230f, least = 60f, sight = 900f; // so many times its own size away, but not nearer than this; metres
+        if (node is Grove) return; // knows itself how far it is seen
+        if (node is MeshInstance3D { VisibilityRangeEnd: 0f, Mesh: not null } thing)
+        {
+            float end = Mathf.Max(least, (thing.GlobalTransform * thing.GetAabb()).GetLongestAxisSize() * times);
+            if (end < sight) thing.VisibilityRangeEnd = end;
+        }
+        foreach (Node child in node.GetChildren()) Vanish(child);
+    }
+
     static void Gather(Node node, List<Breakable> found)
     {
         if (node is Breakable thing) found.Add(thing);
@@ -124,10 +142,12 @@ public sealed partial class World : Node3D
     /// The faces of the rock, and the bells at their feet that throw one up.
     void Cliffs()
     {
-        foreach (Cliff rockface in Plan.Wilds.Cliffs)
+        foreach (Cliff rockface in Plan.Wilds.Cliffs) Wall(rockface, Plan.Coast.Out(rockface.Middle) > 0f ? Wet : Biomes.Stone("Cliff", Plan.BiomeAt(rockface.Middle)));
+        Wall(new Cliff(Plan), Wet);
+        void Wall(Cliff rockface, Material look)
         {
             ArrayMesh wall = CliffWall.Build(rockface, Plan, out Vector3[] faces);
-            wall.SurfaceSetMaterial(0, Biomes.Stone("Cliff", Plan.BiomeAt(rockface.Middle)));
+            wall.SurfaceSetMaterial(0, look);
             var shape = new ConcavePolygonShape3D { Data = faces };
             var cliff = new StaticBody3D { CollisionLayer = Floor.Layer, CollisionMask = 0 };
             cliff.AddChild(new MeshInstance3D { Mesh = wall });
@@ -137,18 +157,20 @@ public sealed partial class World : Node3D
         foreach (Wilderness.Pad pad in Plan.Wilds.Pads) ((JumpPad)Put(Pad, new Transform3D(new Basis(Mathx.Yaw(Mathx.YawOf(pad.Throw.Flat()))), pad.At))).Throw = pad.Throw;
     }
 
-    /// Whoever climbs the mountains all the same ends at a wall he does not see.
+    /// Nobody falls off the island, and nobody wades out to where he would have to swim. Seen it is not, and neither eye nor arrow meets it.
     void Fence()
     {
-        const int sides = 40;
-        const float away = WorldPlan.Edge + 21f;
-        var fence = new StaticBody3D { Name = "Fence", CollisionLayer = Floor.Layer, CollisionMask = 0 };
-        var wall = new BoxShape3D { Size = new Vector3(2f * away * Mathf.Tan(Mathf.Pi / sides) + 2f, 200f, 3f) };
-        for (int i = 0; i < sides; i++)
+        Vector2[] rim = Plan.Coast.Rim(5f, 0.3f, 6.5f);
+        var faces = new Vector3[rim.Length * 6];
+        for (int i = 0; i < rim.Length; i++)
         {
-            float turn = i * 360f / sides;
-            fence.AddChild(new CollisionShape3D { Shape = wall, Transform = new Transform3D(new Basis(Mathx.Yaw(turn)), Mathx.Way(turn) * away + Vector3.Up * 40f) });
+            Vector2 a = rim[i], b = rim[(i + 1) % rim.Length];
+            Vector3 low = new(a.X, -40f, a.Y), next = new(b.X, -40f, b.Y), up = Vector3.Up * 160f;
+            (faces[i * 6], faces[i * 6 + 1], faces[i * 6 + 2]) = (low, next, low + up);
+            (faces[i * 6 + 3], faces[i * 6 + 4], faces[i * 6 + 5]) = (next, next + up, low + up);
         }
+        var fence = new StaticBody3D { Name = "Fence", CollisionLayer = Floor.Fence, CollisionMask = 0 };
+        fence.AddChild(new CollisionShape3D { Shape = new ConcavePolygonShape3D { Data = faces, BackfaceCollision = true } });
         root.AddChild(fence);
     }
 
@@ -213,7 +235,8 @@ public sealed partial class World : Node3D
     static readonly float[][] growth =
     {
         new[] { 0.45f, 0.12f, 0.06f, 0.17f, 0.04f }, new[] { 0.62f, 0.2f, 0.03f, 0.08f, 0.04f }, new[] { 0.6f, 0.06f, 0.12f, 0.12f, 0.06f },
-        new[] { 0.62f, 0.16f, 0.08f, 0.05f, 0.05f }, new[] { 0.5f, 0.32f, 0.05f, 0.08f, 0.01f }
+        new[] { 0.62f, 0.16f, 0.08f, 0.05f, 0.05f }, new[] { 0.5f, 0.32f, 0.05f, 0.08f, 0.01f },
+        new[] { 0.6f, 0.2f, 0.04f, 0.1f, 0.05f }, new[] { 0.62f, 0.24f, 0.02f, 0.02f, 0.01f }
     };
 
     void Wilds()
@@ -221,7 +244,7 @@ public sealed partial class World : Node3D
         for (int i = 0; i < 2200; i++)
         {
             var at = new Vector2(rng.Range(-1f, 1f), rng.Range(-1f, 1f)) * (WorldPlan.Edge + 8f);
-            if (at.Length() > WorldPlan.Edge + 8f || Plan.ToArena(at) < Arena.Radius + 15f || Plan.ToCamp(at) < 13f || !grove.Free(at, 1.5f)) continue;
+            if (!Plan.Coast.Dry(at, 4f) || Plan.ToArena(at) < Arena.Radius + 15f || Plan.ToCamp(at) < 13f || !grove.Free(at, 1.5f)) continue;
             float free = Plan.OffPath(at);
             var here = new Vector3(at.X, 0f, at.Y);
             float kind = rng.Value, turn = rng.Range(0f, 360f);

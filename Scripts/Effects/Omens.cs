@@ -140,7 +140,7 @@ public sealed partial class Omens : Node3D
         arrays[(int)Mesh.ArrayType.Vertex] = at;
         arrays[(int)Mesh.ArrayType.Index] = corners;
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        mesh.Fill(arrays);
         return mesh;
     }
 }

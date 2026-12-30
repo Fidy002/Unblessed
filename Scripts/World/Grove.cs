@@ -8,7 +8,7 @@ namespace Unblessed;
 /// Whatever carries a light stands for itself.
 public sealed partial class Grove : Node3D
 {
-    const float Square = 32f, Close = 50f, Gone = 260f; // metres; from the second on the simple models are enough, and those that have none are lost in the haze at the third
+    const float Square = 48f, Close = 62f, Gone = 260f; // metres; from the second on the simple models are enough, and those that have none are lost in the haze at the third
 
     /// One thing, taken apart: its meshes from near and from afar, and what one bumps into.
     sealed class Kind
@@ -89,7 +89,37 @@ public sealed partial class Grove : Node3D
         foreach (Vector2 at in Spots(Biome.Ash, 8.5f, 1f, 1f, 4f))
             if (rng.Chance(Clump(at, 30f) * 0.6f)) Stand(rng.Pick(stakes), at, rng.Range(0.8f, 1.7f), 9f);
 
+        Kind[] white = { new("Biomes/FirSnowA"), new("Biomes/FirSnowB") };
+        foreach (Vector2 at in Spots(Biome.Snow, 7f, 1f, 1.2f, 4.5f))
+            if (rng.Chance(Clump(at, 38f) * 0.75f)) Stand(rng.Pick(white), at, rng.Range(0.65f, 1.3f), 2.5f);
+
+        Shore();
         Build();
+    }
+
+    /// Two wrecks at the edge of the water, and in the dunes the graves of those who came with them.
+    void Shore()
+    {
+        int home = System.Array.IndexOf(plan.Biomes, Biome.Shore);
+        Vector2 middle = plan.Arenas[home].Flat.Normalized();
+        foreach (float side in new[] { -1f, 1f })
+        {
+            Vector2 way = middle.Rotated(side * rng.Range(7f, 13f) * Mathx.Rad), at = way * (plan.Coast.Radius(way) - rng.Range(15f, 22f));
+            if (plan.Coast.Beach(at) > 0.95f) Alone("Wreck", at, Mathx.YawOf(new Vector3(way.X, 0f, way.Y)) + rng.Range(35f, 125f), 8f);
+        }
+        Kind grave = new("Biomes/Grave");
+        foreach (Vector2 at in Spots(Biome.Shore, 48f, 0.75f, 6.5f))
+        {
+            float turn = Mathx.YawOf(new Vector3(at.X, 0f, at.Y)) + rng.Range(-12f, 12f); // they look out to sea
+            for (int row = -1; row <= 1; row++)
+                for (int k = -2; k <= 2; k++)
+                {
+                    if (rng.Chance(0.25f)) continue;
+                    Vector3 off = Mathx.Way(turn) * (row * 3.4f + rng.Range(-0.4f, 0.4f)) + Mathx.Way(turn + 90f) * (k * 2f + rng.Range(-0.3f, 0.3f));
+                    Stand(grave, at + new Vector2(off.X, off.Z), rng.Range(0.85f, 1.15f), 7f, turn + rng.Range(-9f, 9f));
+                }
+            taken.Add((at, 6f));
+        }
     }
 
     /// 0 to 1: they stand together, and leave clearings.
@@ -104,7 +134,7 @@ public sealed partial class Grove : Node3D
             for (float z = -reach; z < reach; z += metres)
             {
                 Vector2 at = new Vector2(x, z) + new Vector2(rng.Value, rng.Value) * metres;
-                if (!rng.Chance(chance) || at.Length() > reach || plan.BiomeAt(at) != biome) continue;
+                if (!rng.Chance(chance) || !plan.Coast.Dry(at, radius + 3f) || plan.BiomeAt(at) != biome) continue;
                 if (plan.ToArena(at) < Arena.Radius + 13f + radius || plan.ToCamp(at) < 12f + radius) continue;
                 float path = plan.ToPath(at);
                 if (path < off + radius * 0.5f || path > until || !plan.Wilds.Free(at, radius) || !Free(at, radius)) continue;

@@ -148,6 +148,9 @@ public sealed partial class Player
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void MendRpc(float amount) { if (Mine) Mend(amount); }
 
+    /// A warlord has been roused, and he is there.
+    public void Meets() => gifts.Meets(Warlord.IntroTime);
+
     /// The bells of this hunt are heard by everybody.
     public void BellCalled()
     {

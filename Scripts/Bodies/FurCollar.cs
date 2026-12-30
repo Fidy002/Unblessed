@@ -124,7 +124,7 @@ public sealed partial class FurCollar : MeshInstance3D
         arrays[(int)Mesh.ArrayType.TexUV2] = layer;
         arrays[(int)Mesh.ArrayType.Index] = corners;
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        mesh.Fill(arrays);
         mesh.CustomAabb = new Aabb(Vector3.One * -0.8f, Vector3.One * 1.6f);
         Mesh = mesh;
         MaterialOverride = (Material)MaterialOverride.Duplicate();
