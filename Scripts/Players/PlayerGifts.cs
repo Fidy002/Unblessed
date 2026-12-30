@@ -59,7 +59,7 @@ public sealed partial class Player
         gifts.Begin();
         GainElement(gifts.Birthmark());
         if (Gains.Has(BoonKind.OldPower)) GainPower((Strength)Chance.Range(0, TraitText.StrengthCount));
-        PutOn(Wardrobe.Dress(Stash.Mine.AllWorn));
+        PutOn(Classes.Look());
         if (tell) Rpc(MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second, Gains.Third);
         Refresh();
     }
@@ -71,7 +71,7 @@ public sealed partial class Player
         Deepen();
         Health = Mathf.Min(Health, MostHealth);
         Mana = Mathf.Min(Mana, MostMana);
-        PutOn(Wardrobe.Dress(Stash.Mine.AllWorn));
+        PutOn(Classes.Look());
         Rpc(MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second, Gains.Third);
     }
 

@@ -13,7 +13,7 @@ public sealed partial class Title : Control
 
     const string Remembered = "user://join.txt";
     const float Left = 150f, Drop = 140f; // the word in wax is taller than the plain headings
-    const float Tight = 47f, Tighter = 38f; // from line to line on the title page, and with two more for the admin mode
+    const float Tight = 47f, Tighter = 42f; // from line to line on the title page, and with one more for the admin mode
     static bool started;
 
     /// He is in the menu, or still holds the button that closed it: that press is not meant for the game.
@@ -30,7 +30,7 @@ public sealed partial class Title : Control
     Page page;
     bool wanted;
     MenuEntry change, leave; // on the page in the middle of a game
-    MenuEntry test, classes; // on the title page, only in admin mode
+    MenuEntry test; // on the title page, only in admin mode
     string hint = "", status = "";
     HeldStep steps;
 
@@ -49,11 +49,11 @@ public sealed partial class Title : Control
 
         Entry(Page.Title, 0, "Hunt alone", "Seven warlords, and no one to raise you.", Alone);
         Entry(Page.Title, 1, "Hunt together", "With friends, over the network.", () => Turn(Page.Together));
-        Entry(Page.Title, 2, "Appearance", "Who you are, and what the others see of you.", () => Turn(Page.Look), () => Stash.Mine.AnyNew);
+        if (Classes.On) Entry(Page.Title, 2, "Class choice", "", () => Turn(Page.Look));
+        else Entry(Page.Title, 2, "Appearance", "Who you are, and what the others see of you.", () => Turn(Page.Look), () => Stash.Mine.AnyNew);
         Entry(Page.Title, 3, "Boss lab", "Call whichever warlord you like, as often as you like.", Lab);
         Entry(Page.Title, 4, "Training ground", "", Train);
         test = Entry(Page.Title, 5, "Test area", "A small place to try things out. It is there within seconds.", Loading.Test);
-        classes = Entry(Page.Title, 5, "Class choice", "All seven side by side.", Loading.Classes);
         Entry(Page.Title, 6, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
         pages[Page.Title].AddChild(new MenuEntry { Words = "Language", Value = () => Tongue.Name, Does = Tongue.Next, Chosen = () => hint = "" });
         Entry(Page.Title, 8, "Quit", "The gods will not notice.", () => GetTree().Quit());
@@ -66,10 +66,12 @@ public sealed partial class Title : Control
 
         Entry(Page.Pause, 0, "Continue", "", () => Show(false));
         Entry(Page.Pause, 1, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
-        change = Entry(Page.Pause, 2, "Appearance", "", () => Turn(Page.Look));
+        change = Entry(Page.Pause, 2, Classes.On ? "Class choice" : "Appearance", "", () => Turn(Page.Look));
         leave = Entry(Page.Pause, 2, "Leave the hunt", "", () => Session.Instance.Leave());
 
         Entry(Page.Controls, 0, "Back", "", Back);
+        // Its place is under Appearance, as long as there is that.
+        if (Classes.On) pages[Page.Controls].AddChild(new MenuEntry { Words = "Admin mode", Value = () => (Stash.Mine.Admin ? "yes" : "no").Told(), Does = () => Stash.Mine.SetAdmin(!Stash.Mine.Admin), Position = new Vector2(Left, RowTop(Page.Controls, 1)), Size = new Vector2(560f, 66f) });
         pages[Page.Controls].Draw += Table;
 
         status = Why;
@@ -164,17 +166,17 @@ public sealed partial class Title : Control
         hint = "";
         if (next == Page.Look)
         {
-            var editor = new Appearance(Back);
+            Control editor = Classes.On ? new ClassPage() : new Appearance(Back);
             pages[Page.Look].AddChild(editor);
         }
         MenuItem.Hush();
         GetViewport().GuiReleaseFocus(); // the first entry of the page is picked next
     }
 
-    /// The lines of the title page, one below the other. In admin mode there are two more.
+    /// The lines of the title page, one below the other. In admin mode there is one more.
     void Arrange()
     {
-        test.Visible = classes.Visible = Stash.Mine.Admin;
+        test.Visible = Stash.Mine.Admin;
         float high = test.Visible ? Tighter : Tight, top = RowTop(Page.Title, 0);
         foreach (Node child in pages[Page.Title].GetChildren())
         {
@@ -258,6 +260,7 @@ public sealed partial class Title : Control
 
     void Headings()
     {
+        if (page == Page.Look && Classes.On) return; // the seven speak for themselves
         string title = page switch { Page.Pause => "RESPITE", Page.Together => "HUNT TOGETHER", Page.Controls => "CONTROLS", Page.Look => "APPEARANCE", _ => "" };
         string line = page switch
         {

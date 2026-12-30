@@ -168,6 +168,7 @@ public sealed partial class Spoils : Node3D
         {
             Stash.Mine.See(Taken);
             Stash.Mine.Wear(Taken);
+            Classes.Found(Taken);
             me.Redress();
             Sfx.PlayFlat(Sound.Confirm, 0.7f);
         }

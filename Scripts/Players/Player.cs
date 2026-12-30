@@ -119,7 +119,7 @@ public sealed partial class Player : CharacterBody3D
     public override void _Ready()
     {
         rig = GetNode<HeroRig>("Rig");
-        rig.Build(Class, Accent, GlobalPosition, Yaw, Mine ? Wardrobe.Dress(Stash.Mine.AllWorn) : default);
+        rig.Build(Class, Accent, GlobalPosition, Yaw, Mine ? Classes.Look() : default);
         blood = rig.Bleeds();
         armour = rig.Voice(Mine);
         armour.Dress(Wardrobe.Worn(default));

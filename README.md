@@ -13,7 +13,7 @@ To test co-op on one PC, start two games: `-- --host` in one, `-- --join=127.0.0
 
 ## Test area
 
-`Scenes/TestArea.tscn` is a plain piece of ground with a sandbag, a wall, an edge, a slope and stairs, without the island. Open it and press F6, start with `-- --test`, or choose it in the title menu while the admin mode is on. Its pieces under `Land` can be pulled about in the editor, the markers `Start`, `Sandbag` and `Open` say where the hero begins, where the sandbag hangs and where foes come. Y with View, or Tab, gives the controller to the panel that calls bosses and small enemies; View alone, or M, puts everything back. Weapon and looks are changed in the menu under Appearance: whatever can be chosen there can be tried here. The first foe of each kind takes a moment, as it is only read then.
+`Scenes/TestArea.tscn` is a plain piece of ground with a sandbag, a wall, an edge, a slope and stairs, without the island. Open it and press F6, start with `-- --test`, or choose it in the title menu while the admin mode is on (Controls, `Admin mode`). Its pieces under `Land` can be pulled about in the editor, the markers `Start`, `Sandbag` and `Open` say where the hero begins, where the sandbag hangs and where foes come. Y with View, or Tab, gives the controller to the panel that calls bosses and small enemies; View alone, or M, puts everything back. Class and weapon are changed in the menu under Class choice. The first foe of each kind takes a moment, as it is only read then.
 
 ## Where things are
 
@@ -82,7 +82,9 @@ In the import settings of the model `generate_lods` stays off: thinned out, skir
 
 ### Class choice
 
-`Scenes/ClassChoice.tscn` shows all seven side by side, posed like Fidy's picture of them. Nothing can be chosen yet. Open it and press F6, start with `-- --classes`, or choose it in the title menu while the admin mode is on; B or Esc leads to the title. Where each one stands and how large it is there are the nodes under `Classes`, how it is seen is `Camera`.
+`Scenes/ClassChoice.tscn` shows all seven side by side, posed like Fidy's picture of them. It is in the title menu, and in the test area, the boss lab and the training ground in the menu there as well, where a change shows at once. Left and right go through the seven, A takes one: that doll is then played, with embers at its feet in the choice. Up and down change the weapon, among all in `Data/Weapons`. By itself it starts with F6 or `-- --classes`.
+
+It stands in for Appearance for now. `Classes.On` in `Scripts/Items/Classes.cs` is the one switch that brings Appearance back; found items and boons are the same either way. The admin mode is under Controls meanwhile. Where each one stands and how large it is there are the nodes under `Classes`, how it is seen is `Camera`.
 
 Each is a scene of its own, `Scenes/Animation/<Class>.tscn`: the white doll in its stature, and what it holds or wears. Its pose is one movement, `Animations/<Class>/Choice.tres`, changed like any other: `Godot --editor --path . -- --animation=Greed/Choice`. What it holds hangs on its bones, each thing a node named after it with `Held` below; Wrath's hammer and Sloth's katanas stand on the ground.
 
