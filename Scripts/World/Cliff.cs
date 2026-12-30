@@ -53,6 +53,16 @@ public sealed class Cliff
         Reach = Farthest();
     }
 
+    /// With an edge drawn by hand, and quite level.
+    public Cliff(Vector2 middle, Vector2[] rim, float level)
+    {
+        Middle = middle;
+        Level = level;
+        Rim = rim;
+        Reach = Farthest();
+        top = _ => level;
+    }
+
     float Farthest()
     {
         float most = 0f;

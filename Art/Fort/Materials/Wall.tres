@@ -1,0 +1,27 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Art/Shaders/snowed.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://Art/Fort/Textures/Wall_Color.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://Art/Fort/Textures/Wall_ORM.jpg" id="3"]
+[ext_resource type="Texture2D" path="res://Art/Fort/Textures/Wall_Normal.jpg" id="4"]
+[ext_resource type="Texture2D" path="res://Art/Fort/Textures/Wall_Height.jpg" id="5"]
+[ext_resource type="Texture2D" path="res://Art/Land/Textures/Cliff_Normal.jpg" id="6"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Snow_Normal.png" id="7"]
+
+[resource]
+resource_name = "Wall"
+shader = ExtResource("1")
+shader_parameter/colour_map = ExtResource("2")
+shader_parameter/orm_map = ExtResource("3")
+shader_parameter/normal_map = ExtResource("4")
+shader_parameter/height_map = ExtResource("5")
+shader_parameter/grain_map = ExtResource("6")
+shader_parameter/snow_map = ExtResource("7")
+shader_parameter/aim = Color(0.389, 0.4, 0.423, 1)
+shader_parameter/mean = Vector3(0.183, 0.149, 0.103)
+shader_parameter/rough_mean = 0.764
+shader_parameter/depth = 0.07
+shader_parameter/bump = 1.2
+shader_parameter/rough = 0.84
+shader_parameter/grain = 0.22
+shader_parameter/contrast = 0.95
