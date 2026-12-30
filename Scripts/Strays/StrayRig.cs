@@ -535,7 +535,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         {
             pace.pelvis.Y -= 3.6f * stance.still.pelvis.Y; // it lands on all of them and sinks in
             Dust.Burst(here, 0.4f * size);
-            Sfx.Play(Sound.Stomp, here, 0.4f, 1.5f);
+            Sfx.Play(Sound.PawLand, here, 0.5f, Deep);
         }
         wasUp = up;
     }
@@ -575,6 +575,10 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         loose = Mathx.Damp(loose, free, ref loosePace, free > loose ? 0.08f : 0.07f, d);
         aloft = Mathx.Damp(aloft, up ? 1f : 0f, ref aloftPace, 0.05f, d);
     }
+
+    /// How loudly it treads, and how deep that sounds. Pilgrims creep: one hears them late.
+    float Tread => g.Kind switch { StrayKind.Sexton => 0.36f, StrayKind.Pilgrim => 0.12f, _ => 0.2f };
+    float Deep => (g.Kind switch { StrayKind.Sexton => 0.8f, StrayKind.Wolf => 1.1f, _ => 1f }) / Mathf.Sqrt(size);
 
     Vector3 Home(Limb l) => here + facing * (l.home * size);
     Quaternion Planted(Limb l) => (facing * Mathx.Yaw((l.arm ? 12f : 16f) * stance.splay * l.side)).Normalized();
@@ -616,7 +620,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
             float t = l.swing * l.swing * (3f - 2f * l.swing), high = Mathf.Sin(l.swing * Mathf.Pi);
             l.foot = Mathx.Lerp(l.from, goal, t) + Vector3.Up * (high * high * Mathx.Lerp(0.13f, 0.2f, run) * size);
             l.turn = l.turnFrom.Slerp(Planted(l), t).Normalized();
-            if (l.swing >= 1f && speed > 0.5f) Sfx.Play(Sound.Stomp, l.foot, l.arm ? 0.09f : 0.06f, l.arm ? 1.7f : 2f);
+            if (l.swing >= 1f && speed > 0.5f) Sfx.Play(Floor.Soft(l.foot) ? Sound.PawSoft : Sound.PawStone, l.foot, Tread * (l.arm ? 1f : 0.7f) * Mathx.Lerp(0.7f, 1.2f, run), Deep);
         }
 
         float Away(Limb l) => (l.foot - Home(l)).Flat().Length();
