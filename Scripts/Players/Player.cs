@@ -28,6 +28,7 @@ public sealed partial class Player : CharacterBody3D
     const float KickVelocity = 8.4f; // metres per second: a little higher than from the ground
     const float KickFrom = 4f, GrabFrom = 2f; // he rises no faster than this when he kicks again, or takes hold: a jump is not cut short
     const float WallReach = 0.5f, WallGap = 0.08f, High = 1.9f; // how far he can grab, how close he then hangs, how tall he is
+    const float HandsAt = 1.6f; // how high above his feet there must be stone for him to climb on
     const float LockFrom = 45f, LockTo = 55f, StepUp = 0.45f;
     public const float Wide = 0.35f;
 
@@ -427,7 +428,7 @@ public sealed partial class Player : CharacterBody3D
     static readonly PhysicsShapeQueryParameters3D room = new() { Shape = new CapsuleShape3D { Radius = Wide * 0.9f, Height = High - 0.12f }, CollisionMask = Floor.Layer };
 
     /// Where he looks for room on a ledge: metres behind its edge, and to the side, past a merlon or the end of a wall.
-    static readonly (float depth, float aside)[] Holds = { (0.55f, 0f), (0.4f, 0f), (0.55f, 0.4f), (0.55f, -0.4f), (0.4f, 0.4f), (0.4f, -0.4f) };
+    static readonly (float depth, float aside)[] Holds = { (0.55f, 0f), (0.4f, 0f), (0.55f, 0.4f), (0.55f, -0.4f), (0.4f, 0.4f), (0.4f, -0.4f), (0.55f, 0.8f), (0.55f, -0.8f), (0.4f, 0.8f), (0.4f, -0.8f), (1.2f, 0f) };
 
     /// A top to that wall which he can reach, and with room to stand on. rush: metres per second he rises, or falls.
     /// pushes: he is steered onto it, so he may as well fly over the edge if he rises that high by himself.
@@ -439,6 +440,7 @@ public sealed partial class Player : CharacterBody3D
         {
             Vector3 above = wall + into * depth + along * aside;
             above.Y = here.Y + LedgeMax;
+            if (Floor.Ray(here + Vector3.Up * LedgeMax, above, out _)) continue; // not through a wall that goes on
             if (!Floor.Ray(above, above + Vector3.Down * (LedgeMax - LedgeMin), out Vector3 top, out Vector3 flat, out _) || flat.Y < 0.8f) continue;
             room.Transform = new Transform3D(Basis.Identity, top + Vector3.Up * (High * 0.5f + 0.06f));
             if (GetWorld3D().DirectSpaceState.IntersectShape(room, 1).Count > 0) continue;
@@ -509,8 +511,8 @@ public sealed partial class Player : CharacterBody3D
         if (stick.LengthSquared() < 0.04f) stick = Vector2.Zero;
         float rise = stick.Y, side = stick.X * climbSide;
         if (rise > 0.4f && TryLedge(wall, normal, climbPace.Y, true)) return;
-        // His hands need stone to go to.
-        if (rise > 0f && !Grip(at + Vector3.Up * 1.9f, into, WallReach + 0.2f, out _, out _)) rise = 0f;
+        // His hands need stone to go to. A little less than he can reach: the top may still rise behind its edge.
+        if (rise > 0f && !Grip(at + Vector3.Up * HandsAt, into, WallReach + 0.2f, out _, out _)) rise = 0f;
         if (side != 0f && !Grip(at + Vector3.Up * 1.3f + right * (0.45f * Mathf.Sign(side)), into, WallReach + 0.2f, out _, out _)) side = 0f;
 
         climbPace = climbPace.MoveToward(new Vector2(side * ShimmySpeed, rise * ClimbSpeed), ClimbEase * dt);
