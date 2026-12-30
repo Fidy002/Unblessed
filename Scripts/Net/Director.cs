@@ -79,6 +79,9 @@ public sealed partial class Director : Node
     /// Everything a giant needs is read now and not in the moment it steps through the gate.
     void Rehearse()
     {
+        Kept.Folder("res://Art/Koloss/Models/", ".glb");
+        Kept.Folder("res://Art/Effects/", ".png", ".tres");
+        Kept.Folder("res://Art/Shaders/", ".gdshader");
         var rig = new FiendRig();
         AddChild(rig);
         rig.Build(WarlordGenome.Create(WarlordGenome.Find(1, 0, Kind.Koloss, Weapon.Maul), 0), Vector3.Down * 60f, 0f);
@@ -295,6 +298,7 @@ public sealed partial class Director : Node
         if (Phase is RunPhase.Won or RunPhase.Lost) return;
         if (Warlord.Current is Warlord last) { last.GetParent().RemoveChild(last); last.QueueFree(); }
         (Kind kind, Weapon weapon) = cast[Felled];
+        if (!ResourceLoader.Exists($"res://Art/{kind}/Models/{kind}.glb")) kind = Kind.Koloss; // not everyone has a body yet
         int seed = WarlordGenome.Find(NewSeed(), Felled, kind, weapon);
         Vector3 gate = arena.Gate;
         SetPhase(RunPhase.Hunt);

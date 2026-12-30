@@ -2,7 +2,7 @@
 // The meshes (Meadow.cs) hold only the middle line of every blade. Its width is added here, so that a blade
 // never gets thinner than a pixel and does not flicker far away.
 shader_type spatial;
-render_mode cull_disabled, shadows_disabled, specular_disabled, skip_vertex_transform;
+render_mode cull_disabled, skip_vertex_transform;
 
 uniform vec4 root : source_color = vec4(0.16, 0.18, 0.09, 1.0);
 uniform vec4 lush : source_color = vec4(0.29, 0.37, 0.16, 1.0);
@@ -14,13 +14,15 @@ uniform float thin_from = 28.0;
 uniform float gone_at = 42.0;
 uniform float windy = 1.0;
 uniform float trodden = 1.25;
-uniform float through = 0.7;
+uniform float through = 0.8;
+uniform float sheen = 0.16;
 uniform vec2 wind = vec2(-1.1, 0.45);
 uniform sampler2D trample : filter_linear, repeat_enable; // how far bodies push the grass aside, repeats every window
 uniform vec4 trample_window; // its middle (xy), 1 / its size (z)
 
 varying vec3 colour;
 varying float open;
+varying float high;
 
 float hash(vec2 p) {
 	vec3 q = fract(p.xyx * 0.1031);
@@ -95,6 +97,7 @@ void vertex() {
 	body *= 0.82 + 0.36 * fract(own * 13.7);
 	colour = mix(mix(root.rgb, body, smoothstep(0.0, 0.75, tall)), ground.rgb, far * 0.85);
 	// Little light gets down between the blades.
+	high = tall;
 	open = mix(mix(0.4, 1.0, smoothstep(0.0, 0.7, tall)), 0.95, far);
 }
 
@@ -102,7 +105,15 @@ void fragment() {
 	NORMAL = normalize(NORMAL);
 	ALBEDO = colour;
 	AO = open;
-	AO_LIGHT_AFFECT = 0.6;
+	SPECULAR = 0.0;
 	ROUGHNESS = 1.0;
-	BACKLIGHT = colour * through;
+}
+
+void light() {
+	float shine = ATTENUATION * mix(open, 1.0, 0.35), front = clamp((dot(NORMAL, LIGHT) + 0.35) / 1.35, 0.0, 1.0);
+	// A blade between the eye and a fire, or the low sun, glows.
+	float behind = clamp(dot(-VIEW, normalize(LIGHT - NORMAL * 0.25)), 0.0, 1.0);
+	DIFFUSE_LIGHT += LIGHT_COLOR * (shine * (front + behind * behind * behind * through * high) / PI);
+	float gloss = pow(clamp(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0, 1.0), 28.0) * sheen * high;
+	SPECULAR_LIGHT += LIGHT_COLOR * (shine * gloss * 0.25 / PI);
 }

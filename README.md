@@ -20,8 +20,9 @@ To test co-op on one PC, start two games: `-- --host` in one, `-- --join=127.0.0
 | `Scripts/Core`, `Scripts/Bodies` | Shared rules and mathematics; skeletons, clips, capes, hit shapes |
 | `Scripts/Players`, `Scripts/Warlords` | The two sides of every fight |
 | `Scripts/Arena`, `Scripts/Effects` | Ground, bell, grass, fire; dust, blood, waves, sound |
+| `Scripts/World` | The open land: its plan, ground, cliffs, jump pads, camps, and what can be broken in it |
 | `Scripts/Net`, `Scripts/Interface` | Sessions and the course of a hunt; title and bars |
-| `Tools` | Scripts that converted the art |
+| `Tools` | Scripts that converted the art. `carve_stones.py` gives walls and columns real stones; run it once on every new wall. `build_world.py` writes the chapel, the foundry and the land |
 
 Each machine decides about its own player, the host about the warlord and the hunt.
 

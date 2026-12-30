@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://Art/Shaders/hollow_mist.gdshader" id="1"]
+[ext_resource type="Script" path="res://Scripts/World/Hollows.cs" id="2"]
+
+[sub_resource type="FastNoiseLite" id="Noise"]
+noise_type = 3
+frequency = 0.045
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture3D" id="Clouds"]
+width = 64
+height = 64
+depth = 64
+seamless = true
+seamless_blend_skirt = 0.25
+noise = SubResource("Noise")
+
+[sub_resource type="ShaderMaterial" id="Look"]
+shader = ExtResource("1")
+shader_parameter/clouds = SubResource("Clouds")
+
+[node name="Hollows" type="FogVolume"]
+top_level = true
+size = Vector3(190, 70, 190)
+shape = 3
+material = SubResource("Look")
+script = ExtResource("2")

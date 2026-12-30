@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lf3u5ub7hicu"
-path.s3tc="res://.godot/imported/Cliff_Depth.png-d6d53503888bc7012a0dfc5c1bcecc90.s3tc.ctex"
+uid="uid://k8alegkionpi"
+path.bptc="res://.godot/imported/Paving_Relief.png-50eebc896f954c13df43d3b9de7f0c8e.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,13 +11,13 @@ metadata={
 
 [deps]
 
-source_file="res://Art/Land/Textures/Cliff_Depth.png"
-dest_files=["res://.godot/imported/Cliff_Depth.png-d6d53503888bc7012a0dfc5c1bcecc90.s3tc.ctex"]
+source_file="res://Art/Ruins/Textures/Paving_Relief.png"
+dest_files=["res://.godot/imported/Paving_Relief.png-50eebc896f954c13df43d3b9de7f0c8e.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
