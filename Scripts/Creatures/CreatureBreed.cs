@@ -17,14 +17,13 @@ public sealed class CreatureBreed : Breed
     public override bool Armed => System.Array.Exists(body.Grips, g => g.Kind != GripKind.Own);
     public override WarlordBody Body() => new CreatureRig(body);
 
-    public override School School(Weapon weapon)
+    public override School School(WarlordGenome g)
     {
-        if (!Armed) weapon = default;
+        Weapon weapon = Armed ? g.Weapon : default;
         if (schools.TryGetValue(weapon, out School known)) return known;
         var sets = new List<(string, Moveset)>();
         if (body.Own != null) sets.Add(("", body.Own));
-        string file = $"res://Data/Movesets/{weapon}.tres";
-        if (Armed && ResourceLoader.Exists(file) && GD.Load<Moveset>(file) is Moveset set && System.Array.TrueForAll(set.Moves, m => ClipLibrary.Path(body.Name, weapon + "/" + m.Name) != null)) sets.Add((weapon + "/", set));
+        if (Armed) sets.Add((weapon + "/", Moveset.Of(weapon)));
         return schools[weapon] = new School(body.Name, sets.ToArray());
     }
 

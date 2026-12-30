@@ -1,22 +1,19 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://Art/Trials/TrialRider.tscn" id="1_xkwhe"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/Cut.tres" id="2_mlhp6"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/CutBack.tres" id="3_1asbu"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/Fall.tres" id="4_ybpq6"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/Hew.tres" id="5_1eu50"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/Idle.tres" id="6_ef77f"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/Leap.tres" id="7_2w88w"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/Ride.tres" id="8_xcnu4"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/RideLeft.tres" id="9_abiuv"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/RideRight.tres" id="10_47cbd"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/Run.tres" id="11_3xjek"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/Stab.tres" id="12_lth31"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/Stun.tres" id="13_dg2ro"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/Threat.tres" id="14_0yhqk"]
-[ext_resource type="Animation" path="res://Animations/TrialRider/Walk.tres" id="15_8xaoi"]
+[ext_resource type="PackedScene" path="res://Art/Trials/TrialRider.tscn" id="1_05bgc"]
+[ext_resource type="Animation" path="res://Animations/TrialRider/Fall.tres" id="2_5y3oh"]
+[ext_resource type="Animation" path="res://Animations/TrialRider/Idle.tres" id="3_e38df"]
+[ext_resource type="Animation" path="res://Animations/TrialRider/Leap.tres" id="4_xkwhe"]
+[ext_resource type="Animation" path="res://Animations/TrialRider/Ride.tres" id="5_mlhp6"]
+[ext_resource type="Animation" path="res://Animations/TrialRider/RideLeft.tres" id="6_1asbu"]
+[ext_resource type="Animation" path="res://Animations/TrialRider/RideRight.tres" id="7_ybpq6"]
+[ext_resource type="Animation" path="res://Animations/TrialRider/Rite.tres" id="8_1eu50"]
+[ext_resource type="Animation" path="res://Animations/TrialRider/Run.tres" id="9_ef77f"]
+[ext_resource type="Animation" path="res://Animations/TrialRider/Stun.tres" id="10_2w88w"]
+[ext_resource type="Animation" path="res://Animations/TrialRider/Threat.tres" id="11_xcnu4"]
+[ext_resource type="Animation" path="res://Animations/TrialRider/Walk.tres" id="12_abiuv"]
 
-[sub_resource type="Animation" id="Animation_l2dmr"]
+[sub_resource type="Animation" id="Animation_47cbd"]
 length = 0.001
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -411,30 +408,27 @@ tracks/55/interp = 1
 tracks/55/loop_wrap = true
 tracks/55/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_n63f7"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_3xjek"]
 _data = {
-&"Cut": ExtResource("2_mlhp6"),
-&"CutBack": ExtResource("3_1asbu"),
-&"Fall": ExtResource("4_ybpq6"),
-&"Hew": ExtResource("5_1eu50"),
-&"Idle": ExtResource("6_ef77f"),
-&"Leap": ExtResource("7_2w88w"),
-&"RESET": SubResource("Animation_l2dmr"),
-&"Ride": ExtResource("8_xcnu4"),
-&"RideLeft": ExtResource("9_abiuv"),
-&"RideRight": ExtResource("10_47cbd"),
-&"Run": ExtResource("11_3xjek"),
-&"Stab": ExtResource("12_lth31"),
-&"Stun": ExtResource("13_dg2ro"),
-&"Threat": ExtResource("14_0yhqk"),
-&"Walk": ExtResource("15_8xaoi")
+&"Fall": ExtResource("2_5y3oh"),
+&"Idle": ExtResource("3_e38df"),
+&"Leap": ExtResource("4_xkwhe"),
+&"RESET": SubResource("Animation_47cbd"),
+&"Ride": ExtResource("5_mlhp6"),
+&"RideLeft": ExtResource("6_1asbu"),
+&"RideRight": ExtResource("7_ybpq6"),
+&"Rite": ExtResource("8_1eu50"),
+&"Run": ExtResource("9_ef77f"),
+&"Stun": ExtResource("10_2w88w"),
+&"Threat": ExtResource("11_xcnu4"),
+&"Walk": ExtResource("12_abiuv")
 }
 
-[node name="TrialRider" type="Node3D" unique_id=616345082]
+[node name="TrialRider" type="Node3D" unique_id=199962256]
 
-[node name="Model" parent="." unique_id=2011297391 instance=ExtResource("1_xkwhe")]
+[node name="Model" parent="." unique_id=1657002257 instance=ExtResource("1_05bgc")]
 
-[node name="Animations" type="AnimationPlayer" parent="." unique_id=489573691]
-libraries/ = SubResource("AnimationLibrary_n63f7")
+[node name="Animations" type="AnimationPlayer" parent="." unique_id=44530590]
+libraries/ = SubResource("AnimationLibrary_3xjek")
 
 [editable path="Model"]

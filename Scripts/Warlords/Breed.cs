@@ -33,7 +33,12 @@ public class Breed
     public virtual bool Armed => true;
 
     public virtual WarlordBody Body() => new FiendRig();
-    public virtual School School(Weapon weapon) => WarlordMoves.Of(weapon);
+    public virtual School School(WarlordGenome g)
+    {
+        if (schools.TryGetValue((g.Kind, g.Weapon), out School known)) return known;
+        return schools[(g.Kind, g.Weapon)] = new School(g.Kind.ToString(), (g.Weapon + "/", Moveset.Of(g.Weapon)));
+    }
+    readonly Dictionary<(Kind, Weapon), School> schools = new();
 
     /// Its measures. Called while it is drawn from its seed. True: done, nothing else shapes it.
     public virtual bool Shape(WarlordGenome g, ref Rng rng) => false;

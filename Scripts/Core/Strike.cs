@@ -16,9 +16,10 @@ public readonly struct Strike
     public Strike(string clip, float from, float draw, float hit, float hitEnd, float to, string recovery = null)
     { Clip = clip; From = from; Draw = draw; Hit = hit; HitEnd = hitEnd; To = to; Recovery = recovery; }
 
-    public float At(float time, in AttackDef def)
+    /// by: seconds until it is drawn back. Below 0: as with any other blow.
+    public float At(float time, in AttackDef def, float by = -1f)
     {
-        float live = def.Windup + def.Active, drawn = (def.Windup - def.Hold) * DrawnAt, end = live + Mathf.Max(def.Recovery, 0.01f);
+        float live = def.Windup + def.Active, drawn = by >= 0f ? by : (def.Windup - def.Hold) * DrawnAt, end = live + Mathf.Max(def.Recovery, 0.01f);
         bool holds = def.Hold > 0f; // drawn back it keeps sinking a little: never a statue
         Span<float> x = holds ? stackalloc float[] { 0f, drawn, drawn + def.Hold, def.Windup, live, end } : stackalloc float[] { 0f, drawn, def.Windup, live, end };
         Span<float> y = holds ? stackalloc float[] { From, Mathx.Lerp(From, Draw, 0.93f), Draw, Hit, HitEnd, To } : stackalloc float[] { From, Draw, Hit, HitEnd, To };

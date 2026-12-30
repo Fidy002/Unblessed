@@ -10,7 +10,7 @@ namespace Unblessed;
 public sealed partial class CreatureRig : WarlordBody
 {
     /// Every body has these. Clips of its blows: see its moveset.
-    public static readonly string[] Always = { "Idle", "Walk", "Run", "Threat", "Stun", "Leap", "Fall" };
+    public static readonly string[] Always = { "Idle", "Walk", "Run", "Threat", "Stun", "Leap", "Rite", "Fall" };
     public static readonly string[] InAir = { "Fly", "Glide" }, InSaddle = { "Ride" };
     public static IEnumerable<string> Needs(BodyType type) => Always.Concat(type.Flies ? InAir : Array.Empty<string>()).Concat(type.Mount != "" ? InSaddle : Array.Empty<string>());
 
@@ -48,7 +48,7 @@ public sealed partial class CreatureRig : WarlordBody
     PackedScene steel; // null: it carries nothing
     readonly List<MeshInstance3D> blades = new();
     Joint hand;
-    float tip;
+    float tip, crouches = -1f; // crouches: seconds until it leaps, if it does
     bool bare; // it has thrown it
     int cuts; // which of its cuts it is at
     Vector3 at, last, velocity, lean, leanPace, bend, bendPace;
@@ -100,7 +100,7 @@ public sealed partial class CreatureRig : WarlordBody
         Heft = g.Heft;
         Ground = where.Y;
         shine = Elements.Of(g.Element);
-        school = g.Breed.School(g.Weapon);
+        school = g.Breed.School(g);
         Node3D model = type.Model.Instantiate<Node3D>();
         AddChild(model);
         figure = new Figure((Skeleton3D)model.FindChildren("*", "Skeleton3D", true, false)[0]);
@@ -116,7 +116,7 @@ public sealed partial class CreatureRig : WarlordBody
         seat = type.SeatBone == "" ? null : figure.Find(type.SeatBone);
         FleshParts = new HurtBody(figure, Size, type.Flesh);
         foreach (BodyGrip grip in type.Grips)
-            if (grip.Kind == GripKind.Hand) Hold((Weapon)(((int)g.Weapon + grip.Next) % 4), grip);
+            if (grip.Kind == GripKind.Hand) { if (!grip.Pair || g.Weapon == Weapon.TwinBlades) Hold((Weapon)(((int)g.Weapon + grip.Next) % 4), grip); }
             else if (grip.Kind == GripKind.Own) Add(new Claw { Name = grip.Name, On = figure.Find(grip.Bone), Heel = grip.Heel, Tip = grip.Tip, Thick = grip.Thick });
         Reach = type.Reach * Size;
         Length = steel != null ? tip * type.Arms * Size : claws.Count > 0 ? claws.Max(c => c.Heel.DistanceTo(c.Tip)) * Size : Size;
@@ -128,7 +128,7 @@ public sealed partial class CreatureRig : WarlordBody
     /// What it carries in this hand. A pair needs two of them.
     void Hold(Weapon weapon, BodyGrip grip)
     {
-        var made = GD.Load<PackedScene>($"res://Art/Arms/Models/{(weapon == Weapon.TwinBlades ? "Blade" : weapon)}.glb");
+        var made = GD.Load<PackedScene>(FiendRig.ModelOf(weapon, false));
         steel ??= made;
         // A hand without fingers holds it across, like the others.
         Joint held = grip.Bone.StartsWith("hand_") ? FiendRig.Grip(figure, grip.Bone[^1]) : new Joint("weapon", figure.Find(grip.Bone)) { LocalPosition = new Vector3(0f, -0.1f, 0f), LocalRotation = Mathx.Look(Vector3.Up, Mathx.Ahead) };
@@ -163,36 +163,12 @@ public sealed partial class CreatureRig : WarlordBody
     public override float Best(int move)
     {
         if (move < 0 || move >= school.Strokes.Length) return base.Best(move);
-        if (best.TryGetValue(move, out float known)) return known;
-        const int Looks = 10, Points = 6;
-        const float Bin = 0.25f, Man = 1.5f; // of his height, so much is surely in the way
-        var met = new int[48];
-        Stroke blow = school.Strokes[move];
-        float bearing = school.Bearings[move];
+        int asked = On != null ? -1 - move : move; // from up there it is another matter
+        if (best.TryGetValue(asked, out float known)) return known;
         figure.Stand(Vector3.Up * (On != null ? at.Y - Ground : 0f), Quaternion.Identity, Size);
-        foreach ((float from, float to, string[] what) in blow.Cuts)
-            for (int look = 0; look <= Looks; look++)
-            {
-                mixer.Clear();
-                mixer.Show(blow.Way.Clip, Mathx.Lerp(from, to, look / (float)Looks), 1f);
-                mixer.Pose(1f);
-                foreach (Claw c in claws)
-                {
-                    if (what.Length > 0 && Array.IndexOf(what, c.Name) < 0) continue;
-                    Edge edge = c.Now(1f);
-                    for (int p = 0; p <= Points; p++)
-                    {
-                        Vector3 there = edge.Heel.Lerp(edge.Tip, p / (float)Points);
-                        if (there.Y > Man || there.Y < -0.6f || Mathf.Abs(Mathx.DeltaAngle(bearing, Mathx.YawOf(there.Flat()))) > 35f) continue;
-                        // A man is not a point.
-                        int bin = (int)(there.Flat().Length() / Bin);
-                        for (int b = Mathf.Max(0, bin - 1); b <= bin + 1 && b < met.Length; b++) met[b]++;
-                    }
-                }
-            }
+        float there = Meeting.Of(mixer, school.Strokes[move], school.Bearings[move], claws.ConvertAll(c => (c.Name, (Func<Edge>)(() => c.Now(1f)))));
         figure.Stand(at, Mathx.Yaw(facing), Size);
-        int most = met.Max();
-        return best[move] = most == 0 ? base.Best(move) : (Array.IndexOf(met, most) + Array.LastIndexOf(met, most) + 1) * 0.5f * Bin;
+        return best[asked] = there > 0f ? there : base.Best(move);
     }
 
     // ---------- cues from gameplay ----------
@@ -202,16 +178,14 @@ public sealed partial class CreatureRig : WarlordBody
         attack = def;
         stroke = move switch
         {
-            WarlordMoves.LeapIndex => Own("Leap"),
-            WarlordMoves.RiteIndex => Own("Threat"),
+            WarlordMoves.LeapIndex => school.Leap,
+            WarlordMoves.RiteIndex => school.Rite,
             _ => school.Strokes[move]
         };
         cuts = 0;
+        crouches = move == WarlordMoves.LeapIndex ? WarlordMoves.Crouch(Genome) : -1f;
         Begin(Doing.Attack, def.Duration, Mathf.Clamp((def.Windup - def.Hold) * 0.6f, 0.12f, 0.6f));
     }
-
-    readonly Dictionary<string, Stroke> own = new();
-    Stroke Own(string clip) => own.TryGetValue(clip, out Stroke known) ? known : own[clip] = new Stroke(clip, GD.Load<Animation>(ClipLibrary.Path(type.Name, clip)), new[] { "nothing" });
 
     public override void Stun(float seconds) => Begin(Doing.Stunned, seconds, 0.3f);
     public override void Stay(float seconds) { if (doing == Doing.Stunned) length = Mathf.Max(length, time + seconds); }
@@ -329,7 +303,7 @@ public sealed partial class CreatureRig : WarlordBody
         mixer.Clear();
         switch (doing)
         {
-            case Doing.Attack: mixer.Show(stroke.Way.Clip, stroke.Way.At(time, attack), 1f); break;
+            case Doing.Attack: mixer.Show(stroke.Way.Clip, stroke.Way.At(time, attack, crouches), 1f); break;
             case Doing.Stunned: mixer.Show("Stun", Mathf.Min(time, mixer.Length("Stun")), 1f); break;
             case Doing.Dead: mixer.Show("Fall", Mathf.Min(time, mixer.Length("Fall")), 1f); break;
             case Doing.Threat: mixer.Show("Threat", mixer.Length("Threat") * Mathx.Clamp01(time / length), 1f); break;
@@ -372,7 +346,7 @@ public sealed partial class CreatureRig : WarlordBody
     void Sweep(float dt)
     {
         bool blow = doing == Doing.Attack && attack.WasLive(sweptAt, time);
-        float shown = blow ? stroke.Way.At(time, attack) : 0f, before = blow ? stroke.Way.At(sweptAt, attack) : 0f;
+        float shown = blow ? stroke.Way.At(time, attack, crouches) : 0f, before = blow ? stroke.Way.At(sweptAt, attack, crouches) : 0f;
         sweptAt = doing == Doing.Attack ? time : 0f;
         foreach (Claw c in claws)
         {

@@ -10,6 +10,7 @@
 [ext_resource type="Animation" path="res://Animations/TrialWinged/Pounce.tres" id="8_2f11c"]
 [ext_resource type="Animation" path="res://Animations/TrialWinged/Rain.tres" id="9_01twm"]
 [ext_resource type="Animation" path="res://Animations/TrialWinged/Run.tres" id="10_4qqg5"]
+[ext_resource type="Animation" path="res://Animations/TrialWinged/Rite.tres" id="10_dpo2d"]
 [ext_resource type="Animation" path="res://Animations/TrialWinged/Stun.tres" id="11_exubk"]
 [ext_resource type="Animation" path="res://Animations/TrialWinged/Swoop.tres" id="12_2d7la"]
 [ext_resource type="Animation" path="res://Animations/TrialWinged/TakeOff.tres" id="13_5tyj7"]
@@ -508,6 +509,7 @@ _data = {
 &"Pounce": ExtResource("8_2f11c"),
 &"RESET": SubResource("Animation_e43lc"),
 &"Rain": ExtResource("9_01twm"),
+&"Rite": ExtResource("10_dpo2d"),
 &"Run": ExtResource("10_4qqg5"),
 &"Stun": ExtResource("11_exubk"),
 &"Swoop": ExtResource("12_2d7la"),

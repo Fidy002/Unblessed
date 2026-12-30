@@ -75,13 +75,19 @@ Name = "right"
 Bone = "hand_r"
 
 [sub_resource type="Resource" id="Resource_br2ww"]
+script = ExtResource("2_moab2")
+Name = "left"
+Bone = "hand_l"
+Pair = true
+
+[sub_resource type="Resource" id="Resource_twd3o"]
 script = ExtResource("3_dhxgq")
 Upper = "thigh_r"
 Lower = "calf_r"
 Foot = "foot_r"
 Thick = 0.12
 
-[sub_resource type="Resource" id="Resource_twd3o"]
+[sub_resource type="Resource" id="Resource_6ss6r"]
 script = ExtResource("3_dhxgq")
 Upper = "thigh_l"
 Lower = "calf_l"
@@ -100,9 +106,9 @@ Pace = 4.8
 Front = 1.1
 Reach = 1.6
 Spine = PackedStringArray("spine_01", "spine_02", "spine_03")
-Legs = [SubResource("Resource_br2ww"), SubResource("Resource_twd3o")]
+Legs = [SubResource("Resource_twd3o"), SubResource("Resource_6ss6r")]
 Arms = 1.45
-Grips = [SubResource("Resource_wfmqh")]
+Grips = [SubResource("Resource_wfmqh"), SubResource("Resource_br2ww")]
 Flesh = [SubResource("Resource_3ut4e"), SubResource("Resource_goduj"), SubResource("Resource_g0b88"), SubResource("Resource_gcs2f"), SubResource("Resource_ys2fa"), SubResource("Resource_07hyd"), SubResource("Resource_b2svw"), SubResource("Resource_kbnj4"), SubResource("Resource_f76dk")]
 WeakBone = "spine_01"
 Weak = Vector3(0, 0.05, 0.2)

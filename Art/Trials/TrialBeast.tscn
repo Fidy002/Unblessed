@@ -192,9 +192,9 @@ roughness = 0.9
 material = SubResource("StandardMaterial3D_oqiqr")
 size = Vector3(0.22, 0.1, 0.3)
 
-[node name="TrialBeast" type="Node3D" unique_id=1383285884]
+[node name="TrialBeast" type="Node3D" unique_id=242596415]
 
-[node name="Skeleton3D" type="Skeleton3D" parent="." unique_id=936646376]
+[node name="Skeleton3D" type="Skeleton3D" parent="." unique_id=1548894828]
 bones/0/name = "pelvis"
 bones/0/parent = -1
 bones/0/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -0.6)
@@ -372,164 +372,164 @@ bones/21/rotation = Quaternion(0, 0, 0, 1)
 bones/21/scale = Vector3(1, 1, 1)
 bones/21/skin_scale = Vector3(1, 1, 1)
 
-[node name="pelvis" type="BoneAttachment3D" parent="Skeleton3D" unique_id=2074607938]
+[node name="pelvis" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1008162851]
 bone_name = "pelvis"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/pelvis" unique_id=1232840558]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/pelvis" unique_id=2042878689]
 transform = Transform3D(1, 0, 0, 0, 0.99705446, 0.07669651, 0, -0.07669651, 0.99705446, 0, 0.025, 0.024999991)
 mesh = SubResource("BoxMesh_8da3e")
 
-[node name="spine" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1216374767]
+[node name="spine" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1009653316]
 bone_name = "spine"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/spine" unique_id=1964435367]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/spine" unique_id=900127847]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.024999991)
 mesh = SubResource("BoxMesh_p771b")
 
-[node name="chest" type="BoneAttachment3D" parent="Skeleton3D" unique_id=34876891]
+[node name="chest" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1235636809]
 bone_name = "chest"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/chest" unique_id=1387047111]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/chest" unique_id=123908850]
 transform = Transform3D(1, 0, 0, 0, 0.99705446, 0.07669651, 0, -0.07669651, 0.99705446, 0, 0.025, 0.024999991)
 mesh = SubResource("BoxMesh_oua1u")
 
-[node name="neck_1" type="BoneAttachment3D" parent="Skeleton3D" unique_id=331238341]
+[node name="neck_1" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1239040112]
 bone_name = "neck_1"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/neck_1" unique_id=667801980]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/neck_1" unique_id=458862294]
 transform = Transform3D(1, 0, 0, 0, 0.72953725, 0.6839411, 0, -0.6839411, 0.72953725, 0, 0.15, 0.16)
 mesh = SubResource("BoxMesh_51tbd")
 
-[node name="neck_2" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1239111443]
+[node name="neck_2" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1653467518]
 bone_name = "neck_2"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/neck_2" unique_id=76339925]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/neck_2" unique_id=552125569]
 transform = Transform3D(1, 0, 0, 0, 0.7459376, 0.6660158, 0, -0.6660158, 0.7459376, 0, 0.125, 0.14)
 mesh = SubResource("BoxMesh_45v4j")
 
-[node name="head" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1053119314]
+[node name="head" type="BoneAttachment3D" parent="Skeleton3D" unique_id=497161260]
 bone_name = "head"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/head" unique_id=434619387]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/head" unique_id=981808658]
 transform = Transform3D(1, 0, 0, 0, 0.99920094, -0.03996804, 0, 0.03996804, 0.99920094, 0, -0.01, 0.15)
 mesh = SubResource("BoxMesh_sj7aa")
 
-[node name="Block1" type="MeshInstance3D" parent="Skeleton3D/head" unique_id=1817412072]
+[node name="Block1" type="MeshInstance3D" parent="Skeleton3D/head" unique_id=13476229]
 transform = Transform3D(0.99909586, 0.002705756, 0.042428534, 1.1641532e-10, 0.9979727, -0.06364281, -0.042514723, 0.06358526, 0.99707043, -0.09, 0.035, 0.385)
 mesh = SubResource("BoxMesh_x85t8")
 
-[node name="Block2" type="MeshInstance3D" parent="Skeleton3D/head" unique_id=1062405478]
+[node name="Block2" type="MeshInstance3D" parent="Skeleton3D/head" unique_id=265460299]
 transform = Transform3D(0.99909586, -0.002705756, -0.042428534, -1.1641532e-10, 0.9979727, -0.06364281, 0.042514723, 0.06358526, 0.99707043, 0.09, 0.035, 0.385)
 mesh = SubResource("BoxMesh_ts6ki")
 
-[node name="jaw" type="BoneAttachment3D" parent="Skeleton3D" unique_id=734624456]
+[node name="jaw" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1785051153]
 bone_name = "jaw"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/jaw" unique_id=357750206]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/jaw" unique_id=564234182]
 transform = Transform3D(1, 0, 0, 0, 0.9912279, -0.13216372, 0, 0.13216372, 0.9912279, 0, -0.02, 0.15)
 mesh = SubResource("BoxMesh_gxcob")
 
-[node name="tail_1" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1473470418]
+[node name="tail_1" type="BoneAttachment3D" parent="Skeleton3D" unique_id=98231251]
 bone_name = "tail_1"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/tail_1" unique_id=1431338610]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/tail_1" unique_id=362097367]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.175)
 mesh = SubResource("BoxMesh_ncft8")
 
-[node name="tail_2" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1871261879]
+[node name="tail_2" type="BoneAttachment3D" parent="Skeleton3D" unique_id=782219794]
 bone_name = "tail_2"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/tail_2" unique_id=457222168]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/tail_2" unique_id=625069222]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.175)
 mesh = SubResource("BoxMesh_wbtrf")
 
-[node name="tail_3" type="BoneAttachment3D" parent="Skeleton3D" unique_id=365105951]
+[node name="tail_3" type="BoneAttachment3D" parent="Skeleton3D" unique_id=371361508]
 bone_name = "tail_3"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/tail_3" unique_id=71902587]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/tail_3" unique_id=541171291]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.175)
 mesh = SubResource("BoxMesh_1w2xl")
 
-[node name="front_r_upper" type="BoneAttachment3D" parent="Skeleton3D" unique_id=2107270160]
+[node name="front_r_upper" type="BoneAttachment3D" parent="Skeleton3D" unique_id=459739691]
 bone_name = "front_r_upper"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/front_r_upper" unique_id=1945981814]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/front_r_upper" unique_id=340722846]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.265, 0)
 mesh = SubResource("BoxMesh_ddlwx")
 
-[node name="front_l_upper" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1552902665]
+[node name="front_l_upper" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1119658788]
 bone_name = "front_l_upper"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/front_l_upper" unique_id=551718793]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/front_l_upper" unique_id=1675020136]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.265, 0)
 mesh = SubResource("BoxMesh_6pjpa")
 
-[node name="front_r_lower" type="BoneAttachment3D" parent="Skeleton3D" unique_id=2116127853]
+[node name="front_r_lower" type="BoneAttachment3D" parent="Skeleton3D" unique_id=554187826]
 bone_name = "front_r_lower"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/front_r_lower" unique_id=401329440]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/front_r_lower" unique_id=1602173579]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.27, 0)
 mesh = SubResource("BoxMesh_lifh8")
 
-[node name="front_l_lower" type="BoneAttachment3D" parent="Skeleton3D" unique_id=220864728]
+[node name="front_l_lower" type="BoneAttachment3D" parent="Skeleton3D" unique_id=547295689]
 bone_name = "front_l_lower"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/front_l_lower" unique_id=318392247]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/front_l_lower" unique_id=1103721385]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.27, 0)
 mesh = SubResource("BoxMesh_t16n4")
 
-[node name="front_r_foot" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1654007110]
+[node name="front_r_foot" type="BoneAttachment3D" parent="Skeleton3D" unique_id=262256592]
 bone_name = "front_r_foot"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/front_r_foot" unique_id=865685895]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/front_r_foot" unique_id=1803318518]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0.05)
 mesh = SubResource("BoxMesh_h0wou")
 
-[node name="front_l_foot" type="BoneAttachment3D" parent="Skeleton3D" unique_id=890994354]
+[node name="front_l_foot" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1717974672]
 bone_name = "front_l_foot"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/front_l_foot" unique_id=1184834951]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/front_l_foot" unique_id=2047541872]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0.05)
 mesh = SubResource("BoxMesh_g8smt")
 
-[node name="hind_r_upper" type="BoneAttachment3D" parent="Skeleton3D" unique_id=957676115]
+[node name="hind_r_upper" type="BoneAttachment3D" parent="Skeleton3D" unique_id=641972673]
 bone_name = "hind_r_upper"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hind_r_upper" unique_id=1422238334]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hind_r_upper" unique_id=425872793]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.265, 0)
 mesh = SubResource("BoxMesh_l3gao")
 
-[node name="hind_l_upper" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1461691825]
+[node name="hind_l_upper" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1532995334]
 bone_name = "hind_l_upper"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hind_l_upper" unique_id=25175070]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hind_l_upper" unique_id=212697548]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.265, 0)
 mesh = SubResource("BoxMesh_f1xwv")
 
-[node name="hind_r_lower" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1387822598]
+[node name="hind_r_lower" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1461185699]
 bone_name = "hind_r_lower"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hind_r_lower" unique_id=970028320]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hind_r_lower" unique_id=1386560442]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.27, 0)
 mesh = SubResource("BoxMesh_khrki")
 
-[node name="hind_l_lower" type="BoneAttachment3D" parent="Skeleton3D" unique_id=2097273355]
+[node name="hind_l_lower" type="BoneAttachment3D" parent="Skeleton3D" unique_id=448778131]
 bone_name = "hind_l_lower"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hind_l_lower" unique_id=197731512]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hind_l_lower" unique_id=173023783]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.27, 0)
 mesh = SubResource("BoxMesh_i8g53")
 
-[node name="hind_r_foot" type="BoneAttachment3D" parent="Skeleton3D" unique_id=2061510391]
+[node name="hind_r_foot" type="BoneAttachment3D" parent="Skeleton3D" unique_id=76735126]
 bone_name = "hind_r_foot"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hind_r_foot" unique_id=297224842]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hind_r_foot" unique_id=2008363003]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0.05)
 mesh = SubResource("BoxMesh_1otts")
 
-[node name="hind_l_foot" type="BoneAttachment3D" parent="Skeleton3D" unique_id=981973045]
+[node name="hind_l_foot" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1120736201]
 bone_name = "hind_l_foot"
 
-[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hind_l_foot" unique_id=1633448210]
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hind_l_foot" unique_id=1265407789]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0.05)
 mesh = SubResource("BoxMesh_2ibck")

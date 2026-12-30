@@ -29,8 +29,7 @@ public sealed class Stroke
     }
 }
 
-/// Everything one can do with this weapon, or this body. calm and furious: rows of blows, one word each: the number of the move,
-/// and then q for Quick, h for Held, l for Late.
+/// Everything one can do with this weapon, or this body, read from its movesets and their movements.
 public sealed class School
 {
     const int LongestCalm = 3, LongestFurious = 4;
@@ -40,20 +39,13 @@ public sealed class School
     public readonly float[] Bearings;
     public readonly Beat[][] Rows;
     public readonly int Calm;
-    /// Only of those that come from files: what they are called, how they look, and the rows for the saddle and for the air.
+    /// What they are called, how they look, and the rows for the saddle and for the air.
     public readonly string[] Names = Array.Empty<string>();
     public readonly Stroke[] Strokes = Array.Empty<Stroke>();
     public readonly Beat[][] Saddle = Array.Empty<Beat[]>(), Air = Array.Empty<Beat[]>();
 
-    public School(Move[] moves, string[] calm, string[] furious)
-    {
-        Blows = Array.ConvertAll(moves, m => m.Blow);
-        Arts = Array.ConvertAll(moves, m => m.Art);
-        Bearings = Array.ConvertAll(moves, m => m.Bearing);
-        Calm = calm.Length;
-        Rows = new Beat[calm.Length + furious.Length][];
-        for (int i = 0; i < Rows.Length; i++) Rows[i] = i < Calm ? Read(calm[i], LongestCalm) : Read(furious[i - Calm], LongestFurious);
-    }
+    /// Everybody can do these two. Their movements run in the very seconds of the game, however large it is.
+    public readonly Stroke Leap, Rite;
 
     /// Those of a body, and those of what it holds. Their movements say how long each blow takes, so they are read from there.
     public School(string body, params (string folder, Moveset set)[] sets)
@@ -97,6 +89,13 @@ public sealed class School
         calm.AddRange(furious);
         Rows = calm.ToArray();
         (Saddle, Air) = (saddle.ToArray(), air.ToArray());
+        // Its own, or else that of what it holds.
+        Stroke Either(string name)
+        {
+            string clip = ClipLibrary.Path(body, name) != null ? name : sets[^1].folder + name;
+            return new Stroke(clip, GD.Load<Animation>(ClipLibrary.Path(body, clip) ?? throw new ArgumentException("There is no movement " + clip + " for " + body)), new[] { "nothing" });
+        }
+        (Leap, Rite) = (Either("Leap"), Either("Rite"));
     }
 
     /// The number of the blow of that name. -1: there is none.

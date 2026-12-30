@@ -7,6 +7,7 @@
 [ext_resource type="Animation" path="res://Animations/TrialBeast/Kick.tres" id="5_dvucf"]
 [ext_resource type="Animation" path="res://Animations/TrialBeast/Leap.tres" id="6_uf8vp"]
 [ext_resource type="Animation" path="res://Animations/TrialBeast/Ram.tres" id="7_0vcyl"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Rite.tres" id="8_e5f4r"]
 [ext_resource type="Animation" path="res://Animations/TrialBeast/Run.tres" id="8_offmr"]
 [ext_resource type="Animation" path="res://Animations/TrialBeast/Stomp.tres" id="9_t2eq0"]
 [ext_resource type="Animation" path="res://Animations/TrialBeast/Stun.tres" id="10_iexu8"]
@@ -335,6 +336,7 @@ _data = {
 &"Leap": ExtResource("6_uf8vp"),
 &"RESET": SubResource("Animation_jgjc4"),
 &"Ram": ExtResource("7_0vcyl"),
+&"Rite": ExtResource("8_e5f4r"),
 &"Run": ExtResource("8_offmr"),
 &"Stomp": ExtResource("9_t2eq0"),
 &"Stun": ExtResource("10_iexu8"),

@@ -1,12 +1,20 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://Art/Saint/Models/Saint.glb" id="1_gxi0g"]
-[ext_resource type="PackedScene" path="res://Art/Arms/Models/Cleaver.glb" id="2_hudws"]
-[ext_resource type="Animation" path="res://Animations/Saint/Kneel_Down.tres" id="3_31qd1"]
-[ext_resource type="Animation" path="res://Animations/Saint/Kneel_Loop.tres" id="4_pbybc"]
-[ext_resource type="Animation" path="res://Animations/Saint/Thrust.tres" id="5_n66e6"]
+[ext_resource type="Script" path="res://addons/animation_desk/holds.gd" id="1_k6h6u"]
+[ext_resource type="PackedScene" path="res://Art/Saint/Models/Saint.glb" id="2_144wx"]
+[ext_resource type="PackedScene" path="res://Art/Arms/Models/Cleaver.glb" id="3_sy07y"]
+[ext_resource type="PackedScene" path="res://Art/Arms/Models/Maul.glb" id="4_5ifpf"]
+[ext_resource type="PackedScene" path="res://Art/Arms/Models/Spear.glb" id="5_g38wo"]
+[ext_resource type="PackedScene" path="res://Art/Arms/Models/Blade.glb" id="6_ty7v8"]
+[ext_resource type="Animation" path="res://Animations/Saint/Arms_Ahead.tres" id="7_1nbea"]
+[ext_resource type="Animation" path="res://Animations/Saint/Arms_Behind.tres" id="8_sl8m1"]
+[ext_resource type="Animation" path="res://Animations/Saint/Idle.tres" id="9_pghfc"]
+[ext_resource type="Animation" path="res://Animations/Saint/Kneel_Down.tres" id="10_ex2o0"]
+[ext_resource type="Animation" path="res://Animations/Saint/Kneel_Loop.tres" id="11_xkm7r"]
+[ext_resource type="Animation" path="res://Animations/Saint/Run.tres" id="12_oynwn"]
+[ext_resource type="Animation" path="res://Animations/Saint/Walk.tres" id="13_8ndgk"]
 
-[sub_resource type="Animation" id="Animation_biv18"]
+[sub_resource type="Animation" id="Animation_m3cwo"]
 length = 0.001
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -919,25 +927,58 @@ tracks/129/interp = 1
 tracks/129/loop_wrap = true
 tracks/129/keys = PackedFloat32Array(0, 1, 6.0946036e-08, 7.450055e-08, 2.8329276e-07, 1)
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_e57p0"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_4yqnr"]
 _data = {
-&"Kneel_Down": ExtResource("3_31qd1"),
-&"Kneel_Loop": ExtResource("4_pbybc"),
-&"RESET": SubResource("Animation_biv18"),
-&"Thrust": ExtResource("5_n66e6")
+&"Arms_Ahead": ExtResource("7_1nbea"),
+&"Arms_Behind": ExtResource("8_sl8m1"),
+&"Idle": ExtResource("9_pghfc"),
+&"Kneel_Down": ExtResource("10_ex2o0"),
+&"Kneel_Loop": ExtResource("11_xkm7r"),
+&"RESET": SubResource("Animation_m3cwo"),
+&"Run": ExtResource("12_oynwn"),
+&"Walk": ExtResource("13_8ndgk")
 }
 
-[node name="Saint" type="Node3D" unique_id=1029028267]
+[node name="Saint" type="Node3D" unique_id=460588351]
+script = ExtResource("1_k6h6u")
 
-[node name="Model" parent="." unique_id=903571544 instance=ExtResource("1_gxi0g")]
+[node name="Model" parent="." unique_id=903571544 instance=ExtResource("2_144wx")]
 
-[node name="Weapon" type="BoneAttachment3D" parent="Model/Saint/Skeleton3D" parent_id_path=PackedInt32Array(903571544, 1207776707) index="7" unique_id=209477795]
+[node name="Cleaver" type="BoneAttachment3D" parent="Model/Saint/Skeleton3D" parent_id_path=PackedInt32Array(903571544, 1207776707) index="7" unique_id=2134262952]
 bone_name = "hand_r"
 
-[node name="Held" parent="Model/Saint/Skeleton3D/Weapon" unique_id=180497332 instance=ExtResource("2_hudws")]
+[node name="Held" parent="Model/Saint/Skeleton3D/Cleaver" unique_id=180497332 instance=ExtResource("3_sy07y")]
 transform = Transform3D(-0.037499905, -0.014454871, 0.9991921, 0.9691887, 0.2430681, 0.03989017, -0.24344838, 0.96990156, 0.004894495, -0.03977628, 0.117747515, 0.015415732)
 
-[node name="Animations" type="AnimationPlayer" parent="." unique_id=1847689506]
-libraries/ = SubResource("AnimationLibrary_e57p0")
+[node name="Maul" type="BoneAttachment3D" parent="Model/Saint/Skeleton3D" parent_id_path=PackedInt32Array(903571544, 1207776707) index="8" unique_id=122940105]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/Saint/Skeleton3D/Maul" unique_id=1246902647 instance=ExtResource("4_5ifpf")]
+transform = Transform3D(-0.037499905, -0.014454871, 0.9991921, 0.9691887, 0.2430681, 0.03989017, -0.24344838, 0.96990156, 0.004894495, -0.03977628, 0.117747515, 0.015415732)
+
+[node name="Spear" type="BoneAttachment3D" parent="Model/Saint/Skeleton3D" parent_id_path=PackedInt32Array(903571544, 1207776707) index="9" unique_id=1926419068]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/Saint/Skeleton3D/Spear" unique_id=193678972 instance=ExtResource("5_g38wo")]
+transform = Transform3D(-0.037499905, -0.014454871, 0.9991921, 0.9691887, 0.2430681, 0.03989017, -0.24344838, 0.96990156, 0.004894495, -0.03977628, 0.117747515, 0.015415732)
+
+[node name="TwinBlades" type="BoneAttachment3D" parent="Model/Saint/Skeleton3D" parent_id_path=PackedInt32Array(903571544, 1207776707) index="10" unique_id=1760569139]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/Saint/Skeleton3D/TwinBlades" unique_id=1702987549 instance=ExtResource("6_ty7v8")]
+transform = Transform3D(-0.037499905, -0.014454871, 0.9991921, 0.9691887, 0.2430681, 0.03989017, -0.24344838, 0.96990156, 0.004894495, -0.03977628, 0.117747515, 0.015415732)
+
+[node name="TwinBladesLeft" type="BoneAttachment3D" parent="Model/Saint/Skeleton3D" parent_id_path=PackedInt32Array(903571544, 1207776707) index="11" unique_id=340711499]
+visible = false
+bone_name = "hand_l"
+
+[node name="Held" parent="Model/Saint/Skeleton3D/TwinBladesLeft" unique_id=2050079134 instance=ExtResource("6_ty7v8")]
+transform = Transform3D(0.037497222, 0.014454544, 0.9991922, 0.9691888, 0.24306798, -0.039887547, -0.2434482, 0.96990156, -0.0048947334, 0.039775923, 0.117747575, 0.015415714)
+
+[node name="Animations" type="AnimationPlayer" parent="." unique_id=2043061118]
+libraries/ = SubResource("AnimationLibrary_4yqnr")
 
 [editable path="Model"]

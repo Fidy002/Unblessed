@@ -34,77 +34,29 @@ public readonly struct Beat
 /// How far a blow reaches is up to the weapon and the arm that swings it: WarlordBody.Reach.
 public static class WarlordMoves
 {
-    // The tables below are written for a body as large as a man. A giant takes so many times as long to draw back, to swing
+    // The movements and their numbers are made for a body as large as a man. A giant takes so many times as long to draw back, to swing
     // and to recover, and its steps and waves go so many times as far.
     const float Draws = 1.6f, Swings = 2.6f, Rests = 1.55f, Steps = 1.6f, Waves = 1.9f;
 
-    /// A butcher: broad cuts from both sides, and at last he throws the thing.
-    static readonly School Cleaver = new(new Move[]
-    {
-        new(new AttackDef(Swing.Side, 0.6f, 0.16f, 0.7f, 22f, 1.4f)),
-        new(new AttackDef(Swing.Back, 0.5f, 0.15f, 0.65f, 20f, 1.4f)),
-        new(new AttackDef(Swing.Overhead, 0.95f, 0.15f, 0.95f, 36f, 1.7f, true)),
-        new(new AttackDef(Swing.Spin, 0.8f, 0.28f, 1f, 26f, 2f)),
-        new(new AttackDef(Swing.Side, 0.9f, 0.2f, 1f, 30f, 6f, true)),
-        new(new AttackDef(Swing.Side, 0.8f, 0.16f, 1.5f, 28f, 0.4f, true), Art.Hurl)
-    },
-    new[] { "0 1q 2h", "0 1q 0q 3h", "2l 1q 0q", "1 0q 3h", "4 1q 2h", "5 4", "2h 0q 1q 4h", "3 0q 2l", "0h 1q 5", "5h 0q 1q" },
-    new[] { "0 1q 0q 1q 2l", "4 1q 0q 3q 2h", "5 4q 0q 2l", "2l 3q 1q 0q 5" });
-
-    /// Few blows, and the ground pays for each of them.
-    static readonly School Maul = new(new Move[]
-    {
-        new(new AttackDef(Swing.Side, 0.8f, 0.19f, 0.9f, 28f, 1.2f)),
-        new(new AttackDef(Swing.Back, 0.75f, 0.18f, 0.85f, 26f, 1.2f)),
-        new(new AttackDef(Swing.Overhead, 1.1f, 0.16f, 1.15f, 46f, 2f, true, 3.4f)),
-        new(new AttackDef(Swing.Spin, 1.05f, 0.34f, 1.2f, 34f, 2.5f, true)),
-        new(new AttackDef(Swing.Overhead, 1.15f, 0.16f, 1.1f, 36f, 0.6f, true), Art.Furrow),
-        new(new AttackDef(Swing.Side, 1.15f, 0.2f, 1f, 28f, 0f, true), Art.Boulder),
-        new(new AttackDef(Swing.Overhead, 1.3f, 0.16f, 1.3f, 36f, 0.6f, true), Art.Quake)
-    },
-    new[] { "0 1q 2h", "2l 1q", "1 0q 3h", "4 2h", "5 2h", "6 0h", "2 4q 1q", "0h 1q 6", "5h 0q", "4l 0q 2" },
-    new[] { "0 1q 3q 2l", "4 0q 6h", "2 2q 2l", "5 1q 4 0q" });
-
-    /// Always at the edge of its reach, and beyond it.
-    static readonly School Spear = new(new Move[]
-    {
-        new(new AttackDef(Swing.Thrust, 0.55f, 0.16f, 0.6f, 24f, 1.8f)),
-        new(new AttackDef(Swing.Thrust, 0.85f, 0.24f, 1f, 34f, 6f, true)),
-        new(new AttackDef(Swing.Side, 0.7f, 0.18f, 0.75f, 20f, 1f)),
-        new(new AttackDef(Swing.Back, 0.6f, 0.16f, 0.7f, 18f, 1f)),
-        new(new AttackDef(Swing.Spin, 0.75f, 0.28f, 0.95f, 22f, 1f)),
-        new(new AttackDef(Swing.Thrust, 0.75f, 0.14f, 0.7f, 24f, 0f), Art.Javelin),
-        new(new AttackDef(Swing.Cast, 1.25f, 0.16f, 0.9f, 28f, 0f, true), Art.Hail)
-    },
-    new[] { "0 0q 0h", "0 0q 1l", "2 3q 0q 1h", "1 2q 3q", "5 5q 5h", "6 1", "3 0q 0q 4h", "0l 1q", "5 1", "5h 5q 2" },
-    new[] { "0 0q 0q 2q 1l", "5 5q 5q 1h", "1 4q 0q 0q 0h", "6 1 2q 0l" });
-
-    /// Never still.
-    static readonly School TwinBlades = new(new Move[]
-    {
-        new(new AttackDef(Swing.Side, 0.42f, 0.14f, 0.4f, 14f, 1.5f)),
-        new(new AttackDef(Swing.Back, 0.4f, 0.14f, 0.4f, 14f, 1.5f)),
-        new(new AttackDef(Swing.Spin, 0.6f, 0.28f, 0.8f, 20f, 2.2f)),
-        new(new AttackDef(Swing.Overhead, 0.75f, 0.14f, 0.8f, 30f, 4.5f, true)),
-        new(new AttackDef(Swing.Side, 0.6f, 0.14f, 0.55f, 18f, 0.5f), Art.Crescent),
-        new(new AttackDef(Swing.Back, 0.5f, 0.14f, 0.55f, 18f, 0.5f), Art.Crescent),
-        new(new AttackDef(Swing.Spin, 0.8f, 0.28f, 0.9f, 22f, 0f), Art.Sown)
-    },
-    new[] { "0 1q 0q 2h", "0 1q 3h", "4 5q 4q", "2 0q 1q 3l", "3l 1q 0q", "5 4q 3", "6 0h 1q", "0h 1q 0q 1h", "3 2q 4h", "4h 5q 2" },
-    new[] { "0 1q 0q 1q 2q 3l", "4 5q 4q 5q 3h", "2 1q 0q 2q 6", "3 0q 1q 3q 0q 2l" });
-
-    public static School Of(Weapon weapon) => weapon switch
-    {
-        Weapon.Cleaver => Cleaver,
-        Weapon.Maul => Maul,
-        Weapon.Spear => Spear,
-        _ => TwinBlades
-    };
-    public static School Of(WarlordGenome g) => g.Breed.School(g.Weapon);
+    public static School Of(WarlordGenome g) => g.Breed.School(g);
 
     public static AttackDef[] Base(WarlordGenome g) => Of(g).Blows;
     static bool Own(int move) => move is not (RiteIndex or LeapIndex) && !ArmMoves.Is(move);
     public static Art ArtOf(WarlordGenome g, int move) => move == RiteIndex ? Art.Rite : Own(move) ? Of(g).Arts[move] : Art.None;
+    /// What a blow is called, and so is the movement that shows it: Animations/Movesets/<weapon>/<name>.
+    public static string NameOf(WarlordGenome g, int move)
+    {
+        if (move == LeapIndex) return "Leap";
+        return Own(move) ? Of(g).Names[move] : "Rite";
+    }
+    /// All that can be done with the weapon of this one.
+    public static IEnumerable<string> Names(WarlordGenome g)
+    {
+        for (int move = 0; move < Base(g).Length; move++) yield return NameOf(g, move);
+        yield return "Leap";
+        yield return "Rite";
+        yield return "Threaten";
+    }
     /// Which way it goes, seen from the way the warlord looks.
     public static float BearingOf(WarlordGenome g, int move) => Own(move) ? Of(g).Bearings[move] : 0f;
 
@@ -193,7 +145,7 @@ public static class WarlordMoves
 
     public const int LeapIndex = 255, RiteIndex = 254;
     /// The crouch before a leap, and the time in the air. The blow lands with the feet.
-    public const float LeapCrouch = 1.25f, LeapFlight = 0.95f, LeapHigh = 14f;
+    public const float LeapHigh = 14f;
 
     /// Nobody can dodge what comes faster than this.
     public const float Fastest = 0.62f;
@@ -206,11 +158,16 @@ public static class WarlordMoves
     public static AttackDef Get(WarlordGenome g, int index, bool enraged, Timing timing = Timing.Straight, bool linked = false)
     {
         if (index == LeapIndex)
-            return new AttackDef(Swing.Overhead, LeapCrouch + LeapFlight, 0.35f, 2f, 30f * g.DamageScale, 0f, true, 5f + g.Bulk);
+            return Lasts(Of(g).Leap, Swing.Overhead, 30f * g.DamageScale, 5f + g.Bulk);
         if (index == RiteIndex)
-            return new AttackDef(Swing.Cast, 2.5f, 0.4f, 2.1f, 34f * g.DamageScale, 0f, true, 5f + g.Bulk);
+            return Lasts(Of(g).Rite, Swing.Cast, 34f * g.DamageScale, 5f + g.Bulk);
         return Bend(g, Base(g)[index], index, enraged, timing, linked);
     }
+
+    static AttackDef Lasts(Stroke it, Swing swing, float damage, float shock) => new(swing, it.Way.Hit, it.Way.HitEnd - it.Way.Hit, it.Way.To - it.Way.HitEnd, damage, 0f, true, shock);
+    /// Seconds from when it goes down until it leaves the ground, and from there until it lands.
+    public static float Crouch(WarlordGenome g) => Of(g).Leap.Way.Draw;
+    public static float Flight(WarlordGenome g) => Mathf.Max(0.1f, Of(g).Leap.Way.Hit - Of(g).Leap.Way.Draw);
 
     /// Any blow, done the way this one does things. index: its number, see Beat.Move.
     public static AttackDef Bend(WarlordGenome g, in AttackDef a, int index, bool enraged, Timing timing, bool linked)

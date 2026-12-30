@@ -569,7 +569,7 @@ public sealed partial class Warlord : Foe
                     break;
 
                 case Mind.Leap:
-                    if (mindTime < WarlordMoves.LeapCrouch)
+                    if (mindTime < WarlordMoves.Crouch(Genome))
                     {
                         Turn(toward, turn * 2f, dt);
                         if (!plunges) break;
@@ -578,7 +578,7 @@ public sealed partial class Warlord : Foe
                         return;
                     }
                     if (mounting) { if (Mount != null) leapTo = Saddle; else mounting = false; }
-                    float air = (mindTime - WarlordMoves.LeapCrouch) / WarlordMoves.LeapFlight;
+                    float air = (mindTime - WarlordMoves.Crouch(Genome)) / WarlordMoves.Flight(Genome);
                     if (air < 1f)
                     {
                         flying = true;

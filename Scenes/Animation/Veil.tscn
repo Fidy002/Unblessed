@@ -1,13 +1,21 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://Art/Veil/Models/Veil.glb" id="1_8g542"]
-[ext_resource type="PackedScene" path="res://Art/Arms/Models/Cleaver.glb" id="2_lklbm"]
-[ext_resource type="Animation" path="res://Animations/Veil/Extra_Arms.tres" id="3_atwkg"]
-[ext_resource type="Animation" path="res://Animations/Veil/Kneel_Down.tres" id="4_vrjd4"]
-[ext_resource type="Animation" path="res://Animations/Veil/Kneel_Loop.tres" id="5_4axd4"]
-[ext_resource type="Animation" path="res://Animations/Veil/Thrust.tres" id="6_imfgn"]
+[ext_resource type="Script" path="res://addons/animation_desk/holds.gd" id="1_3sh0m"]
+[ext_resource type="PackedScene" path="res://Art/Veil/Models/Veil.glb" id="2_y1ey0"]
+[ext_resource type="PackedScene" path="res://Art/Arms/Models/Cleaver.glb" id="3_3x27i"]
+[ext_resource type="PackedScene" path="res://Art/Arms/Models/Maul.glb" id="4_08jel"]
+[ext_resource type="PackedScene" path="res://Art/Arms/Models/Spear.glb" id="5_v0imu"]
+[ext_resource type="PackedScene" path="res://Art/Arms/Models/Blade.glb" id="6_28nqg"]
+[ext_resource type="Animation" path="res://Animations/Veil/Arms_Ahead.tres" id="7_45iup"]
+[ext_resource type="Animation" path="res://Animations/Veil/Arms_Behind.tres" id="8_1gjig"]
+[ext_resource type="Animation" path="res://Animations/Veil/Extra_Arms.tres" id="9_0y712"]
+[ext_resource type="Animation" path="res://Animations/Veil/Idle.tres" id="10_j0kc5"]
+[ext_resource type="Animation" path="res://Animations/Veil/Kneel_Down.tres" id="11_ehl4p"]
+[ext_resource type="Animation" path="res://Animations/Veil/Kneel_Loop.tres" id="12_v21lg"]
+[ext_resource type="Animation" path="res://Animations/Veil/Run.tres" id="13_khss7"]
+[ext_resource type="Animation" path="res://Animations/Veil/Walk.tres" id="14_trntb"]
 
-[sub_resource type="Animation" id="Animation_rxgt0"]
+[sub_resource type="Animation" id="Animation_3d7dl"]
 length = 0.001
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -1256,26 +1264,59 @@ tracks/177/interp = 1
 tracks/177/loop_wrap = true
 tracks/177/keys = PackedFloat32Array(0, 1, 1.4918159e-07, 6.686517e-08, 4.721531e-08, 1)
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_8p0p5"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_rhyr6"]
 _data = {
-&"Extra_Arms": ExtResource("3_atwkg"),
-&"Kneel_Down": ExtResource("4_vrjd4"),
-&"Kneel_Loop": ExtResource("5_4axd4"),
-&"RESET": SubResource("Animation_rxgt0"),
-&"Thrust": ExtResource("6_imfgn")
+&"Arms_Ahead": ExtResource("7_45iup"),
+&"Arms_Behind": ExtResource("8_1gjig"),
+&"Extra_Arms": ExtResource("9_0y712"),
+&"Idle": ExtResource("10_j0kc5"),
+&"Kneel_Down": ExtResource("11_ehl4p"),
+&"Kneel_Loop": ExtResource("12_v21lg"),
+&"RESET": SubResource("Animation_3d7dl"),
+&"Run": ExtResource("13_khss7"),
+&"Walk": ExtResource("14_trntb")
 }
 
-[node name="Veil" type="Node3D" unique_id=615335207]
+[node name="Veil" type="Node3D" unique_id=1347676751]
+script = ExtResource("1_3sh0m")
 
-[node name="Model" parent="." unique_id=254503574 instance=ExtResource("1_8g542")]
+[node name="Model" parent="." unique_id=254503574 instance=ExtResource("2_y1ey0")]
 
-[node name="Weapon" type="BoneAttachment3D" parent="Model/Veil/Skeleton3D" parent_id_path=PackedInt32Array(254503574, 1497132968) index="19" unique_id=1081983657]
+[node name="Cleaver" type="BoneAttachment3D" parent="Model/Veil/Skeleton3D" parent_id_path=PackedInt32Array(254503574, 1497132968) index="19" unique_id=1709058775]
 bone_name = "hand_r"
 
-[node name="Held" parent="Model/Veil/Skeleton3D/Weapon" unique_id=180497332 instance=ExtResource("2_lklbm")]
+[node name="Held" parent="Model/Veil/Skeleton3D/Cleaver" unique_id=180497332 instance=ExtResource("3_3x27i")]
 transform = Transform3D(-0.037495375, -0.014455527, 0.9991922, 0.9691887, 0.24306858, 0.039885998, -0.2434488, 0.9699013, 0.004896283, -0.038979862, 0.09812319, 0.0128464205)
 
-[node name="Animations" type="AnimationPlayer" parent="." unique_id=1049488702]
-libraries/ = SubResource("AnimationLibrary_8p0p5")
+[node name="Maul" type="BoneAttachment3D" parent="Model/Veil/Skeleton3D" parent_id_path=PackedInt32Array(254503574, 1497132968) index="20" unique_id=1651733858]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/Veil/Skeleton3D/Maul" unique_id=1246902647 instance=ExtResource("4_08jel")]
+transform = Transform3D(-0.037495375, -0.014455527, 0.9991922, 0.9691887, 0.24306858, 0.039885998, -0.2434488, 0.9699013, 0.004896283, -0.038979862, 0.09812319, 0.0128464205)
+
+[node name="Spear" type="BoneAttachment3D" parent="Model/Veil/Skeleton3D" parent_id_path=PackedInt32Array(254503574, 1497132968) index="21" unique_id=1561604591]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/Veil/Skeleton3D/Spear" unique_id=193678972 instance=ExtResource("5_v0imu")]
+transform = Transform3D(-0.037495375, -0.014455527, 0.9991922, 0.9691887, 0.24306858, 0.039885998, -0.2434488, 0.9699013, 0.004896283, -0.038979862, 0.09812319, 0.0128464205)
+
+[node name="TwinBlades" type="BoneAttachment3D" parent="Model/Veil/Skeleton3D" parent_id_path=PackedInt32Array(254503574, 1497132968) index="22" unique_id=1577319131]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/Veil/Skeleton3D/TwinBlades" unique_id=1702987549 instance=ExtResource("6_28nqg")]
+transform = Transform3D(-0.037495375, -0.014455527, 0.9991922, 0.9691887, 0.24306858, 0.039885998, -0.2434488, 0.9699013, 0.004896283, -0.038979862, 0.09812319, 0.0128464205)
+
+[node name="TwinBladesLeft" type="BoneAttachment3D" parent="Model/Veil/Skeleton3D" parent_id_path=PackedInt32Array(254503574, 1497132968) index="23" unique_id=924854963]
+visible = false
+bone_name = "hand_l"
+
+[node name="Held" parent="Model/Veil/Skeleton3D/TwinBladesLeft" unique_id=688244902 instance=ExtResource("6_28nqg")]
+transform = Transform3D(0.037498116, 0.014456898, 0.9991921, 0.96918833, 0.24306947, -0.03988892, -0.24344978, 0.96990114, -0.00489676, 0.038980145, 0.09812328, 0.012846354)
+
+[node name="Animations" type="AnimationPlayer" parent="." unique_id=493689836]
+libraries/ = SubResource("AnimationLibrary_rhyr6")
 
 [editable path="Model"]

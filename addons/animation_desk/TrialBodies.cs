@@ -40,6 +40,18 @@ static class TrialBodies
             Animation made = writer.Write(name, length, loops, poses, marks);
             GD.Print("wrote  ", Name, "/", name, ": ", poses.Length, " keys ", ResourceSaver.Save(made, file));
         }
+        /// The leap as long as those of the others.
+        public void Leaps(PoseWriter writer, (float at, string pose)[] poses)
+        {
+            float Slow(float t) => t < 0.8f ? t * 1.25f / 0.8f : t < 1.45f ? 1.25f + (t - 0.8f) * 0.95f / 0.65f : 2.2f + (t - 1.45f) * 2.35f / 1.15f;
+            Move(writer, "Leap", 4.55f, false, Array.ConvertAll(poses, p => (Slow(p.at), p.pose)), ("jump", 1.25f), (MovesetMove.HitFrom, 2.2f), (MovesetMove.HitTo, 2.55f));
+        }
+        /// It threatens. Held longer, that is also how it calls its rite.
+        public void Threatens(PoseWriter writer, (float at, string pose)[] poses)
+        {
+            Move(writer, "Threat", 2.6f, false, poses);
+            Move(writer, "Rite", 5f, false, Array.ConvertAll(poses, p => (p.at * 5f / 2.6f, p.pose)), (MovesetMove.Raised, 1.55f), (MovesetMove.HitFrom, 2.5f), (MovesetMove.HitTo, 2.9f));
+        }
         public void Blow(PoseWriter writer, string name, float raised, float from, float to, float length, params (float, string)[] poses) =>
             Move(writer, name, length, false, poses, (MovesetMove.Raised, raised), (MovesetMove.HitFrom, from), (MovesetMove.HitTo, to));
     }
@@ -210,11 +222,11 @@ static class TrialBodies
                 $"pelvis @ {N(0.03f * Wave(t))} {N(-0.09f + 0.02f * Wave(2f * t, 0.1f))} 0; pelvis 0 {N(4f * Wave(t, 0.1f))} {N(3f * Wave(t))}; chest 0 {N(-6f * Wave(t, 0.1f))} {N(-3f * Wave(t))}; neck_1 {N(14f + 4f * Wave(2f * t))} 0 0; tail_1 -32 {N(8f * Wave(t, 0.3f))} 0; tail_2 -12 {N(10f * Wave(t, 0.4f))} 0"));
             plan.Move(w, "Run", 0.8f, true, Steps(feet, new[] { 0.5f, 0.38f, 0f, 0.1f }, 0.42f, 0.86f, 0.26f, 0.8f, 8, t =>
                 $"pelvis @ 0 {N(-0.1f + 0.06f * Wave(t, 0.1f))} 0; pelvis {N(8f * Wave(t, 0.35f))} 0 0; spine {N(-7f * Wave(t, 0.3f))} 0 0; chest {N(-8f * Wave(t, 0.3f))} 0 0; neck_1 {N(24f + 8f * Wave(t, 0.4f))} 0 0; tail_1 {N(-10f + 10f * Wave(t, 0.5f))} 0 0; tail_2 0 0 0"));
-            plan.Move(w, "Threat", 2.6f, false, new[]
+            plan.Threatens(w, new[]
             {
                 (0f, ""), (0.6f, "pelvis @ 0 -.16 -.1; chest 6 0 0; neck_1 45 0 0; neck_2 25 0 0; head 10 0 0; tail_1 -10 0 0"),
                 (1.2f, "pelvis @ 0 -.1 -.05; chest -10 0 0; neck_1 -30 -8 0; neck_2 -12 0 0; head 0 0 0; jaw 32 0 0; tail_1 5 0 0"), (2f, "pelvis @ 0 -.09 -.05; chest -9 0 0; neck_1 -26 10 0; neck_2 -12 0 0; head 2 0 0; jaw 28 0 0; tail_1 0 0 0"), (2.6f, "")
-            }, ("raised", 1f), ("hit_from", 1.5f), ("hit_to", 1.8f));
+            });
             plan.Move(w, "Stun", 1.1f, false, new[]
             {
                 (0f, ""), (0.35f, "pelvis @ .04 -.2 .05; pelvis 4 0 6; neck_1 -10 15 0; jaw 20 0 0"), (0.75f, "pelvis @ 0 -.62 .1; pelvis 3 0 5; neck_1 40 10 0; neck_2 35 0 0; head 10 0 0; tail_1 -30 0 0; front_*_foot @ .12 0 .32; hind_*_foot @ .12 0 .2"),
@@ -227,12 +239,12 @@ static class TrialBodies
                 (1.25f, "pelvis @ .45 -.96 0; pelvis 0 0 86; chest 0 6 0; neck_1 30 12 0; neck_2 10 0 0; head 0 0 0; jaw 12 0 0; tail_1 0 -20 0; front_r_foot = -.35 .12 1.1; front_l_foot = -.4 .5 .9; hind_r_foot = -.4 .12 -.35; hind_l_foot = -.45 .45 -.6"),
                 (1.7f, "pelvis @ .45 -.98 0; pelvis 0 0 90; chest 0 6 0; neck_1 34 14 0; neck_2 12 0 0; head 4 0 0; jaw 14 0 0; tail_1 0 -20 0; front_r_foot = -.35 .1 1.1; front_l_foot = -.42 .34 .9; hind_r_foot = -.4 .1 -.35; hind_l_foot = -.46 .32 -.6")
             });
-            plan.Move(w, "Leap", 2.6f, false, new[]
+            plan.Leaps(w, new[]
             {
                 (0f, ""), (0.6f, "pelvis @ 0 -.38 -.1; pelvis -4 0 0; neck_1 30 0 0"), (0.8f, "pelvis @ 0 .02 .15; pelvis -20 0 0; neck_1 -10 0 0; front_*_foot @ 0 .5 .3; hind_*_foot @ 0 0 0"),
                 (1.1f, "pelvis @ 0 0 0; neck_1 5 0 0; front_*_foot @ 0 .35 .35; hind_*_foot @ 0 .3 -.35"), (1.45f, "pelvis @ 0 -.05 0; pelvis 10 0 0; front_*_foot @ 0 0 .2; hind_*_foot @ 0 .15 .1"),
                 (1.65f, "pelvis @ 0 -.42 0; neck_1 40 0 0; front_*_foot @ .06 0 .1; hind_*_foot @ .06 0 .1"), (2.6f, "")
-            }, ("jump", 0.8f), ("hit_from", 1.45f), ("hit_to", 1.6f));
+            });
 
             plan.Blow(w, "Swipe", 0.45f, 0.62f, 0.78f, 1.5f, (0f, ""),
                 (0.45f, "pelvis @ -.06 -.14 -.12; chest -6 12 -4; neck_1 0 -14 0; front_r_foot @ .55 .5 .1"), (0.62f, "pelvis @ -.05 -.2 0; chest 4 4 6; front_r_foot @ .5 .22 .5"),
@@ -317,11 +329,11 @@ static class TrialBodies
             $"pelvis @ {N(0.03f * Wave(t, -0.05f))} {N(-0.07f - 0.025f * Mathf.Cos(2f * t * Mathf.Tau))} 0; pelvis 0 {N(-7f * Mathf.Cos(t * Mathf.Tau))} 0; spine_02 0 {N(9f * Mathf.Cos(t * Mathf.Tau))} 0; " + Swing(t, 0.12f)));
         p.Move(w, "Run", 0.76f, true, Steps(twoFeet, new[] { 0f, 0.5f }, 0.38f, 0.8f, 0.3f, 0.76f, 8, t =>
             $"pelvis @ 0 {N(-0.09f - 0.04f * Mathf.Cos(2f * (t - 0.1f) * Mathf.Tau))} 0; pelvis 8 {N(-10f * Mathf.Cos(t * Mathf.Tau))} 0; spine_02 8 {N(14f * Mathf.Cos(t * Mathf.Tau))} 0; Head -12 0 0; " + Swing(t, 0.2f)));
-        p.Move(w, "Threat", 2.6f, false, new[]
+        p.Threatens(w, new[]
         {
             (0f, ""), (0.6f, "pelvis @ 0 -.2 0; spine_01 20 0 0; spine_02 10 0 0; hand_r = .2 .95 .35 > .2 -.3 1; hand_l = -.2 .95 .35 > 0 -.3 1"),
             (1.2f, "pelvis @ 0 -.04 0; spine_01 -8 0 0; spine_03 -10 0 0; Head -14 0 0; hand_r = .62 1.5 -.05 > .5 .8 .1; hand_l = -.62 1.45 -.05 > -.5 .6 .1"), (2f, "pelvis @ 0 -.05 0; spine_01 -7 0 0; spine_03 -9 0 0; Head -10 8 0; hand_r = .64 1.46 -.05 > .5 .8 .1; hand_l = -.64 1.42 -.05 > -.5 .6 .1"), (2.6f, "")
-        }, ("raised", 1f), ("hit_from", 1.5f), ("hit_to", 1.8f));
+        });
         p.Move(w, "Stun", 1.1f, false, new[]
         {
             (0f, ""), (0.35f, "pelvis @ .04 -.12 -.05; spine_01 -6 0 6; Head 10 0 0; hand_r = .45 .9 .1 > .2 -.6 1; hand_l = -.45 .9 .1 > 0 -.6 1"),
@@ -335,12 +347,12 @@ static class TrialBodies
             (1.15f, "pelvis @ 0 -.8 .1; pelvis 82 0 0; spine_01 4 0 0; Head -10 30 0; hand_r = .5 .1 1 > .6 0 1; hand_l = -.45 .1 .95 > 0 0 1; foot_r @ .06 .05 -.72; foot_l @ -.08 .05 -.7" + lies),
             (1.6f, "pelvis @ 0 -.82 .1; pelvis 86 0 0; spine_01 4 0 0; Head -6 40 0; hand_r = .5 .08 1 > .6 0 1; hand_l = -.45 .08 .95 > 0 0 1; foot_r @ .06 .04 -.72; foot_l @ -.08 .04 -.7" + lies)
         });
-        p.Move(w, "Leap", 2.6f, false, new[]
+        p.Leaps(w, new[]
         {
             (0f, ""), (0.6f, "pelvis @ 0 -.32 -.05; spine_01 24 0 0; hand_r = .4 .7 -.2 > .1 -.4 1; hand_l = -.4 .7 -.2 > 0 -.4 1"), (0.8f, "pelvis @ 0 .04 .05; spine_01 -6 0 0; hand_r = .4 1.7 .2 > 0 .9 -.3; hand_l = -.4 1.6 .2 > 0 .9 .3; foot_* @ 0 0 -.05"),
             (1.1f, "pelvis @ 0 .02 0; spine_01 -10 0 0; hand_r = .3 1.85 -.05 > 0 .5 -1; hand_l = -.3 1.8 -.05 > 0 .5 -1; foot_r @ 0 .3 -.25; foot_l @ 0 .4 .1"), (1.45f, "pelvis @ 0 -.05 0; spine_01 16 0 0; hand_r = .3 1.4 .45 > 0 .2 1; hand_l = -.3 1.35 .45 > 0 .2 1; foot_* @ .08 0 .05"),
             (1.6f, "pelvis @ 0 -.38 0; spine_01 40 0 0; hand_r = .25 .5 .6 > 0 -.5 1; hand_l = -.25 .5 .6 > 0 -.5 1; foot_* @ .1 0 .05"), (2.6f, "")
-        }, ("jump", 0.8f), ("hit_from", 1.45f), ("hit_to", 1.6f));
+        });
     }
 
     // ---------- with wings ----------
@@ -363,7 +375,7 @@ static class TrialBodies
         Vector3 heel = new(0f, 0.05f, -0.05f), tip = new(0f, -0.06f, 0.12f);
         t.Grips = new[]
         {
-            new BodyGrip { Name = "right", Bone = "hand_r", Kind = GripKind.Hand },
+            new BodyGrip { Name = "right", Bone = "hand_r", Kind = GripKind.Hand }, new BodyGrip { Name = "left", Bone = "hand_l", Kind = GripKind.Hand, Pair = true },
             Claw("talon_r", "ball_r", heel, tip, 0.12f), Claw("talon_l", "ball_l", heel, tip, 0.12f),
             Claw("arm_r", "wing_r_2", new Vector3(0f, 0f, -0.1f), new Vector3(-0.7f, 0f, -0.1f), 0.12f), Claw("arm_l", "wing_l_2", new Vector3(0f, 0f, -0.1f), new Vector3(0.7f, 0f, -0.1f), 0.12f),
             Claw("wing_r", "wing_r_3", new Vector3(0f, 0f, -0.1f), new Vector3(-0.72f, 0f, -0.15f), 0.12f), Claw("wing_l", "wing_l_3", new Vector3(0f, 0f, -0.1f), new Vector3(0.72f, 0f, -0.15f), 0.12f)
@@ -507,16 +519,13 @@ static class TrialBodies
         BodyType t = p.Type;
         t.Title = "Trial: rider";
         (t.Size, t.Bulk, t.Pace, t.Front, t.Reach, t.Mount, t.Sits, t.Arms) = (2.6f, 1.05f, 4.8f, 1.1f, 1.6f, "TrialBeast", 0.86f, 1.45f);
-        t.Grips = new[] { new BodyGrip { Name = "right", Bone = "hand_r", Kind = GripKind.Hand } };
+        t.Grips = new[] { new BodyGrip { Name = "right", Bone = "hand_r", Kind = GripKind.Hand }, new BodyGrip { Name = "left", Bone = "hand_l", Kind = GripKind.Hand, Pair = true } };
         t.Own = new Moveset
         {
             Moves = new[]
             {
-                Does("RideRight", Swing.Side, 0.8f, 26f, 0f, bearing: 45f, cuts: "right"), Does("RideLeft", Swing.Back, 0.8f, 26f, 0f, bearing: -40f, cuts: "right"),
-                Does("Cut", Swing.Side, 0.7f, 22f, 1.6f, cuts: "right"), Does("CutBack", Swing.Back, 0.7f, 22f, 1.6f, cuts: "right"), Does("Stab", Swing.Thrust, 0.8f, 28f, 5f, true, cuts: "right"), Does("Hew", Swing.Overhead, 1f, 36f, 1.4f, true, 2.6f, cuts: "right")
+                Does("RideRight", Swing.Side, 0.8f, 26f, 0f, bearing: 45f, cuts: "right"), Does("RideLeft", Swing.Back, 0.8f, 26f, 0f, bearing: -40f, cuts: "right")
             },
-            Calm = new[] { "Cut CutBack:q", "Stab Cut:q", "CutBack Hew:h", "Hew", "Cut:h Stab" },
-            Furious = new[] { "Cut CutBack:q Cut:q Hew:h", "Stab CutBack:q Hew", "Stab:q Stab Cut:l" },
             Saddle = new[] { "RideRight", "RideLeft", "RideRight RideLeft:q" }
         };
         p.Moves = (plan, w) =>
@@ -524,14 +533,6 @@ static class TrialBodies
             const string legs = "; foot_r = .36 .22 .16; foot_l = -.36 .22 .16";
             w.Base = Stance;
             Upright(plan, w);
-            plan.Blow(w, "Cut", 0.42f, 0.6f, 0.76f, 1.4f, (0f, ""), (0.42f, "pelvis @ 0 -.12 0; pelvis 0 26 0; spine_02 4 24 0; Head 0 -40 0; hand_r = .62 1.15 -.15 > .9 .4 -.4"), (0.6f, "pelvis @ 0 -.26 .02; pelvis 0 6 0; spine_01 22 0 0; spine_02 14 6 0; hand_r = .6 .72 .3 > 1 -.4 .5"),
-                (0.68f, "pelvis @ 0 -.3 .04; pelvis 0 -8 0; spine_01 26 0 0; spine_02 14 -8 0; hand_r = .25 .62 .62 > .1 -.35 1"), (0.76f, "pelvis @ 0 -.28 .04; pelvis 0 -22 0; spine_01 22 0 0; spine_02 12 -22 0; Head 0 30 0; hand_r = -.2 .7 .5 > -1 -.3 .5"), (1f, "pelvis @ 0 -.14 0; pelvis 0 -12 0; spine_02 4 -10 0; hand_r = -.05 .95 .4 > -.6 0 .8"), (1.4f, ""));
-            plan.Blow(w, "CutBack", 0.42f, 0.6f, 0.76f, 1.4f, (0f, ""), (0.42f, "pelvis @ 0 -.12 0; pelvis 0 -26 0; spine_02 4 -26 0; Head 0 40 0; hand_r = -.3 1.15 .2 > -.9 .4 -.3"), (0.6f, "pelvis @ 0 -.26 .02; pelvis 0 -8 0; spine_01 22 0 0; spine_02 14 -10 0; hand_r = -.2 .72 .5 > -1 -.4 .5"),
-                (0.68f, "pelvis @ 0 -.3 .04; pelvis 0 6 0; spine_01 26 0 0; spine_02 14 6 0; hand_r = .2 .62 .62 > 0 -.35 1"), (0.76f, "pelvis @ 0 -.28 .04; pelvis 0 22 0; spine_01 20 0 0; spine_02 10 24 0; Head 0 -36 0; hand_r = .6 .72 .3 > 1 -.3 .4"), (1f, "pelvis @ 0 -.14 0; pelvis 0 12 0; spine_02 4 10 0; hand_r = .55 .95 .2 > .7 0 .6"), (1.4f, ""));
-            plan.Blow(w, "Stab", 0.5f, 0.68f, 0.84f, 1.5f, (0f, ""), (0.5f, "pelvis @ 0 -.2 -.12; pelvis 0 30 0; spine_01 10 0 0; spine_02 6 16 0; Head 0 -42 0; hand_r = .4 .95 -.3 > -.05 -.1 1; foot_r @ .06 0 -.2"), (0.68f, "pelvis @ 0 -.26 .08; pelvis 0 10 0; spine_01 22 0 0; spine_02 10 0 0; hand_r = .3 .75 .35 > 0 -.3 1; foot_l @ -.06 0 .3; foot_r @ .06 0 -.25"),
-                (0.84f, "pelvis @ 0 -.3 .16; pelvis 0 -16 0; spine_01 26 0 0; spine_02 14 -16 0; Head -20 24 0; hand_r = .12 .74 .82 > 0 -.3 1; foot_l @ -.06 0 .34; foot_r @ .06 0 -.28"), (1.1f, "pelvis @ 0 -.16 .05; spine_01 12 0 0; hand_r = .3 .9 .4 > 0 -.1 1; foot_l @ -.06 0 .2"), (1.5f, ""));
-            plan.Blow(w, "Hew", 0.6f, 0.92f, 1.08f, 1.8f, (0f, ""), (0.6f, "pelvis @ 0 -.04 -.05; spine_01 -10 0 0; spine_02 -8 8 0; hand_r = .25 1.75 -.1 > 0 .6 -1; hand_l = -.4 1.3 .3 > 0 .2 1"), (0.92f, "pelvis @ 0 -.03 -.03; spine_01 -10 0 0; spine_02 -8 8 0; hand_r = .22 1.8 .05 > 0 1 -.5; hand_l = -.4 1.3 .3 > 0 .2 1"),
-                (1.04f, "pelvis @ 0 -.32 .08; spine_01 36 0 0; spine_02 16 -6 0; Head -26 0 0; hand_r = .12 .62 .62 > 0 -.45 1"), (1.2f, "pelvis @ 0 -.34 .08; spine_01 38 0 0; spine_02 16 -6 0; Head -26 0 0; hand_r = .12 .58 .62 > 0 -.4 1"), (1.8f, ""));
             // From here on he sits.
             w.Base = "pelvis @ 0 -.09 0; spine_01 6 0 0; hand_r = .42 .98 .2 > .3 .5 .9; hand_l = -.2 1.02 .42 > 0 0 1" + legs;
             plan.Move(w, "Ride", 1.8f, true, new[] { (0f, ""), (0.9f, "pelvis @ 0 -.075 0; spine_01 9 0 0; Head -3 0 0; hand_r = .43 .95 .21 > .3 .48 .9") });

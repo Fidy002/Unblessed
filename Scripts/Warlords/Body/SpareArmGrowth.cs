@@ -18,12 +18,10 @@ public sealed class SpareArmGrowth : Growth
     readonly List<ArmSite> sites = new();
     bool dead;
     int blow = -1;
-    float before, push, pushPace;
+    float before;
 
     /// What it can do with them. It follows from where they have grown.
     public ArmBlow[] Blows { get; private set; } = Array.Empty<ArmBlow>();
-    /// Degrees its trunk leans into the blow.
-    public float Push => push;
     /// What it does right now goes at whoever stands behind it.
     public bool Backwards => blow >= 0 && Blows[blow].Behind;
 
@@ -140,7 +138,6 @@ public sealed class SpareArmGrowth : Growth
         ArmBlow now = blow >= 0 ? Blows[blow] : default;
         AttackDef def = Rig.ArmDef;
         bool lunging = on && time > def.Windup - 0.12f && time < def.Windup + def.Active + 0.1f;
-        push = Mathx.Damp(push, lunging ? now.Behind ? -8f : 11f : 0f, ref pushPace, 0.18f, dt);
         for (int i = 0; i < arms.Count; i++)
         {
             SpareArm arm = arms[i];

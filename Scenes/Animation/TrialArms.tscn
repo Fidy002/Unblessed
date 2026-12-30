@@ -6,6 +6,7 @@
 [ext_resource type="Animation" path="res://Animations/TrialArms/Idle.tres" id="4_lqb7v"]
 [ext_resource type="Animation" path="res://Animations/TrialArms/Leap.tres" id="5_h0xif"]
 [ext_resource type="Animation" path="res://Animations/TrialArms/Mill.tres" id="6_nhacp"]
+[ext_resource type="Animation" path="res://Animations/TrialArms/Rite.tres" id="7_7tscf"]
 [ext_resource type="Animation" path="res://Animations/TrialArms/Run.tres" id="7_xx03p"]
 [ext_resource type="Animation" path="res://Animations/TrialArms/Scissors.tres" id="8_j5chq"]
 [ext_resource type="Animation" path="res://Animations/TrialArms/Skewer.tres" id="9_qgq2s"]
@@ -529,6 +530,7 @@ _data = {
 &"Leap": ExtResource("5_h0xif"),
 &"Mill": ExtResource("6_nhacp"),
 &"RESET": SubResource("Animation_0uqxt"),
+&"Rite": ExtResource("7_7tscf"),
 &"Run": ExtResource("7_xx03p"),
 &"Scissors": ExtResource("8_j5chq"),
 &"Skewer": ExtResource("9_qgq2s"),
