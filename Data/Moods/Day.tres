@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="Mood" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/Mood.cs" id="mood"]
+
+[resource]
+script = ExtResource("mood")
