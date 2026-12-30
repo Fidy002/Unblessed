@@ -372,8 +372,6 @@ def arena(style):
     f.node(style, 'Node3D', script=f.use('Scripts/Arena/Arena.cs', 'Script'), GroundMap=f'"res://{ground}"')
     f.node('Floor', 'StaticBody3D', '.')
     f.node('Shape', 'CollisionShape3D', 'Floor', transform=place((0, -1, 0)), shape=f.make('CylinderShape3D', radius=60.7, height=2.))
-    gate = next(g for g in root['children'] if g['name'] == 'Warlord Gate')
-    f.node('WarlordGate', 'Marker3D', '.', transform=place(gate['at'], gate['turn']))
     beams = next(g for g in root['children'] if g['name'] == 'Beams')
     f.node('Beams', None, '.', scene='Scenes/Effects/Beams.tscn', transform=place(beams['at']))
     f.node('Mirror', 'ReflectionProbe', '.', transform=place((0, 6, 0)), intensity=.8, blend_distance=8., max_distance=200., size=(136, 60, 136), origin_offset=(0, -2.5, -20), enable_shadows=True, ambient_mode=0)

@@ -26,9 +26,9 @@ public sealed partial class Arena : Node3D
     /// Around the seat of the last one, null everywhere else.
     Ban ban;
     /// The one that can only be entered once all the others are done.
-    public bool IsSeat => Number == Director.Seat;
+    public bool IsSeat => Number == WorldPlan.Last;
     /// How far its warlord goes.
-    public float Reach => IsSeat ? 86f : Radius;
+    public float Reach => IsSeat ? 78f : Radius;
     /// Where its guardian waits: before the bell, on the side of the open middle, and which way it looks.
     public (Vector3 at, float yaw) Post
     {
@@ -64,17 +64,18 @@ public sealed partial class Arena : Node3D
         if (GetNodeOrNull<Node3D>("Beams") is Node3D beams) beams.GlobalTransform = new Transform3D(Basis.Identity, GlobalPosition + beams.Position);
     }
 
-    /// The ban shows how many bells still hold it: the part of it that lies towards each of them burns until that one has rung.
+    /// The candles and the ban show how many bells are still missing: with each that has rung a candle is lit, and the part of the ban behind it dies down.
     public override void _Process(double delta)
     {
         if (ban == null || Director.Instance is not Director director) return;
+        for (int i = 0; i < parts.Length; i++) World.Instance.Candles[i].Burning = director.WatchOf(i) == Watch.Rung;
         ban.Set(director.Hunts && !director.WayOpen, !director.Hunts);
         if (!ban.Visible) return;
         for (int i = 0; i < parts.Length; i++)
-            parts[i] = new Vector2(Mathx.YawOf((World.Instance.Arenas[i].GlobalPosition - GlobalPosition).Flat()), Mathf.MoveToward(parts[i].Y, director.WatchOf(i) == Watch.Rung ? 0f : 1f, (float)delta * 0.4f));
+            parts[i] = new Vector2(Mathx.YawOf((World.Instance.Candles[i].GlobalPosition - GlobalPosition).Flat()), Mathf.MoveToward(parts[i].Y, director.WatchOf(i) == Watch.Rung ? 0f : 1f, (float)delta * 0.4f));
         ban.Tell(parts);
     }
-    readonly Vector2[] parts = new Vector2[Director.Seat];
+    readonly Vector2[] parts = new Vector2[WorldPlan.Last];
 
     void Gather(Node node, bool small)
     {

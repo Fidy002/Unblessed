@@ -13,8 +13,6 @@ public sealed partial class Director : Node
 {
     /// How many have to fall until the run is won: one for every arena.
     public const int WarlordsPerRun = WorldPlan.ArenaCount;
-    /// The arena of the last and mightiest of them.
-    public const int Seat = WorldPlan.ArenaCount - 1;
     /// What the guardians are grown for. Their numbers follow the hunt, see Warlord.RiseRpc.
     public const int GuardianTier = 1;
     const float LastToll = 2.9f; // seconds from the last bell to the end
@@ -261,7 +259,7 @@ public sealed partial class Director : Node
         if (ending > 0f && (ending -= Clock.Delta) <= 0f && Phase != RunPhase.Lost) SetPhase(RunPhase.Won);
     }
 
-    static int TierOf(int arena) => arena == Seat ? Seat : GuardianTier;
+    static int TierOf(int arena) => arena == WorldPlan.Last ? WorldPlan.Last : GuardianTier;
 
     /// Who is to guard the next arena: one of its kind that wears what grows around there. A little of the search in every picture.
     /// True once it is found, or has taken too long.
@@ -273,7 +271,7 @@ public sealed partial class Director : Node
         while (Time.GetTicksUsec() < begun + 2000)
         {
             tried = WarlordGenome.Find(tried > 0 ? unchecked(tried + 1) & int.MaxValue : NewSeed(), tier, kind, weapon);
-            if (posted == Seat || SkinCoat.Of(WarlordGenome.Create(tried, tier)) == Camps.Instance.Around(posted)) return true;
+            if (posted == WorldPlan.Last || SkinCoat.Of(WarlordGenome.Create(tried, tier)) == Camps.Instance.Around(posted)) return true;
         }
         searched += (Time.GetTicksUsec() - begun) * 1e-6f;
         return searched > SearchTime;
@@ -305,7 +303,7 @@ public sealed partial class Director : Node
         Rpc(MethodName.RingRpc, arena, from, at, heavy, sounds, marks);
         if (!sounds) return;
         Rpc(MethodName.WatchRpc, arena, (int)Watch.Rung);
-        if (arena == Seat) ending = LastToll;
+        if (arena == WorldPlan.Last) ending = LastToll;
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -328,7 +326,7 @@ public sealed partial class Director : Node
         WatchChanged?.Invoke(arena, watches[arena]);
     }
 
-    bool Opened => Array.TrueForAll(watches[..Seat], w => w == Watch.Rung);
+    bool Opened => Array.TrueForAll(watches[..WorldPlan.Last], w => w == Watch.Rung);
 
     /// For "--hunt": he stands before the first guardian.
     public void HuntAtOnce()
@@ -362,7 +360,7 @@ public sealed partial class Director : Node
     // ---------- warlords ----------
 
     /// Host. The last one is out of reach until the way is open.
-    public bool MayRise(int arena) => Phase is not (RunPhase.Won or RunPhase.Lost) && (arena != Seat || WayOpen);
+    public bool MayRise(int arena) => Phase is not (RunPhase.Won or RunPhase.Lost) && (arena != WorldPlan.Last || WayOpen);
 
     /// Host, from a guardian that somebody has roused.
     public void GuardianRises() { if (Phase != RunPhase.Hunt) SetPhase(RunPhase.Hunt); }
@@ -377,7 +375,7 @@ public sealed partial class Director : Node
     public void WarlordFell(Warlord fallen)
     {
         if (Practice || Phase is RunPhase.Won or RunPhase.Lost) return; // a last blow cannot undo a lost run
-        Rpc(MethodName.SpoilsRpc, (int)fallen.Genome.Element, fallen.GlobalPosition, fallen.Radius, fallen.Guards == Seat);
+        Rpc(MethodName.SpoilsRpc, (int)fallen.Genome.Element, fallen.GlobalPosition, fallen.Radius, fallen.Guards == WorldPlan.Last);
         Rpc(MethodName.WatchRpc, fallen.Guards, (int)Watch.Freed);
         Felled++;
         Rpc(MethodName.PhaseRpc, (int)Phase, Felled);

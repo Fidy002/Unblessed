@@ -82,7 +82,7 @@ public sealed partial class WorldMap : Control
         DrawRect(new Rect2(Vector2.Zero, Size), Palette.Shadow.Dark(0.4f, 0.62f));
         if (LandPicture.Fine is { } picture) Land(picture);
         foreach (Arena arena in World.Instance.Arenas)
-            Minimap.Mark(this, Minimap.BellShape, Spot(arena.Bell.GlobalPosition), 15f, 0f, arena.Bell.Broken ? Palette.Iron : Palette.Ember);
+            Minimap.Mark(this, Minimap.BellShape, Spot(arena.Bell.GlobalPosition), 15f, 0f, Palette.Of(Director.Instance.WatchOf(arena.Number)));
         foreach (Player p in Player.All)
             if (p != Player.Local) Minimap.Mark(this, Minimap.Arrow, Spot(p.GlobalPosition), 12f, p.Yaw, p.IsDown ? Palette.Blood : Palette.Cloth);
         if (Player.Local is Player me) Minimap.Mark(this, Minimap.Arrow, Spot(me.GlobalPosition), 14f, me.Yaw, me.IsDown ? Palette.Blood : Palette.Bone);

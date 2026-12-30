@@ -122,7 +122,7 @@ public sealed partial class Warlord : Foe
         Genome = WarlordGenome.Create(seed, tier);
         Position = toldAt = at;
         Yaw = toldYaw = postYaw = yaw;
-        if (guards && home == Director.Seat) Enthrone();
+        if (guards && home == WorldPlan.Last) Enthrone();
         Measure(players);
         known = WarlordMoves.Known(Genome);
         CollisionLayer = 0; // men are pushed out of its way by hand, see Player
@@ -223,7 +223,7 @@ public sealed partial class Warlord : Foe
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void RiseRpc(int felled, int players, bool now)
     {
-        if (guards && home != Director.Seat)
+        if (guards && home != WorldPlan.Last)
         {
             // Its body stays as it is, only its numbers grow.
             WarlordGenome grown = WarlordGenome.Create(Genome.Seed, Mathf.Max(Director.GuardianTier, felled));
