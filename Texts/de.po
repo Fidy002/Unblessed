@@ -192,13 +192,13 @@ msgid "Climb a wall"
 msgstr "An der Wand klettern"
 
 msgid "Hold A + left stick"
-msgstr "A halten + linker Stick"
+msgstr "A + linker Stick"
 
 msgid "Hold ✕ + left stick"
-msgstr "✕ halten + linker Stick"
+msgstr "✕ + linker Stick"
 
 msgid "Hold Space + WASD"
-msgstr "Leertaste halten + WASD"
+msgstr "Leertaste + WASD"
 
 msgid "Health / mana flask"
 msgstr "Heiltrank / Manatrank"
@@ -610,7 +610,7 @@ msgid "+{0}% damage from the air"
 msgstr "+{0} % Schaden aus der Luft"
 
 msgid "Finishing a warlord heals you and allies {0}"
-msgstr "Der Todesstoß an einem Kriegsherrn heilt dich und Gefährten um {0}"
+msgstr "Der Gnadenstoß heilt dich und Gefährten um {0}"
 
 msgid "+{0}% damage below a third of health"
 msgstr "+{0} % Schaden unter einem Drittel Leben"
@@ -619,7 +619,7 @@ msgid "+{0}% damage, but blows hurt 20% more"
 msgstr "+{0} % Schaden, doch Hiebe treffen dich 20 % härter"
 
 msgid "Blows hurt 12% less, but rolls cost half more"
-msgstr "Hiebe treffen dich 12 % schwächer, doch Rollen kosten die Hälfte mehr"
+msgstr "Hiebe treffen dich 12 % schwächer, Rollen kosten 50 % mehr"
 
 msgid "Defiance returns {0} s sooner"
 msgstr "Trotz kehrt {0} s früher zurück"
@@ -714,7 +714,7 @@ msgid "the Tireless"
 msgstr "der Rastlose"
 
 msgid "Never-Done"
-msgstr "Nimmersatt"
+msgstr "Nimmermüd"
 
 msgid "the Tide"
 msgstr "die Flut"

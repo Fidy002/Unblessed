@@ -64,8 +64,13 @@ public static class Tongue
     /// Names of buttons, numbers and signs are the same everywhere.
     static bool Wordless(string text)
     {
-        int run = 0;
-        foreach (char c in text) if ((run = char.IsLetter(c) ? run + 1 : 0) == 3) return false;
+        int letters = 0, small = 0; // in a row
+        foreach (char c in text)
+        {
+            letters = char.IsLetter(c) ? letters + 1 : 0;
+            small = char.IsLower(c) ? small + 1 : 0;
+            if (letters == 3 || small == 2) return false;
+        }
         return true;
     }
 }
