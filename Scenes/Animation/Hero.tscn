@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://addons/animation_desk/holds.gd" id="1_holds"]
 [ext_resource type="PackedScene" path="res://Art/Hero/Models/Hero.glb" id="1_tf60a"]
 [ext_resource type="Material" path="res://Art/Hero/Materials/Arms00.tres" id="2_foj0x"]
 [ext_resource type="Material" path="res://Art/Hero/Materials/Chest00.tres" id="3_x4v7k"]
@@ -56,6 +57,23 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Shoulder_Idle.tres" id="41_7c41v"]
 [ext_resource type="Animation" path="res://Animations/Hero/WallKick_L.tres" id="51_dmdlk"]
 [ext_resource type="Animation" path="res://Animations/Hero/WallKick_R.tres" id="52_10unf"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Charge.tres" id="58_gr23u"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/ChargedHeavy.tres" id="59_avjoo"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/DashAttack.tres" id="60_nsu4m"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Defiance.tres" id="61_bo6dx"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Finisher.tres" id="62_5vxcv"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Guard.tres" id="63_21oqd"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/GuardCounter.tres" id="64_h37f1"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Heavy.tres" id="65_vh3ny"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Heavy2.tres" id="66_anri2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Idle.tres" id="67_mqphp"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/JumpAttack.tres" id="68_jdtx5"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Light1.tres" id="69_m3fvk"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Light2.tres" id="70_2b5lx"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Light3.tres" id="71_tsi0c"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/RollAttack.tres" id="72_lofgy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Skill.tres" id="73_2t86r"]
+[ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Ultimate.tres" id="74_5nf3f"]
 
 [sub_resource type="Animation" id="Animation_jdf8p"]
 length = 0.001
@@ -1017,176 +1035,199 @@ _data = {
 &"WallKick_R": ExtResource("52_10unf")
 }
 
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_jygys"]
+_data = {
+&"Charge": ExtResource("58_gr23u"),
+&"ChargedHeavy": ExtResource("59_avjoo"),
+&"DashAttack": ExtResource("60_nsu4m"),
+&"Defiance": ExtResource("61_bo6dx"),
+&"Finisher": ExtResource("62_5vxcv"),
+&"Guard": ExtResource("63_21oqd"),
+&"GuardCounter": ExtResource("64_h37f1"),
+&"Heavy": ExtResource("65_vh3ny"),
+&"Heavy2": ExtResource("66_anri2"),
+&"Idle": ExtResource("67_mqphp"),
+&"JumpAttack": ExtResource("68_jdtx5"),
+&"Light1": ExtResource("69_m3fvk"),
+&"Light2": ExtResource("70_2b5lx"),
+&"Light3": ExtResource("71_tsi0c"),
+&"RollAttack": ExtResource("72_lofgy"),
+&"Skill": ExtResource("73_2t86r"),
+&"Ultimate": ExtResource("74_5nf3f")
+}
+
 [node name="Hero" type="Node3D" unique_id=1053194736]
+script = ExtResource("1_holds")
+usual = PackedStringArray("SwordAndShield", "Shield")
 
 [node name="Model" parent="." unique_id=1852429145 instance=ExtResource("1_tf60a")]
 
-[node name="Arms00_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="0" unique_id=408259382]
+[node name="Arms00_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="0" unique_id=137294970]
 material_override = ExtResource("2_foj0x")
 
-[node name="Arms00_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="1" unique_id=650858380]
+[node name="Arms00_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="1" unique_id=1684321177]
 material_override = ExtResource("2_foj0x")
 
-[node name="Arms01_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="2" unique_id=883007735]
+[node name="Arms01_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="2" unique_id=1863595834]
 visible = false
 
-[node name="Arms01_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="3" unique_id=1861156822]
+[node name="Arms01_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="3" unique_id=1731030600]
 visible = false
 
-[node name="Arms02_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="4" unique_id=843025924]
+[node name="Arms02_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="4" unique_id=1195817573]
 visible = false
 
-[node name="Arms02_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="5" unique_id=582341423]
+[node name="Arms02_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="5" unique_id=531191936]
 visible = false
 
-[node name="Arms03_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="6" unique_id=1599901394]
+[node name="Arms03_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="6" unique_id=341499753]
 visible = false
 
-[node name="Arms03_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="7" unique_id=919651494]
+[node name="Arms03_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="7" unique_id=2031778158]
 visible = false
 
-[node name="Chest00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="8" unique_id=658265187]
+[node name="Chest00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="8" unique_id=77372061]
 material_override = ExtResource("3_x4v7k")
 
-[node name="Chest01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="9" unique_id=1044093241]
+[node name="Chest01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="9" unique_id=413260071]
 visible = false
 
-[node name="Chest02" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="10" unique_id=362819300]
+[node name="Chest02" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="10" unique_id=539352395]
 visible = false
 
-[node name="Chest03" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="11" unique_id=845431029]
+[node name="Chest03" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="11" unique_id=1769411808]
 visible = false
 
-[node name="Head00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="12" unique_id=64338002]
+[node name="Head00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="12" unique_id=1246657250]
 material_override = ExtResource("4_66605")
 
-[node name="Head01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="13" unique_id=331863394]
+[node name="Head01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="13" unique_id=1147621562]
 visible = false
 
-[node name="Head02" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="14" unique_id=1310092218]
+[node name="Head02" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="14" unique_id=74250698]
 visible = false
 
-[node name="Head03" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="15" unique_id=217701446]
+[node name="Head03" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="15" unique_id=1357268055]
 visible = false
 
-[node name="Head04" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="16" unique_id=1667610635]
+[node name="Head04" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="16" unique_id=652513905]
 visible = false
 
-[node name="Head05" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="17" unique_id=1589842680]
+[node name="Head05" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="17" unique_id=2111891455]
 visible = false
 
-[node name="Head06" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="18" unique_id=618475403]
+[node name="Head06" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="18" unique_id=2017177410]
 visible = false
 
-[node name="Head07" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="19" unique_id=847356672]
+[node name="Head07" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="19" unique_id=1251550360]
 visible = false
 
-[node name="Head08" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="20" unique_id=1236460863]
+[node name="Head08" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="20" unique_id=1906847154]
 visible = false
 
-[node name="Head09" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="21" unique_id=1372692939]
+[node name="Head09" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="21" unique_id=1156603202]
 visible = false
 
-[node name="Head10" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="22" unique_id=311214243]
+[node name="Head10" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="22" unique_id=702571505]
 visible = false
 
-[node name="Head11" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="23" unique_id=250511009]
+[node name="Head11" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="23" unique_id=2111104186]
 visible = false
 
-[node name="Hips00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="24" unique_id=115553584]
+[node name="Hips00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="24" unique_id=141726886]
 visible = false
 
-[node name="Hips01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="25" unique_id=999056260]
+[node name="Hips01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="25" unique_id=929023996]
 visible = false
 
-[node name="Hips02" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="26" unique_id=552898945]
+[node name="Hips02" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="26" unique_id=1138480384]
 visible = false
 
-[node name="Hips03" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="27" unique_id=1005410566]
+[node name="Hips03" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="27" unique_id=704325850]
 visible = false
 
-[node name="Hips04" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="28" unique_id=2131202556]
+[node name="Hips04" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="28" unique_id=1010083622]
 material_override = ExtResource("5_hhhbv")
 
-[node name="Hood00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="29" unique_id=438259029]
+[node name="Hood00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="29" unique_id=327602323]
 material_override = ExtResource("6_jqco6")
 
-[node name="Hood01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="30" unique_id=1274295519]
+[node name="Hood01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="30" unique_id=462996419]
 visible = false
 
-[node name="Legs00_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="31" unique_id=259851683]
+[node name="Legs00_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="31" unique_id=147659254]
 material_override = ExtResource("7_2pdn4")
 
-[node name="Legs00_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="32" unique_id=536018077]
+[node name="Legs00_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="32" unique_id=15388018]
 material_override = ExtResource("7_2pdn4")
 
-[node name="Legs01_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="33" unique_id=1235952172]
+[node name="Legs01_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="33" unique_id=646113739]
 visible = false
 
-[node name="Legs01_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="34" unique_id=598703012]
+[node name="Legs01_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="34" unique_id=1760473049]
 visible = false
 
-[node name="Legs02_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="35" unique_id=1483362177]
+[node name="Legs02_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="35" unique_id=842252470]
 visible = false
 
-[node name="Legs02_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="36" unique_id=1972745723]
+[node name="Legs02_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="36" unique_id=1683202191]
 visible = false
 
-[node name="Legs03_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="37" unique_id=538103053]
+[node name="Legs03_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="37" unique_id=1118501708]
 visible = false
 
-[node name="Legs03_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="38" unique_id=632684600]
+[node name="Legs03_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="38" unique_id=378200065]
 visible = false
 
-[node name="Neck00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="39" unique_id=263072735]
+[node name="Neck00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="39" unique_id=963786994]
 material_override = ExtResource("8_rccri")
 
-[node name="Neck01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="40" unique_id=282735953]
+[node name="Neck01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="40" unique_id=358737644]
 visible = false
 
-[node name="Shoulders01_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="41" unique_id=1277190908]
+[node name="Shoulders01_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="41" unique_id=441764419]
 visible = false
 
-[node name="Shoulders03_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="42" unique_id=164105420]
+[node name="Shoulders03_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="42" unique_id=237071181]
 visible = false
 
-[node name="Shoulders03_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="43" unique_id=1428750378]
+[node name="Shoulders03_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="43" unique_id=382608061]
 visible = false
 
-[node name="SwordAndShield" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="45" unique_id=649505692]
+[node name="SwordAndShield" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="45" unique_id=649505692]
 bone_name = "hand_r"
 
 [node name="Held" parent="Model/UnblessedRig/Skeleton3D/SwordAndShield" unique_id=2047197418 instance=ExtResource("9_jvi28")]
 transform = Transform3D(0.99919426, -0.037440185, -0.014460251, 0.039833616, 0.9691909, 0.24306847, 0.0049142144, -0.24344863, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
 
-[node name="Shield" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="46" unique_id=1695673456]
+[node name="Shield" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="46" unique_id=1695673456]
 bone_name = "hand_l"
 
 [node name="Held" parent="Model/UnblessedRig/Skeleton3D/Shield" unique_id=315099557 instance=ExtResource("10_dmllv")]
 transform = Transform3D(0, -1, 3.1419606e-07, 1, 0, 1.8253925e-07, -1.8253925e-07, 3.1419606e-07, 1, -0.07000005, 0, 2.1993738e-08)
 
-[node name="Bow" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="47" unique_id=1408135601]
+[node name="Bow" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="47" unique_id=1408135601]
 visible = false
 bone_name = "hand_l"
 
 [node name="Held" parent="Model/UnblessedRig/Skeleton3D/Bow" unique_id=1403367349 instance=ExtResource("11_33erm")]
 transform = Transform3D(-0.99919415, -0.00029151142, 0.040134802, 0.039833948, -0.1296252, 0.99076265, 0.0049136635, 0.991563, 0.1295324, 0.03398037, 0.09825885, 0.012846352)
 
-[node name="Club" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="48" unique_id=800061118]
+[node name="Club" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="48" unique_id=800061118]
 visible = false
 bone_name = "hand_r"
 
 [node name="Held" parent="Model/UnblessedRig/Skeleton3D/Club" unique_id=33954399 instance=ExtResource("12_4bfu5")]
 transform = Transform3D(-0.03744018, -0.99919426, -0.014460266, 0.96919096, -0.039833665, 0.24306849, -0.24344864, -0.0049142167, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
 
-[node name="Crossbow" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="49" unique_id=1730738253]
+[node name="Crossbow" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="49" unique_id=1730738253]
 visible = false
 bone_name = "hand_r"
 
 [node name="Held" parent="Model/UnblessedRig/Skeleton3D/Crossbow" unique_id=538831272 instance=ExtResource("13_mltrq")]
 transform = Transform3D(0.47228187, -0.88132894, -0.014460251, 0.8566413, 0.45506424, 0.24306849, -0.20764296, -0.1271841, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
 
-[node name="Morningstar" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="50" unique_id=1193721527]
+[node name="Morningstar" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="50" unique_id=1193721527]
 visible = false
 bone_name = "hand_r"
 
@@ -1195,5 +1236,6 @@ transform = Transform3D(-0.03744018, -0.99919426, -0.014460266, 0.96919096, -0.0
 
 [node name="Animations" type="AnimationPlayer" parent="." unique_id=1288095563]
 libraries/ = SubResource("AnimationLibrary_kpnau")
+libraries/Morningstar = SubResource("AnimationLibrary_jygys")
 
 [editable path="Model"]

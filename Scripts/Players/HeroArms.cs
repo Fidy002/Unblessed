@@ -79,7 +79,7 @@ public sealed partial class HeroRig
     void Shoulder(float dt)
     {
         bool heavy = Type.Hands == Hands.Both, works = striking || charging || blocking;
-        shouldered = Mathx.Damp(shouldered, heavy && actionClip == null && !works && !clinging && kneel.Share < 0.1f ? 1f : 0f, ref shoulderedPace, 0.13f, dt);
+        shouldered = Mathx.Damp(shouldered, heavy && actionClip == null && !works && !clinging && kneel.Share < 0.1f ? Type.Idle != "" ? moving : 1f : 0f, ref shoulderedPace, 0.13f, dt);
         helps = Mathx.Damp(helps, heavy && works ? 1f : 0f, ref helpsPace, works ? 0.08f : 0.14f, dt);
         Vector3 right = Mathx.Yaw(facing) * Mathx.Right, up = Vector3.Up;
         mixer.Over(Carries, Mathx.Repeat(Clock.Now, mixer.Length(Carries)), shouldered, rightArm);
@@ -103,17 +103,21 @@ public sealed partial class HeroRig
             : Mathx.Smooth(1f, 0f, (actionTime - end) / 0.3f);
     }
 
-    // A club stabs nobody: it comes down twice, once when a blade would go in and once when it would come out.
-    const float SecondPound = 0.965f;
+    // A club stabs nobody: it comes down twice, once when a blade would go in and once when it would come out. Both are in one clip:
+    // hit_from and hit_to are the moments at which it lands.
+    const float Down = 0.105f, Through = 0.045f, Rebounds = 0.2f; // seconds before and after it lands in which it cuts, and until he lifts it
     bool pounding, again;
     AttackDef finish;
+    Strike pounds;
 
     void Pound(bool second)
     {
-        AttackDef blow = second ? new AttackDef(Swing.Overhead, finish.Windup + finish.Active - SecondPound - 0.105f, 0.15f, finish.Recovery - 0.045f, 0f, 0f, true)
-            : new AttackDef(Swing.Overhead, finish.Windup - 0.105f, 0.15f, 0.2f, 0f, 0f, true);
-        Begin("Sword_Attack", 0f, 0f, blow.Duration, second ? 0.18f : 0.25f, !second);
-        strike = second ? new Strike("Sword_Attack", 0.1f, 0.31f, 0.36f, 0.5f, 1.15f) : new Strike("Sword_Attack", 0f, 0.31f, 0.36f, 0.5f, 0.62f);
+        float first = finish.Windup + Through + Rebounds, turns = pounds.Hit + Through + Rebounds;
+        AttackDef blow = second ? new AttackDef(Swing.Overhead, finish.Windup + finish.Active - first - Down, Down + Through, finish.Recovery - Through, 0f, 0f, true)
+            : new AttackDef(Swing.Overhead, finish.Windup - Down, Down + Through, Rebounds, 0f, 0f, true);
+        Begin(pounds.Clip, 0f, 0f, blow.Duration, second ? 0f : 0.25f, !second);
+        strike = second ? new Strike(pounds.Clip, turns, (turns + pounds.HitEnd - Down) * 0.5f, pounds.HitEnd - Down, pounds.HitEnd + Through, pounds.To) { Raised = 0.5f }
+            : new Strike(pounds.Clip, 0f, pounds.Draw, pounds.Hit - Down, pounds.Hit + Through, turns) { Raised = pounds.Draw / (pounds.Hit - Down) };
         attack = blow;
         striking = pounding = true;
         again = second;

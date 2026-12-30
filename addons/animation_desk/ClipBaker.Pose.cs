@@ -9,17 +9,26 @@ namespace Unblessed;
 /// Makes a movement out of a few poses that are written down: Bake.tscn -- Pose Hero Shoulder_Idle path/to/poses.json
 /// Everything is said as the body itself would: right, up, ahead, in metres; and turns as degrees forward, to the right, and over to the right.
 /// What a pose does not say it has from the one before. All bones have their keys at the moments of the poses, the engine does the rest.
+/// Bake.tscn -- Poses Hero path/to/many.json [Club/Light1 ...] makes several: the file has one entry for each, by its name. In front of the
+/// slash stands the weapon that is in his hand (Data/Weapons), and "marks" are the markers of the movement.
 public sealed partial class ClipBaker
 {
-    void Pose(string kind, string name, string from)
+    void Pose(string kind, string name, string from) => Pose(kind, name, Json.ParseString(FileAccess.GetFileAsString(from)).AsGodotDictionary());
+
+    void Poses(string kind, string from, string[] only)
+    {
+        foreach ((Variant name, Variant said) in Json.ParseString(FileAccess.GetFileAsString(from)).AsGodotDictionary())
+            if (only.Length == 0 || only.Contains(name.AsString())) Pose(kind, name.AsString(), said.AsGodotDictionary());
+    }
+
+    void Pose(string kind, string name, Godot.Collections.Dictionary said)
     {
         Node model = GD.Load<PackedScene>($"res://Art/{kind}/Models/{kind}.glb").Instantiate();
         AddChild(model);
         var skeleton = (Skeleton3D)model.FindChildren("*", "Skeleton3D", true, false)[0];
         string path = "Model/" + model.GetPathTo(skeleton);
         var body = new Figure(skeleton);
-        var grip = new HeldWeapon(WeaponType.All[0], body, this).Grip;
-        var said = Json.ParseString(FileAccess.GetFileAsString(from)).AsGodotDictionary();
+        var weapon = new HeldWeapon(name.Contains('/') ? WeaponType.Called(name.Split('/')[0]) : WeaponType.All[0], body, this);
         float length = said["length"].AsSingle();
         bool loops = said.TryGetValue("loop", out Variant l) && l.AsBool();
         var poses = said["poses"].AsGodotArray();
@@ -40,7 +49,7 @@ public sealed partial class ClipBaker
         foreach (Variant one in poses)
         {
             foreach ((Variant key, Variant value) in one.AsGodotDictionary()) pose[key] = value;
-            Take(body, grip, pose);
+            Take(body, weapon, pose);
             float at = pose["at"].AsSingle();
             made.PositionTrackInsertKey(place, at, body[Bone.Hips].LocalPosition);
             for (int i = 0; i < turns.Length; i++)
@@ -50,14 +59,20 @@ public sealed partial class ClipBaker
                 made.RotationTrackInsertKey(turns[i], at, last[i] = turn);
             }
         }
-        GD.Print(name, " ", poses.Count, " poses ", ResourceSaver.Save(made, ClipLibrary.FileOf(kind, name)));
+        if (said.TryGetValue("marks", out Variant marks))
+            foreach ((Variant mark, Variant at) in marks.AsGodotDictionary()) made.AddMarker(mark.AsString(), at.AsSingle());
+        string file = ClipLibrary.FileOf(kind, name);
+        made.ResourceName = name.GetFile();
+        DirAccess.MakeDirRecursiveAbsolute(file.GetBaseDir());
+        GD.Print(name, " ", poses.Count, " poses ", ResourceSaver.Save(made, file));
+        model.Free();
     }
 
     static Vector3 Vector(Variant v) { float[] f = v.AsFloat32Array(); return new Vector3(-f[0], f[1], f[2]); }
     static Quaternion Turned(Variant v) { float[] f = v.AsFloat32Array(); return Mathx.Turn(f[1], Vector3.Up) * Mathx.Turn(f[0], Mathx.Right) * Mathx.Turn(f[2], Mathx.Ahead); }
 
     /// The body takes this pose, from its bind pose on.
-    static void Take(Figure body, Joint grip, Godot.Collections.Dictionary pose)
+    static void Take(Figure body, HeldWeapon weapon, Godot.Collections.Dictionary pose)
     {
         body.Stand(Vector3.Zero, Quaternion.Identity, 1f);
         body.Spread();
@@ -69,7 +84,8 @@ public sealed partial class ClipBaker
             Quaternion above = joint.Parent.Rotation * body.Rest[joint.Parent.Index].Basis.GetRotationQuaternion().Inverse();
             joint.Rotation = above * Turned(by) * above.Inverse() * joint.Rotation;
         }
-        Joint hips = body[Bone.Hips], chest = body[Bone.UpperChest];
+        Joint hips = body[Bone.Hips], chest = body[Bone.UpperChest], grip = weapon.Grip;
+        string holds = weapon.Type.Hands == Hands.Bow ? "l" : "r";
         hips.Position += Vector(Of("hips", none));
         hips.Rotation = Turned(Of("hips_turn", none)) * hips.Rotation;
         Turn(body[Bone.Spine], Of("waist", none));
@@ -77,7 +93,7 @@ public sealed partial class ClipBaker
         Turn(chest, Of("chest", none));
         Turn(body[Bone.Neck], Of("neck", none));
         Turn(body[Bone.Head], Of("head", none));
-        foreach (string side in new[] { "l", "r" })
+        foreach (string side in holds == "r" ? new[] { "r", "l" } : new[] { "l", "r" }) // the other hand may lie on what the first one holds
         {
             // foot: where its ankle is. foot_turn: heel up, toes out.
             Joint thigh = body.Find("thigh_" + side), calf = body.Find("calf_" + side), foot = body.Find("foot_" + side), ball = body.Find("ball_" + side);
@@ -92,13 +108,36 @@ public sealed partial class ClipBaker
             Quaternion trunk = chest.Rotation * body.Rest[chest.Index].Basis.GetRotationQuaternion().Inverse();
             Joint upper = body.Find("upperarm_" + side), lower = body.Find("lowerarm_" + side), hand = body.Find("hand_" + side);
             Vector3 goal = upper.Position + trunk * Vector(pose["hand_" + side]), elbow = trunk * Vector(pose["elbow_" + side]);
-            if (side == "r" && pose.TryGetValue("blade", out Variant blade))
+            if (side == holds && pose.TryGetValue("blade", out Variant blade))
             {
-                // hand_r is where the fist is, blade where the weapon points, knuckles where they do.
-                Quaternion held = Mathx.Look(trunk * Vector(blade), trunk * Vector(pose["knuckles"])), wrist = held * grip.LocalRotation.Inverse();
-                TwoBone.Bend(upper, lower, hand, goal - wrist * grip.LocalPosition, elbow, 1f);
-                hand.Rotation = wrist;
+                // The hand is where the fist is, blade where the weapon points or shoots, knuckles where they do; of what shoots: where its upper
+                // side is. Without them the wrist is straight, and the knuckles go on from the forearm.
+                Vector3 points = trunk * Vector(blade);
+                bool said = pose.TryGetValue("knuckles", out Variant knuckles), haft = weapon.Type.Hands is Hands.One or Hands.Both or Hands.Pair;
+                for (int again = said ? 1 : 4; again > 0; again--)
+                {
+                    Vector3 on = said ? trunk * Vector(knuckles) : (hand.Position - lower.Position).Normalized();
+                    // Where the weapon goes on from the arm in one line, that says nothing: then they look down, as with a hammer.
+                    if (!said) on += trunk * new Vector3(0f, -1f, -0.3f) * (0.1f + 0.7f * Mathf.Pow(Mathf.Abs(on.Dot(points.Normalized())), 4f));
+                    Quaternion held = Mathx.Look(points, haft ? Mathx.Cross(on, points) : on), wrist = held * grip.LocalRotation.Inverse();
+                    TwoBone.Bend(upper, lower, hand, goal - wrist * grip.LocalPosition, elbow, 1f);
+                    hand.Rotation = wrist;
+                }
                 Wring(body, lower, hand);
+            }
+            else if (Of("haft", 0f).AsSingle() is var along && along != 0f)
+            {
+                // So many metres behind the other fist, closed around the same haft: as HeroRig.Shoulder does it in the game.
+                Transform3D made = body.Rest[hand.Index];
+                Vector3 Rests(string name) => body.Rest[body.Find(name).Index].Origin;
+                Quaternion inverse = made.Basis.GetRotationQuaternion().Inverse();
+                Vector3 fist = inverse * (Rests("index_01_" + side) - Rests("pinky_01_" + side)), palm = inverse * (Rests("middle_01_" + side) - made.Origin).Normalized();
+                Vector3 place = grip.Position - weapon.Along * along;
+                for (int again = 0; again < 4; again++)
+                {
+                    TwoBone.Bend(upper, lower, hand, place - hand.Rotation * palm * 0.07f, elbow, 1f);
+                    TwoBone.Aim(hand, hand.Rotation * fist, weapon.Along, 1f);
+                }
             }
             else
             {
@@ -107,6 +146,11 @@ public sealed partial class ClipBaker
             }
             Close(body, side, Of("fist_" + side, 0.3f).AsSingle());
         }
+        // All of him, feet as well, about the middle between them: for whoever spins.
+        Quaternion around = Mathx.Yaw(Of("around", 0f).AsSingle());
+        (Vector3 at, Quaternion now) = (hips.Position, hips.Rotation);
+        hips.Position = around * at;
+        hips.Rotation = around * now;
     }
 
     /// The forearm takes half of the twist of its hand.

@@ -29,7 +29,8 @@ public sealed class Archery : Stance
         }
 
         bool strung = on && !loosed;
-        if (strung && time < nock) Play(dt, Nocks, time / nock * mixer.Length(Nocks), 0.08f);
+        if (PlayOwn(dt)) { }
+        else if (strung && time < nock) Play(dt, Nocks, time / nock * mixer.Length(Nocks), 0.08f);
         else if (strung && time < nock + draw) Play(dt, Draws, (time - nock) / draw * mixer.Length(Draws), 0.08f);
         else if (strung) Play(dt, Holds, Mathx.Repeat(time - nock - draw, mixer.Length(Holds)), 0.15f);
         else if (loosed) Play(dt, Looses, Mathf.Min(since, mixer.Length(Looses)), 0.04f);

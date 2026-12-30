@@ -33,6 +33,8 @@ public sealed partial class WeaponType : Resource
     [Export] public float StandOff = 0.72f;
     /// How he stands with it when nothing is going on: a clip that goes round. None: as always.
     [Export] public string Ease = "";
+    /// How he stands with it otherwise, and how he holds it before him, both for as long as he likes. None: as with a sword.
+    [Export] public string Idle = "", GuardClip = "";
     /// See Force.
     [Export] public float Jolt = 1f, Bleed;
     [Export] public bool Blunt;
@@ -40,6 +42,7 @@ public sealed partial class WeaponType : Resource
     /// How he holds back a strong blow.
     [ExportGroup("Charge")]
     [Export] public string ChargeClip = "Sword_Heavy_Combo";
+    /// ChargeTo 0: all of the clip.
     [Export] public float ChargeFrom = 0.02f, ChargeTo = 0.31f;
 
     [Export] public WeaponMove[] Moves = Array.Empty<WeaponMove>();
