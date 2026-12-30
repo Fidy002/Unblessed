@@ -25,7 +25,9 @@ public sealed partial class CreatureRig : WarlordBody
         public float Thick;
         public readonly BladeTrace Trace = new();
         public BladeTrail Trail;
-        public Edge Now(float longer) => new(On.TransformPoint(Heel), On.TransformPoint(Heel.Lerp(Tip, longer)));
+        public Edge Now(float longer) => Tool?.Now(longer) ?? Stiff(longer);
+        public Wielded Tool; // null: it is stiff
+        public Edge Stiff(float longer) => Tool?.Stick(longer) ?? new(On.TransformPoint(Heel), On.TransformPoint(Heel.Lerp(Tip, longer)));
     }
 
     readonly BodyType type;
@@ -49,7 +51,9 @@ public sealed partial class CreatureRig : WarlordBody
     readonly List<MeshInstance3D> blades = new();
     Joint hand;
     float tip, crouches = -1f; // crouches: seconds until it leaps, if it does
+    Wielded tool; // null: nothing it holds moves by itself
     bool bare; // it has thrown it
+    bool shoots; // this blow is a shot
     int cuts; // which of its cuts it is at
     Vector3 at, last, velocity, lean, leanPace, bend, bendPace;
     float walkStride, runStride;
@@ -116,10 +120,10 @@ public sealed partial class CreatureRig : WarlordBody
         seat = type.SeatBone == "" ? null : figure.Find(type.SeatBone);
         FleshParts = new HurtBody(figure, Size, type.Flesh);
         foreach (BodyGrip grip in type.Grips)
-            if (grip.Kind == GripKind.Hand) { if (!grip.Pair || g.Weapon == Weapon.TwinBlades) Hold((Weapon)(((int)g.Weapon + grip.Next) % 4), grip); }
+            if (grip.Kind != GripKind.Own) { if (!grip.Pair || g.Weapon == Weapon.TwinBlades) if (Arming.In(grip, g.Weapon) is Weapon weapon) Hold(weapon, grip); }
             else if (grip.Kind == GripKind.Own) Add(new Claw { Name = grip.Name, On = figure.Find(grip.Bone), Heel = grip.Heel, Tip = grip.Tip, Thick = grip.Thick });
         Reach = type.Reach * Size;
-        Length = steel != null ? tip * type.Arms * Size : claws.Count > 0 ? claws.Max(c => c.Heel.DistanceTo(c.Tip)) * Size : Size;
+        Length = tool != null ? tool.Length : steel != null ? tip * type.Arms * Size : claws.Count > 0 ? claws.Max(c => c.Heel.DistanceTo(c.Tip)) * Size : Size;
         beat = (uint)g.Seed % 100 * 0.1f;
         figure.Stand(where, Mathx.Yaw(facing), Size);
         Step(1e-3f, where, yawNow);
@@ -128,10 +132,21 @@ public sealed partial class CreatureRig : WarlordBody
     /// What it carries in this hand. A pair needs two of them.
     void Hold(Weapon weapon, BodyGrip grip)
     {
+        if (Arming.Moves(weapon))
+        {
+            WeaponType kind = WeaponType.Called(weapon.ToString());
+            Joint teeth = grip.Kind == GripKind.Maw ? new Joint("weapon", figure.Find(grip.Bone)) { LocalPosition = grip.Heel, LocalRotation = Arming.Bitten(weapon) } : null;
+            tool = new Wielded(new HeldWeapon(kind, figure, this, teeth), figure.Find("hand_r"));
+            tool.Held.Grip.LocalScale = Vector3.One * type.Arms;
+            Add(new Claw { Name = grip.Name, On = tool.Held.Grip, Tool = tool, Thick = tool.Thick });
+            hand = tool.Held.Grip;
+            return;
+        }
         var made = GD.Load<PackedScene>(FiendRig.ModelOf(weapon, false));
         steel ??= made;
         // A hand without fingers holds it across, like the others.
-        Joint held = grip.Bone.StartsWith("hand_") ? FiendRig.Grip(figure, grip.Bone[^1]) : new Joint("weapon", figure.Find(grip.Bone)) { LocalPosition = new Vector3(0f, -0.1f, 0f), LocalRotation = Mathx.Look(Vector3.Up, Mathx.Ahead) };
+        Joint held = grip.Kind == GripKind.Maw ? new Joint("weapon", figure.Find(grip.Bone)) { LocalPosition = grip.Heel, LocalRotation = Arming.Bitten(weapon) }
+            : grip.Bone.StartsWith("hand_") ? FiendRig.Grip(figure, grip.Bone[^1]) : new Joint("weapon", figure.Find(grip.Bone)) { LocalPosition = new Vector3(0f, -0.1f, 0f), LocalRotation = Mathx.Look(Vector3.Up, Mathx.Ahead) };
         held.LocalScale = Vector3.One * type.Arms;
         Node3D it = made.Instantiate<Node3D>();
         AddChild(it);
@@ -141,8 +156,8 @@ public sealed partial class CreatureRig : WarlordBody
         foreach (MeshInstance3D part in metal) { part.ExtraCullMargin = 6f; part.SetInstanceShaderParameter("glow_colour", shine.Rim / most); }
         blades.AddRange(metal);
         float end = metal.Max(m => m.GetAabb().End.Y);
-        if (hand == null) tip = end;
-        (float heel, float thick) = weapon switch { Weapon.Cleaver => (0.15f, 0.1f), Weapon.Maul => (0.25f, 0.17f), Weapon.Spear => (0.2f, 0.07f), _ => (0.12f, 0.07f) };
+        if (tip == 0f) tip = end;
+        (float heel, float thick) = Arming.Steel(weapon);
         Add(new Claw { Name = grip.Name, On = held, Heel = Vector3.Up * heel, Tip = Vector3.Up * end, Thick = thick * type.Arms });
         hand ??= held;
     }
@@ -166,7 +181,7 @@ public sealed partial class CreatureRig : WarlordBody
         int asked = On != null ? -1 - move : move; // from up there it is another matter
         if (best.TryGetValue(asked, out float known)) return known;
         figure.Stand(Vector3.Up * (On != null ? at.Y - Ground : 0f), Quaternion.Identity, Size);
-        float there = Meeting.Of(mixer, school.Strokes[move], school.Bearings[move], claws.ConvertAll(c => (c.Name, (Func<Edge>)(() => c.Now(1f)))));
+        float there = Meeting.Of(mixer, school.Strokes[move], school.Bearings[move], claws.ConvertAll(c => (c.Name, (Func<Edge>)(() => c.Stiff(1f)))));
         figure.Stand(at, Mathx.Yaw(facing), Size);
         return best[asked] = there > 0f ? there : base.Best(move);
     }
@@ -183,6 +198,7 @@ public sealed partial class CreatureRig : WarlordBody
             _ => school.Strokes[move]
         };
         cuts = 0;
+        shoots = tool != null && stroke.Way.Clip.StartsWith(Genome.Weapon + "/") && Arming.Shoots(Genome.Weapon, WarlordMoves.ArtOf(Genome, move));
         crouches = move == WarlordMoves.LeapIndex ? WarlordMoves.Crouch(Genome) : -1f;
         Begin(Doing.Attack, def.Duration, Mathf.Clamp((def.Windup - def.Hold) * 0.6f, 0.12f, 0.6f));
     }
@@ -254,6 +270,7 @@ public sealed partial class CreatureRig : WarlordBody
         if (passed <= 0f) momentum.ShowAgain();
         else Pose(passed);
         figure.Show();
+        tool?.Step(passed, doing == Doing.Attack ? time : -1f, attack, shoots, at, Mathx.Yaw(facing));
         Sweep(passed);
         foreach (Claw c in claws) c.Trail.Draw(dt);
     }
@@ -356,7 +373,7 @@ public sealed partial class CreatureRig : WarlordBody
                 for (int i = 0; i < stroke.Cuts.Length; i++)
                 {
                     (float from, float to, string[] what) = stroke.Cuts[i];
-                    if (bare && blades.Count > 0 && c.On.Name == "weapon" || shown < from || before > to || what.Length > 0 && Array.IndexOf(what, c.Name) < 0) continue;
+                    if (shoots || bare && blades.Count > 0 && c.On.Name == "weapon" || shown < from || before > to || what.Length > 0 && Array.IndexOf(what, c.Name) < 0) continue;
                     live = true;
                     if (i > cuts) { cuts = i; Again?.Invoke(); }
                 }
@@ -369,6 +386,7 @@ public sealed partial class CreatureRig : WarlordBody
 
     public override Node3D Copy(float share = 1f)
     {
+        if (tool != null && shoots) return tool.Copy(share);
         var root = new Node3D();
         if (steel != null)
         {

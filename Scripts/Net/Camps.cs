@@ -63,11 +63,11 @@ public sealed partial class Camps : Node
         }
     }
 
-    void Rehearse(StrayKind kind, CoatKind coat)
+    void Rehearse(StrayKind kind, CoatKind coat, Weapon? holds = null)
     {
         var rig = new StrayRig();
         AddChild(rig);
-        rig.Build(StrayGenome.Create(1, 0, kind), coat, Vector3.Down * 60f, 0f);
+        rig.Build(StrayGenome.Create(1, 0, kind, holds), coat, Vector3.Down * 60f, 0f);
         rig.QueueFree();
     }
 
@@ -149,7 +149,7 @@ public sealed partial class Camps : Node
     /// Everything they need is read now and not in the moment somebody comes near.
     public void Rehearse()
     {
-        foreach (StrayKind kind in Enum.GetValues<StrayKind>()) Rehearse(kind, CoatKind.None);
+        foreach (StrayKind kind in Enum.GetValues<StrayKind>()) for (int i = 0; i < StrayGenome.Armoury(kind); i++) Rehearse(kind, CoatKind.None, (Weapon)i);
         foreach (string piece in Soldier.Wears) armour.Add(Wardrobe.Cloth(piece));
         foreach (WeaponKind weapon in Enum.GetValues<WeaponKind>())
         {

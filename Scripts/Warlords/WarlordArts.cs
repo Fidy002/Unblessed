@@ -30,6 +30,7 @@ public sealed partial class Warlord
             case Art.Boulder: Strike(aim, dice, enraged); break;
             case Art.Quake: Quake(enraged); break;
             case Art.Javelin: Javelin(aim, enraged); break;
+            case Art.Fan: foreach (float turn in fan) Javelin(Beside(aim, turn), enraged && turn == 0f); break;
             case Art.Hail: Hail(aim, dice, enraged); break;
             case Art.Crescent: Crescent(aim); break;
             case Art.Sown: Sown(dice, enraged); break;
@@ -102,6 +103,9 @@ public sealed partial class Warlord
 
     const float HurlThick = 0.45f;
     static float HurlFar(float distance) => Mathf.Clamp(distance + 3f, 9f, 22f);
+
+    static readonly float[] fan = { 0f, 16f, -16f };
+    Vector3 Beside(Vector3 aim, float turn) => GlobalPosition + Mathx.Yaw(turn) * (aim - GlobalPosition);
 
     void Javelin(Vector3 aim, bool enraged)
     {
@@ -240,11 +244,15 @@ public sealed partial class Warlord
             case Art.Hurl: Hazards.Warn(from, way, HurlFar(distance) + ThrownHalf, ThrownHalf + HurlThick + Man, 2.4f, Element, ready, gone); break;
             case Art.Crescent: Hazards.Warn(from + way * (Rig.Reach * 0.55f), way, CrescentSpeed * CrescentLife, 0.42f * CrescentWide + CrescentThick + Man, 0f, Element, ready, gone); break;
             case Art.Charge: Hazards.Warn(chargeFrom + way * (Rig.Reach * 0.6f), way, distance, ChargeHalf, 0f, Element, ready, gone); break;
-            case Art.Javelin:
-                Vector3 start = Low(way, JavelinFrom, 1.3f), line = (warnedAim + Vector3.Up * 0.95f - start).Normalized();
-                float far = Floor.Ray(start, start + line * JavelinFar, out Vector3 stopped) ? stopped.DistanceTo(start) : JavelinFar;
-                Hazards.Warn(start + Vector3.Down * 1.2f, way, Mathf.Max(2f, far * line.Flat().Length()), JavelinThick + Man, 0f, Element, ready, gone);
-                break;
+            case Art.Javelin: Line(warnedAim); break;
+            case Art.Fan: foreach (float turn in fan) Line(Beside(warnedAim, turn)); break;
+        }
+
+        void Line(Vector3 aim)
+        {
+            Vector3 way = Toward(aim, out _), start = Low(way, JavelinFrom, 1.3f), line = (aim + Vector3.Up * 0.95f - start).Normalized();
+            float far = Floor.Ray(start, start + line * JavelinFar, out Vector3 stopped) ? stopped.DistanceTo(start) : JavelinFar;
+            Hazards.Warn(start + Vector3.Down * 1.2f, way, Mathf.Max(2f, far * line.Flat().Length()), JavelinThick + Man, 0f, Element, ready, gone);
         }
     }
 

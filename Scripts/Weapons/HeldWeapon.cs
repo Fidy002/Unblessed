@@ -38,7 +38,8 @@ public sealed class HeldWeapon
     public IEnumerable<Node3D> Pieces => Shield is { Visible: true } ? new[] { Body, Shield } : new[] { Body };
 
     /// home: whatever these pieces are to be thrown away with.
-    public HeldWeapon(WeaponType type, Figure figure, Node3D home)
+    /// fist: where a blade would lie, along its Up, for hands without fingers and for jaws.
+    public HeldWeapon(WeaponType type, Figure figure, Node3D home, Joint fist = null)
     {
         Type = type;
         bool lefty = type.Hands == Hands.Bow;
@@ -59,21 +60,28 @@ public sealed class HeldWeapon
         }
 
         // The grip runs from the little finger to the index finger, and an edge leads with the knuckles.
-        Vector3 up = (Rest("index_01_" + side) - Rest("pinky_01_" + side)).Normalized(), along = (Rest("middle_01_" + side) - Rest("hand_" + side)).Normalized();
-        Grip = Held(side, Rest("hand_" + side).Lerp(Rest("middle_01_" + side), 0.85f) + Vector3.Down * 0.03f, type.Hands switch
+        if (fist != null) Grip = new Joint("held", fist.Parent) { LocalPosition = fist.LocalPosition, LocalRotation = fist.LocalRotation * Arming.Seat(type.Hands), LocalScale = fist.LocalScale };
+        else Grip = InHand();
+        Joint InHand()
         {
-            Hands.Either => Mathx.Look(up, along),
-            Hands.Bow => Mathx.Look(along, up),
-            // Its stock lies in the hand with the palm half up, as one holds something with a trigger.
-            Hands.Crossbow => Mathx.Look(up, Vector3.Down * 0.85f + along * 0.5f),
-            _ => Mathx.Look(up, Mathx.Cross(along, up))
-        });
+            Vector3 up = (Rest("index_01_" + side) - Rest("pinky_01_" + side)).Normalized(), along = (Rest("middle_01_" + side) - Rest("hand_" + side)).Normalized();
+            return Held(side, Rest("hand_" + side).Lerp(Rest("middle_01_" + side), 0.85f) + Vector3.Down * 0.03f, type.Hands switch
+            {
+                Hands.Either => Mathx.Look(up, along),
+                Hands.Bow => Mathx.Look(along, up),
+                // Its stock lies in the hand with the palm half up, as one holds something with a trigger.
+                Hands.Crossbow => Mathx.Look(up, Vector3.Down * 0.85f + along * 0.5f),
+                _ => Mathx.Look(up, Mathx.Cross(along, up))
+            });
+        }
         gripHome = new Transform3D(new Basis(Grip.LocalRotation), Grip.LocalPosition);
         home.AddChild(Body = new Node3D { Name = "Weapon", TopLevel = true });
         stave = Part(type.Model, Body);
-        if (type.OffHand != null)
+        if (type.OffHand != null && fist == null)
         {
-            Guard = Held("l", Rest("hand_l") + Vector3.Up * 0.07f, Quaternion.Identity); // it lies on the forearm
+            Vector3 upL = (Rest("index_01_l") - Rest("pinky_01_l")).Normalized(), alongL = (Rest("middle_01_l") - Rest("hand_l")).Normalized();
+            Guard = type.Hands == Hands.Pair ? Held("l", Rest("hand_l").Lerp(Rest("middle_01_l"), 0.85f) + Vector3.Down * 0.03f, Mathx.Look(upL, Mathx.Cross(alongL, upL)))
+                : Held("l", Rest("hand_l") + Vector3.Up * 0.07f, Quaternion.Identity); // it lies on the forearm
             guardHome = new Transform3D(new Basis(Guard.LocalRotation), Guard.LocalPosition);
             home.AddChild(Shield = new Node3D { Name = "Shield", TopLevel = true });
             Part(type.OffHand, Shield);

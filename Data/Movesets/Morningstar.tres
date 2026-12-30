@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="Moveset" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/MovesetMove.cs" id="1_228p6"]
+[ext_resource type="Script" path="res://Scripts/Data/Moveset.cs" id="2_m3my6"]
+
+[sub_resource type="Resource" id="Resource_fuaw8"]
+script = ExtResource("1_228p6")
+Name = "Side"
+Damage = 24.0
+Lunge = 1.6
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_v21ev"]
+script = ExtResource("1_228p6")
+Name = "Back"
+Swing = 4
+Recovery = 0.75
+Damage = 22.0
+Lunge = 1.4
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_twemu"]
+script = ExtResource("1_228p6")
+Name = "Overhead"
+Swing = 1
+Recovery = 1.0
+Damage = 36.0
+Lunge = 1.6
+Heavy = true
+Shock = 3.0
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_qrb3o"]
+script = ExtResource("1_228p6")
+Name = "Whirl"
+Swing = 1
+Recovery = 1.2
+Damage = 40.0
+Heavy = true
+Shock = 4.0
+Art = 2
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_cie42"]
+script = ExtResource("1_228p6")
+Name = "Lunge"
+Recovery = 1.0
+Damage = 30.0
+Lunge = 5.5
+Cuts = PackedStringArray("right")
+
+[resource]
+script = ExtResource("2_m3my6")
+Moves = [SubResource("Resource_fuaw8"), SubResource("Resource_v21ev"), SubResource("Resource_twemu"), SubResource("Resource_qrb3o"), SubResource("Resource_cie42")]
+Calm = PackedStringArray("Side Back:q Overhead:h", "Back Side:q", "Overhead:h Back", "Lunge Back:q", "Whirl Lunge", "Side:h Back:q Lunge", "Whirl:l Side:q", "Overhead Side:q Back:q")
+Furious = PackedStringArray("Side Back:q Side:q Overhead:l", "Lunge Side:q Back:q Whirl:h", "Whirl Lunge:q Overhead:h")

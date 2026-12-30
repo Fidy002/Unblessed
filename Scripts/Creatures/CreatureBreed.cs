@@ -21,9 +21,17 @@ public sealed class CreatureBreed : Breed
     {
         Weapon weapon = Armed ? g.Weapon : default;
         if (schools.TryGetValue(weapon, out School known)) return known;
-        var sets = new List<(string, Moveset)>();
-        if (body.Own != null) sets.Add(("", body.Own));
-        if (Armed) sets.Add((weapon + "/", Moveset.Of(weapon)));
+        var sets = new List<(string, Moveset, string, string)>();
+        if (body.Own != null) sets.Add(("", body.Own, null, null));
+        BodyGrip[] hands = System.Array.FindAll(body.Grips, g => g.Kind == GripKind.Hand && !g.Pair);
+        foreach (BodyGrip grip in body.Grips)
+        {
+            if (grip.Kind == GripKind.Own || grip.Pair || Arming.In(grip, weapon) is not Weapon held) continue;
+            if (grip.Kind == GripKind.Maw) { sets.Add((Arming.Maw(held) + "/", Moveset.Called(Arming.Maw(held)), null, grip.Name)); continue; }
+            // Each of many arms fights with what it holds; two hands alone do everything together.
+            bool alone = hands.Length > 1;
+            sets.Add((held + "/", Moveset.Of(held), !alone ? null : Arming.Shoots(held) ? "both" : grip.Bone, alone ? grip.Name : null));
+        }
         return schools[weapon] = new School(body.Name, sets.ToArray());
     }
 

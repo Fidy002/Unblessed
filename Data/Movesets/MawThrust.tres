@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="Moveset" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/MovesetMove.cs" id="1_6ojax"]
+[ext_resource type="Script" path="res://Scripts/Data/Moveset.cs" id="2_wfwyx"]
+
+[sub_resource type="Resource" id="Resource_viak5"]
+script = ExtResource("1_6ojax")
+Name = "Thrust"
+Swing = 2
+Recovery = 0.65
+Damage = 24.0
+Lunge = 1.8
+
+[sub_resource type="Resource" id="Resource_q7ekd"]
+script = ExtResource("1_6ojax")
+Name = "Rush"
+Swing = 2
+Recovery = 0.95
+Damage = 30.0
+Lunge = 6.5
+Heavy = true
+
+[sub_resource type="Resource" id="Resource_64mjc"]
+script = ExtResource("1_6ojax")
+Name = "Sweep"
+Recovery = 0.75
+Damage = 18.0
+
+[sub_resource type="Resource" id="Resource_i02pl"]
+script = ExtResource("1_6ojax")
+Name = "Toss"
+Swing = 4
+Recovery = 0.9
+Damage = 28.0
+Lunge = 1.2
+Heavy = true
+
+[resource]
+script = ExtResource("2_wfwyx")
+Moves = [SubResource("Resource_viak5"), SubResource("Resource_q7ekd"), SubResource("Resource_64mjc"), SubResource("Resource_i02pl")]
+Calm = PackedStringArray("Thrust Thrust:q", "Sweep Thrust:q", "Rush", "Toss:h", "Thrust Rush:h")
+Furious = PackedStringArray("Thrust Thrust:q Rush:h", "Sweep Toss:q Rush")

@@ -34,10 +34,10 @@ sealed class PoseWriter
         foreach (Limb l in limbs) this.limbs[l.End] = l;
     }
 
-    static float Number(string word) => float.Parse(word, CultureInfo.InvariantCulture);
+    internal static float Number(string word) => float.Parse(word, CultureInfo.InvariantCulture);
     /// To its right is -X.
     static Vector3 Place(string[] words, int at) => new(-Number(words[at]), Number(words[at + 1]), Number(words[at + 2]));
-    static Quaternion Turned(float pitch, float yaw, float roll) => (Mathx.Yaw(yaw) * Mathx.Turn(pitch, Mathx.Right) * Mathx.Turn(roll, Mathx.Ahead)).Normalized();
+    internal static Quaternion Turned(float pitch, float yaw, float roll) => (Mathx.Yaw(yaw) * Mathx.Turn(pitch, Mathx.Right) * Mathx.Turn(roll, Mathx.Ahead)).Normalized();
 
     void Take(string words)
     {

@@ -1019,6 +1019,9 @@ msgstr "Streithammer"
 msgid "Spear"
 msgstr "Speer"
 
+msgid "Morningstar"
+msgstr "Morgenstern"
+
 msgid "TwinBlades"
 msgstr "Zwillingsklingen"
 

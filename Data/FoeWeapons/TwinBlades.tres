@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/WeaponType.cs" id="type"]
+[ext_resource type="PackedScene" path="res://Art/Arms/Held/Blade.tscn" id="steel"]
+
+[resource]
+script = ExtResource("type")
+Title = "Twin blades"
+Model = ExtResource("steel")
+OffHand = ExtResource("steel")
+Hands = 5
+Heel = 0.12
+Tip = 0.93
+Thickness = 0.07
+Pitch = 1.1

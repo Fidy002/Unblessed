@@ -10,7 +10,7 @@ namespace Unblessed;
 /// Makes the placeholder bodies for the boss lab: plain blocks on real bones, their files in Data/Bodies and Data/Movesets, and a first
 /// version of every movement they need. They stand in for bodies that do not exist yet. A movement that is there already is never touched.
 ///   godot --headless --path . res://addons/animation_desk/Bake.tscn -- Trials
-static class TrialBodies
+static partial class TrialBodies
 {
     const string Art = "res://Art/Trials/";
     static readonly Color stone = new(0.46f, 0.45f, 0.43f), dark = new(0.2f, 0.19f, 0.2f), bright = new(0.72f, 0.5f, 0.2f);
@@ -193,7 +193,8 @@ static class TrialBodies
             {
                 Claw("horns", "head", new Vector3(0f, 0f, 0.1f), new Vector3(0f, 0f, 0.62f), 0.16f),
                 Claw("paw_r", "front_r_foot", heel, tip, 0.13f), Claw("paw_l", "front_l_foot", heel, tip, 0.13f),
-                Claw("hoof_r", "hind_r_foot", heel, new Vector3(0f, -0.1f, -0.1f), 0.14f), Claw("hoof_l", "hind_l_foot", heel, new Vector3(0f, -0.1f, -0.1f), 0.14f)
+                Claw("hoof_r", "hind_r_foot", heel, new Vector3(0f, -0.1f, -0.1f), 0.14f), Claw("hoof_l", "hind_l_foot", heel, new Vector3(0f, -0.1f, -0.1f), 0.14f),
+                new BodyGrip { Name = "maw", Bone = "head", Kind = GripKind.Maw, Heel = new Vector3(0f, -0.08f, 0.28f) }
             },
             Flesh = new[]
             {

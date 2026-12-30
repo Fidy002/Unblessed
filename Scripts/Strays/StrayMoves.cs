@@ -106,10 +106,21 @@ sealed class StrayMoves
     public Vector3 Stepped(int limb) => stepped[limb];
     public float Lifted(int limb) => lifted[limb];
 
-    public void Begin(StrayAct act)
+    /// The blows of a weapon it has found.
+    public void Learn(StrayKind kind, IEnumerable<string> clips) => mixer.Learn(kind.ToString(), clips.ToArray());
+    /// Metres to a man whom this blow meets best, for one of size 1. 0: nobody.
+    public float Meets(Stroke blow, Func<Edge> edge)
+    {
+        float far = Meeting.Of(mixer, blow, 0f, new[] { ("right", edge) });
+        Body.Spread();
+        return far;
+    }
+
+    /// learnt: null if it is one of its own.
+    public void Begin(StrayAct act, Stroke learnt)
     {
         if (share > 0.05f) momentum.Change(0.2f);
-        blow = Blow(act);
+        blow = learnt?.Way ?? Blow(act);
     }
 
     /// moving: how much of its steps is to be seen. reach: how far they go compared to those in the clip, and which way.

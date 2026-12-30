@@ -27,6 +27,7 @@ public sealed partial class ClipBaker : Node3D
 
     void Bake(string kind, string[] wanted)
     {
+        if (kind == "Arsenal") { TrialBodies.Arsenal(this); Bake(Everybody, wanted); StageStray(StrayKind.Wolf, Jaws); return; }
         if (kind == "Trials") { TrialBodies.Make(this, StageTrial); return; }
         if (Enum.TryParse(kind, out StrayKind stray)) { StageStray(stray); return; }
         bool hero = kind == "Hero", arm = kind == "Arm";
@@ -68,7 +69,7 @@ public sealed partial class ClipBaker : Node3D
         Stage(kind, scene, body, path);
     }
 
-    const string Everybody = "Movesets";
+    const string Everybody = "Movesets", Jaws = "Jaws"; // what is struck with the teeth is made on the wolf
 
     /// A blow everybody shares, fitted to this body: poses and markers at the same moments, and from then on its own.
     static void Own(string kind, string name, Figure body, string path)
@@ -194,7 +195,7 @@ public sealed partial class ClipBaker : Node3D
     }
 
     /// at: the moments of the keys, 0 to 1. A loop needs none at its end: it runs on into the first one.
-    static Animation Write(Clip clip, Figure body, string path, float[] at, bool loops, float seconds)
+    internal static Animation Write(Clip clip, Figure body, string path, float[] at, bool loops, float seconds)
     {
         var made = new Animation { Length = seconds, Step = 1f / Clip.Rate, LoopMode = loops ? Animation.LoopModeEnum.Linear : Animation.LoopModeEnum.None };
         int Track(Animation.TrackType type, Joint joint)
@@ -303,6 +304,14 @@ public sealed partial class ClipBaker : Node3D
         var skeleton = root.GetNode<Skeleton3D>(path);
         foreach (Weapon weapon in Enum.GetValues<Weapon>())
         {
+            if (Arming.Moves(weapon))
+            {
+                if (skeleton.HasNode(weapon.ToString())) continue;
+                var home = new Node3D();
+                Hang(root, skeleton, WeaponType.Called(weapon.ToString()).Model, new HeldWeapon(WeaponType.Called(weapon.ToString()), body, home).Grip, weapon.ToString(), false);
+                home.Free();
+                continue;
+            }
             string model = FiendRig.ModelOf(weapon, kind == nameof(Kind.Koloss));
             if (!ResourceLoader.Exists(model) || skeleton.HasNode(weapon.ToString())) continue;
             Hang(root, skeleton, GD.Load<PackedScene>(model), FiendRig.Grip(body, 'r'), weapon.ToString(), weapon == Weapon.Cleaver);
@@ -319,9 +328,10 @@ public sealed partial class ClipBaker : Node3D
     }
 
     /// In its mesh the bones of a stray lie side by side. Here the mesh hangs on its puppet instead, where a hand follows its arm.
-    void StageStray(StrayKind kind)
+    void StageStray(StrayKind kind, string named = null)
     {
-        string file = $"res://Scenes/Animation/{kind}.tscn", path = "Model/Skeleton3D";
+        named ??= kind.ToString();
+        string file = $"res://Scenes/Animation/{named}.tscn", path = "Model/Skeleton3D";
         StrayStance stance = StrayStance.Of(kind);
         var shape = StrayRig.ShapeOf(kind);
         Node made = shape.Body.Instantiate(PackedScene.GenEditState.Instance);
@@ -331,7 +341,7 @@ public sealed partial class ClipBaker : Node3D
         if (FileAccess.FileExists(file)) root = GD.Load<PackedScene>(file).Instantiate(PackedScene.GenEditState.Main);
         else
         {
-            root = new Node3D { Name = kind.ToString() };
+            root = new Node3D { Name = named };
             void Own(Node on, Node what) { on.AddChild(what); what.Owner = root; }
             var model = new Node3D { Name = "Model" };
             Own(root, model);
@@ -346,7 +356,14 @@ public sealed partial class ClipBaker : Node3D
             mesh.Skin = Fitted(mesh.Skin, flat, body, stance);
             mesh.Skeleton = mesh.GetPathTo(body);
         }
-        Fill(kind.ToString(), root, new Figure(puppet), path);
+        var bones = new Figure(puppet);
+        if (named == Jaws && !root.HasNode("Model/Skeleton3D/MawCut"))
+        {
+            Scripted(root, "holds.gd");
+            foreach (Weapon weapon in new[] { Weapon.Cleaver, Weapon.Maul, Weapon.Spear })
+                Hang(root, root.GetNode<Skeleton3D>(path), GD.Load<PackedScene>(FiendRig.ModelOf(weapon, false)), StrayRig.Teeth(bones, stance, weapon), Arming.Maw(weapon), false);
+        }
+        Fill(named, root, bones, path);
         puppet.Free();
     }
 
@@ -378,14 +395,16 @@ public sealed partial class ClipBaker : Node3D
         var plays = root.GetNode<AnimationPlayer>("Animations");
         AnimationLibrary all = plays.GetAnimationLibrary("");
         if (!all.HasAnimation("RESET")) all.AddAnimation("RESET", Rest(body, path));
-        foreach (string name in DirAccess.GetFilesAt($"res://Animations/{kind}").Where(f => f.EndsWith(".tres")).Select(f => f.GetBaseName()))
+        string files = kind == Jaws ? Everybody : kind;
+        foreach (string name in DirAccess.GetFilesAt($"res://Animations/{files}").Where(f => f.EndsWith(".tres")).Select(f => f.GetBaseName()))
             if (!all.HasAnimation(name)) all.AddAnimation(name, GD.Load<Animation>(ClipLibrary.FileOf(kind, name)));
-        foreach (string folder in DirAccess.GetDirectoriesAt($"res://Animations/{kind}"))
+        foreach (string folder in DirAccess.GetDirectoriesAt($"res://Animations/{files}"))
         {
+            if (files == Everybody && folder.StartsWith("Maw") != (kind == Jaws)) continue;
             if (!plays.HasAnimationLibrary(folder)) plays.AddAnimationLibrary(folder, new AnimationLibrary());
             AnimationLibrary set = plays.GetAnimationLibrary(folder);
-            foreach (string name in DirAccess.GetFilesAt($"res://Animations/{kind}/{folder}").Where(f => f.EndsWith(".tres")).Select(f => f.GetBaseName()))
-                if (!set.HasAnimation(name)) set.AddAnimation(name, GD.Load<Animation>(ClipLibrary.FileOf(kind, folder + "/" + name)));
+            foreach (string name in DirAccess.GetFilesAt($"res://Animations/{files}/{folder}").Where(f => f.EndsWith(".tres")).Select(f => f.GetBaseName()))
+                if (!set.HasAnimation(name)) set.AddAnimation(name, GD.Load<Animation>(ClipLibrary.FileOf(files, folder + "/" + name)));
         }
         var packed = new PackedScene();
         packed.Pack(root);

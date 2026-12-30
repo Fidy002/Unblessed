@@ -33,7 +33,7 @@ public sealed partial class Stray : Foe
     CoatKind coat;
     Aura aura;
     float health = 1f, shownTime;
-    bool showing, judged, awake, dead;
+    bool showing, judged, awake, dead, loosed;
 
     // Everybody but the host: where it is said to be.
     Vector3 toldAt, toldPace;
@@ -138,7 +138,8 @@ public sealed partial class Stray : Foe
         shownTime += dt;
         if (before < blow.Windup && shownTime >= blow.Windup)
         {
-            if (act == StrayAct.Stab) Sfx.Play(Sound.HeavySwing, GlobalPosition, 0.6f, 1.05f);
+            if (Genome.Of(act)?.Shoots == true) { }
+            else if (act == StrayAct.Stab || Genome.Of(act) != null) Sfx.Play(Sound.HeavySwing, GlobalPosition, 0.6f, 1.05f);
             else Sfx.Play(Sound.Swing, GlobalPosition, act == StrayAct.Snap ? 0.35f : 0.5f, act is StrayAct.Snap or StrayAct.Dart ? 1.6f : 1.3f);
         }
         if (shownTime >= blow.Duration) showing = false;
@@ -163,7 +164,7 @@ public sealed partial class Stray : Foe
     {
         Player me = Player.Local;
         if (judged || !showing || !IsAlive || me == null || !what.Touches(me.Flesh.Parts, thickness, out Vector3 at)) return;
-        if (!Lands(me, blow, StrayGenome.Cuts(act), at, out bool blood)) return;
+        if (!Lands(me, blow, Genome.Cuts(act), at, out bool blood)) return;
         judged = true;
         if (blood) Rig.Freeze(0.05f);
     }
@@ -320,7 +321,13 @@ public sealed partial class Stray : Foe
                 if (act == StrayAct.Leap && mindTime >= blow.Windup && mindTime < blow.Windup + blow.Active) { Leap((mindTime - blow.Windup) / blow.Active); return; }
                 if (flying) { GlobalPosition = leapTo; flying = false; fall = 0f; }
                 // Whoever strikes where he stands steps in with it. The others throw their whole body forward.
-                if (act is StrayAct.Slam or StrayAct.Snap or StrayAct.Stab) velocity = Ahead * blow.LungeSpeed(mindTime - blow.Windup + 0.12f, blow.Active + 0.14f);
+                if (Genome.Of(act) is StrayBlow learnt)
+                {
+                    float runs = Mathf.Min(0.12f + 0.07f * blow.Lunge, blow.Windup * 0.5f);
+                    velocity = Ahead * blow.LungeSpeed(mindTime - blow.Windup + runs, runs + blow.Active);
+                    if (learnt.Shoots && !loosed && mindTime >= blow.Windup) Loose(distance, above);
+                }
+                else if (act is StrayAct.Slam or StrayAct.Snap or StrayAct.Stab) velocity = Ahead * blow.LungeSpeed(mindTime - blow.Windup + 0.12f, blow.Active + 0.14f);
                 else if (act is StrayAct.Charge or StrayAct.Dart) velocity = Ahead * blow.LungeSpeed(mindTime - blow.Windup, blow.Active);
                 if (act == StrayAct.Leap && mindTime < blow.Windup && mindTime + dt >= blow.Windup) Aim(distance, above);
                 if (mindTime >= blow.Duration)
@@ -332,6 +339,7 @@ public sealed partial class Stray : Foe
                         StrayKind.Sexton => Chance.Range(0.5f, 1.3f),
                         _ => Chance.Range(1.1f, 2.6f)
                     };
+                    if (Genome.Of(act)?.Shoots == true) rest += 1.2f;
                     side = -side;
                     prey = ChoosePrey();
                     Enter(Mind.Stalk);
@@ -414,13 +422,18 @@ public sealed partial class Stray : Foe
     /// The first of all it can do that would reach its prey from here.
     bool Choose(Vector3 toward, float distance, float above, out StrayAct next)
     {
-        foreach (StrayAct one in Genome.Acts)
+        // Whoever carries something mostly uses it, and not always in the same way.
+        int learnt = Genome.Learnt.Length, first = learnt > 0 ? Chance.Range(0, learnt) : 0, all = learnt + Genome.Acts.Length;
+        bool own = learnt == 0 || Chance.Value < 0.3f;
+        for (int i = 0; i < all; i++)
         {
+            int at = own ? i - Genome.Acts.Length : i;
+            StrayAct one = at < 0 ? Genome.Acts[i] : at < learnt ? (StrayAct)((int)StrayAct.Armed + (first + at) % learnt) : Genome.Acts[at - learnt];
             next = one;
             (float least, float most) = Genome.Reach(one);
             if (distance < least || distance >= most || above >= StrayGenome.Climbs(one)) continue;
             if (Rooted && one is (StrayAct.Leap or StrayAct.Charge or StrayAct.Dart)) continue;
-            if (one is (StrayAct.Charge or StrayAct.Dart) && Barred(toward * distance + Vector3.Up * above)) continue;
+            if ((one is StrayAct.Charge or StrayAct.Dart || Genome.Of(one) is { } weapon && (weapon.Shoots || weapon.Def.Lunge > 2f)) && Barred(toward * distance + Vector3.Up * above)) continue;
             return true;
         }
         next = default;
@@ -430,8 +443,35 @@ public sealed partial class Stray : Foe
     /// A wall is between them, or it would run its head against it.
     bool Barred(Vector3 way) => Free(GlobalPosition + Vector3.Up * 0.75f, way, 0.25f) < way.Length() - 0.01f;
 
+    // Metres per second, and per second squared: slow enough to see it coming.
+    const float ArrowSpeed = 26f, ArrowDrop = 5f;
+
+    void Loose(float distance, float above)
+    {
+        loosed = true;
+        Vector3 from = Rig.ArrowFrom, middle = GlobalPosition + Vector3.Up * 1.2f;
+        if (Floor.Ray(middle, from, out _)) from = middle;
+        float seconds = Mathf.Max(distance, 1f) / ArrowSpeed, rise = GlobalPosition.Y + above + 1.1f - from.Y;
+        Rpc(MethodName.LooseRpc, from, Ahead * ArrowSpeed + Vector3.Up * (rise / seconds + 0.5f * ArrowDrop * seconds));
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void LooseRpc(Vector3 from, Vector3 velocity)
+    {
+        Sfx.Play(Sound.Loose, from, 0.65f);
+        AttackDef def = blow;
+        bool Meets(BladeTrace trace)
+        {
+            Player me = Player.Local;
+            if (me == null || me.IsDown || !trace.Touches(me.Flesh.Parts, 0.07f, out Vector3 at)) return false;
+            return me.TakeBlow(def, true, from, at, Element.None, 0f) || !me.IsRolling && me.Action != PlayerAction.Ultimate;
+        }
+        Arrow.Shoot(WeaponType.Called(Genome.Weapon.ToString()).Shot, from, from, velocity, Element.None, false, null, Meets, false, ArrowDrop);
+    }
+
     void StartAttack(StrayAct which)
     {
+        loosed = false;
         act = which;
         blow = Genome.Blow(which);
         Enter(Mind.Attack);
