@@ -45,19 +45,19 @@ public sealed partial class Title : Control
         words.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         words.Draw += Headings;
 
-        Entry(Page.Title, 0, "Hunt alone", "Seven warlords, and no one to raise you.", Session.Instance.Alone);
+        Entry(Page.Title, 0, "Hunt alone", "Seven warlords, and no one to raise you.", Alone);
         Entry(Page.Title, 1, "Hunt together", "With friends, over the network.", () => Turn(Page.Together));
         Entry(Page.Title, 2, "Appearance", "Who you are, and what the others see of you.", () => Turn(Page.Look), () => Stash.Mine.AnyNew);
         Entry(Page.Title, 3, "Boss lab", "Call whichever warlord you like, as often as you like.", Lab);
-        Entry(Page.Title, 4, "Training ground", "", () => Train(false));
+        Entry(Page.Title, 4, "Training ground", "", Train);
         Entry(Page.Title, 5, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
         pages[Page.Title].AddChild(new MenuEntry { Words = "Language", Value = () => Tongue.Name, Position = new Vector2(Left, 400f + Drop + 6 * Tight), Size = new Vector2(560f, Tight - 6f), Does = Tongue.Next, Chosen = () => hint = "" });
         Entry(Page.Title, 7, "Quit", "The gods will not notice.", () => GetTree().Quit());
 
-        Entry(Page.Together, 0, "Host a hunt", "Others join with your IP address. Port 7777 (UDP).", () => Session.Instance.Host());
+        Entry(Page.Together, 0, "Host a hunt", "Others join with your IP address. Port 7777 (UDP).", () => Host(false));
         Entry(Page.Together, 1, "Join a hunt", "Enter the host's address below first.", Join);
         pages[Page.Together].AddChild(address = Field());
-        Entry(Page.Together, 3, "Host the training ground", "", () => Train(true));
+        Entry(Page.Together, 3, "Host the training ground", "", () => Host(true));
         Entry(Page.Together, 4, "Back", "", Back);
 
         Entry(Page.Pause, 0, "Continue", "", () => Show(false));
@@ -83,28 +83,39 @@ public sealed partial class Title : Control
     {
         foreach (string order in OS.GetCmdlineUserArgs())
         {
-            if (order == "--alone") Session.Instance.Alone();
+            if (order == "--alone") Alone();
             else if (order == "--lab") Lab();
-            else if (order == "--training") Train(false);
-            else if (order == "--host-training") Train(true);
-            else if (order == "--host") Session.Instance.Host();
+            else if (order == "--training") Train();
+            else if (order == "--host-training") Host(true);
+            else if (order == "--host") Host(false);
             else if (order.StartsWith("--join")) { if (order.Contains('=')) address.Text = order[(order.IndexOf('=') + 1)..]; Join(); }
-            else if (order == "--hunt") Director.Instance.HuntAtOnce();
+            else if (order == "--hunt") Loading.Behind(() => Director.Instance.HuntAtOnce());
         }
     }
 
-    void Lab()
+    // Every way into the game goes behind the loading screen.
+
+    static void Alone() => Loading.Behind(Session.Instance.Alone);
+
+    void Lab() => Loading.Behind(() =>
     {
         AddSibling(new BossLab());
         Session.Instance.Alone();
-    }
+    });
 
-    void Train(bool together)
+    static void Train() => Loading.Behind(() =>
     {
-        var ground = new TrainingGround();
-        Director.Instance.AddSibling(ground);
-        if (!together) Session.Instance.Alone();
-        else if (!Session.Instance.Host()) ground.Free();
+        Director.Instance.AddSibling(new TrainingGround());
+        Session.Instance.Alone();
+    });
+
+    static void Host(bool training)
+    {
+        if (Session.Instance.Open()) Loading.Behind(() =>
+        {
+            if (training) Director.Instance.AddSibling(new TrainingGround());
+            Session.Instance.Host();
+        });
     }
 
     void Join()
@@ -172,6 +183,7 @@ public sealed partial class Title : Control
         Shown = Mathf.MoveToward(Shown, wanted ? 1f : 0f, Clock.Real * 5f);
         Modulate = new Color(1f, 1f, 1f, Shown);
         Visible = Shown > 0f;
+        if (Loading.Runs) return;
         bool menu = Input.IsActionJustPressed("menu"), back = Input.IsActionJustPressed("ui_cancel");
         if (!wanted)
         {

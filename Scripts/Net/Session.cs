@@ -9,6 +9,7 @@ public sealed partial class Session : Node
 {
     public const int Port = 7777;
     const int MostGuests = 3;
+    const int Silent = 15000, Gone = 30000; // milliseconds without a word from somebody who may only be loading
 
     public static Session Instance { get; private set; }
 
@@ -18,15 +19,24 @@ public sealed partial class Session : Node
     public bool IsAlone => Runs && Multiplayer.MultiplayerPeer is OfflineMultiplayerPeer;
     /// Runs begins, or ends by itself. The word is for the title: why.
     public event Action<string> Changed;
+    ENetMultiplayerPeer door; // open, but nobody is let in before the land is ready for them
+    bool leaving;
 
     public override void _EnterTree()
     {
         Instance = this;
         ProcessPriority = int.MinValue;
         ProcessMode = ProcessModeEnum.Always;
-        Multiplayer.ConnectedToServer += () => Set(true, "");
-        Multiplayer.ConnectionFailed += () => Leave("Nobody answered.");
+        Multiplayer.ConnectedToServer += () => Director.Instance?.Await();
+        Multiplayer.ConnectionFailed += () => { Multiplayer.MultiplayerPeer = new OfflineMultiplayerPeer(); Set(false, "Nobody answered."); };
+        Multiplayer.PeerConnected += BearWith;
         Multiplayer.ServerDisconnected += () => Leave("The host has left.");
+    }
+
+    /// Usually five seconds are enough to be given up.
+    void BearWith(long peer)
+    {
+        if ((Multiplayer.IsServer() || peer == 1) && Multiplayer.MultiplayerPeer is ENetMultiplayerPeer net) net.GetPeer((int)peer)?.SetTimeout(0, Silent, Gone);
     }
 
     public override void _Process(double delta) => Clock.Tick(delta);
@@ -37,14 +47,24 @@ public sealed partial class Session : Node
         Set(true, "");
     }
 
-    public bool Host()
+    /// Whether others can come to this machine. Host lets them in.
+    public bool Open()
     {
         var peer = new ENetMultiplayerPeer();
         if (peer.CreateServer(Port, MostGuests) != Error.Ok) { Set(false, "Port 7777 is taken."); return false; }
-        Multiplayer.MultiplayerPeer = peer;
-        Set(true, "");
+        door = peer;
         return true;
     }
+
+    public void Host()
+    {
+        Multiplayer.MultiplayerPeer = door;
+        door = null;
+        Set(true, "");
+    }
+
+    /// Guest: the host has answered.
+    public void Enter() => Set(true, "");
 
     public bool Join(string address)
     {
@@ -57,12 +77,21 @@ public sealed partial class Session : Node
     /// Back to the title. Everything that has happened in the arena is forgotten.
     public void Leave(string why = "")
     {
+        if (leaving) return;
+        leaving = true;
+        Loading.Still(true); // the picture that fades away
+        Loading.Behind(() => End(why));
+        Loading.Title();
+    }
+
+    void End(string why)
+    {
+        leaving = false;
         Multiplayer.MultiplayerPeer?.Close();
         Multiplayer.MultiplayerPeer = new OfflineMultiplayerPeer();
         Runs = false;
         Title.Why = why;
         foreach (Node child in GetChildren()) child.QueueFree(); // the effects, see Stage
-        GetTree().CallDeferred(SceneTree.MethodName.ReloadCurrentScene);
     }
 
     void Set(bool runs, string why)

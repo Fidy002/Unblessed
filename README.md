@@ -45,6 +45,7 @@ This opens `Scenes/Animation/Hero.tscn` with that movement in the animation pane
 | `Hero/Morningstar` `Club` `Bow` `Crossbow` | everything a player does with that weapon: standing, guard, chain, heavy blows, abilities, finisher. The markers `raised`, `hit_from` and `hit_to` time the blow itself; at the finisher they are its two pounds |
 | `Movesets` | every blow with a weapon, a folder for each: `Cleaver` `Maul` `Spear` `TwinBlades`. Made once on a mannequin and with the right hand, and fitted to whoever strikes it |
 | `Bell` `Saint` `Root` `Wax` `Veil` `Koloss` | how each of them stands, walks, runs, kneels, and goes down while arms that have grown on it strike (`Arms_`). Also blows of its own: `Koloss/Maul/Side.tres` goes before `Movesets/Maul/Side.tres` |
+| `Loading` | how the loading screen comes (`In`) and goes (`Out`). Open `Scenes/Loading.tscn` for them; its node `Picture` takes a background picture. Loading begins when `In` has ended |
 | `Arm` | the arms that grow on warlords: five blows and what they do for themselves, on a right arm. A left one is its mirror image |
 | `Croucher` `Wolf` `Pilgrim` `Sexton` | everything they do |
 | `Lever` `Portcullis` | how a lever falls and the grille of a gate goes up. To change those, open `Scenes/Modules/Lever.tscn` or `Portcullis.tscn` |

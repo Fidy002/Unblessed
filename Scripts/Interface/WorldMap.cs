@@ -43,7 +43,7 @@ public sealed partial class WorldMap : Control
     {
         float dt = Clock.Real;
         // With the event button the same key belongs to the boss lab.
-        if (may && Input.IsActionJustPressed("map") && !(Director.Practice && Input.IsActionPressed("event"))) Turn(!Open);
+        if (may && !Loading.Runs && Input.IsActionJustPressed("map") && !(Director.Practice && Input.IsActionPressed("event"))) Turn(!Open);
         else if (!may) Turn(false);
         seen = may ? Mathf.MoveToward(seen, Open ? 1f : 0f, dt * 7f) : 0f;
         Visible = seen > 0f;

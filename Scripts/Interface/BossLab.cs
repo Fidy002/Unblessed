@@ -91,7 +91,7 @@ public sealed partial class BossLab : Control
             placed = true;
             Enter(0);
         }
-        bool menu = Title.Open;
+        bool menu = Title.Open || Loading.Runs;
         if (!menu && (Input.IsActionJustPressed("lab") || Input.IsActionPressed("event") && Input.IsActionJustPressed("map"))) free = !free;
         else if (!menu && free) Steer();
         else steps = default;

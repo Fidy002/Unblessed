@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 
 namespace Unblessed;
@@ -48,7 +49,7 @@ public sealed partial class World : Node3D
     {
         Ground = GetNode<Ground>("Ground");
         AddChild(snow = new Snow { Name = "Snow" });
-        Raise(Chance.Range(1, int.MaxValue));
+        if (!Loading.Runs) Loading.Now(Rise(Chance.Range(1, int.MaxValue)));
     }
 
     /// Whatever can be broken, by the number the host knows it by.
@@ -63,42 +64,58 @@ public sealed partial class World : Node3D
         return (at, Mathx.YawOf((Plan.Arenas[WorldPlan.Last].At - at).Flat()));
     }
 
-    public void Raise(int seed)
+    /// Step by step, see Loading. The game has to stand still meanwhile. The arenas of the last land stay until the new ones are there, for guests hear of foes in between.
+    public IEnumerable<Task> Rise(int seed)
     {
-        if (Plan != null && Plan.Seed == seed && Fresh) return;
-        if (root != null) { RemoveChild(root); root.QueueFree(); }
-        Plan = new WorldPlan(seed);
+        if (Plan != null && Plan.Seed == seed && Fresh) yield break;
+        Node3D last = root;
+        if (last != null) { last.Visible = false; last.ProcessMode = ProcessModeEnum.Disabled; }
+        Task<WorldPlan> drawn = Task.Run(() => new WorldPlan(seed)); // only numbers
+        yield return drawn;
+        Plan = drawn.Result;
         rng = new Rng(seed ^ 0x5bd1e995);
-        Ground.Raise(Plan);
-        snow.Fall(Plan, Ground);
+        Loading.Tell(0.1f);
+        foreach (Task step in Ground.Raise(Plan)) yield return step;
+        Loading.Tell(0.4f);
+        foreach (Task step in snow.Fall(Plan, Ground)) yield return step;
+        Loading.Tell(0.5f);
         AddChild(root = new Node3D { Name = "Land" });
-        Cliffs();
+        foreach (Task step in Cliffs()) yield return step;
         Fence();
-        Arenas = new Arena[Plan.Arenas.Length];
-        for (int i = 0; i < Arenas.Length; i++)
+        var raised = new Arena[Plan.Arenas.Length];
+        for (int i = 0; i < raised.Length; i++)
         {
+            yield return null;
+            Loading.Tell(0.55f + 0.2f * i / raised.Length);
             WorldPlan.Place place = Plan.Arenas[i];
-            Arenas[i] = (Arena)Put(Styles[(int)Plan.Styles[i]], new Transform3D(new Basis(Mathx.Yaw(place.Turn)), place.At));
-            Arenas[i].Settle(i);
+            raised[i] = (Arena)Put(Styles[(int)Plan.Styles[i]], new Transform3D(new Basis(Mathx.Yaw(place.Turn)), place.At));
+            raised[i].Settle(i);
             // What the last visitors left at the ways in.
             foreach (float side in new[] { 90f, 180f, 270f })
                 for (int k = rng.Range(2, 5); k > 0; k--)
                     Drop(place.At + Mathx.Way(place.Turn + side + rng.Range(5f, 9f) * (rng.Value < 0.5f ? -1f : 1f)) * rng.Range(Arena.Radius + 3f, Arena.Radius + 8f));
         }
+        Arenas = raised;
         Votives();
         Camp(Plan.Start, false);
-        foreach (WorldPlan.Place camp in Plan.Camps) Camp(camp, true);
+        foreach (WorldPlan.Place camp in Plan.Camps) { Camp(camp, true); yield return null; }
         Pillars.Forget();
         root.AddChild(grove = new Grove { Name = "Grove" });
-        grove.Plant(Plan);
-        Wilds();
+        foreach (Task step in grove.Plant(Plan)) yield return step;
+        Loading.Tell(0.9f);
+        foreach (Task step in Wilds()) yield return step;
 
         var found = new List<Breakable>();
-        Gather(root, found);
-        Vanish(root);
+        foreach (Node thing in root.GetChildren())
+        {
+            Gather(thing, found);
+            Vanish(thing);
+            yield return null;
+        }
         things = found.ToArray();
         for (int i = 0; i < things.Length; i++) things[i].Number = i;
         Crackle();
+        last?.QueueFree();
         Fresh = true;
         Raised?.Invoke();
     }
@@ -149,11 +166,11 @@ public sealed partial class World : Node3D
     // ---------- ground ----------
 
     /// The faces of the rock, and the bells at their feet that throw one up.
-    void Cliffs()
+    IEnumerable<Task> Cliffs()
     {
-        foreach (Cliff rockface in Plan.Wilds.Cliffs) Wall(rockface, Plan.Coast.Out(rockface.Middle) > 0f ? Wet : Biomes.Stone("Cliff", Plan.BiomeAt(rockface.Middle)));
+        foreach (Cliff rockface in Plan.Wilds.Cliffs) { yield return null; Wall(rockface, Plan.Coast.Out(rockface.Middle) > 0f ? Wet : Biomes.Stone("Cliff", Plan.BiomeAt(rockface.Middle))); }
         Wall(new Cliff(Plan), Wet);
-        foreach (Ledge ledge in Plan.Wilds.Ledges) Stand(CliffWall.Build(ledge, Plan, out Vector3[] faces), faces, Biomes.Stone("Cliff", Plan.BiomeAt(ledge.Rim[ledge.Rim.Length / 2])));
+        foreach (Ledge ledge in Plan.Wilds.Ledges) { yield return null; Stand(CliffWall.Build(ledge, Plan, out Vector3[] faces), faces, Biomes.Stone("Cliff", Plan.BiomeAt(ledge.Rim[ledge.Rim.Length / 2]))); }
         void Wall(Cliff rockface, Material look) => Stand(CliffWall.Build(rockface, Plan, out Vector3[] faces), faces, look);
         void Stand(ArrayMesh wall, Vector3[] faces, Material look)
         {
@@ -249,10 +266,11 @@ public sealed partial class World : Node3D
         new[] { 0.6f, 0.2f, 0.04f, 0.1f, 0.05f }, new[] { 0.62f, 0.24f, 0.02f, 0.02f, 0.01f }
     };
 
-    void Wilds()
+    IEnumerable<Task> Wilds()
     {
         for (int i = 0; i < 2200; i++)
         {
+            yield return null;
             var at = new Vector2(rng.Range(-1f, 1f), rng.Range(-1f, 1f)) * (WorldPlan.Edge + 8f);
             if (!Plan.Coast.Dry(at, 4f) || Plan.ToArena(at) < Arena.Radius + 15f || Plan.ToCamp(at) < 13f || !grove.Free(at, 1.5f)) continue;
             float free = Plan.OffPath(at);

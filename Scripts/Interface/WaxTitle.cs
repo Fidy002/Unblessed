@@ -12,6 +12,9 @@ public sealed partial class WaxTitle : TextureRect
     const int Burning = 3;
     const float Distance = 6f, High = 1.1f, FlameHeight = 0.075f, Halo = 2.6f; // high: what the picture shows; the word itself is two wide
 
+    /// On the loading screen: it does not go out with the menu.
+    [Export] public bool OnItsOwn;
+
     static int[] lit; // which letters, until the game is closed
 
     readonly FastNoiseLite noise = new() { NoiseType = FastNoiseLite.NoiseTypeEnum.Perlin, Frequency = 1f, FractalType = FastNoiseLite.FractalTypeEnum.None };
@@ -58,7 +61,7 @@ public sealed partial class WaxTitle : TextureRect
     public override void _Process(double delta)
     {
         if (!IsVisibleInTree()) return;
-        SelfModulate = new Color(Title.Shown, Title.Shown, Title.Shown);
+        if (!OnItsOwn) SelfModulate = new Color(Title.Shown, Title.Shown, Title.Shown);
         this.Film(film);
         // Turns a little, slowly, so that one sees it is round.
         float time = Time.GetTicksMsec() * 0.001f;

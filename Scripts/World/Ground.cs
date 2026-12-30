@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
 
@@ -67,7 +68,74 @@ public sealed partial class Ground : Node3D
 
     // ---------- making it ----------
 
-    public void Raise(WorldPlan plan)
+    /// Step by step, see Loading.
+    public IEnumerable<Task> Raise(WorldPlan plan)
+    {
+        const int wide = Cells / 2;
+        Task<byte[]> reckoned = Task.Run(() => Reckon(plan, wide));
+        yield return reckoned;
+        map?.Dispose();
+        map = ImageTexture.CreateFromImage(Image.CreateFromData(Zones, Zones, false, Image.Format.Rgba8, zones));
+        RenderingServer.GlobalShaderParameterSet("biome_map", map);
+        second?.Dispose();
+        second = ImageTexture.CreateFromImage(Image.CreateFromData(Zones, Zones, false, Image.Format.Rg8, more));
+        RenderingServer.GlobalShaderParameterSet("biome_map_more", second);
+        Image water = Image.CreateFromData(wide, wide, false, Image.Format.Rgf, reckoned.Result);
+        water.Convert(Image.Format.Rgh);
+        sea?.Dispose();
+        sea = ImageTexture.CreateFromImage(water);
+        RenderingServer.GlobalShaderParameterSet("sea_map", sea);
+        RenderingServer.GlobalShaderParameterSet("biome_land", new Vector2(-Half, 1f / WorldPlan.Size));
+        yield return null;
+        Image colours = Image.CreateFromData(Cells, Cells, false, Image.Format.Rgba8, paint);
+        colours.GenerateMipmaps();
+        picture?.Dispose();
+        picture = ImageTexture.CreateFromImage(colours);
+        Look.SetShaderParameter("paint", picture);
+        var seats = new Vector4[plan.Arenas.Length]; // so that the stones outside lie like those inside
+        var tints = new Vector4[seats.Length];
+        for (int i = 0; i < seats.Length; i++)
+        {
+            float turn = plan.Arenas[i].Turn * Mathx.Rad;
+            seats[i] = new Vector4(plan.Arenas[i].At.X, plan.Arenas[i].At.Z, Mathf.Cos(turn), Mathf.Sin(turn));
+            // Like the paving of each kind, and in w how many metres one repeat of its picture covers.
+            tints[i] = plan.Styles[i] switch { ArenaStyle.Chapel => new Vector4(1.2f, 1.06f, 0.88f, 2.05f), ArenaStyle.Foundry => new Vector4(0.7f, 0.65f, 0.63f, 2.05f), _ => new Vector4(1f, 1f, 1f, 2.9f) };
+        }
+        Look.SetShaderParameter("seats", seats);
+        Look.SetShaderParameter("seat_tints", tints);
+        Look.SetShaderParameter("land", new Vector2(-Half, 1f / WorldPlan.Size));
+
+        foreach (Node old in GetChildren()) { RemoveChild(old); old.QueueFree(); }
+        yield return null;
+        var made = new Godot.Collections.Array[Pieces * Pieces];
+        var coarse = new float[Pieces * Pieces][];
+        for (int i = 0; i < made.Length; i++)
+        {
+            if (i % Pieces == 0) // a row of them
+            {
+                yield return null;
+                Parallel.For(i, i + Pieces, k => made[k] = Piece(k % Pieces * Side, k / Pieces * Side, out coarse[k]));
+            }
+            var levels = new Godot.Collections.Dictionary();
+            for (int l = 1; l < faces.Length; l++) levels[coarse[i][l - 1]] = faces[l];
+            made[i][(int)Mesh.ArrayType.Index] = faces[0];
+            var mesh = new ArrayMesh();
+            mesh.Fill(made[i], levels);
+            mesh.SurfaceSetMaterial(0, Look);
+            AddChild(new MeshInstance3D { Mesh = mesh, Position = new Vector3(i % Pieces * Side * Cell - Half, 0f, i / Pieces * Side * Cell - Half), GIMode = GeometryInstance3D.GIModeEnum.Disabled });
+        }
+
+        yield return null;
+        // The shape has one metre between two points, so it is made larger as a whole.
+        var low = new float[heights.Length];
+        for (int i = 0; i < low.Length; i++) low[i] = heights[i] / Cell;
+        body = new StaticBody3D { Name = "Body", CollisionLayer = Floor.Layer, CollisionMask = 0 };
+        body.AddChild(new CollisionShape3D { Shape = new HeightMapShape3D { MapWidth = Cells + 1, MapDepth = Cells + 1, MapData = low }, Scale = Vector3.One * Cell });
+        AddChild(body);
+    }
+
+    /// All its numbers, and what the water has to know. Away from the main thread, so nothing of the engine is touched in here.
+    byte[] Reckon(WorldPlan plan, int wide)
     {
         heights = new float[(Cells + 1) * (Cells + 1)];
         paint = new byte[Cells * Cells * 4];
@@ -89,15 +157,8 @@ public sealed partial class Ground : Node3D
                 for (int b = 5; b < Biomes.Count; b++) more[(z * Zones + x) * 2 + b - 5] = (byte)(shares[b] * 255f);
             }
         });
-        map?.Dispose();
-        map = ImageTexture.CreateFromImage(Image.CreateFromData(Zones, Zones, false, Image.Format.Rgba8, zones));
-        RenderingServer.GlobalShaderParameterSet("biome_map", map);
-        second?.Dispose();
-        second = ImageTexture.CreateFromImage(Image.CreateFromData(Zones, Zones, false, Image.Format.Rg8, more));
-        RenderingServer.GlobalShaderParameterSet("biome_map_more", second);
 
         // What the water has to know: how high the ground is, and how far away the edge of the island. Pits are deep, but dry.
-        const int wide = Cells / 2;
         var shore = new float[wide * wide * 2];
         Parallel.For(0, wide, z =>
         {
@@ -110,52 +171,7 @@ public sealed partial class Ground : Node3D
         });
         var told = new byte[shore.Length * sizeof(float)];
         System.Buffer.BlockCopy(shore, 0, told, 0, told.Length);
-        Image water = Image.CreateFromData(wide, wide, false, Image.Format.Rgf, told);
-        water.Convert(Image.Format.Rgh);
-        sea?.Dispose();
-        sea = ImageTexture.CreateFromImage(water);
-        RenderingServer.GlobalShaderParameterSet("sea_map", sea);
-        RenderingServer.GlobalShaderParameterSet("biome_land", new Vector2(-Half, 1f / WorldPlan.Size));
-
-        Image colours = Image.CreateFromData(Cells, Cells, false, Image.Format.Rgba8, paint);
-        colours.GenerateMipmaps();
-        picture?.Dispose();
-        picture = ImageTexture.CreateFromImage(colours);
-        Look.SetShaderParameter("paint", picture);
-        var seats = new Vector4[plan.Arenas.Length]; // so that the stones outside lie like those inside
-        var tints = new Vector4[seats.Length];
-        for (int i = 0; i < seats.Length; i++)
-        {
-            float turn = plan.Arenas[i].Turn * Mathx.Rad;
-            seats[i] = new Vector4(plan.Arenas[i].At.X, plan.Arenas[i].At.Z, Mathf.Cos(turn), Mathf.Sin(turn));
-            // Like the paving of each kind, and in w how many metres one repeat of its picture covers.
-            tints[i] = plan.Styles[i] switch { ArenaStyle.Chapel => new Vector4(1.2f, 1.06f, 0.88f, 2.05f), ArenaStyle.Foundry => new Vector4(0.7f, 0.65f, 0.63f, 2.05f), _ => new Vector4(1f, 1f, 1f, 2.9f) };
-        }
-        Look.SetShaderParameter("seats", seats);
-        Look.SetShaderParameter("seat_tints", tints);
-        Look.SetShaderParameter("land", new Vector2(-Half, 1f / WorldPlan.Size));
-
-        foreach (Node old in GetChildren()) { RemoveChild(old); old.QueueFree(); }
-        var made = new Godot.Collections.Array[Pieces * Pieces];
-        var coarse = new float[Pieces * Pieces][];
-        Parallel.For(0, made.Length, i => made[i] = Piece(i % Pieces * Side, i / Pieces * Side, out coarse[i]));
-        for (int i = 0; i < made.Length; i++)
-        {
-            var levels = new Godot.Collections.Dictionary();
-            for (int l = 1; l < faces.Length; l++) levels[coarse[i][l - 1]] = faces[l];
-            made[i][(int)Mesh.ArrayType.Index] = faces[0];
-            var mesh = new ArrayMesh();
-            mesh.Fill(made[i], levels);
-            mesh.SurfaceSetMaterial(0, Look);
-            AddChild(new MeshInstance3D { Mesh = mesh, Position = new Vector3(i % Pieces * Side * Cell - Half, 0f, i / Pieces * Side * Cell - Half), GIMode = GeometryInstance3D.GIModeEnum.Disabled });
-        }
-
-        // The shape has one metre between two points, so it is made larger as a whole.
-        var low = new float[heights.Length];
-        for (int i = 0; i < low.Length; i++) low[i] = heights[i] / Cell;
-        body = new StaticBody3D { Name = "Body", CollisionLayer = Floor.Layer, CollisionMask = 0 };
-        body.AddChild(new CollisionShape3D { Shape = new HeightMapShape3D { MapWidth = Cells + 1, MapDepth = Cells + 1, MapData = low }, Scale = Vector3.One * Cell });
-        AddChild(body);
+        return told;
     }
 
     void Paint(WorldPlan plan, int x, int z)

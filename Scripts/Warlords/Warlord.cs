@@ -502,7 +502,7 @@ public sealed partial class Warlord : Foe
         if (mind == Mind.Wait)
         {
             Turn(Mathx.Way(postYaw), 40f, dt);
-            if (Director.Instance.MayRise(home) && Player.All.Exists(p => !p.IsDown && (p.GlobalPosition - Home).Flat().Length() < Rouse)) Rise();
+            if (!Loading.Runs && Director.Instance.MayRise(home) && Player.All.Exists(p => !p.IsDown && (p.GlobalPosition - Home).Flat().Length() < Rouse)) Rise();
             return;
         }
         if (!turned) Coast(dt);

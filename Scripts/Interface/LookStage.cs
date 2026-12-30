@@ -52,7 +52,8 @@ public sealed partial class LookStage : TextureRect
         return (room, camera);
     }
 
-    static HeroRig Hero(Node room, float facing)
+    /// His body without the player in it.
+    public static HeroRig Hero(Node room, float facing)
     {
         var player = Director.Instance.PlayerScene.Instantiate<Player>();
         var rig = player.GetNode<HeroRig>("Rig");

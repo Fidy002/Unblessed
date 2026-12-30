@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 
 namespace Unblessed;
@@ -25,6 +26,9 @@ public sealed partial class Camps : Node
     readonly HashSet<int> emptied = new();
     readonly Queue<Action> coming = new();
     int pause;
+    readonly Queue<(StrayKind kind, CoatKind coat)> coats = new();
+    /// Some coats are still to be made.
+    public bool Dresses => coats.Count > 0;
 
     public override void _EnterTree() => Instance = this;
     public override void _ExitTree() { if (Instance == this) Instance = null; }
@@ -51,15 +55,16 @@ public sealed partial class Camps : Node
         Dress();
     }
 
-    /// The coats of this land are made now and not in the moment somebody comes near.
+    /// The coats of this land are made at the beginning, one in every picture, and not in the moment somebody comes near.
     void Dress()
     {
+        coats.Clear();
         var known = new HashSet<(StrayKind, CoatKind)>();
         for (int i = 0; i < plan.Camps.Length; i++)
         {
             if (Patrol.At(plan.Seed, i) != null) continue;
             StrayPack drawn = StrayPack.Draw(plan.Seed, i, regions[Nearest(plan.Camps[i])]);
-            foreach (StrayKind kind in drawn.Kinds) if (known.Add((kind, drawn.Coat))) Rehearse(kind, drawn.Coat);
+            foreach (StrayKind kind in drawn.Kinds) if (known.Add((kind, drawn.Coat))) coats.Enqueue((kind, drawn.Coat));
         }
     }
 
@@ -83,6 +88,7 @@ public sealed partial class Camps : Node
 
     public override void _Process(double delta)
     {
+        if (coats.TryDequeue(out (StrayKind kind, CoatKind coat) worn)) { Rehearse(worn.kind, worn.coat); return; }
         if (plan == null || !Session.Instance.Runs || !Multiplayer.IsServer() || Director.Instance.Phase is RunPhase.Won or RunPhase.Lost) return;
         if (pause > 0) pause--;
         else if (coming.TryDequeue(out Action next)) { next(); pause = Apart; }
@@ -147,10 +153,10 @@ public sealed partial class Camps : Node
     }
 
     /// Everything they need is read now and not in the moment somebody comes near.
-    public void Rehearse()
+    public IEnumerable<Task> Rehearse()
     {
-        foreach (StrayKind kind in Enum.GetValues<StrayKind>()) for (int i = 0; i < StrayGenome.Armoury(kind); i++) Rehearse(kind, CoatKind.None, (Weapon)i);
-        foreach (string piece in Soldier.Wears) armour.Add(Wardrobe.Cloth(piece));
+        foreach (StrayKind kind in Enum.GetValues<StrayKind>()) for (int i = 0; i < StrayGenome.Armoury(kind); i++) { Rehearse(kind, CoatKind.None, (Weapon)i); yield return null; }
+        foreach (string piece in Soldier.Wears) { armour.Add(Wardrobe.Cloth(piece)); yield return null; }
         foreach (WeaponKind weapon in Enum.GetValues<WeaponKind>())
         {
             var soldier = Guard.Instantiate<Soldier>();
@@ -158,6 +164,7 @@ public sealed partial class Camps : Node
             soldier.ProcessMode = ProcessModeEnum.Disabled;
             AddChild(soldier);
             soldier.QueueFree();
+            yield return null;
         }
     }
 }

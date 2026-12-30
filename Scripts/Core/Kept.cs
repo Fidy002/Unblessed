@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 
 namespace Unblessed;
@@ -16,11 +17,18 @@ public static class Kept
         return (T)it;
     }
 
-    /// Everything in this folder with one of these endings.
-    public static void Folder(string folder, params string[] endings)
+    /// Everything in this folder with one of these endings. Step by step, see Loading: other threads read it.
+    public static IEnumerable<Task> Folder(string folder, params string[] endings)
     {
+        var wanted = new List<string>();
         foreach (string file in ResourceLoader.ListDirectory(folder))
             foreach (string ending in endings)
-                if (file.EndsWith(ending) && !held.ContainsKey(folder + file)) held[folder + file] = ResourceLoader.Load(folder + file);
+                if (file.EndsWith(ending) && !held.ContainsKey(folder + file)) wanted.Add(folder + file);
+        foreach (string path in wanted) ResourceLoader.LoadThreadedRequest(path);
+        foreach (string path in wanted)
+        {
+            while (Loading.Runs && ResourceLoader.LoadThreadedGetStatus(path) == ResourceLoader.ThreadLoadStatus.InProgress) yield return Loading.Beat;
+            held[path] = ResourceLoader.LoadThreadedGet(path);
+        }
     }
 }

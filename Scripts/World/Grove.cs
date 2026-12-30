@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 
 namespace Unblessed;
@@ -53,49 +54,62 @@ public sealed partial class Grove : Node3D
 
     // ---------- planting ----------
 
-    public void Plant(WorldPlan plan)
+    /// Step by step, see Loading.
+    public IEnumerable<Task> Plant(WorldPlan plan)
     {
         this.plan = plan;
         rng = new Rng(plan.Seed ^ 0x1b873593);
         shift = rng.Range(100f, 900f);
+        yield return null;
 
         // The large ones first, the others leave them room.
         Kind[] stones = { new("Biomes/MenhirA"), new("Biomes/MenhirB"), new("Biomes/MenhirC") };
         foreach (Vector2 at in Spots(Biome.Heath, 105f, 0.85f, 9f)) Circle(stones, at);
+        yield return null;
         foreach (Vector2 at in Spots(Biome.Ash, 62f, 0.8f, 5f)) Alone("CoalKiln", at, rng.Range(0f, 360f), 4.5f);
+        yield return null;
         foreach (Vector2 at in Spots(Biome.Forest, 9f, 1f, 1f, 2.7f, 4.2f))
             if (Free(at, 38f)) Alone("Shrine", at, ToPath(at), 1.2f);
+        yield return null;
 
         Kind[] firs = { new("Biomes/FirA"), new("Biomes/FirB"), new("Biomes/FirC") };
         foreach (Vector2 at in Spots(Biome.Forest, 6.2f, 1f, 1.2f, 4.5f))
             if (rng.Chance(Mathx.Lerp(0.12f, 0.9f, Clump(at, 34f)))) Stand(firs[rng.Value < 0.45f ? 0 : rng.Value < 0.8f ? 1 : 2], at, rng.Range(0.7f, 1.3f), 2f);
+        yield return null;
 
         Kind stook = new("Biomes/Stook"), scarecrow = new("Biomes/Scarecrow");
         foreach (Vector2 at in Spots(Biome.Rye, 58f, 0.85f, 1.5f, 4f)) { Stand(scarecrow, at, rng.Range(0.95f, 1.15f), 5f); taken.Add((at, 2f)); }
+        yield return null;
         foreach (Vector2 at in Spots(Biome.Rye, 8f, 1f, 1.5f, 4f))
             if (rng.Chance(Clump(at, 42f) * 0.6f)) Stand(stook, at, rng.Range(0.9f, 1.2f), 4f);
+        yield return null;
 
         Kind[] birches = { new("Biomes/BirchA"), new("Biomes/BirchB") };
         foreach (Vector2 at in Spots(Biome.Heath, 7.5f, 1f, 1f, 4f))
             if (rng.Chance(Clump(at, 28f) * 0.5f)) Stand(rng.Pick(birches), at, rng.Range(0.75f, 1.25f), 4f);
+        yield return null;
         foreach (Vector2 at in Spots(Biome.Heath, 30f, 0.4f, 1.5f, 4f)) Stand(rng.Pick(stones), at, rng.Range(0.7f, 1.2f), 7f);
+        yield return null;
 
         // All of them look to the hill in the middle.
         Kind[] penitents = { new("Biomes/PenitentA"), new("Biomes/PenitentB"), new("Biomes/PenitentC") };
         foreach (Vector2 at in Spots(Biome.Salt, 11f, 1f, 1.2f, 4f))
             if (rng.Chance(Clump(at, 36f) * 0.55f)) Stand(rng.Pick(penitents), at, rng.Range(0.92f, 1.15f), 4f, Mathx.YawOf(new Vector3(-at.X, 0f, -at.Y)) + rng.Range(-14f, 14f));
+        yield return null;
 
         Material charred = Biomes.Stone("Bark", Biome.Ash);
         Kind[] stakes = { new("Land/TreeA", charred), new("Land/TreeB", charred), new("Land/TreeC", charred) };
         foreach (Vector2 at in Spots(Biome.Ash, 8.5f, 1f, 1f, 4f))
             if (rng.Chance(Clump(at, 30f) * 0.6f)) Stand(rng.Pick(stakes), at, rng.Range(0.8f, 1.7f), 9f);
+        yield return null;
 
         Kind[] white = { new("Biomes/FirSnowA"), new("Biomes/FirSnowB") };
         foreach (Vector2 at in Spots(Biome.Snow, 7f, 1f, 1.2f, 4.5f))
             if (rng.Chance(Clump(at, 38f) * 0.75f)) Stand(rng.Pick(white), at, rng.Range(0.65f, 1.3f), 2.5f);
 
+        yield return null;
         Shore();
-        Build();
+        foreach (Task step in Build()) yield return step;
     }
 
     /// Two wrecks at the edge of the water, and in the dunes the graves of those who came with them.
@@ -186,7 +200,7 @@ public sealed partial class Grove : Node3D
 
     // ---------- building ----------
 
-    void Build()
+    IEnumerable<Task> Build()
     {
         var leaves = GD.Load<ShaderMaterial>("res://Art/Biomes/Leaves.tres");
         Material near = Part(1f), far = Part(-1f);
@@ -200,6 +214,7 @@ public sealed partial class Grove : Node3D
         var bodies = new Dictionary<(int, int), StaticBody3D>();
         foreach (((Kind kind, int x, int z), List<Transform3D> some) in all)
         {
+            yield return null;
             if (!bodies.TryGetValue((x, z), out StaticBody3D body)) AddChild(bodies[(x, z)] = body = new StaticBody3D());
             uint owner;
             foreach (Transform3D where in some)
