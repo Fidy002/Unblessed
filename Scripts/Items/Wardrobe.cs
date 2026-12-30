@@ -134,6 +134,11 @@ public sealed class Wardrobe
     static string PieceOf(Node mesh) => mesh.Name.ToString().Split('_')[0];
 
     public static Material Cloth(string name) => GD.Load<Material>(Materials + name + ".tres");
+    /// Has it read on the side, for whoever is going to need it in a moment.
+    public static void Fetch(Item item)
+    {
+        if (Parts.FirstOrDefault(p => p.Slot == item.Slot && p.Title == item.Title) is { Cloth: not "" } part) ResourceLoader.LoadThreadedRequest(Materials + part.Cloth + ".tres");
+    }
     Material Woven(string name) => loaded.TryGetValue(name, out Material known) ? known : loaded[name] = Cloth(name);
 
     /// Puts it on him. True if other meshes are to be seen than before, not only other textures.

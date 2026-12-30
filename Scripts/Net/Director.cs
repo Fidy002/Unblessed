@@ -44,14 +44,10 @@ public sealed partial class Director : Node
     public event Action<RunPhase> PhaseChanged;
     /// The guardian of this arena has fallen (Freed), or its bell has been rung (Rung).
     public event Action<int, Watch> WatchChanged;
-    /// Name of the fallen, power taken.
-    public event Action<string, Strength> PowerTaken;
-    /// Something new to wear, for the player on this machine.
-    public event Action<Item> ItemFound;
 
     static bool Runs => Session.Instance.Runs;
     /// The run is over, one way or the other.
-    public bool CanRiseAgain => Runs && Phase is RunPhase.Won or RunPhase.Lost && Player.Local != null;
+    public bool CanRiseAgain => Runs && Phase is RunPhase.Won or RunPhase.Lost && Player.Local != null && Spoils.Instance is not { Wanted: true };
 
     // ---------- host only ----------
 
@@ -79,6 +75,7 @@ public sealed partial class Director : Node
 
     public override void _Ready()
     {
+        AddChild(new Spoils());
         players = GetNode<MultiplayerSpawner>("PlayerSpawner");
         foes = GetNode<MultiplayerSpawner>("FoeSpawner");
         players.SpawnFunction = Callable.From<Variant, Node>(MakePlayer);
@@ -240,6 +237,7 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void BeginRunRpc(int seed)
     {
+        Spoils.Instance.Gather();
         Array.Clear(watches);
         WayOpen = false;
         Felled = 0;
@@ -379,30 +377,24 @@ public sealed partial class Director : Node
     public void WarlordFell(Warlord fallen)
     {
         if (Practice || Phase is RunPhase.Won or RunPhase.Lost) return; // a last blow cannot undo a lost run
-        Rpc(MethodName.TakePowerRpc, fallen.Genome.Seed, fallen.Genome.Tier, Chance.Range(0, fallen.Genome.Strengths.Length));
+        Rpc(MethodName.SpoilsRpc, (int)fallen.Genome.Element, fallen.GlobalPosition, fallen.Radius, fallen.Guards == Seat);
         Rpc(MethodName.WatchRpc, fallen.Guards, (int)Watch.Freed);
         Felled++;
         Rpc(MethodName.PhaseRpc, (int)Phase, Felled);
         GuardianRests();
     }
 
-    /// One of its strengths passes into them, what it was made of into their blades, and they are whole again.
-    /// Everybody finds something of his own.
+    /// What it was made of passes into their blades, and they are whole again. What else it leaves behind they have to pick up.
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void TakePowerRpc(int seed, int tier, int index)
+    void SpoilsRpc(int element, Vector3 at, float girth, bool last)
     {
-        WarlordGenome genome = WarlordGenome.Create(seed, tier);
-        if (Player.Local is Player me)
-        {
-            me.TakePower(genome.Strengths[index]);
-            me.GainElement(genome.Element);
-            me.Rest();
-            if (Stash.Mine.Find(!Session.Instance.IsAlone) is Item found) ItemFound?.Invoke(found);
-        }
-        PowerTaken?.Invoke(genome.FullName, genome.Strengths[index]);
+        if (Player.Local is not Player me) return;
+        me.GainElement((Element)element);
+        me.Rest();
+        Spoils.Instance.Drop(at, girth, last);
     }
 
-    /// Host, from the last of a pack or a patrol. They leave no power behind, only the time to breathe.
+    /// Host, from the last of a pack or a patrol. They leave nothing behind, only the time to breathe.
     public void PackFell() => Rpc(MethodName.RestRpc);
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]

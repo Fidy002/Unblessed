@@ -504,10 +504,25 @@ public sealed partial class Player : CharacterBody3D
         if (Target.Exposes(next)) Aimed = next;
     }
 
+    /// What means something else while event is held.
+    static readonly StringName[] modified = { "light", "strong", "skill", "guard" };
+    float eventHeld;
+
     void ReadButtons(Vector3 wish, float dt)
     {
         // Event is a modifier: held, the other buttons mean something else.
         bool held = input.Held("event");
+        // Tapped on its own it takes what lies before him.
+        if (held)
+        {
+            eventHeld += dt;
+            foreach (StringName other in modified) if (input.Held(other)) eventHeld = TapTime;
+        }
+        else
+        {
+            if (eventHeld > 0f && eventHeld < TapTime) Spoils.Instance?.Tapped(this);
+            eventHeld = 0f;
+        }
         if (input.Pressed("light"))
         {
             if (held) { if (Action == PlayerAction.Free && Type.Hands == Hands.Either) Grasp(!twoHanded); }
