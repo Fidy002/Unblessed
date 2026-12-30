@@ -66,18 +66,18 @@ public sealed partial class Arena : Node3D
         if (GetNodeOrNull<Node3D>("Beams") is Node3D beams) beams.GlobalTransform = new Transform3D(Basis.Identity, GlobalPosition + beams.Position);
     }
 
-    /// The candles and the ban show how many bells are still missing: with each that has rung a candle is lit, and the part of the ban behind it dies down.
+    /// The candles and the ban show how many bells are still missing: with each that has rung a candle is lit, and one banderole of the ban burns away.
     public override void _Process(double delta)
     {
         if (ban == null || Director.Instance is not Director director) return;
-        for (int i = 0; i < parts.Length; i++) World.Instance.Candles[i].Burning = director.WatchOf(i) == Watch.Rung;
         ban.Set(director.Hunts && !director.WayOpen, !director.Hunts);
-        if (!ban.Visible) return;
-        for (int i = 0; i < parts.Length; i++)
-            parts[i] = new Vector2(Mathx.YawOf((World.Instance.Candles[i].GlobalPosition - GlobalPosition).Flat()), Mathf.MoveToward(parts[i].Y, director.WatchOf(i) == Watch.Rung ? 0f : 1f, (float)delta * 0.4f));
-        ban.Tell(parts);
+        for (int i = 0; i < WorldPlan.Last; i++)
+        {
+            bool rung = director.WatchOf(i) == Watch.Rung;
+            World.Instance.Candles[i].Burning = rung;
+            if (ban.Holds) ban.Hang(i, !rung);
+        }
     }
-    readonly Vector2[] parts = new Vector2[WorldPlan.Last];
 
     void Gather(Node node, bool small)
     {

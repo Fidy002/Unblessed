@@ -1,17 +1,340 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/Arena/Ban.cs" id="1"]
-[ext_resource type="Shader" path="res://Art/Shaders/ban.gdshader" id="2"]
-[ext_resource type="Texture2D" path="res://Art/Effects/BanVerse.png" id="3"]
-[ext_resource type="Texture2D" path="res://Art/Effects/OmenPattern.png" id="4"]
+[ext_resource type="Script" path="res://Scripts/Arena/Banderole.cs" id="2"]
+[ext_resource type="Shader" path="res://Art/Shaders/ban.gdshader" id="3"]
+[ext_resource type="Shader" path="res://Art/Shaders/ban_band.gdshader" id="4"]
+[ext_resource type="Shader" path="res://Art/Shaders/ban_band_inside.gdshader" id="5"]
+[ext_resource type="Texture2D" path="res://Art/Effects/BanVerse.png" id="6"]
+[ext_resource type="Texture2D" path="res://Art/Effects/OmenPattern.png" id="7"]
+[ext_resource type="Texture2D" path="res://Art/Effects/Spark.png" id="8"]
+[ext_resource type="Animation" path="res://Animations/Ban/TurnBell.tres" id="9"]
+[ext_resource type="Animation" path="res://Animations/Ban/Fall.tres" id="10"]
+[ext_resource type="Animation" path="res://Animations/Ban/Fade.tres" id="11"]
 
-[sub_resource type="ShaderMaterial" id="Look"]
-shader = ExtResource("2")
-shader_parameter/verse = ExtResource("3")
-shader_parameter/pattern = ExtResource("4")
-shader_parameter/wide = 5.4
+[sub_resource type="ShaderMaterial" id="Skin"]
+shader = ExtResource("3")
+shader_parameter/seam = 0.5
 
-[sub_resource type="CapsuleMesh" id="Mesh"]
+[sub_resource type="ShaderMaterial" id="Inside"]
+shader = ExtResource("5")
+shader_parameter/verse = ExtResource("6")
+shader_parameter/pattern = ExtResource("7")
+shader_parameter/seam = 0.5
+shader_parameter/grain = 3.0
+
+[sub_resource type="ShaderMaterial" id="Outside"]
+render_priority = 1
+next_pass = SubResource("Inside")
+shader = ExtResource("4")
+shader_parameter/verse = ExtResource("6")
+shader_parameter/pattern = ExtResource("7")
+shader_parameter/seam = 0.5
+shader_parameter/grain = 3.0
+
+[sub_resource type="Gradient" id="Ramp"]
+offsets = PackedFloat32Array(0, 0.12, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.7, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="Fade"]
+gradient = SubResource("Ramp")
+
+[sub_resource type="StandardMaterial3D" id="SparkLook"]
+render_priority = 2
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+disable_fog = true
+albedo_color = Color(2.6, 2.1, 5, 1)
+albedo_texture = ExtResource("8")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Spark"]
+material = SubResource("SparkLook")
+
+[sub_resource type="CylinderMesh" id="LowMesh"]
+top_radius = 5.7
+bottom_radius = 5.7
+height = 0.795
+radial_segments = 96
+rings = 5
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="ParticleProcessMaterial" id="LowWay"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.795
+emission_ring_radius = 5.985
+emission_ring_inner_radius = 5.643
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 0.1
+initial_velocity_max = 0.35
+radial_velocity_min = 0.1
+radial_velocity_max = 0.25
+gravity = Vector3(0, 0.25, 0)
+scale_min = 0.04
+scale_max = 0.13
+color_ramp = SubResource("Fade")
+turbulence_enabled = true
+turbulence_noise_strength = 0.8
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.1
+
+[sub_resource type="ParticleProcessMaterial" id="LowOff"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.795
+emission_ring_radius = 5.985
+emission_ring_inner_radius = 5.643
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 0.5
+initial_velocity_max = 1.8
+radial_velocity_min = 0.48
+radial_velocity_max = 1.2
+gravity = Vector3(0, 0.25, 0)
+scale_min = 0.04
+scale_max = 0.13
+color_ramp = SubResource("Fade")
+turbulence_enabled = true
+turbulence_noise_strength = 0.8
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.1
+
+[sub_resource type="CylinderMesh" id="WideMesh"]
+top_radius = 5.8
+bottom_radius = 5.8
+height = 1.213
+radial_segments = 96
+rings = 5
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="ParticleProcessMaterial" id="WideWay"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 1.213
+emission_ring_radius = 6.09
+emission_ring_inner_radius = 5.742
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 0.1
+initial_velocity_max = 0.35
+radial_velocity_min = 0.1
+radial_velocity_max = 0.25
+gravity = Vector3(0, 0.25, 0)
+scale_min = 0.04
+scale_max = 0.13
+color_ramp = SubResource("Fade")
+turbulence_enabled = true
+turbulence_noise_strength = 0.8
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.1
+
+[sub_resource type="ParticleProcessMaterial" id="WideOff"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 1.213
+emission_ring_radius = 6.09
+emission_ring_inner_radius = 5.742
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 0.5
+initial_velocity_max = 1.8
+radial_velocity_min = 0.48
+radial_velocity_max = 1.2
+gravity = Vector3(0, 0.25, 0)
+scale_min = 0.04
+scale_max = 0.13
+color_ramp = SubResource("Fade")
+turbulence_enabled = true
+turbulence_noise_strength = 0.8
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.1
+
+[sub_resource type="CylinderMesh" id="GreatMesh"]
+top_radius = 5.5
+bottom_radius = 5.5
+height = 2.3
+radial_segments = 96
+rings = 5
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="ParticleProcessMaterial" id="GreatWay"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 2.3
+emission_ring_radius = 5.775
+emission_ring_inner_radius = 5.445
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 0.1
+initial_velocity_max = 0.35
+radial_velocity_min = 0.1
+radial_velocity_max = 0.25
+gravity = Vector3(0, 0.25, 0)
+scale_min = 0.04
+scale_max = 0.13
+color_ramp = SubResource("Fade")
+turbulence_enabled = true
+turbulence_noise_strength = 0.8
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.1
+
+[sub_resource type="ParticleProcessMaterial" id="GreatOff"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 2.3
+emission_ring_radius = 5.775
+emission_ring_inner_radius = 5.445
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 0.5
+initial_velocity_max = 1.8
+radial_velocity_min = 0.48
+radial_velocity_max = 1.2
+gravity = Vector3(0, 0.25, 0)
+scale_min = 0.04
+scale_max = 0.13
+color_ramp = SubResource("Fade")
+turbulence_enabled = true
+turbulence_noise_strength = 0.8
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.1
+
+[sub_resource type="CylinderMesh" id="UpperMesh"]
+top_radius = 5
+bottom_radius = 5
+height = 1.046
+radial_segments = 96
+rings = 5
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="ParticleProcessMaterial" id="UpperWay"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 1.046
+emission_ring_radius = 5.25
+emission_ring_inner_radius = 4.95
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 0.1
+initial_velocity_max = 0.35
+radial_velocity_min = 0.1
+radial_velocity_max = 0.25
+gravity = Vector3(0, 0.25, 0)
+scale_min = 0.04
+scale_max = 0.13
+color_ramp = SubResource("Fade")
+turbulence_enabled = true
+turbulence_noise_strength = 0.8
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.1
+
+[sub_resource type="ParticleProcessMaterial" id="UpperOff"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 1.046
+emission_ring_radius = 5.25
+emission_ring_inner_radius = 4.95
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 0.5
+initial_velocity_max = 1.8
+radial_velocity_min = 0.48
+radial_velocity_max = 1.2
+gravity = Vector3(0, 0.25, 0)
+scale_min = 0.04
+scale_max = 0.13
+color_ramp = SubResource("Fade")
+turbulence_enabled = true
+turbulence_noise_strength = 0.8
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.1
+
+[sub_resource type="CylinderMesh" id="CrownMesh"]
+top_radius = 4.5
+bottom_radius = 4.5
+height = 0.941
+radial_segments = 96
+rings = 5
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="ParticleProcessMaterial" id="CrownWay"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.941
+emission_ring_radius = 4.725
+emission_ring_inner_radius = 4.455
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 0.1
+initial_velocity_max = 0.35
+radial_velocity_min = 0.1
+radial_velocity_max = 0.25
+gravity = Vector3(0, 0.25, 0)
+scale_min = 0.04
+scale_max = 0.13
+color_ramp = SubResource("Fade")
+turbulence_enabled = true
+turbulence_noise_strength = 0.8
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.1
+
+[sub_resource type="ParticleProcessMaterial" id="CrownOff"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.941
+emission_ring_radius = 4.725
+emission_ring_inner_radius = 4.455
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 0.5
+initial_velocity_max = 1.8
+radial_velocity_min = 0.48
+radial_velocity_max = 1.2
+gravity = Vector3(0, 0.25, 0)
+scale_min = 0.04
+scale_max = 0.13
+color_ramp = SubResource("Fade")
+turbulence_enabled = true
+turbulence_noise_strength = 0.8
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.1
+
+[sub_resource type="AnimationLibrary" id="Turns"]
+_data = {
+&"Turn": ExtResource("9")
+}
+
+[sub_resource type="AnimationLibrary" id="Falls"]
+_data = {
+&"Fall": ExtResource("10")
+}
+
+[sub_resource type="AnimationLibrary" id="Fades"]
+_data = {
+&"Fade": ExtResource("11")
+}
+
+[sub_resource type="CapsuleMesh" id="SkinMesh"]
 radius = 5.4
 height = 17.4
 radial_segments = 64
@@ -23,23 +346,223 @@ height = 17.4
 
 [node name="BellBan" type="Node3D"]
 script = ExtResource("1")
+Wide = 5.4
+Tall = 12.0
 
-[node name="Shell" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, 0)
-material_override = SubResource("Look")
+[node name="Skin" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.3, 0)
+material_override = SubResource("Skin")
 cast_shadow = 0
-mesh = SubResource("Mesh")
+instance_shader_parameters/gone = 0.0
+mesh = SubResource("SkinMesh")
+
+[node name="Bands" type="Node3D" parent="."]
+
+[node name="Low" type="Node3D" parent="Bands"]
+position = Vector3(0, 1.9, 0)
+rotation = Vector3(0.122, 0.698, 0)
+script = ExtResource("2")
+After = 0
+
+[node name="Loop" type="MeshInstance3D" parent="Bands/Low"]
+material_override = SubResource("Outside")
+cast_shadow = 0
+instance_shader_parameters/gone = 0.0
+instance_shader_parameters/seed = 0
+instance_shader_parameters/verses = 3.0
+mesh = SubResource("LowMesh")
+
+[node name="Sparks" type="GPUParticles3D" parent="Bands/Low"]
+cast_shadow = 0
+visibility_range_end = 110.0
+amount = 36
+lifetime = 3.5
+randomness = 0.4
+visibility_aabb = AABB(-10.41, -3.795, -10.41, 20.82, 10.589, 20.82)
+process_material = SubResource("LowWay")
+draw_pass_1 = SubResource("Spark")
+
+[node name="Burst" type="GPUParticles3D" parent="Bands/Low"]
+cast_shadow = 0
+emitting = false
+amount = 90
+lifetime = 2.6
+one_shot = true
+explosiveness = 0.35
+randomness = 0.4
+visibility_aabb = AABB(-10.41, -3.795, -10.41, 20.82, 10.589, 20.82)
+process_material = SubResource("LowOff")
+draw_pass_1 = SubResource("Spark")
+
+[node name="Falling" type="AnimationPlayer" parent="Bands/Low"]
+libraries/ = SubResource("Falls")
+
+[node name="Wide" type="Node3D" parent="Bands"]
+position = Vector3(0, 3.8, 0)
+rotation = Vector3(0.244, 3.491, 0)
+script = ExtResource("2")
+After = 0.18
+
+[node name="Loop" type="MeshInstance3D" parent="Bands/Wide"]
+material_override = SubResource("Outside")
+cast_shadow = 0
+instance_shader_parameters/gone = 0.0
+instance_shader_parameters/seed = 0.37
+instance_shader_parameters/verses = 2.0
+mesh = SubResource("WideMesh")
+
+[node name="Sparks" type="GPUParticles3D" parent="Bands/Wide"]
+cast_shadow = 0
+visibility_range_end = 110.0
+amount = 36
+lifetime = 3.5
+randomness = 0.4
+visibility_aabb = AABB(-10.54, -4.213, -10.54, 21.08, 11.426, 21.08)
+process_material = SubResource("WideWay")
+draw_pass_1 = SubResource("Spark")
+
+[node name="Burst" type="GPUParticles3D" parent="Bands/Wide"]
+cast_shadow = 0
+emitting = false
+amount = 90
+lifetime = 2.6
+one_shot = true
+explosiveness = 0.35
+randomness = 0.4
+visibility_aabb = AABB(-10.54, -4.213, -10.54, 21.08, 11.426, 21.08)
+process_material = SubResource("WideOff")
+draw_pass_1 = SubResource("Spark")
+
+[node name="Falling" type="AnimationPlayer" parent="Bands/Wide"]
+libraries/ = SubResource("Falls")
+
+[node name="Great" type="Node3D" parent="Bands"]
+position = Vector3(0, 5.4, 0)
+rotation = Vector3(0.419, 0, 0)
+script = ExtResource("2")
+After = 0.36
+
+[node name="Loop" type="MeshInstance3D" parent="Bands/Great"]
+material_override = SubResource("Outside")
+cast_shadow = 0
+instance_shader_parameters/gone = 0.0
+instance_shader_parameters/seed = 0.74
+instance_shader_parameters/verses = 1.0
+mesh = SubResource("GreatMesh")
+
+[node name="Sparks" type="GPUParticles3D" parent="Bands/Great"]
+cast_shadow = 0
+visibility_range_end = 110.0
+amount = 36
+lifetime = 3.5
+randomness = 0.4
+visibility_aabb = AABB(-10.15, -5.3, -10.15, 20.3, 13.6, 20.3)
+process_material = SubResource("GreatWay")
+draw_pass_1 = SubResource("Spark")
+
+[node name="Burst" type="GPUParticles3D" parent="Bands/Great"]
+cast_shadow = 0
+emitting = false
+amount = 90
+lifetime = 2.6
+one_shot = true
+explosiveness = 0.35
+randomness = 0.4
+visibility_aabb = AABB(-10.15, -5.3, -10.15, 20.3, 13.6, 20.3)
+process_material = SubResource("GreatOff")
+draw_pass_1 = SubResource("Spark")
+
+[node name="Falling" type="AnimationPlayer" parent="Bands/Great"]
+libraries/ = SubResource("Falls")
+
+[node name="Upper" type="Node3D" parent="Bands"]
+position = Vector3(0, 7, 0)
+rotation = Vector3(0.314, 1.92, 0)
+script = ExtResource("2")
+After = 0.54
+
+[node name="Loop" type="MeshInstance3D" parent="Bands/Upper"]
+material_override = SubResource("Outside")
+cast_shadow = 0
+instance_shader_parameters/gone = 0.0
+instance_shader_parameters/seed = 0.11
+instance_shader_parameters/verses = 2.0
+mesh = SubResource("UpperMesh")
+
+[node name="Sparks" type="GPUParticles3D" parent="Bands/Upper"]
+cast_shadow = 0
+visibility_range_end = 110.0
+amount = 36
+lifetime = 3.5
+randomness = 0.4
+visibility_aabb = AABB(-9.5, -4.046, -9.5, 19, 11.091, 19)
+process_material = SubResource("UpperWay")
+draw_pass_1 = SubResource("Spark")
+
+[node name="Burst" type="GPUParticles3D" parent="Bands/Upper"]
+cast_shadow = 0
+emitting = false
+amount = 90
+lifetime = 2.6
+one_shot = true
+explosiveness = 0.35
+randomness = 0.4
+visibility_aabb = AABB(-9.5, -4.046, -9.5, 19, 11.091, 19)
+process_material = SubResource("UpperOff")
+draw_pass_1 = SubResource("Spark")
+
+[node name="Falling" type="AnimationPlayer" parent="Bands/Upper"]
+libraries/ = SubResource("Falls")
+
+[node name="Crown" type="Node3D" parent="Bands"]
+position = Vector3(0, 8.9, 0)
+rotation = Vector3(0.436, 5.061, 0)
+script = ExtResource("2")
+After = 0.72
+
+[node name="Loop" type="MeshInstance3D" parent="Bands/Crown"]
+material_override = SubResource("Outside")
+cast_shadow = 0
+instance_shader_parameters/gone = 0.0
+instance_shader_parameters/seed = 0.48
+instance_shader_parameters/verses = 2.0
+mesh = SubResource("CrownMesh")
+
+[node name="Sparks" type="GPUParticles3D" parent="Bands/Crown"]
+cast_shadow = 0
+visibility_range_end = 110.0
+amount = 36
+lifetime = 3.5
+randomness = 0.4
+visibility_aabb = AABB(-8.85, -3.941, -8.85, 17.7, 10.882, 17.7)
+process_material = SubResource("CrownWay")
+draw_pass_1 = SubResource("Spark")
+
+[node name="Burst" type="GPUParticles3D" parent="Bands/Crown"]
+cast_shadow = 0
+emitting = false
+amount = 90
+lifetime = 2.6
+one_shot = true
+explosiveness = 0.35
+randomness = 0.4
+visibility_aabb = AABB(-8.85, -3.941, -8.85, 17.7, 10.882, 17.7)
+process_material = SubResource("CrownOff")
+draw_pass_1 = SubResource("Spark")
+
+[node name="Falling" type="AnimationPlayer" parent="Bands/Crown"]
+libraries/ = SubResource("Falls")
 
 [node name="Body" type="StaticBody3D" parent="."]
 collision_layer = 8
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, 0)
+position = Vector3(0, 3.3, 0)
 shape = SubResource("Shape")
 
 [node name="Light" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+position = Vector3(0, 3, 0)
 light_color = Color(0.5, 0.42, 1, 1)
 light_energy = 14.0
 light_specular = 0.4
@@ -48,3 +571,10 @@ omni_attenuation = 1.6
 distance_fade_enabled = true
 distance_fade_begin = 110.0
 distance_fade_length = 30.0
+
+[node name="Turning" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("Turns")
+autoplay = "Turn"
+
+[node name="Fading" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("Fades")
