@@ -13,7 +13,7 @@ public sealed class SnowTracks
     public const float Size = Across; // metres its window is wide
     const int Across = 128, Spots = 2048; // tiles of one metre along each side; spots along each side
     const int Shift = 8; // tiles the window moves at a time
-    const int Batch = 64, Batches = 10, MostTiles = 60000; // stamps that are made together; how often in one picture; tiles in one picture
+    const int Batch = 64, Batches = 24, MostTiles = 60000; // stamps that are made together; how often in one picture; tiles in one picture
     const int Written = 60000; // stamps that are remembered
     const float Fills = 260f; // seconds until about two thirds of a track are gone again
     const float Round = 4f; // seconds until it has snowed on every row once
@@ -48,7 +48,7 @@ public sealed class SnowTracks
     readonly List<Note> notes = new();
     int oldest;
     readonly List<Stamp> fresh = new();
-    readonly Queue<(Stamp stamp, int shift)> again = new();
+    readonly Queue<(Stamp stamp, int shift, float when)> again = new();
     // For every tile of the window: how long it still slides, whether anything is there, and with which shift it came in.
     readonly float[] sliding = new float[Across * Across];
     readonly bool[] touched = new bool[Across * Across];
@@ -193,7 +193,7 @@ public sealed class SnowTracks
             Rect2 box = Box(note.Stamp);
             if (!window.Intersects(box) || !begins && known.Encloses(box)) continue;
             note.Stamp.Strength *= left;
-            again.Enqueue((note.Stamp, shifts));
+            again.Enqueue((note.Stamp, shifts, note.When));
         }
     }
 
@@ -208,13 +208,22 @@ public sealed class SnowTracks
         while (stamps.Count <= Batch * (Batches - 1) && More())
         {
             int firstStamp = stamps.Count, firstTile = tiles.Count, count = 0;
+            float last = 0f;
+            bool wide = false;
             batchNumber++;
             while (count < Batch && More())
             {
-                (Stamp stamp, int shift) = next < fresh.Count ? (fresh[next++], 0) : again.Dequeue();
+                bool now = next < fresh.Count;
+                (Stamp stamp, int shift, float when) = now ? (fresh[next], 0, 0f) : again.Peek();
+                // All of a batch dig before any of them heaps up. So what moved a lot at another moment has to wait for the next one, as it did then.
+                bool much = stamp.Of != (float)Kind.Body;
+                if (count > 0 && when != last && (much || wide)) break;
+                if (now) next++; else again.Dequeue();
                 if (!Lay(stamp, shift, count)) continue;
                 stamps.Add(stamp);
                 count++;
+                last = when;
+                wide = much;
             }
             if (count == 0) break;
             orders.Add((Job.Carve, firstTile, tiles.Count - firstTile, firstStamp));

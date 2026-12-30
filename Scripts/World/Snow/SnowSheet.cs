@@ -64,6 +64,7 @@ public sealed partial class SnowSheet : Node3D
         arrays[(int)Mesh.ArrayType.Index] = faces.ToArray();
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        System.GC.KeepAlive(arrays); // these are large: without it they may be thrown away while the engine still reads them
         return mesh;
     }
 
