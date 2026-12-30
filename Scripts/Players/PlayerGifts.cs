@@ -27,6 +27,10 @@ public sealed partial class Player
     public int Count(PlayerItem item) => items[(int)item];
     public float OilLeft { get; private set; }
     public float DefianceLeft => Mathf.Max(0f, defianceLeft);
+    /// Seen, or not: he stands between the lens and a warlord that makes its entrance.
+    public void ShowBody(bool seen) { if (rig.Visible != seen) rig.Visible = seen; }
+    /// On his feet and whole again, wherever he is. For practice.
+    public void Raise() { Refresh(); Begin(PlayerAction.Free); }
     /// When he last wanted to do something and had no breath for it, or no mana.
     public float RefusedAt { get; private set; } = -10f;
     public float DryAt { get; private set; } = -10f;
@@ -57,6 +61,7 @@ public sealed partial class Player
     {
         Worn = look;
         rig.Wear(look);
+        Take(Wardrobe.WeaponOf(look));
         armour.Dress(Wardrobe.Worn(look));
     }
 
@@ -94,11 +99,14 @@ public sealed partial class Player
     /// Times what unsettles him.
     float Firm => Mathf.Pow(0.67f, Power(Strength.Unshakable));
 
+    /// Times the seconds his moves take.
+    float Tempo => 1f / (1f + 0.12f * Power(Strength.Frenzied));
+
     /// The blow of this move, with what his powers make of it.
     AttackDef Empowered(PlayerAction a)
     {
         AttackDef d = BlowOf(a);
-        float tempo = 1f / (1f + 0.12f * Power(Strength.Frenzied)), thunder = d.Heavy ? Power(Strength.Thunderous) : 0f;
+        float tempo = Tempo, thunder = d.Heavy ? Power(Strength.Thunderous) : 0f;
         return PlayerMoves.IsAttack(a)
             ? new AttackDef(d.Swing, d.Windup * tempo, d.Active, d.Recovery * tempo, d.Damage * (1f + 0.2f * thunder), d.Lunge, d.Heavy, d.Shock * (1f + 0.15f * thunder), 0.2f * thunder)
             : d;
@@ -107,11 +115,11 @@ public sealed partial class Player
     // ---------- his blows and those he takes ----------
 
     /// The damage of a blow, with everything his items add to it against this foe.
-    float BlowOn(Foe foe, float damage, bool heavy, Spot spot)
+    float BlowOn(Foe foe, float damage, bool heavy, Spot spot, float gained)
     {
         int carries = 0;
         foreach (int count in powers) carries += count;
-        return gifts.Hits(damage, heavy, foe, spot, gifts.Move, Health / Class.Health, Ails.Mask != 0, carries, All.Exists(Beside));
+        return gifts.Hits(damage, heavy, foe, spot, gained, Health / Class.Health, Ails.Mask != 0, carries, All.Exists(Beside));
     }
 
     /// On his feet, and near him.

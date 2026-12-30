@@ -94,8 +94,6 @@ G = here + '/Art/Gore/'
 copy(A + 'Fiends/Gore/Gore_Gore_Color.jpg', G + 'Gore_Color.jpg')
 copy(A + 'Fiends/Gore/Gore_Gore_Normal.jpg', G + 'Gore_Normal.jpg', normal=True)
 orm(A + 'Fiends/Gore/Gore_Gore_Mask.png', G + 'Gore_ORM.png')
-for n in ('Arrow', 'Plate', 'Ring'):
-    copy(f'{unity}/Resources/UI/Icons/{n}.png', f'{here}/Art/Interface/{n}.png', alpha=True)
 
 H = here + '/Art/Hero/Textures/'
 DRAFT = 'C:/ComfyUI/teile/entwurf_waffenrock/'

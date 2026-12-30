@@ -48,9 +48,6 @@ public sealed partial class Warlord : Foe
     int shownMove;
     float shownTime;
     bool showing, judged, dead;
-    Vector3 landing;
-    Omen sign;
-    Shine shine;
     Aura aura;
     WeakSpot weak;
     bool seized; // somebody is finishing it, nobody else can
@@ -63,10 +60,15 @@ public sealed partial class Warlord : Foe
     Mind mind = Mind.Intro;
     Player prey;
     AttackDef current;
-    int home; // the number of its arena
-    Arena Home => World.Instance.Arenas[home];
+    int home; // the number of its arena, -1: it was called into the wild and keeps to the spot
+    Vector3 Home => home >= 0 ? World.Instance.Arenas[home].GlobalPosition : post;
     Vector3 leapFrom, leapTo, post; // post: where it waits while nobody is there
     float kneels, outOfReach, mindTime, circleFor, circleSide = 1f, fall, reel, steady, telling;
+    Beat[][] armsCalm, armsFurious, armsRear; // rows it has made up for the arms that should not be there
+    Vector3 preyAt, preyPace; // how its prey moves
+    Vector3 aim; // where this blow flies, once it is aimed
+    float riteIn; // seconds until it may call its rite again
+    bool loosed, aimed;
     readonly Daze daze = new();
     Vector3 shove, pace, pacePush;
     Beat[] row = System.Array.Empty<Beat>(), rowBefore; // the blows it has set its mind on
@@ -88,7 +90,6 @@ public sealed partial class Warlord : Foe
         daze.Limit = 150f * Genome.Bulk * (Genome.Has(Strength.Unshakable) ? 1.7f : 1f) * (1f + 0.5f * (players - 1));
         ails.Limit = Elements.WarlordHolds * Genome.Bulk * (Genome.Has(Strength.Unshakable) ? 1.4f : 1f) * (1f + 0.5f * (players - 1));
         known = WarlordMoves.Known(Genome);
-        shine = Elements.Of(Genome.Element);
         CollisionLayer = 0; // men are pushed out of its way by hand, see Player
         CollisionMask = Floor.Layer;
         FloorMaxAngle = Mathf.DegToRad(60f); // over steps
@@ -107,20 +108,21 @@ public sealed partial class Warlord : Foe
     {
         base._ExitTree();
         if (Current == this) Current = null;
-        if (IsInstanceValid(sign)) sign.QueueFree();
+        Drop();
+        Hazards.Clear();
     }
 
     public override void _Ready()
     {
-        post = GlobalPosition.Lerp(Home.GlobalPosition, 0.35f);
+        post = GlobalPosition;
+        post = post.Lerp(Home, 0.35f);
         AddChild(Rig = new FiendRig());
         Rig.Build(Genome, GlobalPosition, Yaw);
         Rig.Swept = Judge;
         Rig.Threaten(IntroTime - 0.2f);
-        sign = Stage.Add(new Omen());
+        ArmMoves.Rows(Genome, Rig.ArmBlows, out armsCalm, out armsFurious, out armsRear);
         AddChild(aura = new Aura { Carries = Nature });
         AddChild(weak = new WeakSpot());
-        Sfx.Play(Sound.Roar, GlobalPosition + Vector3.Up * 4f, 1f, 0.85f);
     }
 
     public override void _Process(double delta)
@@ -133,7 +135,6 @@ public sealed partial class Warlord : Foe
             else Follow(dt);
         }
         if (showing) ShowAttack(dt);
-        else sign.Visible = false;
         Rig.Step(dt, GlobalPosition, Yaw);
         aura.Ailing = dead ? 0 : Ailing;
         aura.Step(dt, Rig.FleshParts, Rig.Blade, Rig.Size, !dead);
@@ -180,15 +181,21 @@ public sealed partial class Warlord : Foe
         shownMove = move;
         shownTime = 0f;
         showing = true;
-        judged = false;
-        Rig.Attack(shown);
-        if (move == WarlordMoves.LeapIndex) Sfx.Play(Sound.Roar, GlobalPosition, 0.8f);
+        judged = sent = false;
+        warned = Art.None;
+        Drop();
+        if (ArmMoves.Is(move)) Rig.Attack(shown, move - ArmMoves.First);
+        else Rig.Attack(shown);
+        if (move is WarlordMoves.LeapIndex or WarlordMoves.RiteIndex) Sfx.Play(Sound.Roar, GlobalPosition, 0.8f);
         else if ((Timing)timing != Timing.Quick) Sfx.Play(Sound.Growl, GlobalPosition, 0.7f); // in the middle of a row it has no breath for it
     }
 
+    /// With its weapon or with an arm that should not be there.
     AttackDef BlowOf(int move, bool enraged, Timing timing, bool linked, bool chilled)
     {
-        AttackDef blow = WarlordMoves.Get(Genome, move, enraged, timing, linked);
+        AttackDef blow = ArmMoves.Is(move)
+            ? WarlordMoves.Bend(Genome, Rig.ArmBlows[move - ArmMoves.First].Blow, move, enraged, timing, linked)
+            : WarlordMoves.Get(Genome, move, enraged, timing, linked);
         return chilled ? blow.Slowed(Elements.SlowBlow) : blow;
     }
 
@@ -207,28 +214,26 @@ public sealed partial class Warlord : Foe
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void StayRpc(float seconds) => Rig.Stay(seconds);
 
-    /// Where its leap is going to end.
-    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void LandingRpc(Vector3 at) => landing = at;
-
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void StunRpc(float seconds)
     {
         showing = false;
+        Drop();
         Rig.Stun(seconds);
         Sfx.Play(Sound.Growl, GlobalPosition, 0.9f);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void DieRpc(Vector3 at)
+    void DieRpc(Vector3 at, Vector3 push, bool inOnePiece)
     {
         GlobalPosition = at;
         dead = true;
         showing = false;
+        Drop();
         Health = Dazed = 0f;
         IsStunned = false;
         Velocity = Vector3.Zero;
-        Rig.Fall();
+        Rig.Fall(push, inOnePiece);
         Sfx.Play(Sound.Death, GlobalPosition, 1f);
         PlayerCamera.Instance?.Kick(0.4f);
     }
@@ -237,36 +242,29 @@ public sealed partial class Warlord : Foe
     {
         float before = shownTime;
         shownTime += dt;
+        if (before < shown.Windup && WarlordMoves.ArtOf(Genome.Weapon, shownMove) == Art.Boulder && !sent) Tear(shownTime / (shown.Windup * 0.6f));
         if (before < shown.Windup && shownTime >= shown.Windup) Sfx.Play(shown.Heavy ? Sound.HeavySwing : Sound.Swing, GlobalPosition, 0.9f);
         // Whatever comes down from above shakes the ground; a leap lands with the whole body.
         bool leap = shownMove == WarlordMoves.LeapIndex, above = shown.Swing is Swing.Overhead or Swing.Cast;
         float down = leap ? shown.Windup : shown.Lands;
-        Warn(leap, above, down);
+        ShowWarning();
         if (above && before < down && shownTime >= down)
         {
             Vector3 at = leap ? GlobalPosition : GlobalPosition + Ahead * Rig.Front;
             at.Y = Rig.Ground;
-            if (shown.Shock > 0f) Shock.Send(at, shown.Shock, shine, ShockPasses);
+            if (shown.Shock > 0f) Shock.Send(at, shown.Shock, Nature, ShockPasses);
             Rig.Stomp(at, Mathx.Lerp(0.8f, 1.4f, Genome.Heft) * (leap ? 1.4f : 1f), false);
         }
         if (shownTime >= shown.Duration) showing = false;
     }
 
-    /// Where a blow will come down, and how far its wave will run.
-    void Warn(bool leap, bool above, float lands)
-    {
-        float notice = Mathf.Min(leap ? 1.7f : 1.3f, lands * 0.9f), share = 1f - (lands - shownTime) / notice;
-        if (shown.Shock <= 0f || !above || shownTime >= lands || share <= 0f) { sign.Visible = false; return; }
-        Vector3 at = leap ? landing : GlobalPosition + Ahead * Rig.Front;
-        if (!leap) at.Y = Rig.Ground;
-        sign.Show(at, shown.Shock, share, 1f, 0.4f, shine, 1f);
-    }
-
     /// The rig calls this while its weapon can cut. Only a player its steel has really passed through is hit.
     void Judge(BladeTrace blade, float thickness)
     {
+        if (Multiplayer.IsServer() && IsAlive) // whatever stands in the way of its steel falls to pieces
+            while (Breakable.Struck(blade, thickness, GlobalPosition) is Breakable thing) Director.Instance.Smash(thing, GlobalPosition, true);
         Player me = Player.Local;
-        if (!judged && IsAlive && me != null && blade.Touches(me.Flesh.Parts, thickness, out Vector3 at)) Hurt(me, at, Genome.Weapon != Weapon.Maul);
+        if (!judged && IsAlive && me != null && blade.Touches(me.Flesh.Parts, thickness, out Vector3 at)) Hurt(me, at, Genome.Weapon != Weapon.Maul && !ArmMoves.Is(shownMove));
     }
 
     void ShockPasses(Shock shock)
@@ -279,6 +277,7 @@ public sealed partial class Warlord : Foe
     {
         if (!Lands(me, shown, cuts, at, out bool blood)) return;
         judged = true;
+        struckAt = Clock.Now;
         if (!blood) return;
         Rig.Freeze(0.06f);
         if (Genome.Has(Strength.Bloodthirsty)) RpcId(1, MethodName.DrankBloodRpc);
@@ -319,7 +318,7 @@ public sealed partial class Warlord : Foe
         {
             mind = Mind.Dead;
             Vector3 lies = Floor.Ray(GlobalPosition + Vector3.Up * 0.5f, GlobalPosition + Vector3.Down * 30f, out Vector3 ground) ? ground : GlobalPosition; // killed in mid leap
-            Rpc(MethodName.DieRpc, lies);
+            Rpc(MethodName.DieRpc, lies, -to.Normalized() * ((heavy ? 4.2f : 3f) * Mathf.Min(struckBy.Jolt, 1.5f)) + Vector3.Up * 0.8f, struckBy.Blunt);
             Director.Instance.WarlordFell(this);
             return;
         }
@@ -347,6 +346,7 @@ public sealed partial class Warlord : Foe
         IsStunned = seized = false;
         mind = next;
         mindTime = 0f;
+        loosed = aimed = false;
         if (next == Mind.Approach) eager = Chance.Range(0.9f, 2.6f) * (Enraged ? 0.6f : 1f);
         if (flying) { flying = false; fall = 0f; }
     }
@@ -361,9 +361,12 @@ public sealed partial class Warlord : Foe
         Dazed = daze.Share;
         reel -= dt;
         steady -= dt;
+        riteIn -= dt;
+        FollowPrey(dt);
         shove *= Mathf.Exp(-6f * dt);
         // Whoever leaves the arena is let go, but not in the middle of a blow.
         if (!IsInstanceValid(prey) || prey.IsDown || mind is Mind.Approach or Mind.Circle && !Within(prey)) prey = ChoosePrey();
+        if (Breakable.Underfoot(GlobalPosition, Radius + 0.3f) is Breakable small) Director.Instance.Smash(small, GlobalPosition - Ahead, false);
 
         Vector3 velocity = Vector3.Zero;
         if (prey != null)
@@ -389,6 +392,7 @@ public sealed partial class Warlord : Foe
                     // Across the wide arena it comes running.
                     velocity = Ahead * (Genome.MoveSpeed * Mathx.Lerp(1f, 1.8f, Mathx.Inverse(13f, 24f, distance)));
                     if (outOfReach > 1.2f && distance < 14f && !Rooted) StartLeap(prey.GlobalPosition);
+                    else if (riteIn <= 0f && distance < 22f && Health < MaxHealth * 0.8f) StartRite();
                     else if (above > 1.2f) { if (distance < 2f) velocity = Vector3.Zero; }
                     else if (distance < Rig.Reach * 0.75f + 1.1f || distance < 24f && (mindTime > eager || Drinks())) StartAttack(distance);
                     break;
@@ -449,9 +453,14 @@ public sealed partial class Warlord : Foe
 
     Vector3 SwingWeapon(Vector3 toward, float turn, float dt)
     {
-        // It tracks you early in the windup, then commits. The last moment is yours to sidestep. Whoever rolls too early is followed.
-        if (mindTime < current.Windup - (current.Windup - current.Hold) * 0.16f) Turn(toward, turn, dt);
-        if (mindTime < current.Duration) return Ahead * WarlordMoves.StepSpeed(current, mindTime);
+        // Where this blow goes, seen from the way it looks: an arm in its back strikes at whoever stands there.
+        float bearing = ArmMoves.Is(row[beat].Move) ? Rig.ArmBlows[row[beat].Move - ArmMoves.First].Bearing : 0f;
+        // It tracks you early in the windup, then commits. The last moment is yours to sidestep.
+        Aim();
+        if (aimed) Turn((aim - GlobalPosition).Flat().Normalized(), turn, dt); // everybody has seen where it goes
+        else if (mindTime < current.Windup - (current.Windup - current.Hold) * 0.16f) Turn(Mathx.Yaw(-bearing) * toward, turn, dt); // whoever rolls too early is followed
+        if (!loosed && mindTime >= WarlordMoves.Release(current)) Loose();
+        if (mindTime < current.Duration) return Mathx.Yaw(bearing) * Ahead * WarlordMoves.StepSpeed(current, mindTime);
         if (beat + 1 < row.Length) { beat++; Strike(); }
         else
         {
@@ -468,7 +477,12 @@ public sealed partial class Warlord : Foe
     {
         int around = WarlordMoves.Around(Genome.Weapon);
         bool behind = distance < Rig.Reach + 0.5f && Mathx.Angle(Ahead, prey.GlobalPosition - GlobalPosition) > 110f;
-        if (behind && around >= 0 && Chance.Value < 0.65f) row = new[] { new Beat(around, Timing.Straight) };
+        Beat[] arms = null;
+        if (behind && armsRear.Length > 0 && Chance.Value < 0.8f) arms = ArmMoves.Choose(Rig.ArmBlows, armsRear, distance, rowBefore);
+        else if (!behind && Chance.Value < (Enraged ? 0.5f : 0.4f))
+            arms = ArmMoves.Choose(Rig.ArmBlows, Enraged && Chance.Value < 0.6f ? armsFurious : armsCalm, distance, rowBefore);
+        if (arms != null) row = rowBefore = arms;
+        else if (behind && around >= 0 && Chance.Value < 0.65f) row = new[] { new Beat(around, Timing.Straight) };
         else
         {
             Beat[] next = WarlordMoves.Choose(Genome, known, Enraged, distance, Rig.Reach, rowBefore);
@@ -483,18 +497,78 @@ public sealed partial class Warlord : Foe
     {
         float distance = (prey.GlobalPosition - GlobalPosition).Flat().Length();
         // Whoever has got far enough away is not beaten at any longer. This blow is then the last, and it has to recover from it.
-        bool linked = beat + 1 < row.Length && distance < Rig.Reach + 4.5f;
+        bool linked = beat + 1 < row.Length && distance < (WarlordMoves.Flies(WarlordMoves.ArtOf(Genome.Weapon, row[beat + 1].Move)) ? 24f : Rig.Reach + 4.5f);
         if (!linked) row = row[..(beat + 1)];
         Beat now = row[beat];
         // Whoever has begun to roll will be on his feet again when a held blow comes down.
         if (prey.IsRolling && now.Timing != Timing.Late && Chance.Value < (Enraged ? 0.7f : 0.45f)) now = new Beat(now.Move, Timing.Held);
         bool chilled = Chilled;
         current = BlowOf(now.Move, Enraged, now.Timing, linked, chilled);
+        float reach = ArmMoves.Is(now.Move) ? Rig.ArmBlows[now.Move - ArmMoves.First].Reach : Rig.Reach;
         // In the middle of a row it goes after whoever backs away.
-        if (beat > 0) current = current.Stepping(current.Lunge + 2f);
-        current = current.Stepping(WarlordMoves.Step(current, distance, Rig.Reach));
+        if (beat > 0 && !WarlordMoves.Flies(WarlordMoves.ArtOf(Genome.Weapon, now.Move))) current = current.Stepping(current.Lunge + 2f);
+        current = current.Stepping(WarlordMoves.Step(current, distance, reach));
         Enter(Mind.Attack);
         Rpc(MethodName.AttackRpc, (int)now.Move, (int)now.Timing, linked, Enraged, chilled, current.Lunge);
+    }
+
+    /// Its rite: long announced, and while it runs its course the warlord itself is open.
+    void StartRite()
+    {
+        riteIn = Chance.Range(16f, 22f) * (Enraged ? 0.75f : 1f);
+        row = new[] { new Beat(WarlordMoves.RiteIndex, Timing.Straight) };
+        beat = 0;
+        current = WarlordMoves.Get(Genome, WarlordMoves.RiteIndex, Enraged);
+        Enter(Mind.Attack);
+        Rpc(MethodName.AttackRpc, WarlordMoves.RiteIndex, (int)Timing.Straight, false, Enraged, false, 0f);
+    }
+
+    /// For trying it out: the rite comes with the next step.
+    public void CallRite() { if (Multiplayer.IsServer() && mind is Mind.Approach or Mind.Circle or Mind.Intro && prey != null) StartRite(); }
+
+    /// What this blow sends out leaves it now, towards where its prey will be.
+    void Loose()
+    {
+        loosed = true;
+        Art art = WarlordMoves.ArtOf(Genome.Weapon, row[beat].Move);
+        if (art == Art.None) return;
+        if (!aimed) aim = Reckon(art, 0f);
+        Rpc(MethodName.LooseRpc, (int)art, aim, Chance.Range(1, int.MaxValue), Enraged, prey.Peer);
+    }
+
+    /// What flies straight is aimed a moment before it leaves, so that the ground can show its way.
+    void Aim()
+    {
+        Art art = WarlordMoves.ArtOf(Genome.Weapon, row[beat].Move);
+        if (aimed || loosed || art is not (Art.Hurl or Art.Javelin or Art.Crescent)) return;
+        float release = WarlordMoves.Release(current), notice = Mathf.Min(0.95f, release * 0.8f);
+        if (mindTime < release - notice) return;
+        aimed = true;
+        float left = Mathf.Max(0.05f, release - mindTime);
+        aim = Reckon(art, left);
+        Rpc(MethodName.WarnRpc, (int)art, aim, left);
+    }
+
+    /// Where its prey will be when it gets there. wait: seconds until it leaves.
+    Vector3 Reckon(Art art, float wait)
+    {
+        Vector3 there = prey.GlobalPosition;
+        float distance = (there - GlobalPosition).Flat().Length();
+        float flight = art switch { Art.Javelin => distance / JavelinSpeed, Art.Boulder => BoulderFlies(distance), Art.Crescent => distance / CrescentSpeed, _ => 0f };
+        there += preyPace * ((flight + wait) * 0.75f);
+        if (art == Art.Hail) return there;
+        // It cannot throw at what it has its back to.
+        Vector3 to = (there - GlobalPosition).Flat();
+        float turn = to.LengthSquared() > 1e-4f ? Mathf.Clamp(Mathx.SignedAngle(Ahead, to, Vector3.Up), -35f, 35f) : 0f;
+        return GlobalPosition + Mathx.Yaw(turn) * Ahead * Mathf.Max(distance, 1.5f) + Vector3.Up * (there.Y - GlobalPosition.Y);
+    }
+
+    void FollowPrey(float dt)
+    {
+        if (!IsInstanceValid(prey)) { preyPace = Vector3.Zero; return; }
+        Vector3 moved = (prey.GlobalPosition - preyAt).Flat() / Mathf.Max(dt, 1e-4f);
+        preyAt = prey.GlobalPosition;
+        if (moved.Length() < 14f) preyPace = Mathx.Lerp(preyPace, moved, Mathx.Fade(10f, dt));
     }
 
     /// Its prey has just reached for a flask: mostly it does not let that pass.
@@ -510,6 +584,8 @@ public sealed partial class Warlord : Foe
     {
         leapFrom = GlobalPosition;
         leapTo = spot;
+        // Someone on a wall: up beside them, to swat them off it.
+        if (prey.Action == PlayerAction.Cling) leapTo += (leapFrom - spot).Flat().Normalized() * (Radius + 0.6f);
         float nearest = float.MaxValue;
         for (int i = 0; i < 12; i++)
         {
@@ -528,7 +604,7 @@ public sealed partial class Warlord : Foe
         Rpc(MethodName.AttackRpc, WarlordMoves.LeapIndex, (int)Timing.Straight, false, Enraged, false, 0f);
     }
 
-    bool Within(Player p) => Home.Holds(p.GlobalPosition);
+    bool Within(Player p) => (p.GlobalPosition - Home).Flat().Length() < Arena.Radius;
 
     Player ChoosePrey()
     {

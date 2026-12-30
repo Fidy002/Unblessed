@@ -15,8 +15,13 @@ public sealed partial class PlayerInputs : Node
     /// He plays with a controller, not with mouse and keys.
     public bool Pad { get; private set; } = true;
 
-    /// False while a menu is open or another window is in front.
-    public bool Listens => focused && !Title.Open;
+    /// The boss lab has the controls: the mouse is free, and of the controller only sticks, shoulders and triggers are his.
+    public static bool Lent { get; set; }
+    static bool Taken(StringName action) => Lent && (action == "jump" || action == "dodge" || action == "skill" || action == "flask" || action == "mana_flask" || action == "item_left" || action == "item_right"
+        || Glyphs.Now == Glyphs.Device.Keyboard && (action == "light" || action == "guard"));
+
+    /// False while a menu is open, a warlord makes its entrance or another window is in front.
+    public bool Listens => focused && !Title.Open && !Entrance.Runs;
 
     public override void _Ready() => focused = GetWindow().HasFocus();
 
@@ -38,8 +43,8 @@ public sealed partial class PlayerInputs : Node
         else if (now is InputEventMouseButton { Pressed: true } button) wheel += button.ButtonIndex == MouseButton.WheelUp ? -1 : button.ButtonIndex == MouseButton.WheelDown ? 1 : 0;
     }
 
-    public bool Held(StringName action) => Listens && Input.IsActionPressed(action);
-    public bool Pressed(StringName action) => Listens && Input.IsActionJustPressed(action);
+    public bool Held(StringName action) => Listens && !Taken(action) && Input.IsActionPressed(action);
+    public bool Pressed(StringName action) => Listens && !Taken(action) && Input.IsActionJustPressed(action);
     public bool Released(StringName action) => Listens && Input.IsActionJustReleased(action);
 
     /// x: to the right, y: ahead.
@@ -56,15 +61,17 @@ public sealed partial class PlayerInputs : Node
     }
 
     /// A short push of the right stick. x: 1 right, -1 left, to the next enemy; also the mouse wheel.
-    /// y: 1 up, -1 down, to the head or the feet of this one.
+    /// y: 1 up, -1 down, to the head or the feet of this one; also two keys.
     public Vector2I Flick()
     {
         Vector2 stick = Stick;
-        int turned = wheel;
+        int turned = Lent ? 0 : wheel;
         wheel = 0;
         bool far = stick.Length() > 0.75f, fresh = far && !flicked;
         flicked = far || flicked && stick.Length() > 0.35f;
         if (fresh) return Mathf.Abs(stick.X) >= Mathf.Abs(stick.Y) ? new Vector2I(Mathf.Sign(stick.X), 0) : new Vector2I(0, Mathf.Sign(stick.Y));
-        return Listens ? new Vector2I(0, -Mathf.Sign(turned)) : Vector2I.Zero;
+        if (Pressed("aim_up")) return new Vector2I(0, 1);
+        if (Pressed("aim_down")) return new Vector2I(0, -1);
+        return Listens ? new Vector2I(Mathf.Sign(turned), 0) : Vector2I.Zero;
     }
 }

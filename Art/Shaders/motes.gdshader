@@ -9,6 +9,7 @@ void vertex() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz + vec3(0.0, 0.0, 0.6));
 	dense = COLOR.a;
 	gone = INSTANCE_CUSTOM.w;
+	dye = unpack(INSTANCE_CUSTOM.z);
 }
 
 void fragment() {
@@ -16,7 +17,7 @@ void fragment() {
 	float raw = textureLod(depth_texture, SCREEN_UV, 0.0).r;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
 	float room = clamp((VERTEX.z - behind.z / behind.w) / max(soft, 0.001), 0.0, 1.0);
-	ALBEDO = c.rgb * tint.rgb;
+	ALBEDO = c.rgb * tint.rgb * dye;
 	ALPHA = c.a * tint.a * dense * room;
 	ROUGHNESS = 1.0;
 }

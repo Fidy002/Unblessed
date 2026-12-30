@@ -21,8 +21,10 @@ public sealed class WarlordGenome
     public Color Skin, Paint;
 
     public float MaxHealth, MoveSpeed, DamageScale;
-    /// What it strikes with: the colour of all its light.
-    public Element Element;
+    /// The one attack nobody else has.
+    public Rite Rite;
+    /// What it strikes with: the colour of all its light, and what comes out of the ground when it calls.
+    public Element Element => Rite.Element;
 
     /// They tower over everything: so many times as tall as Shape draws them. All that is theirs grows with it.
     public const float Giant = 3f;
@@ -86,7 +88,7 @@ public sealed class WarlordGenome
         g.MaxHealth = 260f * g.Bulk * (1f + 0.35f * tier);
         g.MoveSpeed = 5f / Mathx.Lerp(1f, g.Bulk, 0.7f) * Mathx.Lerp(1f, 0.88f, g.Heft);
         g.DamageScale = Mathx.Lerp(1f, g.Bulk, 0.5f) * (1f + 0.15f * tier);
-        g.Element = Own(g);
+        g.Rite = new Rite(seed, Own(g));
         return g;
     }
 

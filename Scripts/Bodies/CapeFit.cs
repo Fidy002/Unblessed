@@ -42,7 +42,7 @@ public sealed class CapeFit
         HipBack = hip.InverseTransformDirection(back);
         HipUp = hip.InverseTransformDirection(up);
         HipMiddle = hip.InverseTransformPoint(pelvis);
-        List<Piece> pieces = parts.Select(Skin).ToList();
+        List<Piece> pieces = parts.Select(p => Skin(body, p)).ToList();
         Collar(pieces, chest, right, up, back, length);
         Wrap(pieces.Where(p => !bare(p.Name)).ToList(), chest, hip, pelvis, right, up, back);
     }
@@ -57,7 +57,10 @@ public sealed class CapeFit
         public float[] Weights;
     }
 
-    Piece Skin(MeshInstance3D part)
+    /// Where every point of this part is right now.
+    public static Vector3[] Places(Figure body, MeshInstance3D part) => Skin(body, part).At;
+
+    static Piece Skin(Figure body, MeshInstance3D part)
     {
         var piece = new Piece { Name = part.Name };
         Skin skin = part.Skin;

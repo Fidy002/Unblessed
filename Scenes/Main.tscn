@@ -11,7 +11,6 @@
 [ext_resource type="Material" path="res://Art/Grass/Near.tres" id="near"]
 [ext_resource type="Material" path="res://Art/Grass/Far.tres" id="far"]
 [ext_resource type="PackedScene" path="res://Scenes/Actors/Player.tscn" id="player"]
-[ext_resource type="FontFile" path="res://Fonts/IMFellEnglish-Regular.ttf" id="font"]
 
 [node name="Main" type="Node3D"]
 
@@ -54,6 +53,7 @@ far = 900.0
 script = ExtResource("camera")
 
 [node name="Interface" type="CanvasLayer" parent="."]
+process_mode = 3
 
 [node name="Hud" type="Control" parent="Interface"]
 process_priority = 20
@@ -62,11 +62,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("hud")
-Letters = ExtResource("font")
 
 [node name="Title" type="Control" parent="Interface"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("title")
-Letters = ExtResource("font")

@@ -29,6 +29,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     Kneel kneel;
     Footing footing;
     Cape cape;
+    Corpse corpse;
 
     // What the body is doing. No clip means standing or moving.
     string actionClip, recoveryClip;
@@ -71,6 +72,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         head = figure[Bone.Head];
         armR = figure[Bone.RightUpperArm];
         figure.Stand(Vector3.Zero, Quaternion.Identity, 1f);
+        level = head.Rotation.Inverse();
         Take(kind.Weapon);
         FindLimbs();
         FindLeftHand();
@@ -79,6 +81,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         footing = new Footing(figure);
         momentum = new Momentum(figure);
         Flesh = new HurtBody(figure, 1f, 1f);
+        AddChild(corpse = new Corpse(figure, 1f, 1f));
         upperBody = figure.Joints.Where(j => Under(j, figure[Bone.Spine])).Select(j => j.Index).ToArray();
         leftArm = figure.Joints.Where(j => Under(j, figure[Bone.LeftShoulder])).Select(j => j.Index).ToArray();
 
@@ -224,12 +227,26 @@ public sealed partial class HeroRig : Node3D, IHitStop
 
     public void SetDown(bool value)
     {
-        if (value && !down) Begin("Death01", 0f, 2.35f, 1.5f, 0.25f, true);
+        if (value && !down && !corpse.Lies) Begin("Death01", 0f, 2.35f, 1.5f, 0.25f, true); // for those who did not see the blow
+        if (!value && corpse.Lies)
+        {
+            corpse.Rise();
+            Rest();
+            cape?.Lay();
+            Take(waits); // he may have been given another one while he lay there
+            waits = null;
+        }
         down = value;
     }
 
     /// He dies of this blow. A blade takes limbs with it. SetDown(false) puts him together again.
-    public void Fall(Vector3 push, bool cut) => SetDown(true);
+    public void Fall(Vector3 push, bool cut)
+    {
+        if (corpse.Lies) return;
+        down = true;
+        Rest();
+        corpse.Fall(push, cut ? Chance.Range(1, 4) : 0, held.Pieces);
+    }
 
     void Begin(string clip, float from, float to, float seconds, float settle, bool holdLast = false)
     {
@@ -257,6 +274,16 @@ public sealed partial class HeroRig : Node3D, IHitStop
         if (dt <= 0f) return;
         at = where;
         facing = yawNow;
+        if (corpse.Lies)
+        {
+            lastPosition = at;
+            velocity = Vector3.Zero;
+            corpse.Follow();
+            Vector3 lies = chest.Position; // on a step, or beside it
+            cape?.Swing(Mathf.Min(dt, 0.033f), Floor.Under(lies with { Y = at.Y }, 0.5f, 0.6f, out float under) ? under : at.Y);
+            slash.Draw(dt);
+            return;
+        }
         bool still = freeze > 0f;
         Animate(dt);
         Settle(dt, still);

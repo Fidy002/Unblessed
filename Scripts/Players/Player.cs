@@ -299,7 +299,7 @@ public sealed partial class Player : CharacterBody3D
     void SwitchBlade()
     {
         do chosen = chosen >= Element.None ? 0 : chosen + 1;
-        while (chosen < Element.None && !elements[(int)chosen]);
+        while (chosen < Element.None && !elements[(int)chosen] && !Director.Practice);
         Sfx.Play(Sound.Item, GlobalPosition, 0.4f);
     }
 
@@ -354,7 +354,7 @@ public sealed partial class Player : CharacterBody3D
             Auras.Burst(Blade, at, Vector3.Up - Ahead, 1.2f);
             victim.Struck.Freeze(0.12f);
             Jar(0.12f, 1f);
-            victim.TakeHit(BlowOn(victim, attack.Damage * Class.Strength, true, Spot.Body), true, Spot.Body, GlobalPosition, at, Blade, 0.5f * gifts.Feeds(Blade), Type.Force);
+            victim.TakeHit(BlowOn(victim, attack.Damage * Class.Strength, true, Spot.Body, gifts.Move), true, Spot.Body, GlobalPosition, at, Blade, 0.5f * gifts.Feeds(Blade), Type.Force);
             MendAll(Gains.Value(BoonKind.FinishMends), true);
         }
         if (actionTime >= attack.Duration) { Begin(PlayerAction.Free); return Vector3.Zero; }
@@ -729,9 +729,9 @@ public sealed partial class Player : CharacterBody3D
         {
             case PlayerAction.Draw:
                 quick = wantsQuick;
-                drawTempo = Action == PlayerAction.Dodge ? Type.Shot.Nimble : 1f;
+                drawTempo = Tempo * (Action == PlayerAction.Dodge ? Type.Shot.Nimble : 1f);
                 break;
-            case PlayerAction.Reload: drawTempo = 1f; break;
+            case PlayerAction.Reload: drawTempo = Tempo; break;
             case PlayerAction.Light1 when Action == PlayerAction.Dodge && Type.Of(PlayerAction.RollAttack) != null: next = PlayerAction.RollAttack; break;
             case PlayerAction.Light1: // the row goes on even if he has been walking again for a while
                 next = PlayerMoves.IsAttack(Action) ? PlayerMoves.NextLight(Action, 0f) : PlayerMoves.NextLight(lastBlow, Clock.Now - blowOver);
@@ -912,20 +912,22 @@ public sealed partial class Player : CharacterBody3D
         float damage = attack.Damage * Class.Strength;
         // From a ledge the whole fall goes into the blow.
         if (Action == PlayerAction.JumpAttack) damage *= 1f + Mathf.Clamp(0.3f * (apex - foe.GlobalPosition.Y - 1.5f), 0f, 1f);
-        Deal(foe, at, spot, damage, attack.Heavy, Blade, Type.ForceOf(Action), Ahead);
+        Deal(foe, at, spot, damage, attack.Heavy, Blade, OilLeft > 0f, Type.ForceOf(Action), gifts.Move, Ahead);
+        if (Action == PlayerAction.GuardCounter) Mend(Gains.Value(BoonKind.CounterMends));
         if (Action == PlayerAction.Bash && Type.Shot != null) quiver = Mathf.Min(Type.Shot.Most, quiver + Type.Shot.PerBash);
-        Mend(3f * Power(Strength.Bloodthirsty) + (Action == PlayerAction.GuardCounter ? Gains.Value(BoonKind.CounterMends) : 0f));
         if (Action != PlayerAction.Ultimate) Charge(attack.Damage);
         Impact(at, foe.Struck);
     }
 
     /// Whatever he hits somebody with.
-    void Deal(Foe foe, Vector3 at, Spot spot, float damage, bool heavy, Element element, Force force, Vector3 way)
+    /// gained: see PlayerBoons.Move.
+    void Deal(Foe foe, Vector3 at, Spot spot, float damage, bool heavy, Element element, bool oiled, Force force, float gained, Vector3 way)
     {
         foe.Flinch(GlobalPosition, at, heavy, way);
-        foe.TakeHit(BlowOn(foe, damage, heavy, spot), heavy, spot, GlobalPosition, at, element, (OilLeft > 0f ? Elements.ByOil : 1f) * gifts.Feeds(element), force);
+        foe.TakeHit(BlowOn(foe, damage, heavy, spot, gained), heavy, spot, GlobalPosition, at, element, (oiled ? Elements.ByOil : 1f) * gifts.Feeds(element), force);
         Auras.Burst(element, at, way, heavy ? 0.8f : 0.45f);
-        if (element < Element.None && OilLeft <= 0f) SpendMana(heavy ? HeavyMana : LightMana); // the oil burns by itself
+        if (element < Element.None && !oiled) SpendMana(heavy ? HeavyMana : LightMana); // the oil burns by itself
+        Mend(3f * Power(Strength.Bloodthirsty));
     }
 
     void Impact(Vector3 at, IHitStop other)
@@ -989,7 +991,7 @@ public sealed partial class Player : CharacterBody3D
         {
             NearDeath = NearDeathFirst + NearDeathStep * downs++;
             daze.Clear();
-            rig.Flinch(away, blow.Heavy ? 40f : 27f);
+            Rpc(MethodName.FellRpc, away * (blow.Heavy ? 4.6f : 3.2f) + Vector3.Up * 1.2f, cuts);
             Begin(PlayerAction.Down);
             return true;
         }
@@ -1076,6 +1078,9 @@ public sealed partial class Player : CharacterBody3D
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void FellRpc(Vector3 push, bool cut) => rig.Fall(push, cut);
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void BlockedRpc(Vector3 at, Vector3 toAttacker, bool heavy)
     {
         Sfx.Play(Sound.Block, GlobalPosition);
@@ -1106,19 +1111,25 @@ public sealed partial class Player : CharacterBody3D
         return true;
     }
 
-    /// A new run: to the fire where every one of them begins, with nothing gained yet. On his own machine.
-    public void StartOver()
+    /// Stands somewhere else from one moment to the next. On his own machine.
+    public void Place(Vector3 at, float yaw)
     {
-        (Vector3 at, float yaw) = World.Instance.StartOf(Number);
         GlobalPosition = at;
         Yaw = yaw;
         fall = 0f;
         pace = travel = blownAway = Vector3.Zero;
         Target = null;
         locking = true;
+        PlayerCamera.Instance?.Face(yaw);
+    }
+
+    /// A new run: to the fire where every one of them begins, with nothing gained yet. On his own machine.
+    public void StartOver()
+    {
+        (Vector3 at, float yaw) = World.Instance.StartOf(Number);
+        Place(at, yaw);
         Grasp(false);
         BeginRun(true);
         Begin(PlayerAction.Free);
-        PlayerCamera.Instance?.Face(yaw);
     }
 }

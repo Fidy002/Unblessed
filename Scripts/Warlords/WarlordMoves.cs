@@ -45,10 +45,6 @@ public static class WarlordMoves
         public Move(AttackDef blow, Art art = Art.None) { Blow = blow; Art = art; }
     }
 
-    /// What it throws and tears out of the ground has not moved over from the old engine yet. Whoever brings one names it here;
-    /// until then the rows in the tables simply go without.
-    static bool Taught(Art art) => art == Art.None;
-
     /// Everything one can do with this weapon. calm and furious: rows of blows, one word each: the number of the move,
     /// and then q for Quick, h for Held, l for Late.
     sealed class School
@@ -62,19 +58,15 @@ public static class WarlordMoves
         {
             Blows = System.Array.ConvertAll(moves, m => m.Blow);
             Arts = System.Array.ConvertAll(moves, m => m.Art);
-            var rows = new List<Beat[]>();
-            foreach (string row in calm) if (Read(row, LongestCalm) is { Length: > 0 } beats) rows.Add(beats);
-            Calm = rows.Count;
-            foreach (string row in furious) if (Read(row, LongestFurious) is { Length: > 0 } beats) rows.Add(beats);
-            Rows = rows.ToArray();
+            Calm = calm.Length;
+            Rows = new Beat[calm.Length + furious.Length][];
+            for (int i = 0; i < Rows.Length; i++) Rows[i] = i < Calm ? Read(calm[i], LongestCalm) : Read(furious[i - Calm], LongestFurious);
         }
 
         /// Of a row that is too long for so much mass only the beginning and the last blow are left.
-        Beat[] Read(string row, int longest)
+        static Beat[] Read(string row, int longest)
         {
-            string[] words = System.Array.FindAll(row.Split(' '), word => Taught(Arts[word[0] - '0']));
-            if (words.Length == 0) return System.Array.Empty<Beat>();
-            if (words[0].EndsWith('q')) words[0] = words[0][..1]; // nothing comes before it that it could follow quickly
+            string[] words = row.Split(' ');
             if (words.Length > longest) { words[longest - 1] = words[^1]; words = words[..longest]; }
             return System.Array.ConvertAll(words, word => new Beat(word[0] - '0',
                 word.Length == 1 ? Timing.Straight : word[1] == 'q' ? Timing.Quick : word[1] == 'h' ? Timing.Held : Timing.Late));
@@ -146,7 +138,7 @@ public static class WarlordMoves
 
     public static AttackDef[] Base(Weapon weapon) => Of(weapon).Blows;
     public static Beat[][] Rows(Weapon weapon) => Of(weapon).Rows;
-    public static Art ArtOf(Weapon weapon, int move) => move == RiteIndex ? Art.Rite : move == LeapIndex ? Art.None : Of(weapon).Arts[move];
+    public static Art ArtOf(Weapon weapon, int move) => move == RiteIndex ? Art.Rite : move == LeapIndex || ArmMoves.Is(move) ? Art.None : Of(weapon).Arts[move];
 
     /// Good for whoever is out of reach: it comes flying itself, or something else does.
     public static bool Flies(Art art) => art is Art.Hurl or Art.Furrow or Art.Boulder or Art.Javelin or Art.Hail or Art.Crescent;

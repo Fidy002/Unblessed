@@ -30,6 +30,8 @@ uniform float top = 1.9; // metres above its origin where the skin ends
 uniform float shell = 0.0; // how far out this layer of hair lies, 0 to 1
 
 instance uniform vec3 tint = vec3(1.0); // linear
+instance uniform vec4 glow_colour : source_color = vec4(1.0, 0.45, 0.15, 1.0);
+instance uniform float heat = 0.0; // 0 to 1: the whole thing glows, before it strikes
 instance uniform vec3 coat_tint = vec3(1.0); // linear
 instance uniform vec4 coat_seed = vec4(0.0, 0.0, 0.0, 0.5); // where on it what lies; w: how much of it
 
@@ -173,5 +175,5 @@ void fragment() {
 	METALLIC = metallic;
 	ROUGHNESS = roughness;
 	AO = open;
-	EMISSION = glow;
+	EMISSION = glow + glow_colour.rgb * heat * heat * (1.2 + 3.0 * pow(1.0 - clamp(dot(normal, VIEW), 0.0, 1.0), 2.0));
 }

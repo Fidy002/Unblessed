@@ -73,17 +73,20 @@ public sealed class Figure
     public readonly Transform3D[] Rest; // in the space of the skeleton
     readonly Joint[] known = new Joint[names.Length];
     readonly List<(Joint joint, Node3D node, Transform3D offset)> carried = new();
+    readonly bool[] grown; // bones whose size is not that of the bind pose
 
     public Joint this[Bone bone] => known[(int)bone];
     public IEnumerable<Joint> Main => Array.FindAll(known, j => j != null);
 
-    public Figure(Skeleton3D skeleton)
+    /// on: a joint of another figure that all of this one hangs on.
+    public Figure(Skeleton3D skeleton, Joint on = null)
     {
         Skeleton = skeleton;
         skeleton.TopLevel = true;
-        Root = new Joint("", null);
+        Root = new Joint("", on);
         int count = skeleton.GetBoneCount();
         Joints = new Joint[count];
+        grown = new bool[count];
         Rest = new Transform3D[count];
         for (int i = 0; i < count; i++)
         {
@@ -127,6 +130,23 @@ public sealed class Figure
         carried.Add((joint, node, offset ?? Transform3D.Identity));
     }
 
+    /// It no longer does.
+    public void Drop(Node3D node) => carried.RemoveAll(c => c.node == node);
+
+    /// Whatever hangs under this joint goes along with another body from now on. own: finds the joint there. Null: everything.
+    public void Pass(Joint under, Figure to, Func<Joint, Joint> own)
+    {
+        for (int i = carried.Count - 1; i >= 0; i--)
+        {
+            (Joint joint, Node3D node, Transform3D offset) = carried[i];
+            Joint bone = joint, top = joint;
+            while (top != null && top != under) top = top.Parent;
+            if (top != under || bone.Index < 0 || !GodotObject.IsInstanceValid(node) || node.IsQueuedForDeletion()) continue;
+            carried.RemoveAt(i);
+            to.carried.Add((own(bone), node, offset));
+        }
+    }
+
     public void Show()
     {
         Skeleton.GlobalTransform = Root.World;
@@ -134,7 +154,9 @@ public sealed class Figure
         {
             Skeleton.SetBonePosePosition(j.Index, j.LocalPosition);
             Skeleton.SetBonePoseRotation(j.Index, j.LocalRotation);
-            if (j.LocalScale.X != 1f) Skeleton.SetBonePoseScale(j.Index, j.LocalScale);
+            if (j.LocalScale.X == 1f && !grown[j.Index]) continue;
+            Skeleton.SetBonePoseScale(j.Index, j.LocalScale);
+            grown[j.Index] = j.LocalScale.X != 1f;
         }
         foreach ((Joint joint, Node3D node, Transform3D offset) in carried) node.GlobalTransform = joint.World * offset;
     }
