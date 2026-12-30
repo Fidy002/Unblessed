@@ -125,8 +125,8 @@ public sealed partial class Hazards : Node3D
     /// What a wave throws up where it runs: dust, or stones. way: where it runs.
     public static void Tear(Vector3 at, Vector3 way, in ElementLook its, bool dust)
     {
-        if (dust) Here.smoke.Throw(at + Vector3.Up * 0.2f, way * Chance.Range(1.5f, 4f) + Vector3.Up * Chance.Range(0.6f, 1.6f), Chance.Range(0.3f, 0.6f), Chance.Range(0.6f, 1.3f), its.Smoke);
-        else Here.rubble.Throw(at + Vector3.Up * 0.05f, way * Chance.Range(1f, 4f) + Vector3.Up * Chance.Range(2f, 4.6f), Chance.Range(0.05f, 0.2f), Chance.Range(0.5f, 0.9f));
+        if (dust) Here.smoke.Throw(at + Vector3.Up * 0.2f, way * Chance.Range(1.5f, 4f) + Vector3.Up * Chance.Range(0.6f, 1.6f), Chance.Range(0.7f, 1.4f), Chance.Range(0.7f, 1.5f), its.Smoke);
+        else Here.rubble.Throw(at + Vector3.Up * 0.05f, way * Chance.Range(1f, 4f) + Vector3.Up * Chance.Range(2f, 4.6f), Chance.Range(0.08f, 0.34f), Chance.Range(0.55f, 0.95f));
     }
 
     public static void Later(float seconds, Action what) => Here.later.Add((seconds, what));

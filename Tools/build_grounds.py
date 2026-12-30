@@ -117,8 +117,8 @@ def light():
     thin = np.exp(-(b / 1.7) ** 2) * step(.45, .62, much)
     glow = np.clip(line + .7 * thin + .22 * np.exp(-a / 22), 0, 1)
     grey = blur(tone, .7) - blur(tone, 40)
-    colour = np.array([.86, .81, .71]) * (.88 + .16 * own + 1.1 * grey)[..., None]
-    colour = mix(colour, (.93, .74, .36), .85 * np.clip(line + thin, 0, 1)) * (.72 + .28 * step(0, 9, a))[..., None]
+    colour = np.array([.62, .57, .49]) * (.88 + .16 * own + 1.1 * grey)[..., None]
+    colour = mix(colour, (.80, .55, .16), .9 * np.clip(line + thin, 0, 1)) * (.72 + .28 * step(0, 9, a))[..., None]
     height = even(.4 * step(0, 9, a) + .12 * own + .12 * lean + 1.1 * grey + .08 * step(0, 4, b))
     return colour, height, .55 - .25 * line, glow, 6
 

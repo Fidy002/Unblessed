@@ -8,9 +8,9 @@ uniform sampler2D pattern : filter_linear_mipmap, repeat_enable; // distance to 
 // Tools/build_grounds.py, in the order of Element.cs.
 uniform sampler2DArray colours : source_color, filter_linear_mipmap_anisotropic, repeat_enable; // and height
 uniform sampler2DArray slopes : filter_linear_mipmap_anisotropic, repeat_enable; // slope, roughness, where it glows
-uniform float metres[6] = { 3.6, 3.2, 4.4, 4.6, 3.6, 4.2 }; // until each of them repeats
-uniform float bump[6] = { 1.2, 1.4, 0.9, 0.8, 1.0, 1.5 };
-uniform float glows[6] = { 2.2, 0.15, 1.3, 0.3, 0.25, 0.22 };
+const float metres[6] = { 3.6, 3.2, 4.4, 4.6, 3.6, 4.2 }; // until each of them repeats
+const float bump[6] = { 1.2, 1.4, 1.1, 0.8, 1.0, 1.5 };
+const float glows[6] = { 2.2, 0.15, 0.7, 0.3, 0.25, 0.22 };
 
 void vertex() {
 	id = INSTANCE_ID;
@@ -67,12 +67,13 @@ void fragment() {
 	// How long ago it came by here. Its front is torn as well.
 	float age = time.x;
 	if (path) age = (time.x - along + edge * 1.1) / time.y;
-	else if (wave) age = (time.x - away + edge * min(0.12 * time.x, 0.7)) / time.y;
+	else if (wave) age = (time.x - away + edge * min(0.16 * time.x, 1.2)) / time.y;
 	if (age < 0.0) discard;
 	vec4 now = at_age(time.w, time.w == SIGN ? age : age / lasts[int(time.w)]);
 	inside += edge * rag;
 	if (path) inside -= size.x * (1.0 - now.r);
-	else if (!wave) inside -= reach * (1.0 - now.r);
+	else if (wave) inside -= 0.4 * rag; // no further than it hurts
+	else inside -= reach * (1.0 - now.r);
 
 	int which = int(size.y);
 	float wide = metres[which];
@@ -96,5 +97,5 @@ void fragment() {
 	ALBEDO = mix(vec3(0.012, 0.01, 0.009), colour.rgb, clamp(whole * 1.2 - crack * (which == 5 ? 0.6 : 0.0), 0.0, 1.0));
 	ROUGHNESS = mix(0.95, slope.b, whole);
 	SPECULAR = which == 3 ? 0.6 : 0.4;
-	EMISSION = tint.rgb * (slope.a * slope.a * whole * now.a * glows[which] * heat);
+	EMISSION = tint.rgb * (slope.a * slope.a * whole * now.a * glows[which] * heat * (wave ? 0.25 : 1.0));
 }

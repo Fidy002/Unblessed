@@ -23,7 +23,7 @@ float height(int i) {
 	return four[i % 4];
 }
 // How far its torn edge may lie beside where it hurts, in metres.
-float torn(vec4 place, vec4 time, vec4 size) { return min(0.24 * (time.w == PATH ? size.x : place.w), 0.8); }
+float torn(vec4 place, vec4 time, vec4 size) { return time.w == WAVE ? min(0.2 * place.w, 1.4) : min(0.24 * (time.w == PATH ? size.x : place.w), 0.8); }
 float edge_of(vec4 place, vec4 time) { return time.w == WAVE ? min(time.x, place.w) : place.w; }
 
 // turn: 0 to 1, from +Z towards +X

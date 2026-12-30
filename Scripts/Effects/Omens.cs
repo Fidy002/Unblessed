@@ -69,8 +69,8 @@ public sealed partial class Omens : Node3D
         look.SetShaderParameter("course", ImageTexture.CreateFromImage(courses));
         look.SetShaderParameter("lasts", lasts);
         look.SetShaderParameter("pattern", Stage.Texture<Texture2D>("OmenPattern"));
-        look.SetShaderParameter("colours", Stage.Texture<Texture2DArray>("Grounds_Color"));
-        look.SetShaderParameter("slopes", Stage.Texture<Texture2DArray>("Grounds_Normal"));
+        look.SetShaderParameter("colours", Stage.Texture<TextureLayered>("Grounds_Color"));
+        look.SetShaderParameter("slopes", Stage.Texture<TextureLayered>("Grounds_Normal"));
         ground = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = new BoxMesh(), InstanceCount = Most, VisibleInstanceCount = 0 };
         for (int i = 0; i < Most; i++) ground.SetInstanceTransform(i, Transform3D.Identity); // the shader puts them in their places
         AddChild(new MultiMeshInstance3D { Multimesh = ground, MaterialOverride = look, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(Vector3.One * -2000f, Vector3.One * 4000f) });
