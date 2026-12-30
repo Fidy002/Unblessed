@@ -88,8 +88,23 @@ public sealed partial class World : Node3D
         Gather(root, found);
         things = found.ToArray();
         for (int i = 0; i < things.Length; i++) things[i].Number = i;
+        Crackle();
         Fresh = true;
         Raised?.Invoke();
+    }
+
+    /// Every large fire is heard.
+    void Crackle()
+    {
+        var sound = GD.Load<AudioStream>("res://Music/Fire.ogg");
+        if (sound is AudioStreamOggVorbis ogg) ogg.Loop = true;
+        foreach (Node light in root.FindChildren("*", "OmniLight3D", true, false))
+        {
+            if (((OmniLight3D)light).OmniRange <= 18f) continue;
+            var fire = new AudioStreamPlayer3D { Stream = sound, Bus = "Sounds", VolumeLinear = 0.6f, UnitSize = 2.5f, MaxDistance = 22f, MaxDb = 0f, AttenuationFilterCutoffHz = 20500f };
+            light.AddChild(fire);
+            fire.Play(Chance.Range(0f, (float)sound.GetLength()));
+        }
     }
 
     static void Gather(Node node, List<Breakable> found)

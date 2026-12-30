@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://blm0ihmst3icb"
-path.s3tc="res://.godot/imported/Paving_Depth.png-8ade89c0c9b7a48c87c4fe6242ae1942.s3tc.ctex"
+uid="uid://b7a4uyf23o7fe"
+path.bptc="res://.godot/imported/FortTrim_Relief.png-ef356c3a9f602653844c2e8e617eef63.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,13 +11,13 @@ metadata={
 
 [deps]
 
-source_file="res://Art/Ruins/Textures/Paving_Depth.png"
-dest_files=["res://.godot/imported/Paving_Depth.png-8ade89c0c9b7a48c87c4fe6242ae1942.s3tc.ctex"]
+source_file="res://Art/Ruins/Textures/FortTrim_Relief.png"
+dest_files=["res://.godot/imported/FortTrim_Relief.png-ef356c3a9f602653844c2e8e617eef63.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

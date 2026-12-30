@@ -2077,3 +2077,13 @@ metadata/radius = 3.9
 [node name="Around4" type="Marker3D" parent="Climb" groups=["pillar"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.989859, 0, 36.900993)
 metadata/radius = 3.9
+
+[node name="Mirror" type="ReflectionProbe" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
+intensity = 0.8
+blend_distance = 8.0
+max_distance = 200.0
+size = Vector3(136, 60, 136)
+origin_offset = Vector3(0, -2.5, -20)
+enable_shadows = true
+ambient_mode = 0

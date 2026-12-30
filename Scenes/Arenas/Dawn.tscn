@@ -1,14 +1,26 @@
 [gd_scene format=3]
 
 [ext_resource type="Shader" path="res://Art/Shaders/dawn_sky.gdshader" id="1"]
+[ext_resource type="Shader" path="res://Art/Shaders/vignette.gdshader" id="2"]
+[ext_resource type="PackedScene" path="res://Scenes/Effects/Air.tscn" id="3"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_1"]
 shader = ExtResource("1")
 
 [sub_resource type="Sky" id="Sky_2"]
 sky_material = SubResource("ShaderMaterial_1")
-radiance_size = 3
+radiance_size = 1
 process_mode = 2
+
+[sub_resource type="Gradient" id="Grading"]
+offsets = PackedFloat32Array(0, 0.25, 0.7, 1)
+colors = PackedColorArray(0, 0, 0, 1, 0.24, 0.247, 0.263, 1, 0.706, 0.7, 0.69, 1, 1, 1, 0.985, 1)
+
+[sub_resource type="GradientTexture1D" id="GradingTable"]
+gradient = SubResource("Grading")
+
+[sub_resource type="ShaderMaterial" id="Corners"]
+shader = ExtResource("2")
 
 [sub_resource type="Environment" id="Environment_3"]
 background_mode = 2
@@ -34,11 +46,20 @@ fog_light_color = Color(0.21, 0.155, 0.16, 1)
 fog_density = 1
 fog_sky_affect = 0
 fog_depth_curve = 1
-fog_depth_begin = 25
-fog_depth_end = 230
+fog_depth_begin = 45
+fog_depth_end = 300
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.003
+volumetric_fog_albedo = Color(0.9, 0.82, 0.8, 1)
+volumetric_fog_anisotropy = 0.45
+volumetric_fog_length = 110.0
+volumetric_fog_detail_spread = 2.2
+volumetric_fog_ambient_inject = 0.5
+volumetric_fog_sky_affect = 0.25
 adjustment_enabled = true
 adjustment_contrast = 1.1
 adjustment_saturation = 0.94
+adjustment_color_correction = SubResource("GradingTable")
 
 [node name="Dawn" type="Node3D"]
 
@@ -49,13 +70,24 @@ environment = SubResource("Environment_3")
 transform = Transform3D(0.258762, 0.282441, -0.9239, 0, 0.956477, 0.2924, 0.965941, -0.075662, 0.2475, 0, 30, 0)
 light_color = Color(1, 0.62, 0.4, 1)
 light_energy = 4.6
-light_angular_distance = 0.5
 shadow_enabled = true
 shadow_opacity = 0.94
-shadow_blur = 1.2
+shadow_blur = 1.4
 directional_shadow_mode = 2
-directional_shadow_split_1 = 0.123
-directional_shadow_split_2 = 0.293
-directional_shadow_split_3 = 0.536
+directional_shadow_split_1 = 0.08
+directional_shadow_split_2 = 0.21
+directional_shadow_split_3 = 0.46
 directional_shadow_blend_splits = true
-directional_shadow_max_distance = 95
+directional_shadow_max_distance = 135
+
+[node name="Air" parent="." instance=ExtResource("3")]
+
+[node name="Lens" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Corners" type="ColorRect" parent="Lens"]
+material = SubResource("Corners")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2

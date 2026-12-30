@@ -28,6 +28,8 @@
 [ext_resource type="Material" path="res://Art/Land/Cliff.tres" id="26"]
 [ext_resource type="Script" path="res://Scripts/World/Ground.cs" id="27"]
 [ext_resource type="Material" path="res://Art/Land/Ground.tres" id="28"]
+[ext_resource type="PackedScene" path="res://Scenes/Effects/Hollows.tscn" id="29"]
+[ext_resource type="Script" path="res://Scripts/World/Vermin.cs" id="30"]
 
 [node name="World" type="Node3D"]
 script = ExtResource("4")
@@ -46,3 +48,8 @@ Rockface = ExtResource("26")
 [node name="Ground" type="Node3D" parent="."]
 script = ExtResource("27")
 Look = ExtResource("28")
+
+[node name="Hollows" parent="." instance=ExtResource("29")]
+
+[node name="Vermin" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("30")

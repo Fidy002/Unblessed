@@ -77,9 +77,9 @@ def note(name, meshes):
     return pts
 
 
-def still(source, target, name, part=''):
-    """part: only what is called like that. Pieces stay single."""
-    if only and name not in only.split(',') and only not in name:
+def still(source, target, name, part='', small=False):
+    """part: only what is called like that. Pieces stay single. small: it stands in the open in its own size."""
+    if only and name not in only.split(',') and only not in name and only not in target:
         return
     meshes = load(source)
     for o in list(meshes):
@@ -93,7 +93,7 @@ def still(source, target, name, part=''):
             bpy.data.objects.remove(o)
     for m in bpy.data.materials:
         m.name = m.name.split('.')[0]
-        if name in LARGE and m.name in HAS_LARGE:
+        if name in LARGE and not small and m.name in HAS_LARGE:
             m.name += 'Large'
     for o in meshes:
         lay(o.data)
@@ -108,8 +108,8 @@ def still(source, target, name, part=''):
         bpy.ops.object.join()
         meshes = [bpy.context.view_layer.objects.active]
     meshes[0].name = meshes[0].data.name = name
-    pts = note(name, meshes)
-    if name.startswith('Rock') or name == 'Tower':
+    pts = note(name, meshes) if not small else None
+    if not small and (name.startswith('Rock') or name == 'Tower'):
         report[name]['hull'] = hull(pts)
     save(target)
 
@@ -147,6 +147,8 @@ R = unity + '/Art/Ruins/Models/'
 for f in sorted(os.listdir(R)):
     if f.endswith('.fbx') and f != 'Statue.fbx':  # that one breaks, see below
         still(R + f, f'{here}/Art/Ruins/Models/{f[:-4]}.glb', f[:-4])
+for n in ('WallRuinA', 'WallRuinB', 'WallRuinC', 'ColumnBrokenA', 'ColumnBrokenB', 'Pedestal'):
+    still(f'{R}{n}.fbx', f'{here}/Art/Land/Models/{n}.glb', n, small=True)
 for n, f in dict(Barrel='Barrel', Crate='Crate', Urn='Urn', Statue='StatueBroken').items():
     still(f'{unity}/Art/Props/{f}.fbx', f'{here}/Art/Props/{n}.glb', n, 'Whole')
     still(f'{unity}/Art/Props/{f}.fbx', f'{here}/Art/Props/{n}Shards.glb', n + 'Shards', 'Piece')
@@ -164,4 +166,4 @@ body(f'{unity}/Art/Fiends/Koloss/Koloss.fbx', f'{here}/Art/Koloss/Models/Koloss.
 # Everything he can wear, see Scripts/Items/Wardrobe.cs. The game shows one piece of each kind.
 body('C:/ComfyUI/teile/entwurf_waffenrock/Unblessed_mit_Waffenrock.fbx', f'{here}/Art/Hero/Models/Hero.glb', 'Hero')
 body(f'{unity}/Art/UI/Title/Title.fbx', f'{here}/Art/Interface/Title/Title.glb', 'Title')
-json.dump(report, open(f'{here}/Tools/models{"_" + only.split(",")[0] if only else ""}.json', 'w'), indent=1)
+json.dump(report, open(f'{here}/Tools/models{"_" + os.path.basename(only.split(",")[0]) if only else ""}.json', 'w'), indent=1)

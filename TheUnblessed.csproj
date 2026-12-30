@@ -4,6 +4,9 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>Unblessed</RootNamespace>
     <LangVersion>latest</LangVersion>
+    <!-- The cloth is reckoned in C#: many times faster this way, also when started from the editor. -->
+    <Optimize>true</Optimize>
+    <TieredPGO>true</TieredPGO>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 </Project>
