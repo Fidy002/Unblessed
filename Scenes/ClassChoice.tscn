@@ -121,17 +121,17 @@ cast_shadow = 0
 mesh = SubResource("Shadow")
 
 [node name="Pride" type="MeshInstance3D" parent="Shadows"]
-transform = Transform3D(1.134409, 0, 0, 0, 1, 0, 0, 0, 1.075108, 0.1132451, 0.0095, 0.07578447)
+transform = Transform3D(1.486336, 0, 0, 0, 1, 0, 0, 0, 1.106486, -0.05975258, 0.0095, -0.08163106)
 cast_shadow = 0
 mesh = SubResource("Shadow")
 
 [node name="PrideLeft" type="MeshInstance3D" parent="Shadows"]
-transform = Transform3D(0.4283701, 0, 0, 0, 1, 0, 0, 0, 0.3915603, 0.2212646, 0.01, 0.004010502)
+transform = Transform3D(0.4326996, 0, 0, 0, 1, 0, 0, 0, 0.3950311, 0.2220655, 0.01, 0.004096526)
 cast_shadow = 0
 mesh = SubResource("Shadow")
 
 [node name="PrideRight" type="MeshInstance3D" parent="Shadows"]
-transform = Transform3D(0.391559, 0, 0, 0, 1, 0, 0, 0, 0.4283663, -0.01317995, 0.0105, 0.1291554)
+transform = Transform3D(0.3491817, 0, 0, 0, 1, 0, 0, 0, 0.460293, -0.3833296, 0.0105, -0.1347277)
 cast_shadow = 0
 mesh = SubResource("Shadow")
 
@@ -210,7 +210,7 @@ transform = Transform3D(1.030861, 0, 0, 0, 1.030861, 0, 0, 0, 1.030861, -1.71118
 transform = Transform3D(1.282611, 0, 0, 0, 1.282611, 0, 0, 0, 1.282611, -0.7329193, 0, 0)
 
 [node name="Pride" parent="Classes" instance=ExtResource("Pride")]
-transform = Transform3D(0.9382534, 0, 0, 0, 0.9382534, 0, 0, 0, 0.9382534, 0.02795031, 0, 0)
+transform = Transform3D(0.9628238, 0, 0, 0, 0.9628238, 0, 0, 0, 0.9628238, 0.02795031, 0, 0)
 
 [node name="Gluttony" parent="Classes" instance=ExtResource("Gluttony")]
 transform = Transform3D(1.068528, 0, 0, 0, 1.068528, 0, 0, 0, 1.068528, 0.9068323, 0, 0)
