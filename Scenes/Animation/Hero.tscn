@@ -1,0 +1,1159 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Hero/Models/Hero.glb" id="1_tf60a"]
+[ext_resource type="Material" path="res://Art/Hero/Materials/Arms00.tres" id="2_foj0x"]
+[ext_resource type="Material" path="res://Art/Hero/Materials/Chest00.tres" id="3_x4v7k"]
+[ext_resource type="Material" path="res://Art/Hero/Materials/Head00.tres" id="4_66605"]
+[ext_resource type="Material" path="res://Art/Hero/Materials/Hips04.tres" id="5_hhhbv"]
+[ext_resource type="Material" path="res://Art/Hero/Materials/Hood00.tres" id="6_jqco6"]
+[ext_resource type="Material" path="res://Art/Hero/Materials/Legs00.tres" id="7_2pdn4"]
+[ext_resource type="Material" path="res://Art/Hero/Materials/Neck00.tres" id="8_rccri"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Sword.glb" id="9_jvi28"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Shield.glb" id="10_dmllv"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Bow.glb" id="11_33erm"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Club.glb" id="12_4bfu5"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Crossbow.glb" id="13_mltrq"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Morningstar.glb" id="14_42j28"]
+[ext_resource type="Animation" path="res://Animations/Hero/ClimbUp_1m.tres" id="15_icsen"]
+[ext_resource type="Animation" path="res://Animations/Hero/Consume.tres" id="16_vn63s"]
+[ext_resource type="Animation" path="res://Animations/Hero/Death01.tres" id="17_4i7x8"]
+[ext_resource type="Animation" path="res://Animations/Hero/Hit_Head.tres" id="18_oqhf3"]
+[ext_resource type="Animation" path="res://Animations/Hero/Idle_Loop.tres" id="19_e0k40"]
+[ext_resource type="Animation" path="res://Animations/Hero/Idle_Shield_Loop.tres" id="20_10qjb"]
+[ext_resource type="Animation" path="res://Animations/Hero/Jump_Start.tres" id="21_3oldl"]
+[ext_resource type="Animation" path="res://Animations/Hero/Roll.tres" id="22_7c41v"]
+[ext_resource type="Animation" path="res://Animations/Hero/Run.tres" id="23_diseh"]
+[ext_resource type="Animation" path="res://Animations/Hero/Shield_OneShot.tres" id="24_cxh2r"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sprint.tres" id="25_o4rlq"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword_Attack.tres" id="26_f7nkx"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword_Block.tres" id="27_f0ltf"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword_Dash.tres" id="28_sb6rb"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword_Heavy_Combo.tres" id="29_j0yul"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword_Idle.tres" id="30_2bdcm"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword_Regular_A.tres" id="31_ktqok"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword_Regular_A_Rec.tres" id="32_dmdlk"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword_Regular_B.tres" id="33_10unf"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword_Regular_B_Rec.tres" id="34_2b5i5"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword_Regular_C.tres" id="35_1fae8"]
+[ext_resource type="Animation" path="res://Animations/Hero/Walk.tres" id="36_2b0ne"]
+
+[sub_resource type="Animation" id="Animation_jdf8p"]
+length = 0.001
+tracks/0/type = "position_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/UnblessedRig/Skeleton3D:root")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, 0, 0, 0)
+tracks/1/type = "rotation_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/UnblessedRig/Skeleton3D:root")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, -0.70710677, 0, 0, 0.70710677)
+tracks/2/type = "position_3d"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/UnblessedRig/Skeleton3D:pelvis")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = PackedFloat32Array(0, 1, 0, 0.042999983, 1.0473574)
+tracks/3/type = "rotation_3d"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Model/UnblessedRig/Skeleton3D:pelvis")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = PackedFloat32Array(0, 1, 0.7945196, 1.8097111e-08, 2.367852e-08, 0.6072385)
+tracks/4/type = "position_3d"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Model/UnblessedRig/Skeleton3D:spine_01")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = PackedFloat32Array(0, 1, -1.6555785e-12, 0.1374095, 2.7773436e-05)
+tracks/5/type = "rotation_3d"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Model/UnblessedRig/Skeleton3D:spine_01")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = PackedFloat32Array(0, 1, -0.08515793, 3.7117571e-09, -5.3930442e-09, 0.99636745)
+tracks/6/type = "position_3d"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Model/UnblessedRig/Skeleton3D:spine_02")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = PackedFloat32Array(0, 1, -1.5274238e-15, 0.11371968, 9.546056e-09)
+tracks/7/type = "rotation_3d"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Model/UnblessedRig/Skeleton3D:spine_02")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = PackedFloat32Array(0, 1, -0.03701739, 6.0674004e-08, -4.7297446e-09, 0.9993146)
+tracks/8/type = "position_3d"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Model/UnblessedRig/Skeleton3D:spine_03")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = PackedFloat32Array(0, 1, 6.326543e-15, 0.14244902, -2.7008355e-08)
+tracks/9/type = "rotation_3d"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Model/UnblessedRig/Skeleton3D:spine_03")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = PackedFloat32Array(0, 1, -0.116328694, -6.400343e-08, -1.4430055e-08, 0.9932108)
+tracks/10/type = "position_3d"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Model/UnblessedRig/Skeleton3D:neck_01")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = PackedFloat32Array(0, 1, 2.791454e-15, 0.22941415, -4.4703484e-08)
+tracks/11/type = "rotation_3d"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Model/UnblessedRig/Skeleton3D:neck_01")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = PackedFloat32Array(0, 1, 0.24147522, 3.4135885e-09, 1.524248e-08, 0.970407)
+tracks/12/type = "position_3d"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Model/UnblessedRig/Skeleton3D:Head")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = PackedFloat32Array(0, 1, -5.0621467e-15, 0.088180155, 7.450581e-09)
+tracks/13/type = "rotation_3d"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Model/UnblessedRig/Skeleton3D:Head")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = PackedFloat32Array(0, 1, -0.12302643, -2.382442e-08, -5.2450155e-09, 0.9924034)
+tracks/14/type = "position_3d"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Model/UnblessedRig/Skeleton3D:clavicle_l")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = PackedFloat32Array(0, 1, 0.03139999, 0.18728554, 0.06754429)
+tracks/15/type = "rotation_3d"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Model/UnblessedRig/Skeleton3D:clavicle_l")
+tracks/15/interp = 1
+tracks/15/loop_wrap = true
+tracks/15/keys = PackedFloat32Array(0, 1, -0.529533, -0.33834776, -0.41921234, 0.6552684)
+tracks/16/type = "position_3d"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Model/UnblessedRig/Skeleton3D:upperarm_l")
+tracks/16/interp = 1
+tracks/16/loop_wrap = true
+tracks/16/keys = PackedFloat32Array(0, 1, -0.009321169, 0.21558611, -0.04244904)
+tracks/17/type = "rotation_3d"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Model/UnblessedRig/Skeleton3D:upperarm_l")
+tracks/17/interp = 1
+tracks/17/loop_wrap = true
+tracks/17/keys = PackedFloat32Array(0, 1, 0.14232163, 0.69271326, -0.14189923, 0.6926453)
+tracks/18/type = "position_3d"
+tracks/18/imported = false
+tracks/18/enabled = true
+tracks/18/path = NodePath("Model/UnblessedRig/Skeleton3D:lowerarm_l")
+tracks/18/interp = 1
+tracks/18/loop_wrap = true
+tracks/18/keys = PackedFloat32Array(0, 1, -1.0175836e-07, 0.26897126, 3.8271537e-09)
+tracks/19/type = "rotation_3d"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("Model/UnblessedRig/Skeleton3D:lowerarm_l")
+tracks/19/interp = 1
+tracks/19/loop_wrap = true
+tracks/19/keys = PackedFloat32Array(0, 1, 0.028742237, 4.226884e-05, -6.390436e-07, 0.9995869)
+tracks/20/type = "position_3d"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("Model/UnblessedRig/Skeleton3D:hand_l")
+tracks/20/interp = 1
+tracks/20/loop_wrap = true
+tracks/20/keys = PackedFloat32Array(0, 1, -1.4064415e-07, 0.26001593, -6.918981e-09)
+tracks/21/type = "rotation_3d"
+tracks/21/imported = false
+tracks/21/enabled = true
+tracks/21/path = NodePath("Model/UnblessedRig/Skeleton3D:hand_l")
+tracks/21/interp = 1
+tracks/21/loop_wrap = true
+tracks/21/keys = PackedFloat32Array(0, 1, -0.014615933, -1.4670288e-06, -9.4260366e-07, 0.9998932)
+tracks/22/type = "position_3d"
+tracks/22/imported = false
+tracks/22/enabled = true
+tracks/22/path = NodePath("Model/UnblessedRig/Skeleton3D:index_01_l")
+tracks/22/interp = 1
+tracks/22/loop_wrap = true
+tracks/22/keys = PackedFloat32Array(0, 1, 0.0071597127, 0.11756238, 0.040643327)
+tracks/23/type = "rotation_3d"
+tracks/23/imported = false
+tracks/23/enabled = true
+tracks/23/path = NodePath("Model/UnblessedRig/Skeleton3D:index_01_l")
+tracks/23/interp = 1
+tracks/23/loop_wrap = true
+tracks/23/keys = PackedFloat32Array(0, 1, 0.008504925, 0.7068115, -0.018524041, 0.7071082)
+tracks/24/type = "position_3d"
+tracks/24/imported = false
+tracks/24/enabled = true
+tracks/24/path = NodePath("Model/UnblessedRig/Skeleton3D:index_02_l")
+tracks/24/interp = 1
+tracks/24/loop_wrap = true
+tracks/24/keys = PackedFloat32Array(0, 1, 2.0372681e-10, 0.032612808, -2.0900188e-09)
+tracks/25/type = "rotation_3d"
+tracks/25/imported = false
+tracks/25/enabled = true
+tracks/25/path = NodePath("Model/UnblessedRig/Skeleton3D:index_02_l")
+tracks/25/interp = 1
+tracks/25/loop_wrap = true
+tracks/25/keys = PackedFloat32Array(0, 1, -1.3923874e-06, 5.1519968e-05, -0.000533138, 0.9999999)
+tracks/26/type = "position_3d"
+tracks/26/imported = false
+tracks/26/enabled = true
+tracks/26/path = NodePath("Model/UnblessedRig/Skeleton3D:index_03_l")
+tracks/26/interp = 1
+tracks/26/loop_wrap = true
+tracks/26/keys = PackedFloat32Array(0, 1, -1.7917046e-09, 0.027911203, -1.407534e-08)
+tracks/27/type = "rotation_3d"
+tracks/27/imported = false
+tracks/27/enabled = true
+tracks/27/path = NodePath("Model/UnblessedRig/Skeleton3D:index_03_l")
+tracks/27/interp = 1
+tracks/27/loop_wrap = true
+tracks/27/keys = PackedFloat32Array(0, 1, -3.499912e-06, -1.6709271e-06, -0.00018552443, 1)
+tracks/28/type = "position_3d"
+tracks/28/imported = false
+tracks/28/enabled = true
+tracks/28/path = NodePath("Model/UnblessedRig/Skeleton3D:index_04_leaf_l")
+tracks/28/interp = 1
+tracks/28/loop_wrap = true
+tracks/28/keys = PackedFloat32Array(0, 1, 5.8935257e-10, 0.024110092, -2.4636392e-08)
+tracks/29/type = "rotation_3d"
+tracks/29/imported = false
+tracks/29/enabled = true
+tracks/29/path = NodePath("Model/UnblessedRig/Skeleton3D:index_04_leaf_l")
+tracks/29/interp = 1
+tracks/29/loop_wrap = true
+tracks/29/keys = PackedFloat32Array(0, 1, -1.0034224e-07, 0.9998229, 4.942052e-06, 0.018820921)
+tracks/30/type = "position_3d"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_01_l")
+tracks/30/interp = 1
+tracks/30/loop_wrap = true
+tracks/30/keys = PackedFloat32Array(0, 1, 0.0046827854, 0.11559865, 0.015113361)
+tracks/31/type = "rotation_3d"
+tracks/31/imported = false
+tracks/31/enabled = true
+tracks/31/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_01_l")
+tracks/31/interp = 1
+tracks/31/loop_wrap = true
+tracks/31/keys = PackedFloat32Array(0, 1, 0.0050672996, 0.7067629, -0.021958157, 0.7070915)
+tracks/32/type = "position_3d"
+tracks/32/imported = false
+tracks/32/enabled = true
+tracks/32/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_02_l")
+tracks/32/interp = 1
+tracks/32/loop_wrap = true
+tracks/32/keys = PackedFloat32Array(0, 1, -3.5643097e-09, 0.037526224, -9.843643e-08)
+tracks/33/type = "rotation_3d"
+tracks/33/imported = false
+tracks/33/enabled = true
+tracks/33/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_02_l")
+tracks/33/interp = 1
+tracks/33/loop_wrap = true
+tracks/33/keys = PackedFloat32Array(0, 1, 6.566125e-07, 7.843029e-05, 0.0020526655, 0.9999979)
+tracks/34/type = "position_3d"
+tracks/34/imported = false
+tracks/34/enabled = true
+tracks/34/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_03_l")
+tracks/34/interp = 1
+tracks/34/loop_wrap = true
+tracks/34/keys = PackedFloat32Array(0, 1, 1.2641976e-09, 0.030116597, -1.6513877e-07)
+tracks/35/type = "rotation_3d"
+tracks/35/imported = false
+tracks/35/enabled = true
+tracks/35/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_03_l")
+tracks/35/interp = 1
+tracks/35/loop_wrap = true
+tracks/35/keys = PackedFloat32Array(0, 1, -6.162749e-06, -4.862444e-05, -0.0014194916, 0.999999)
+tracks/36/type = "position_3d"
+tracks/36/imported = false
+tracks/36/enabled = true
+tracks/36/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_04_leaf_l")
+tracks/36/interp = 1
+tracks/36/loop_wrap = true
+tracks/36/keys = PackedFloat32Array(0, 1, 2.1232154e-09, 0.030519497, 4.25498e-08)
+tracks/37/type = "rotation_3d"
+tracks/37/imported = false
+tracks/37/enabled = true
+tracks/37/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_04_leaf_l")
+tracks/37/interp = 1
+tracks/37/loop_wrap = true
+tracks/37/keys = PackedFloat32Array(0, 1, 5.97274e-07, 0.9998254, 5.841844e-06, 0.018685523)
+tracks/38/type = "position_3d"
+tracks/38/imported = false
+tracks/38/enabled = true
+tracks/38/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_01_l")
+tracks/38/interp = 1
+tracks/38/loop_wrap = true
+tracks/38/keys = PackedFloat32Array(0, 1, 0.006037724, 0.0987012, -0.034617376)
+tracks/39/type = "rotation_3d"
+tracks/39/imported = false
+tracks/39/enabled = true
+tracks/39/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_01_l")
+tracks/39/interp = 1
+tracks/39/loop_wrap = true
+tracks/39/keys = PackedFloat32Array(0, 1, 0.0026022948, 0.7066807, -0.024416089, 0.70710635)
+tracks/40/type = "position_3d"
+tracks/40/imported = false
+tracks/40/enabled = true
+tracks/40/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_02_l")
+tracks/40/interp = 1
+tracks/40/loop_wrap = true
+tracks/40/keys = PackedFloat32Array(0, 1, -7.021299e-10, 0.03163102, -4.8188667e-08)
+tracks/41/type = "rotation_3d"
+tracks/41/imported = false
+tracks/41/enabled = true
+tracks/41/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_02_l")
+tracks/41/interp = 1
+tracks/41/loop_wrap = true
+tracks/41/keys = PackedFloat32Array(0, 1, 6.773643e-07, 9.521661e-05, -0.0015672736, 0.99999875)
+tracks/42/type = "position_3d"
+tracks/42/imported = false
+tracks/42/enabled = true
+tracks/42/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_03_l")
+tracks/42/interp = 1
+tracks/42/loop_wrap = true
+tracks/42/keys = PackedFloat32Array(0, 1, -2.590241e-09, 0.027430855, 6.186019e-08)
+tracks/43/type = "rotation_3d"
+tracks/43/imported = false
+tracks/43/enabled = true
+tracks/43/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_03_l")
+tracks/43/interp = 1
+tracks/43/loop_wrap = true
+tracks/43/keys = PackedFloat32Array(0, 1, 3.7435539e-06, -0.00013781364, 0.00046605789, 0.9999999)
+tracks/44/type = "position_3d"
+tracks/44/imported = false
+tracks/44/enabled = true
+tracks/44/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_04_leaf_l")
+tracks/44/interp = 1
+tracks/44/loop_wrap = true
+tracks/44/keys = PackedFloat32Array(0, 1, 1.684748e-08, 0.02152357, 2.6906491e-08)
+tracks/45/type = "rotation_3d"
+tracks/45/imported = false
+tracks/45/enabled = true
+tracks/45/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_04_leaf_l")
+tracks/45/interp = 1
+tracks/45/loop_wrap = true
+tracks/45/keys = PackedFloat32Array(0, 1, 2.2318612e-07, 0.9998291, 2.7638025e-06, 0.01848648)
+tracks/46/type = "position_3d"
+tracks/46/imported = false
+tracks/46/enabled = true
+tracks/46/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_01_l")
+tracks/46/interp = 1
+tracks/46/loop_wrap = true
+tracks/46/keys = PackedFloat32Array(0, 1, 0.0047521684, 0.10956051, -0.012370188)
+tracks/47/type = "rotation_3d"
+tracks/47/imported = false
+tracks/47/enabled = true
+tracks/47/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_01_l")
+tracks/47/interp = 1
+tracks/47/loop_wrap = true
+tracks/47/keys = PackedFloat32Array(0, 1, 0.015322615, 0.70691824, -0.011712045, 0.7070323)
+tracks/48/type = "position_3d"
+tracks/48/imported = false
+tracks/48/enabled = true
+tracks/48/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_02_l")
+tracks/48/interp = 1
+tracks/48/loop_wrap = true
+tracks/48/keys = PackedFloat32Array(0, 1, 9.284122e-09, 0.03600106, 1.5043042e-08)
+tracks/49/type = "rotation_3d"
+tracks/49/imported = false
+tracks/49/enabled = true
+tracks/49/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_02_l")
+tracks/49/interp = 1
+tracks/49/loop_wrap = true
+tracks/49/keys = PackedFloat32Array(0, 1, -7.406529e-06, 0.00022133677, 0.0023996138, 0.9999971)
+tracks/50/type = "position_3d"
+tracks/50/imported = false
+tracks/50/enabled = true
+tracks/50/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_03_l")
+tracks/50/interp = 1
+tracks/50/loop_wrap = true
+tracks/50/keys = PackedFloat32Array(0, 1, -7.0223223e-09, 0.0283003, 2.0472726e-08)
+tracks/51/type = "rotation_3d"
+tracks/51/imported = false
+tracks/51/enabled = true
+tracks/51/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_03_l")
+tracks/51/interp = 1
+tracks/51/loop_wrap = true
+tracks/51/keys = PackedFloat32Array(0, 1, 7.955351e-06, -0.0002573353, -0.0033875532, 0.9999942)
+tracks/52/type = "position_3d"
+tracks/52/imported = false
+tracks/52/enabled = true
+tracks/52/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_04_leaf_l")
+tracks/52/interp = 1
+tracks/52/loop_wrap = true
+tracks/52/keys = PackedFloat32Array(0, 1, -9.313226e-10, 0.0291018, 1.00176294e-07)
+tracks/53/type = "rotation_3d"
+tracks/53/imported = false
+tracks/53/enabled = true
+tracks/53/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_04_leaf_l")
+tracks/53/interp = 1
+tracks/53/loop_wrap = true
+tracks/53/keys = PackedFloat32Array(0, 1, -4.3301353e-07, 0.99981844, 4.101918e-06, 0.01905381)
+tracks/54/type = "position_3d"
+tracks/54/imported = false
+tracks/54/enabled = true
+tracks/54/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_01_l")
+tracks/54/interp = 1
+tracks/54/loop_wrap = true
+tracks/54/keys = PackedFloat32Array(0, 1, 0.027481321, 0.03397349, 0.04106315)
+tracks/55/type = "rotation_3d"
+tracks/55/imported = false
+tracks/55/enabled = true
+tracks/55/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_01_l")
+tracks/55/interp = 1
+tracks/55/loop_wrap = true
+tracks/55/keys = PackedFloat32Array(0, 1, 0.2444654, 0.94356734, 0.21606089, -0.056878176)
+tracks/56/type = "position_3d"
+tracks/56/imported = false
+tracks/56/enabled = true
+tracks/56/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_02_l")
+tracks/56/interp = 1
+tracks/56/loop_wrap = true
+tracks/56/keys = PackedFloat32Array(0, 1, 3.4621917e-07, 0.039519902, 9.336509e-08)
+tracks/57/type = "rotation_3d"
+tracks/57/imported = false
+tracks/57/enabled = true
+tracks/57/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_02_l")
+tracks/57/interp = 1
+tracks/57/loop_wrap = true
+tracks/57/keys = PackedFloat32Array(0, 1, 9.1895356e-07, 7.1667027e-06, -5.6400904e-06, 1)
+tracks/58/type = "position_3d"
+tracks/58/imported = false
+tracks/58/enabled = true
+tracks/58/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_03_l")
+tracks/58/interp = 1
+tracks/58/loop_wrap = true
+tracks/58/keys = PackedFloat32Array(0, 1, -2.9336661e-08, 0.035490908, -3.678724e-08)
+tracks/59/type = "rotation_3d"
+tracks/59/imported = false
+tracks/59/enabled = true
+tracks/59/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_03_l")
+tracks/59/interp = 1
+tracks/59/loop_wrap = true
+tracks/59/keys = PackedFloat32Array(0, 1, -6.389746e-08, -3.212085e-05, 3.3043325e-06, 1)
+tracks/60/type = "position_3d"
+tracks/60/imported = false
+tracks/60/enabled = true
+tracks/60/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_04_leaf_l")
+tracks/60/interp = 1
+tracks/60/loop_wrap = true
+tracks/60/keys = PackedFloat32Array(0, 1, -2.2887252e-07, 0.03455847, -9.685755e-08)
+tracks/61/type = "rotation_3d"
+tracks/61/imported = false
+tracks/61/enabled = true
+tracks/61/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_04_leaf_l")
+tracks/61/interp = 1
+tracks/61/loop_wrap = true
+tracks/61/keys = PackedFloat32Array(0, 1, 1.2187882e-06, 0.3827135, -3.3167703e-06, 0.9238671)
+tracks/62/type = "position_3d"
+tracks/62/imported = false
+tracks/62/enabled = true
+tracks/62/path = NodePath("Model/UnblessedRig/Skeleton3D:clavicle_r")
+tracks/62/interp = 1
+tracks/62/loop_wrap = true
+tracks/62/keys = PackedFloat32Array(0, 1, -0.0314, 0.18728554, 0.0675443)
+tracks/63/type = "rotation_3d"
+tracks/63/imported = false
+tracks/63/enabled = true
+tracks/63/path = NodePath("Model/UnblessedRig/Skeleton3D:clavicle_r")
+tracks/63/interp = 1
+tracks/63/loop_wrap = true
+tracks/63/keys = PackedFloat32Array(0, 1, -0.5295332, 0.3383477, 0.4192123, 0.65526825)
+tracks/64/type = "position_3d"
+tracks/64/imported = false
+tracks/64/enabled = true
+tracks/64/path = NodePath("Model/UnblessedRig/Skeleton3D:upperarm_r")
+tracks/64/interp = 1
+tracks/64/loop_wrap = true
+tracks/64/keys = PackedFloat32Array(0, 1, 0.009321178, 0.21558617, -0.04244881)
+tracks/65/type = "rotation_3d"
+tracks/65/imported = false
+tracks/65/enabled = true
+tracks/65/path = NodePath("Model/UnblessedRig/Skeleton3D:upperarm_r")
+tracks/65/interp = 1
+tracks/65/loop_wrap = true
+tracks/65/keys = PackedFloat32Array(0, 1, 0.14232181, -0.6927133, 0.14189914, 0.6926452)
+tracks/66/type = "position_3d"
+tracks/66/imported = false
+tracks/66/enabled = true
+tracks/66/path = NodePath("Model/UnblessedRig/Skeleton3D:lowerarm_r")
+tracks/66/interp = 1
+tracks/66/loop_wrap = true
+tracks/66/keys = PackedFloat32Array(0, 1, -9.569931e-09, 0.26897126, 1.1204975e-09)
+tracks/67/type = "rotation_3d"
+tracks/67/imported = false
+tracks/67/enabled = true
+tracks/67/path = NodePath("Model/UnblessedRig/Skeleton3D:lowerarm_r")
+tracks/67/interp = 1
+tracks/67/loop_wrap = true
+tracks/67/keys = PackedFloat32Array(0, 1, 0.02874217, -4.2469543e-05, 6.6091417e-07, 0.9995869)
+tracks/68/type = "position_3d"
+tracks/68/imported = false
+tracks/68/enabled = true
+tracks/68/path = NodePath("Model/UnblessedRig/Skeleton3D:hand_r")
+tracks/68/interp = 1
+tracks/68/loop_wrap = true
+tracks/68/keys = PackedFloat32Array(0, 1, 2.1438623e-08, 0.26001608, -6.4378582e-09)
+tracks/69/type = "rotation_3d"
+tracks/69/imported = false
+tracks/69/enabled = true
+tracks/69/path = NodePath("Model/UnblessedRig/Skeleton3D:hand_r")
+tracks/69/interp = 1
+tracks/69/loop_wrap = true
+tracks/69/keys = PackedFloat32Array(0, 1, -0.01461575, 2.0525358e-06, 1.5112596e-06, 0.9998932)
+tracks/70/type = "position_3d"
+tracks/70/imported = false
+tracks/70/enabled = true
+tracks/70/path = NodePath("Model/UnblessedRig/Skeleton3D:index_01_r")
+tracks/70/interp = 1
+tracks/70/loop_wrap = true
+tracks/70/keys = PackedFloat32Array(0, 1, -0.0071597537, 0.11756292, 0.040643327)
+tracks/71/type = "rotation_3d"
+tracks/71/imported = false
+tracks/71/enabled = true
+tracks/71/path = NodePath("Model/UnblessedRig/Skeleton3D:index_01_r")
+tracks/71/interp = 1
+tracks/71/loop_wrap = true
+tracks/71/keys = PackedFloat32Array(0, 1, 0.0085045155, -0.7068121, 0.018523978, 0.7071076)
+tracks/72/type = "position_3d"
+tracks/72/imported = false
+tracks/72/enabled = true
+tracks/72/path = NodePath("Model/UnblessedRig/Skeleton3D:index_02_r")
+tracks/72/interp = 1
+tracks/72/loop_wrap = true
+tracks/72/keys = PackedFloat32Array(0, 1, -3.0559022e-10, 0.032612458, 4.1009116e-08)
+tracks/73/type = "rotation_3d"
+tracks/73/imported = false
+tracks/73/enabled = true
+tracks/73/path = NodePath("Model/UnblessedRig/Skeleton3D:index_02_r")
+tracks/73/interp = 1
+tracks/73/loop_wrap = true
+tracks/73/keys = PackedFloat32Array(0, 1, -1.7533769e-06, -5.145752e-05, 0.0005329296, 0.9999999)
+tracks/74/type = "position_3d"
+tracks/74/imported = false
+tracks/74/enabled = true
+tracks/74/path = NodePath("Model/UnblessedRig/Skeleton3D:index_03_r")
+tracks/74/interp = 1
+tracks/74/loop_wrap = true
+tracks/74/keys = PackedFloat32Array(0, 1, 1.9645086e-10, 0.027911318, 8.591451e-08)
+tracks/75/type = "rotation_3d"
+tracks/75/imported = false
+tracks/75/enabled = true
+tracks/75/path = NodePath("Model/UnblessedRig/Skeleton3D:index_03_r")
+tracks/75/interp = 1
+tracks/75/loop_wrap = true
+tracks/75/keys = PackedFloat32Array(0, 1, -5.850073e-06, -6.4189146e-07, 0.00018559702, 1)
+tracks/76/type = "position_3d"
+tracks/76/imported = false
+tracks/76/enabled = true
+tracks/76/path = NodePath("Model/UnblessedRig/Skeleton3D:index_04_leaf_r")
+tracks/76/interp = 1
+tracks/76/loop_wrap = true
+tracks/76/keys = PackedFloat32Array(0, 1, -1.6643753e-09, 0.024110062, 2.0146399e-07)
+tracks/77/type = "rotation_3d"
+tracks/77/imported = false
+tracks/77/enabled = true
+tracks/77/path = NodePath("Model/UnblessedRig/Skeleton3D:index_04_leaf_r")
+tracks/77/interp = 1
+tracks/77/loop_wrap = true
+tracks/77/keys = PackedFloat32Array(0, 1, -2.8310382e-07, 0.9998228, 9.922111e-06, -0.018825926)
+tracks/78/type = "position_3d"
+tracks/78/imported = false
+tracks/78/enabled = true
+tracks/78/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_01_r")
+tracks/78/interp = 1
+tracks/78/loop_wrap = true
+tracks/78/keys = PackedFloat32Array(0, 1, -0.004682799, 0.11559922, 0.015113366)
+tracks/79/type = "rotation_3d"
+tracks/79/imported = false
+tracks/79/enabled = true
+tracks/79/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_01_r")
+tracks/79/interp = 1
+tracks/79/loop_wrap = true
+tracks/79/keys = PackedFloat32Array(0, 1, 0.0050668134, -0.7067632, 0.021957945, 0.70709115)
+tracks/80/type = "position_3d"
+tracks/80/imported = false
+tracks/80/enabled = true
+tracks/80/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_02_r")
+tracks/80/interp = 1
+tracks/80/loop_wrap = true
+tracks/80/keys = PackedFloat32Array(0, 1, -2.3510438e-09, 0.037525978, -3.5826815e-08)
+tracks/81/type = "rotation_3d"
+tracks/81/imported = false
+tracks/81/enabled = true
+tracks/81/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_02_r")
+tracks/81/interp = 1
+tracks/81/loop_wrap = true
+tracks/81/keys = PackedFloat32Array(0, 1, 2.627965e-06, -7.63563e-05, -0.0020528736, 0.9999979)
+tracks/82/type = "position_3d"
+tracks/82/imported = false
+tracks/82/enabled = true
+tracks/82/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_03_r")
+tracks/82/interp = 1
+tracks/82/loop_wrap = true
+tracks/82/keys = PackedFloat32Array(0, 1, -1.4770194e-09, 0.030116484, 9.8771125e-09)
+tracks/83/type = "rotation_3d"
+tracks/83/imported = false
+tracks/83/enabled = true
+tracks/83/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_03_r")
+tracks/83/interp = 1
+tracks/83/loop_wrap = true
+tracks/83/keys = PackedFloat32Array(0, 1, -1.215877e-05, 4.2876967e-05, 0.0014201656, 0.999999)
+tracks/84/type = "position_3d"
+tracks/84/imported = false
+tracks/84/enabled = true
+tracks/84/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_04_leaf_r")
+tracks/84/interp = 1
+tracks/84/loop_wrap = true
+tracks/84/keys = PackedFloat32Array(0, 1, -1.9863364e-09, 0.030519573, 3.965397e-09)
+tracks/85/type = "rotation_3d"
+tracks/85/imported = false
+tracks/85/enabled = true
+tracks/85/path = NodePath("Model/UnblessedRig/Skeleton3D:middle_04_leaf_r")
+tracks/85/interp = 1
+tracks/85/loop_wrap = true
+tracks/85/keys = PackedFloat32Array(0, 1, 3.0566528e-07, 0.99982536, 9.766356e-06, -0.018689217)
+tracks/86/type = "position_3d"
+tracks/86/imported = false
+tracks/86/enabled = true
+tracks/86/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_01_r")
+tracks/86/interp = 1
+tracks/86/loop_wrap = true
+tracks/86/keys = PackedFloat32Array(0, 1, -0.0060376995, 0.0987017, -0.03461739)
+tracks/87/type = "rotation_3d"
+tracks/87/imported = false
+tracks/87/enabled = true
+tracks/87/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_01_r")
+tracks/87/interp = 1
+tracks/87/loop_wrap = true
+tracks/87/keys = PackedFloat32Array(0, 1, 0.002599369, -0.7066838, 0.02441313, 0.70710343)
+tracks/88/type = "position_3d"
+tracks/88/imported = false
+tracks/88/enabled = true
+tracks/88/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_02_r")
+tracks/88/interp = 1
+tracks/88/loop_wrap = true
+tracks/88/keys = PackedFloat32Array(0, 1, -6.144546e-09, 0.031630807, -1.6013655e-07)
+tracks/89/type = "rotation_3d"
+tracks/89/imported = false
+tracks/89/enabled = true
+tracks/89/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_02_r")
+tracks/89/interp = 1
+tracks/89/loop_wrap = true
+tracks/89/keys = PackedFloat32Array(0, 1, 2.134614e-06, -9.379633e-05, 0.001567693, 0.99999875)
+tracks/90/type = "position_3d"
+tracks/90/imported = false
+tracks/90/enabled = true
+tracks/90/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_03_r")
+tracks/90/interp = 1
+tracks/90/loop_wrap = true
+tracks/90/keys = PackedFloat32Array(0, 1, -6.4028427e-09, 0.027430791, 3.4102413e-08)
+tracks/91/type = "rotation_3d"
+tracks/91/imported = false
+tracks/91/enabled = true
+tracks/91/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_03_r")
+tracks/91/interp = 1
+tracks/91/loop_wrap = true
+tracks/91/keys = PackedFloat32Array(0, 1, 8.735996e-06, 0.00014276039, -0.0004662887, 0.9999999)
+tracks/92/type = "position_3d"
+tracks/92/imported = false
+tracks/92/enabled = true
+tracks/92/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_04_leaf_r")
+tracks/92/interp = 1
+tracks/92/loop_wrap = true
+tracks/92/keys = PackedFloat32Array(0, 1, 5.7825673e-09, 0.02152354, -1.5647674e-07)
+tracks/93/type = "rotation_3d"
+tracks/93/imported = false
+tracks/93/enabled = true
+tracks/93/path = NodePath("Model/UnblessedRig/Skeleton3D:pinky_04_leaf_r")
+tracks/93/interp = 1
+tracks/93/loop_wrap = true
+tracks/93/keys = PackedFloat32Array(0, 1, 4.9573094e-07, 0.9998293, -8.29222e-06, -0.018475749)
+tracks/94/type = "position_3d"
+tracks/94/imported = false
+tracks/94/enabled = true
+tracks/94/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_01_r")
+tracks/94/interp = 1
+tracks/94/loop_wrap = true
+tracks/94/keys = PackedFloat32Array(0, 1, -0.0047521573, 0.10956108, -0.012370196)
+tracks/95/type = "rotation_3d"
+tracks/95/imported = false
+tracks/95/enabled = true
+tracks/95/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_01_r")
+tracks/95/interp = 1
+tracks/95/loop_wrap = true
+tracks/95/keys = PackedFloat32Array(0, 1, 0.01532233, -0.70691854, 0.011711964, 0.707032)
+tracks/96/type = "position_3d"
+tracks/96/imported = false
+tracks/96/enabled = true
+tracks/96/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_02_r")
+tracks/96/interp = 1
+tracks/96/loop_wrap = true
+tracks/96/keys = PackedFloat32Array(0, 1, -9.837095e-09, 0.036000535, 1.2321698e-07)
+tracks/97/type = "rotation_3d"
+tracks/97/imported = false
+tracks/97/enabled = true
+tracks/97/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_02_r")
+tracks/97/interp = 1
+tracks/97/loop_wrap = true
+tracks/97/keys = PackedFloat32Array(0, 1, -1.5550404e-06, -0.00021520197, -0.002399917, 0.9999971)
+tracks/98/type = "position_3d"
+tracks/98/imported = false
+tracks/98/enabled = true
+tracks/98/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_03_r")
+tracks/98/interp = 1
+tracks/98/loop_wrap = true
+tracks/98/keys = PackedFloat32Array(0, 1, -8.383722e-09, 0.028300539, -6.4193955e-08)
+tracks/99/type = "rotation_3d"
+tracks/99/imported = false
+tracks/99/enabled = true
+tracks/99/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_03_r")
+tracks/99/interp = 1
+tracks/99/loop_wrap = true
+tracks/99/keys = PackedFloat32Array(0, 1, -4.2965526e-06, 0.0002447625, 0.0033880293, 0.9999942)
+tracks/100/type = "position_3d"
+tracks/100/imported = false
+tracks/100/enabled = true
+tracks/100/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_04_leaf_r")
+tracks/100/interp = 1
+tracks/100/loop_wrap = true
+tracks/100/keys = PackedFloat32Array(0, 1, -4.8603397e-09, 0.02910168, 8.3293344e-08)
+tracks/101/type = "rotation_3d"
+tracks/101/imported = false
+tracks/101/enabled = true
+tracks/101/path = NodePath("Model/UnblessedRig/Skeleton3D:ring_04_leaf_r")
+tracks/101/interp = 1
+tracks/101/loop_wrap = true
+tracks/101/keys = PackedFloat32Array(0, 1, 1.0748498e-07, 0.99981827, 1.4326829e-05, -0.01906418)
+tracks/102/type = "position_3d"
+tracks/102/imported = false
+tracks/102/enabled = true
+tracks/102/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_01_r")
+tracks/102/interp = 1
+tracks/102/loop_wrap = true
+tracks/102/keys = PackedFloat32Array(0, 1, -0.027481457, 0.033973984, 0.041063115)
+tracks/103/type = "rotation_3d"
+tracks/103/imported = false
+tracks/103/enabled = true
+tracks/103/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_01_r")
+tracks/103/interp = 1
+tracks/103/loop_wrap = true
+tracks/103/keys = PackedFloat32Array(0, 1, -0.24446417, 0.94356775, 0.21606033, 0.056878436)
+tracks/104/type = "position_3d"
+tracks/104/imported = false
+tracks/104/enabled = true
+tracks/104/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_02_r")
+tracks/104/interp = 1
+tracks/104/loop_wrap = true
+tracks/104/keys = PackedFloat32Array(0, 1, -1.6158447e-07, 0.03951981, -6.845221e-08)
+tracks/105/type = "rotation_3d"
+tracks/105/imported = false
+tracks/105/enabled = true
+tracks/105/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_02_r")
+tracks/105/interp = 1
+tracks/105/loop_wrap = true
+tracks/105/keys = PackedFloat32Array(0, 1, 7.6441205e-07, -7.3854458e-06, 4.7795475e-06, 1)
+tracks/106/type = "position_3d"
+tracks/106/imported = false
+tracks/106/enabled = true
+tracks/106/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_03_r")
+tracks/106/interp = 1
+tracks/106/loop_wrap = true
+tracks/106/keys = PackedFloat32Array(0, 1, -3.639725e-07, 0.03549103, -3.632158e-08)
+tracks/107/type = "rotation_3d"
+tracks/107/imported = false
+tracks/107/enabled = true
+tracks/107/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_03_r")
+tracks/107/interp = 1
+tracks/107/loop_wrap = true
+tracks/107/keys = PackedFloat32Array(0, 1, -4.9723894e-07, 3.2709184e-05, -4.1220337e-06, 1)
+tracks/108/type = "position_3d"
+tracks/108/imported = false
+tracks/108/enabled = true
+tracks/108/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_04_leaf_r")
+tracks/108/interp = 1
+tracks/108/loop_wrap = true
+tracks/108/keys = PackedFloat32Array(0, 1, 4.7055073e-07, 0.034558423, -5.844049e-08)
+tracks/109/type = "rotation_3d"
+tracks/109/imported = false
+tracks/109/enabled = true
+tracks/109/path = NodePath("Model/UnblessedRig/Skeleton3D:thumb_04_leaf_r")
+tracks/109/interp = 1
+tracks/109/loop_wrap = true
+tracks/109/keys = PackedFloat32Array(0, 1, -1.0644565e-07, -0.38270873, 5.8310427e-08, 0.923869)
+tracks/110/type = "position_3d"
+tracks/110/imported = false
+tracks/110/enabled = true
+tracks/110/path = NodePath("Model/UnblessedRig/Skeleton3D:thigh_l")
+tracks/110/interp = 1
+tracks/110/loop_wrap = true
+tracks/110/keys = PackedFloat32Array(0, 1, 0.11577646, 0.02536336, 0.00035387595)
+tracks/111/type = "rotation_3d"
+tracks/111/imported = false
+tracks/111/enabled = true
+tracks/111/path = NodePath("Model/UnblessedRig/Skeleton3D:thigh_l")
+tracks/111/interp = 1
+tracks/111/loop_wrap = true
+tracks/111/keys = PackedFloat32Array(0, 1, 0.99120647, -1.8962387e-09, 4.446554e-08, 0.13232452)
+tracks/112/type = "position_3d"
+tracks/112/imported = false
+tracks/112/enabled = true
+tracks/112/path = NodePath("Model/UnblessedRig/Skeleton3D:calf_l")
+tracks/112/interp = 1
+tracks/112/loop_wrap = true
+tracks/112/keys = PackedFloat32Array(0, 1, -1.0270779e-09, 0.47985053, 3.0226694e-09)
+tracks/113/type = "rotation_3d"
+tracks/113/imported = false
+tracks/113/enabled = true
+tracks/113/path = NodePath("Model/UnblessedRig/Skeleton3D:calf_l")
+tracks/113/interp = 1
+tracks/113/loop_wrap = true
+tracks/113/keys = PackedFloat32Array(0, 1, 0.050552238, -7.602046e-09, 1.192488e-09, 0.9987214)
+tracks/114/type = "position_3d"
+tracks/114/imported = false
+tracks/114/enabled = true
+tracks/114/path = NodePath("Model/UnblessedRig/Skeleton3D:foot_l")
+tracks/114/interp = 1
+tracks/114/loop_wrap = true
+tracks/114/keys = PackedFloat32Array(0, 1, 6.0230185e-09, 0.5079953, 1.7251638e-09)
+tracks/115/type = "rotation_3d"
+tracks/115/imported = false
+tracks/115/enabled = true
+tracks/115/path = NodePath("Model/UnblessedRig/Skeleton3D:foot_l")
+tracks/115/interp = 1
+tracks/115/loop_wrap = true
+tracks/115/keys = PackedFloat32Array(0, 1, -0.5676848, 2.3917448e-07, -1.4493968e-07, 0.82324594)
+tracks/116/type = "position_3d"
+tracks/116/imported = false
+tracks/116/enabled = true
+tracks/116/path = NodePath("Model/UnblessedRig/Skeleton3D:ball_l")
+tracks/116/interp = 1
+tracks/116/loop_wrap = true
+tracks/116/keys = PackedFloat32Array(0, 1, 1.0973769e-09, 0.15907446, -2.508024e-08)
+tracks/117/type = "rotation_3d"
+tracks/117/imported = false
+tracks/117/enabled = true
+tracks/117/path = NodePath("Model/UnblessedRig/Skeleton3D:ball_l")
+tracks/117/interp = 1
+tracks/117/loop_wrap = true
+tracks/117/keys = PackedFloat32Array(0, 1, 1.06481316e-07, 0.97311985, -0.23029943, 1.8947344e-07)
+tracks/118/type = "position_3d"
+tracks/118/imported = false
+tracks/118/enabled = true
+tracks/118/path = NodePath("Model/UnblessedRig/Skeleton3D:ball_leaf_l")
+tracks/118/interp = 1
+tracks/118/loop_wrap = true
+tracks/118/keys = PackedFloat32Array(0, 1, -2.479915e-09, 0.07890028, 3.2225245e-10)
+tracks/119/type = "rotation_3d"
+tracks/119/imported = false
+tracks/119/enabled = true
+tracks/119/path = NodePath("Model/UnblessedRig/Skeleton3D:ball_leaf_l")
+tracks/119/interp = 1
+tracks/119/loop_wrap = true
+tracks/119/keys = PackedFloat32Array(0, 1, 5.901894e-09, -8.1578456e-08, -1.3729381e-14, 1)
+tracks/120/type = "position_3d"
+tracks/120/imported = false
+tracks/120/enabled = true
+tracks/120/path = NodePath("Model/UnblessedRig/Skeleton3D:thigh_r")
+tracks/120/interp = 1
+tracks/120/loop_wrap = true
+tracks/120/keys = PackedFloat32Array(0, 1, -0.11577646, 0.025363358, 0.00035385843)
+tracks/121/type = "rotation_3d"
+tracks/121/imported = false
+tracks/121/enabled = true
+tracks/121/path = NodePath("Model/UnblessedRig/Skeleton3D:thigh_r")
+tracks/121/interp = 1
+tracks/121/loop_wrap = true
+tracks/121/keys = PackedFloat32Array(0, 1, 0.99120647, -1.8962387e-09, 4.446554e-08, 0.13232452)
+tracks/122/type = "position_3d"
+tracks/122/imported = false
+tracks/122/enabled = true
+tracks/122/path = NodePath("Model/UnblessedRig/Skeleton3D:calf_r")
+tracks/122/interp = 1
+tracks/122/loop_wrap = true
+tracks/122/keys = PackedFloat32Array(0, 1, -1.027078e-09, 0.47985053, 3.4965886e-09)
+tracks/123/type = "rotation_3d"
+tracks/123/imported = false
+tracks/123/enabled = true
+tracks/123/path = NodePath("Model/UnblessedRig/Skeleton3D:calf_r")
+tracks/123/interp = 1
+tracks/123/loop_wrap = true
+tracks/123/keys = PackedFloat32Array(0, 1, 0.050552238, -7.602046e-09, 1.192488e-09, 0.9987214)
+tracks/124/type = "position_3d"
+tracks/124/imported = false
+tracks/124/enabled = true
+tracks/124/path = NodePath("Model/UnblessedRig/Skeleton3D:foot_r")
+tracks/124/interp = 1
+tracks/124/loop_wrap = true
+tracks/124/keys = PackedFloat32Array(0, 1, -8.878143e-09, 0.5079953, -1.7251638e-09)
+tracks/125/type = "rotation_3d"
+tracks/125/imported = false
+tracks/125/enabled = true
+tracks/125/path = NodePath("Model/UnblessedRig/Skeleton3D:foot_r")
+tracks/125/interp = 1
+tracks/125/loop_wrap = true
+tracks/125/keys = PackedFloat32Array(0, 1, -0.5676848, -1.1510307e-07, -1.44272905e-08, 0.82324594)
+tracks/126/type = "position_3d"
+tracks/126/imported = false
+tracks/126/enabled = true
+tracks/126/path = NodePath("Model/UnblessedRig/Skeleton3D:ball_r")
+tracks/126/interp = 1
+tracks/126/loop_wrap = true
+tracks/126/keys = PackedFloat32Array(0, 1, -1.9759455e-08, 0.15907443, -2.2477687e-08)
+tracks/127/type = "rotation_3d"
+tracks/127/imported = false
+tracks/127/enabled = true
+tracks/127/path = NodePath("Model/UnblessedRig/Skeleton3D:ball_r")
+tracks/127/interp = 1
+tracks/127/loop_wrap = true
+tracks/127/keys = PackedFloat32Array(0, 1, -1.1325796e-07, 0.9731198, -0.23029946, 4.2536414e-08)
+tracks/128/type = "position_3d"
+tracks/128/imported = false
+tracks/128/enabled = true
+tracks/128/path = NodePath("Model/UnblessedRig/Skeleton3D:ball_leaf_r")
+tracks/128/interp = 1
+tracks/128/loop_wrap = true
+tracks/128/keys = PackedFloat32Array(0, 1, 3.374437e-09, 0.07890028, 1.6342199e-09)
+tracks/129/type = "rotation_3d"
+tracks/129/imported = false
+tracks/129/enabled = true
+tracks/129/path = NodePath("Model/UnblessedRig/Skeleton3D:ball_leaf_r")
+tracks/129/interp = 1
+tracks/129/loop_wrap = true
+tracks/129/keys = PackedFloat32Array(0, 1, -3.2606863e-08, 1.1100423e-07, 1.427764e-14, 1)
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_kpnau"]
+_data = {
+&"ClimbUp_1m": ExtResource("15_icsen"),
+&"Consume": ExtResource("16_vn63s"),
+&"Death01": ExtResource("17_4i7x8"),
+&"Hit_Head": ExtResource("18_oqhf3"),
+&"Idle_Loop": ExtResource("19_e0k40"),
+&"Idle_Shield_Loop": ExtResource("20_10qjb"),
+&"Jump_Start": ExtResource("21_3oldl"),
+&"RESET": SubResource("Animation_jdf8p"),
+&"Roll": ExtResource("22_7c41v"),
+&"Run": ExtResource("23_diseh"),
+&"Shield_OneShot": ExtResource("24_cxh2r"),
+&"Sprint": ExtResource("25_o4rlq"),
+&"Sword_Attack": ExtResource("26_f7nkx"),
+&"Sword_Block": ExtResource("27_f0ltf"),
+&"Sword_Dash": ExtResource("28_sb6rb"),
+&"Sword_Heavy_Combo": ExtResource("29_j0yul"),
+&"Sword_Idle": ExtResource("30_2bdcm"),
+&"Sword_Regular_A": ExtResource("31_ktqok"),
+&"Sword_Regular_A_Rec": ExtResource("32_dmdlk"),
+&"Sword_Regular_B": ExtResource("33_10unf"),
+&"Sword_Regular_B_Rec": ExtResource("34_2b5i5"),
+&"Sword_Regular_C": ExtResource("35_1fae8"),
+&"Walk": ExtResource("36_2b0ne")
+}
+
+[node name="Hero" type="Node3D" unique_id=1053194736]
+
+[node name="Model" parent="." unique_id=1852429145 instance=ExtResource("1_tf60a")]
+
+[node name="Arms00_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="0" unique_id=408259382]
+material_override = ExtResource("2_foj0x")
+
+[node name="Arms00_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="1" unique_id=650858380]
+material_override = ExtResource("2_foj0x")
+
+[node name="Arms01_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="2" unique_id=883007735]
+visible = false
+
+[node name="Arms01_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="3" unique_id=1861156822]
+visible = false
+
+[node name="Arms02_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="4" unique_id=843025924]
+visible = false
+
+[node name="Arms02_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="5" unique_id=582341423]
+visible = false
+
+[node name="Arms03_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="6" unique_id=1599901394]
+visible = false
+
+[node name="Arms03_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="7" unique_id=919651494]
+visible = false
+
+[node name="Chest00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="8" unique_id=658265187]
+material_override = ExtResource("3_x4v7k")
+
+[node name="Chest01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="9" unique_id=1044093241]
+visible = false
+
+[node name="Chest02" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="10" unique_id=362819300]
+visible = false
+
+[node name="Chest03" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="11" unique_id=845431029]
+visible = false
+
+[node name="Head00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="12" unique_id=64338002]
+material_override = ExtResource("4_66605")
+
+[node name="Head01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="13" unique_id=331863394]
+visible = false
+
+[node name="Head02" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="14" unique_id=1310092218]
+visible = false
+
+[node name="Head03" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="15" unique_id=217701446]
+visible = false
+
+[node name="Head04" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="16" unique_id=1667610635]
+visible = false
+
+[node name="Head05" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="17" unique_id=1589842680]
+visible = false
+
+[node name="Head06" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="18" unique_id=618475403]
+visible = false
+
+[node name="Head07" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="19" unique_id=847356672]
+visible = false
+
+[node name="Head08" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="20" unique_id=1236460863]
+visible = false
+
+[node name="Head09" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="21" unique_id=1372692939]
+visible = false
+
+[node name="Head10" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="22" unique_id=311214243]
+visible = false
+
+[node name="Head11" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="23" unique_id=250511009]
+visible = false
+
+[node name="Hips00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="24" unique_id=115553584]
+visible = false
+
+[node name="Hips01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="25" unique_id=999056260]
+visible = false
+
+[node name="Hips02" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="26" unique_id=552898945]
+visible = false
+
+[node name="Hips03" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="27" unique_id=1005410566]
+visible = false
+
+[node name="Hips04" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="28" unique_id=2131202556]
+material_override = ExtResource("5_hhhbv")
+
+[node name="Hood00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="29" unique_id=438259029]
+material_override = ExtResource("6_jqco6")
+
+[node name="Hood01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="30" unique_id=1274295519]
+visible = false
+
+[node name="Legs00_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="31" unique_id=259851683]
+material_override = ExtResource("7_2pdn4")
+
+[node name="Legs00_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="32" unique_id=536018077]
+material_override = ExtResource("7_2pdn4")
+
+[node name="Legs01_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="33" unique_id=1235952172]
+visible = false
+
+[node name="Legs01_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="34" unique_id=598703012]
+visible = false
+
+[node name="Legs02_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="35" unique_id=1483362177]
+visible = false
+
+[node name="Legs02_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="36" unique_id=1972745723]
+visible = false
+
+[node name="Legs03_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="37" unique_id=538103053]
+visible = false
+
+[node name="Legs03_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="38" unique_id=632684600]
+visible = false
+
+[node name="Neck00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="39" unique_id=263072735]
+material_override = ExtResource("8_rccri")
+
+[node name="Neck01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="40" unique_id=282735953]
+visible = false
+
+[node name="Shoulders01_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="41" unique_id=1277190908]
+visible = false
+
+[node name="Shoulders03_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="42" unique_id=164105420]
+visible = false
+
+[node name="Shoulders03_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="43" unique_id=1428750378]
+visible = false
+
+[node name="SwordAndShield" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="45" unique_id=649505692]
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/UnblessedRig/Skeleton3D/SwordAndShield" unique_id=2047197418 instance=ExtResource("9_jvi28")]
+transform = Transform3D(0.99919426, -0.037440185, -0.014460251, 0.039833616, 0.9691909, 0.24306847, 0.0049142144, -0.24344863, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
+
+[node name="Shield" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="46" unique_id=1695673456]
+bone_name = "hand_l"
+
+[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Shield" unique_id=315099557 instance=ExtResource("10_dmllv")]
+transform = Transform3D(0, -1, 3.1419606e-07, 1, 0, 1.8253925e-07, -1.8253925e-07, 3.1419606e-07, 1, -0.07000005, 0, 2.1993738e-08)
+
+[node name="Bow" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="47" unique_id=1408135601]
+visible = false
+bone_name = "hand_l"
+
+[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Bow" unique_id=1403367349 instance=ExtResource("11_33erm")]
+transform = Transform3D(-0.99919415, -0.00029151142, 0.040134802, 0.039833948, -0.1296252, 0.99076265, 0.0049136635, 0.991563, 0.1295324, 0.03398037, 0.09825885, 0.012846352)
+
+[node name="Club" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="48" unique_id=800061118]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Club" unique_id=33954399 instance=ExtResource("12_4bfu5")]
+transform = Transform3D(-0.03744018, -0.99919426, -0.014460266, 0.96919096, -0.039833665, 0.24306849, -0.24344864, -0.0049142167, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
+
+[node name="Crossbow" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="49" unique_id=1730738253]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Crossbow" unique_id=538831272 instance=ExtResource("13_mltrq")]
+transform = Transform3D(0.47228187, -0.88132894, -0.014460251, 0.8566413, 0.45506424, 0.24306849, -0.20764296, -0.1271841, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
+
+[node name="Morningstar" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 990375025) index="50" unique_id=1193721527]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Morningstar" unique_id=390411060 instance=ExtResource("14_42j28")]
+transform = Transform3D(-0.03744018, -0.99919426, -0.014460266, 0.96919096, -0.039833665, 0.24306849, -0.24344864, -0.0049142167, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
+
+[node name="Animations" type="AnimationPlayer" parent="." unique_id=1288095563]
+libraries/ = SubResource("AnimationLibrary_kpnau")
+
+[editable path="Model"]
