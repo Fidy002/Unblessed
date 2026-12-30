@@ -426,14 +426,18 @@ public sealed partial class Player : CharacterBody3D
 
     static readonly PhysicsShapeQueryParameters3D room = new() { Shape = new CapsuleShape3D { Radius = Wide * 0.9f, Height = High - 0.12f }, CollisionMask = Floor.Layer };
 
+    /// Where he looks for room on a ledge: metres behind its edge, and to the side, past a merlon or the end of a wall.
+    static readonly (float depth, float aside)[] Holds = { (0.55f, 0f), (0.4f, 0f), (0.55f, 0.4f), (0.55f, -0.4f), (0.4f, 0.4f), (0.4f, -0.4f) };
+
     /// A top to that wall which he can reach, and with room to stand on. rush: metres per second he rises, or falls.
     /// pushes: he is steered onto it, so he may as well fly over the edge if he rises that high by himself.
     bool TryLedge(Vector3 wall, Vector3 normal, float rush, bool pushes)
     {
         Vector3 into = Into(normal), here = GlobalPosition;
-        foreach (float depth in new[] { 0.55f, 0.4f })
+        Vector3 along = Mathx.Cross(Vector3.Up, into);
+        foreach ((float depth, float aside) in Holds)
         {
-            Vector3 above = wall + into * depth;
+            Vector3 above = wall + into * depth + along * aside;
             above.Y = here.Y + LedgeMax;
             if (!Floor.Ray(above, above + Vector3.Down * (LedgeMax - LedgeMin), out Vector3 top, out Vector3 flat, out _) || flat.Y < 0.8f) continue;
             room.Transform = new Transform3D(Basis.Identity, top + Vector3.Up * (High * 0.5f + 0.06f));
@@ -442,7 +446,7 @@ public sealed partial class Player : CharacterBody3D
             climbFrom = here;
             climbTo = top + Vector3.Up * 0.03f;
             climbInto = into;
-            climbHang = wall - into * (Wide + 0.05f);
+            climbHang = wall + along * aside - into * (Wide + 0.05f);
             // Still rising he does not sink back to hang on his arms first.
             climbHang.Y = Mathf.Clamp(here.Y + Mathf.Max(rush, 0f) * ClimbPull * 0.4f, top.Y - HangBelow, top.Y - 0.35f);
             climbRush = Mathf.Clamp(rush, -4f, 3f * Mathf.Max(climbHang.Y - here.Y, 0f) / ClimbPull);
@@ -530,6 +534,9 @@ public sealed partial class Player : CharacterBody3D
         }
         else GlobalPosition = climbHang.Lerp(climbTo, Mathx.Clamp01((actionTime - ClimbPull) / ClimbOver));
         if (actionTime < ClimbPull + ClimbOver) return;
+        fall = 0f;
+        // Only a cornice, and the wall goes on: so does he.
+        if (Mathx.Dot(wish, climbInto) > 0.3f && TryGrab(wish, input.Held("jump"))) return;
         fall = -2f;
         unsupported = 0f;
         kicks = 0;

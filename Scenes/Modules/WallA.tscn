@@ -2,8 +2,11 @@
 
 [ext_resource type="PackedScene" path="res://Art/Ruins/Models/WallA.glb" id="1"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
-size = Vector3(13.884091, 18.181819, 4.618182)
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_1"]
+points = PackedVector3Array(-6.942045, 0, 0, -6.942045, 12.872727, 0, -6.942045, 12.872727, -2.94, -6.942045, 0, -4.634545, 6.942045, 0, 0, 6.942045, 12.872727, 0, 6.942045, 12.872727, -2.94, 6.942045, 0, -4.634545)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_2"]
+points = PackedVector3Array(-6.942045, 12.690909, -0.745455, -6.942045, 14.109091, -0.745455, -6.942045, 14.109091, -2.945455, -6.942045, 12.690909, -2.945455, 6.942045, 12.690909, -0.745455, 6.942045, 14.109091, -0.745455, 6.942045, 14.109091, -2.945455, 6.942045, 12.690909, -2.945455)
 
 [sub_resource type="BoxOccluder3D" id="Hides"]
 size = Vector3(14.1, 13.518, 0.4)
@@ -14,8 +17,10 @@ size = Vector3(14.1, 13.518, 0.4)
 transform = Transform3D(1.863636, 0, 0, 0, 1.818182, 0, 0, 0, 1.818182, 0, 0, 0)
 
 [node name="Shape" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.090909, -2.309091)
-shape = SubResource("BoxShape3D_1")
+shape = SubResource("ConvexPolygonShape3D_1")
+
+[node name="Shape2" type="CollisionShape3D" parent="."]
+shape = SubResource("ConvexPolygonShape3D_2")
 
 [node name="Hides" type="OccluderInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 6.759, -0.45)
