@@ -7,6 +7,14 @@
 [ext_resource type="Texture2D" path="res://Art/Ruins/Textures/Mud_Color.jpg" id="5"]
 [ext_resource type="Texture2D" path="res://Art/Ruins/Textures/Mud_Normal.jpg" id="6"]
 [ext_resource type="Texture2D" path="res://Art/Ruins/Textures/Mud_ORM.png" id="7"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Forest_Color.png" id="8"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Forest_Normal.png" id="9"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Heath_Color.png" id="10"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Heath_Normal.png" id="11"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Salt_Color.png" id="12"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Salt_Normal.png" id="13"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Ash_Color.png" id="14"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Ash_Normal.png" id="15"]
 
 [resource]
 shader = ExtResource("1")
@@ -16,3 +24,11 @@ shader_parameter/heath_orm = ExtResource("4")
 shader_parameter/mud_colour = ExtResource("5")
 shader_parameter/mud_normal = ExtResource("6")
 shader_parameter/mud_orm = ExtResource("7")
+shader_parameter/forest_colour = ExtResource("8")
+shader_parameter/forest_normal = ExtResource("9")
+shader_parameter/moor_colour = ExtResource("10")
+shader_parameter/moor_normal = ExtResource("11")
+shader_parameter/salt_colour = ExtResource("12")
+shader_parameter/salt_normal = ExtResource("13")
+shader_parameter/ash_colour = ExtResource("14")
+shader_parameter/ash_normal = ExtResource("15")

@@ -163,6 +163,14 @@ menu={
 
 [shader_globals]
 
+biome_map={
+"type": "sampler2D",
+"value": ""
+}
+biome_land={
+"type": "vec2",
+"value": Vector2(-495, 0.0010101)
+}
 sun_way={
 "type": "vec3",
 "value": Vector3(-0.6463, 0.7431, 0.1732)

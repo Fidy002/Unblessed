@@ -414,7 +414,7 @@ scenes = lambda folder, names: 'Array[PackedScene]([' + ', '.join(f.use(f'Scenes
 ruin, chapel, foundry = (f.use(f'Scenes/Arenas/{n}.tscn', 'PackedScene') for n in ('FortressRuin', 'Chapel', 'Foundry'))
 f.node('World', 'Node3D', script=f.use('Scripts/World/World.cs', 'Script'), Styles=f'Array[PackedScene]([{ruin}, {chapel}, null, {foundry}])',
        Rocks=scenes('Modules', [f'Rock{k}' for k in range(1, 7)]), Trees=scenes('Land', ['TreeA', 'TreeB', 'TreeC']), Walls=scenes('Land', ['WallRuinA', 'WallRuinB', 'WallRuinC']), Columns=scenes('Land', ['ColumnBrokenA', 'ColumnBrokenB']),
-       Clutter=scenes('Modules', ['Crate', 'Barrel', 'Urn']), Fire=f.use('Scenes/Land/CampFire.tscn', 'PackedScene'), Pedestal=f.use('Scenes/Land/Pedestal.tscn', 'PackedScene'), Statue=f.use('Scenes/Modules/Statue.tscn', 'PackedScene'), Pad=f.use('Scenes/Land/JumpPad.tscn', 'PackedScene'), Rockface=f.use('Art/Land/Cliff.tres', 'Material'))
+       Clutter=scenes('Modules', ['Crate', 'Barrel', 'Urn']), Fire=f.use('Scenes/Land/CampFire.tscn', 'PackedScene'), Pedestal=f.use('Scenes/Land/Pedestal.tscn', 'PackedScene'), Statue=f.use('Scenes/Modules/Statue.tscn', 'PackedScene'), Pad=f.use('Scenes/Land/JumpPad.tscn', 'PackedScene'), Candle=f.use('Scenes/Biomes/Votive.tscn', 'PackedScene'))
 f.node('Ground', 'Node3D', '.', script=f.use('Scripts/World/Ground.cs', 'Script'), Look=f.use('Art/Land/Ground.tres', 'Material'))
 f.node('Hollows', None, '.', scene='Scenes/Effects/Hollows.tscn')
 f.node('Vermin', 'MultiMeshInstance3D', '.', script=f.use('Scripts/World/Vermin.cs', 'Script'))

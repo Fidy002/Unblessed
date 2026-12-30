@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://Scenes/Biomes/Votive.tscn" id="votive"]
 [ext_resource type="PackedScene" path="res://Scenes/Arenas/FortressRuin.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://Scenes/Arenas/Chapel.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://Scenes/Arenas/Foundry.tscn" id="3"]
@@ -25,7 +26,6 @@
 [ext_resource type="PackedScene" path="res://Scenes/Land/Pedestal.tscn" id="23"]
 [ext_resource type="PackedScene" path="res://Scenes/Modules/Statue.tscn" id="24"]
 [ext_resource type="PackedScene" path="res://Scenes/Land/JumpPad.tscn" id="25"]
-[ext_resource type="Material" path="res://Art/Land/Cliff.tres" id="26"]
 [ext_resource type="Script" path="res://Scripts/World/Ground.cs" id="27"]
 [ext_resource type="Material" path="res://Art/Land/Ground.tres" id="28"]
 [ext_resource type="PackedScene" path="res://Scenes/Effects/Hollows.tscn" id="29"]
@@ -43,7 +43,7 @@ Fire = ExtResource("22")
 Pedestal = ExtResource("23")
 Statue = ExtResource("24")
 Pad = ExtResource("25")
-Rockface = ExtResource("26")
+Candle = ExtResource("votive")
 
 [node name="Ground" type="Node3D" parent="."]
 script = ExtResource("27")

@@ -12,6 +12,11 @@ public sealed class WorldPlan
 {
     public const int ArenaCount = 7;
     public const float Size = 990f, Edge = 440f; // metres: the whole square, and how far from its middle one can go
+    /// The place of the greatest of them: on a hill in the middle of the land, the others in a ring around it.
+    public const int Last = ArenaCount - 1;
+    /// Metres from the middle of that hill to where its level top ends, and to its foot.
+    public const float LastLevel = 90f, LastFoot = 140f;
+    const float LastHigh = 18f, LastClaims = 45f; // metres; the second: how much farther than its share its land reaches
     public const float Flat = Arena.Radius + 4f; // around the middle of an arena
     const float Blend = Arena.Radius + 32f, PathWidth = 5f, PathEdge = 15f;
 
@@ -30,12 +35,15 @@ public sealed class WorldPlan
     public static readonly ArenaStyle[] Shown = { ArenaStyle.Ruin, ArenaStyle.Chapel, ArenaStyle.Foundry };
     /// What each of them looks like: never the same as its neighbours, and all of them about equally often.
     public readonly ArenaStyle[] Styles;
+    /// The land around each of them. Every one is there at least once, and none beside its like.
+    public readonly Biome[] Biomes;
     /// Where small enemies sit around a fire.
     public readonly Place[] Camps;
-    /// Cliffs, pits and jump pads, and which kind of land is where.
+    /// Cliffs, pits and jump pads.
     public readonly Wilderness Wilds;
 
     readonly Vector2 shift;
+    readonly Vector2[] spots = new Vector2[ArenaCount]; // the middles of the arenas
     readonly List<(Vector2 from, Vector2 to)> paths = new();
 
     public WorldPlan(int seed)
@@ -43,54 +51,119 @@ public sealed class WorldPlan
         Seed = seed;
         var rng = new Rng(seed);
         shift = new Vector2(rng.Range(200f, 900f), rng.Range(200f, 900f));
-        Start = new Place(Vector2.Zero, Hills(Vector2.Zero), rng.Range(0f, 360f));
-
-        Arenas = new Place[ArenaCount];
-        float first = rng.Range(0f, 360f);
-        for (int i = 0; i < ArenaCount; i++)
+        float begin = rng.Range(0f, 360f), first = rng.Range(0f, 360f);
+        var turns = new float[ArenaCount];
+        for (int i = 0; i < Last; i++)
         {
-            // In a ring, by turns nearer and farther, so that they never touch and nobody sees a circle in it.
-            bool near = i % 2 == 0 && i < ArenaCount - 1;
-            Vector2 at = Way(first + (i + rng.Range(-0.09f, 0.09f)) * 360f / ArenaCount) * (near ? rng.Range(175f, 205f) : rng.Range(300f, 335f));
-            Arenas[i] = new Place(at, Hills(at), rng.Range(0f, 360f));
+            spots[i] = Way(first + (i + rng.Range(-0.12f, 0.12f)) * 360f / Last) * rng.Range(290f, 335f);
+            turns[i] = rng.Range(0f, 360f);
         }
-        // From the start to every arena, and from each to the next, there is a way without a cliff.
-        for (int i = 0; i < ArenaCount; i++)
+        // From dice of their own.
+        var pick = new Rng(seed ^ 0x2545f491);
+        Styles = Spread(Shown, ref pick);
+        Styles[Last] = ArenaStyle.Ruin;
+        Biomes = Spread(new[] { Biome.Rye, Biome.Forest, Biome.Heath, Biome.Salt }, ref pick);
+        Biomes[Last] = Biome.Ash;
+
+        // Between two of the ring, before the hill.
+        Vector2 start = Way(first - 180f / Last) * 218f;
+        Start = new Place(start, Hills(start), begin);
+        Arenas = new Place[ArenaCount];
+        for (int i = 0; i < ArenaCount; i++) Arenas[i] = new Place(spots[i], Hills(spots[i]) + (i == Last ? LastHigh : 0f), turns[i]);
+        // From the start, around the ring and from everywhere to the middle there is a way without a cliff.
+        paths.Add((start, Arenas[0].Flat));
+        paths.Add((start, Arenas[Last - 1].Flat));
+        paths.Add((start, Arenas[Last].Flat));
+        for (int i = 0; i < Last; i++)
         {
-            paths.Add((Vector2.Zero, Arenas[i].Flat));
-            paths.Add((Arenas[i].Flat, Arenas[(i + 1) % ArenaCount].Flat));
+            paths.Add((Arenas[Last].Flat, Arenas[i].Flat));
+            paths.Add((Arenas[i].Flat, Arenas[(i + 1) % Last].Flat));
         }
 
         var camps = new List<Place>();
         for (int tries = 0; tries < 2000 && camps.Count < 26; tries++)
         {
-            Vector2 at = Way(rng.Range(0f, 360f)) * rng.Range(42f, Edge - 22f);
-            if (camps.Exists(c => (c.Flat - at).Length() < 44f) || System.Array.Exists(Arenas, a => (a.Flat - at).Length() < Arena.Radius + 35f)) continue;
+            Vector2 at = Way(rng.Range(0f, 360f)) * rng.Range(LastFoot + 8f, Edge - 22f);
+            if (camps.Exists(c => (c.Flat - at).Length() < 44f) || (start - at).Length() < 42f || ToArena(at) < Arena.Radius + 35f) continue;
             camps.Add(new Place(at, Hills(at), rng.Range(0f, 360f)));
         }
         Camps = camps.ToArray();
 
-        // From dice of their own, so that the same seed keeps its land.
-        var pick = new Rng(seed ^ 0x2545f491);
-        Styles = new ArenaStyle[ArenaCount];
-        int turned = pick.Range(0, Shown.Length);
-        for (int i = 0; i < ArenaCount; i++) Styles[i] = Shown[(i + turned) % Shown.Length];
+        Wilds = new Wilderness(this); // asks for everything above
+    }
+
+    /// One for each arena of the ring, all kinds about equally often, and never two alike beside each other in the ring.
+    static T[] Spread<T>(T[] kinds, ref Rng pick)
+    {
+        var all = new T[Last];
+        int turned = pick.Range(0, kinds.Length);
+        for (int i = 0; i < Last; i++) all[i] = kinds[(i + turned) % kinds.Length];
         for (int tries = 0; tries < 200; tries++)
         {
-            for (int i = 0; i < ArenaCount; i++) { int k = pick.Range(i, ArenaCount); (Styles[i], Styles[k]) = (Styles[k], Styles[i]); }
+            for (int i = 0; i < Last; i++) { int k = pick.Range(i, Last); (all[i], all[k]) = (all[k], all[i]); }
             bool twins = false;
-            for (int i = 0; i < ArenaCount; i++) twins |= Styles[i] == Styles[(i + 1) % ArenaCount];
+            for (int i = 0; i < Last; i++) twins |= all[i].Equals(all[(i + 1) % Last]);
             if (!twins) break;
         }
-        Wilds = new Wilderness(this); // asks for everything above
+        System.Array.Resize(ref all, ArenaCount);
+        return all;
     }
 
     static Vector2 Way(float degrees) => new(-Mathf.Sin(degrees * Mathx.Rad), Mathf.Cos(degrees * Mathx.Rad));
     static float Step(float from, float to, float x) => Mathx.Smooth(0f, 1f, Mathx.Inverse(from, to, x));
     float Noise(Vector2 at, float metres, float offset) => Perlin.Noise((at.X + shift.X + offset) / metres, (at.Y + shift.Y - offset) / metres);
 
-    /// Soft ground that can be walked everywhere.
-    float Hills(Vector2 at) => (Noise(at, 95f, 0f) - 0.5f) * 15f + (Noise(at, 38f, 71f) - 0.5f) * 3.6f + (Noise(at, 9f, 133f) - 0.5f) * 0.35f;
+    /// Soft ground that can be walked everywhere. How hilly and how high it is depends on the biome.
+    float Hills(Vector2 at)
+    {
+        System.Span<float> shares = stackalloc float[Unblessed.Biomes.Count];
+        Shares(at, 60f, shares);
+        float much = 0f, lift = 0f;
+        for (int i = 0; i < shares.Length; i++)
+        {
+            Unblessed.Biomes.Land land = Unblessed.Biomes.Of((Biome)i);
+            much += shares[i] * land.Hills;
+            lift += shares[i] * land.Lift;
+        }
+        return lift + ((Noise(at, 95f, 0f) - 0.5f) * 15f + (Noise(at, 38f, 71f) - 0.5f) * 3.6f) * much + (Noise(at, 9f, 133f) - 0.5f) * 0.35f;
+    }
+
+    // ---------- biomes ----------
+
+    /// The borders between them are not straight.
+    Vector2 Bent(Vector2 at) => at + new Vector2(Noise(at, 46f, 310f) - 0.5f, Noise(at, 46f, 420f) - 0.5f) * 64f + new Vector2(Noise(at, 13f, 610f) - 0.5f, Noise(at, 13f, 640f) - 0.5f) * 14f;
+
+    float To(int spot, Vector2 at) => spots[spot].DistanceTo(at) - (spot == Last ? LastClaims : 0f);
+
+    /// The arena to whose land this belongs.
+    public int Region(Vector2 at)
+    {
+        at = Bent(at);
+        int nearest = 0;
+        for (int i = 1; i < spots.Length; i++) if (To(i, at) < To(nearest, at)) nearest = i;
+        return nearest;
+    }
+
+    public Biome BiomeAt(Vector2 at) => Biomes[Region(at)];
+
+    /// How much of each biome there is here, together 1. metres: how wide the border between two of them is.
+    public void Shares(Vector2 at, float metres, System.Span<float> shares)
+    {
+        at = Bent(at);
+        System.Span<float> away = stackalloc float[ArenaCount];
+        float nearest = float.MaxValue, all = 0f;
+        for (int i = 0; i < ArenaCount; i++) nearest = Mathf.Min(nearest, away[i] = To(i, at));
+        shares.Clear();
+        for (int i = 0; i < ArenaCount; i++)
+        {
+            float share = Mathx.Smooth(0f, 1f, 1f - (away[i] - nearest) / metres);
+            shares[(int)Biomes[i]] += share;
+            all += share;
+        }
+        for (int i = 0; i < shares.Length; i++) shares[i] /= all;
+    }
+
+    // ---------- questions ----------
 
     /// 0 on a path, 1 well away from all of them.
     public float OffPath(Vector2 at) => Step(PathWidth, PathEdge, ToPath(at));
@@ -112,17 +185,24 @@ public sealed class WorldPlan
         return nearest;
     }
 
-    /// How far it is to the nearest arena, from its middle.
+    /// How far it is to the nearest arena, from its middle. The hill counts as if it were no wider than the others.
     public float ToArena(Vector2 at)
     {
         float nearest = float.MaxValue;
-        foreach (Place a in Arenas) nearest = Mathf.Min(nearest, (a.Flat - at).Length());
+        for (int i = 0; i < Arenas.Length; i++) nearest = Mathf.Min(nearest, Beside(i, at));
         return nearest;
+    }
+
+    /// From the middle of the hill the first metres count as before, those of its slope hardly at all.
+    float Beside(int arena, Vector2 at)
+    {
+        float away = (Arenas[arena].Flat - at).Length();
+        return arena != Last || away <= Flat ? away : away < LastFoot ? Mathf.Lerp(Flat, Blend, (away - Flat) / (LastFoot - Flat)) : away - LastFoot + Blend;
     }
 
     public float ToCamp(Vector2 at)
     {
-        float nearest = at.Length();
+        float nearest = (Start.Flat - at).Length();
         foreach (Place c in Camps) nearest = Mathf.Min(nearest, (c.Flat - at).Length());
         return nearest;
     }
@@ -139,13 +219,14 @@ public sealed class WorldPlan
         float out_ = at.Length(), height = Hills(at);
         // Mountains all around, too high to look over.
         height += Step(Edge - 4f, Edge + 31f, out_) * (34f + 16f * Noise(at, 30f, 900f)) * (0.55f + 0.45f * Noise(at, 12f, 77f));
-        foreach (Place a in Arenas)
+        for (int i = 0; i < Arenas.Length; i++)
         {
-            float away = (a.Flat - at).Length();
-            if (away >= Blend) continue;
+            Place a = Arenas[i];
+            float away = (a.Flat - at).Length(), top = i == Last ? LastLevel : Flat, foot = i == Last ? LastFoot : Blend;
+            if (away >= foot) continue;
             // Its own paving lies on top, so the ground makes room below.
             float level = a.At.Y - 0.3f * (1f - Step(Arena.Radius - 2.7f, Arena.Radius + 0.9f, away));
-            height = Mathx.Lerp(level, height, Step(Flat, Blend, away));
+            height = Mathx.Lerp(level, height, Step(top, foot, away));
         }
         foreach (Place c in Camps) height = Settle(c, at, height);
         height = Settle(Start, at, height);

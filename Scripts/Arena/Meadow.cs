@@ -12,7 +12,8 @@ namespace Unblessed;
 public sealed partial class Meadow : Node3D
 {
     /// How a kind of tuft is made. Lengths in metres, angles in degrees.
-    readonly record struct Recipe(string Name, int Blades, int Joints, float Spread, float Low, float High, float Half, float Lean, float Curl, bool Outward = false, bool Ripe = false);
+    readonly record struct Recipe(string Name, int Blades, int Joints, float Spread, float Low, float High, float Half, float Lean, float Curl, bool Outward = false, bool Ripe = false, float Head = 3.4f, float From = 0.62f, bool Blooms = false);
+    /// Ripe: it carries a head, so many times as wide as its stem, from that part of its length on. Blooms: in the colour of the biome's flowers.
     /// Per square metre where it grows best, how much of the heath it covers, size of its patches, smallest and largest.
     readonly record struct Sown(bool Far, float Dense, float Share, float Patch, float Small, float Large);
 
@@ -22,17 +23,27 @@ public sealed partial class Meadow : Node3D
         new("Blades", 26, 3, 0.55f, 0.3f, 0.62f, 0.0155f, 14f, 68f),
         new("Tussock", 42, 4, 0.14f, 0.45f, 0.86f, 0.0125f, 30f, 82f, true),
         new("Stalks", 6, 6, 0.3f, 0.62f, 1.02f, 0.0042f, 7f, 34f, false, true),
-        new("Distant", 13, 2, 0.85f, 0.34f, 0.66f, 0.036f, 14f, 58f)
+        new("Distant", 13, 2, 0.85f, 0.34f, 0.66f, 0.036f, 14f, 58f),
+        new("Ears", 15, 5, 0.52f, 0.78f, 1.12f, 0.0052f, 5f, 30f, false, true, 3f, 0.6f),
+        new("Bloom", 6, 6, 0.34f, 0.3f, 0.52f, 0.0036f, 8f, 26f, false, true, 8.5f, 0.76f, true)
     };
     static readonly Sown[] sown =
     {
         new(false, 4f, 1f, 9f, 0.85f, 1.3f), new(false, 3.7f, 1f, 13f, 0.75f, 1.2f), new(false, 0.5f, 0.55f, 17f, 0.65f, 1.15f),
-        new(false, 0.5f, 0.5f, 11f, 0.8f, 1.15f), new(true, 1.05f, 1f, 20f, 0.85f, 1.25f)
+        new(false, 0.5f, 0.5f, 11f, 0.8f, 1.15f), new(true, 1.05f, 1f, 20f, 0.85f, 1.25f),
+        new(false, 3.6f, 1f, 15f, 0.85f, 1.12f), new(false, 3f, 0.8f, 12f, 0.75f, 1.25f)
     };
 
     /// The farther away, the fewer joints a blade needs, and in the end every second one is enough: the shader has made it shrink before.
     /// From how many metres on, and how many joints each kind has; a minus leaves out the second ones.
-    static readonly (float from, int[] joints)[] levels = { (0f, new[] { 2, 3, 4, 6, 2 }), (15f, new[] { 1, 2, 2, 3, 2 }), (30f, new[] { -1, -1, -2, -2, 2 }), (50f, new[] { -1, -1, -2, -2, 1 }), (95f, new[] { -1, -1, -2, -2, -1 }) };
+    static readonly (float from, int[] joints)[] levels = { (0f, new[] { 2, 3, 4, 6, 2, 5, 6 }), (15f, new[] { 1, 2, 2, 3, 2, 3, 4 }), (30f, new[] { -1, -1, -2, -2, 2, -2, -3 }), (50f, new[] { -1, -1, -2, -2, 1, -2, -3 }), (95f, new[] { -1, -1, -2, -2, -1, -2, -3 }) };
+
+    /// How much of each kind grows in a biome, 0 to 1.
+    static readonly float[][] grows =
+    {
+        new[] { 0.6f, 0.35f, 0.15f, 0.8f, 1f, 1f, 0.13f }, new[] { 0.75f, 0.3f, 0.7f, 0f, 0.35f, 0f, 0.06f }, new[] { 1f, 0.4f, 1f, 0.5f, 1f, 0f, 1f },
+        new[] { 0f, 0f, 0.1f, 0.06f, 0f, 0f, 0.07f }, new[] { 0.05f, 0.04f, 0.28f, 0.1f, 0.06f, 0f, 0f }
+    };
 
     [Export] public Material Near, Far;
 
@@ -64,7 +75,10 @@ public sealed partial class Meadow : Node3D
     {
         picture = Image.CreateFromData(Trample.Cells, Trample.Cells, false, Image.Format.Rgh, told);
         table = ImageTexture.CreateFromImage(picture);
-        foreach (ShaderMaterial m in new[] { (ShaderMaterial)Near, (ShaderMaterial)Far }) m.SetShaderParameter("trample", table);
+        foreach (ShaderMaterial m in new[] { (ShaderMaterial)Near, (ShaderMaterial)Far }) {
+            m.SetShaderParameter("trample", table);
+            foreach ((string name, Color[] tints) in new[] { ("root", Biomes.Root), ("lush", Biomes.Lush), ("dry", Biomes.Dry), ("dead", Biomes.Dead), ("afar", Biomes.Afar), ("bloom", Biomes.Bloom) }) m.SetShaderParameter(name, tints);
+        }
         tufts = new ArrayMesh[recipes.Length, levels.Length];
         for (int kind = 0; kind < recipes.Length; kind++)
             for (int level = 0; level < levels.Length; level++)
@@ -171,6 +185,7 @@ public sealed partial class Meadow : Node3D
         // The share is spread over the part of the noise that is really used.
         float line = Mathx.Lerp(0.85f, 0.05f, s.Share);
         var places = new List<float>();
+        Span<float> shares = stackalloc float[Biomes.Count];
         float low = float.MaxValue, high = float.MinValue;
         for (int i = Mathf.RoundToInt(s.Dense * wide * wide); i > 0; i--)
         {
@@ -186,6 +201,12 @@ public sealed partial class Meadow : Node3D
                 height = level;
             }
             if (much < 0f) { much = Mathx.Clamp01(ground.Heath(at.X, at.Y) * 1.8f); if (much < 0.1f) much = 0f; else height = ground.Height(at.X, at.Y, out rise); }
+            if (much <= 0f) continue;
+            ground.Shares(at.X, at.Y, shares);
+            float likes = 0f;
+            for (int b = 0; b < shares.Length; b++) likes += shares[b] * grows[b][kind];
+            much *= likes;
+            if (dice >= much) continue;
             if (s.Share < 1f) much *= Mathx.Smooth(0f, 1f, Mathx.Inverse(line - 0.12f, line + 0.12f, Perlin.Noise(at.X / s.Patch + shift, at.Y / s.Patch + shift)));
             if (dice >= much) continue;
             // Upright, but its feet follow the slope.
@@ -225,7 +246,7 @@ public sealed partial class Meadow : Node3D
     static ArrayMesh Model(Recipe r, int seed, int joints, bool sparse)
     {
         // Half its width, from the foot to the tip.
-        float Wide(float up) => r.Ripe && up > 0.62f ? 3.4f * Mathf.Sin(Mathf.Pi * Mathx.Inverse(0.55f, 1.04f, up)) : Mathf.Min(1f, 0.65f + up) * (1f - up * up * 0.75f);
+        float Wide(float up) => r.Ripe && up > r.From ? r.Head * Mathf.Sin(Mathf.Pi * Mathx.Inverse(r.From - 0.07f, 1.04f, up)) : Mathf.Min(1f, 0.65f + up) * (1f - up * up * 0.75f);
         float Covers(int parts)
         {
             float all = 0f;
@@ -269,14 +290,14 @@ public sealed partial class Meadow : Node3D
             {
                 float up = j / (float)joints, place = up * r.Joints;
                 int k = Mathf.Min((int)place, r.Joints - 1);
-                bool head = r.Ripe && up > 0.62f, tip = j == joints;
+                bool head = r.Ripe && up > r.From, tip = j == joints;
                 float wide = half * widen * Wide(up);
                 for (int s = tip ? 0 : -1; s <= (tip ? 0 : 1); s += 2)
                 {
                     points.Add(line[k].at.Lerp(line[k + 1].at, place - k));
                     normals.Add(line[k].normal.Lerp(line[k + 1].normal, place - k).Normalized());
                     shape.Add(new Vector2(wide * s, up));
-                    blades.AddRange(new[] { foot.X, foot.Z, own, head ? 0.8f : r.Ripe ? 0.3f : 0f });
+                    blades.AddRange(new[] { foot.X, foot.Z, own, head ? r.Blooms ? 2f : 0.8f : r.Ripe ? 0.3f : 0f });
                     across.AddRange(new[] { side.X, side.Y, side.Z, second ? 1f : 0f });
                 }
             }
