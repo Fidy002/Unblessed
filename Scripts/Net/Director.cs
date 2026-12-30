@@ -47,7 +47,12 @@ public sealed partial class Director : Node
     /// Everything a giant needs is read now and not in the moment it steps through the gate.
     void Rehearse()
     {
-        Kept.Folder("res://Art/Koloss/Models/", ".glb");
+        Hazards.Prepare();
+        foreach (Kind kind in System.Enum.GetValues<Kind>()) Kept.Folder("res://Art/" + kind + "/Models/", ".glb");
+        Kept.Folder("res://Art/Arms/Models/", ".glb");
+        Kept.Folder("res://Art/Growths/Models/", ".glb");
+        Kept.Folder("res://Art/Growths/Materials/", ".tres");
+        Kept.Folder("res://Data/Bodies/", ".json");
         Kept.Folder("res://Art/Effects/", ".png", ".tres");
         Kept.Folder("res://Art/Shaders/", ".gdshader");
         var rig = new FiendRig();

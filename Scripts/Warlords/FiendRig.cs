@@ -22,10 +22,9 @@ public sealed partial class FiendRig : Node3D, IHitStop
 
     // The same clips as the hero's: metres one full cycle covers, and the speed it was made for.
     const float WalkStride = 1.26f, JogStride = 4.75f, WalkPace = 0.95f, JogPace = 5.1f;
-    const float Stature = 1.81f; // metres to the top of the skull, before it is scaled
     const float DeathTime = 3.4f, DeathClip = 2.35f;
 
-    enum Doing { Nothing, Attack, Stunned, Threat, Dying }
+    enum Doing { Nothing, Attack, Arms, Stunned, Threat, Dying }
 
     Doing doing;
     Strike strike;
@@ -55,6 +54,28 @@ public sealed partial class FiendRig : Node3D, IHitStop
     public float Top => crown * size;
     /// 0 for the slightest of them, 1 for a giant.
     public float Heft { get; private set; }
+    /// Metres to the top of the skull of its model, before it is scaled.
+    public float Stature { get; private set; }
+    /// 0 to 1 while it rears up, and while it strikes.
+    public float Threat => threat;
+    public float Striking => striking;
+    public Vector3 Velocity => velocity;
+    /// Its feet, and the way they go.
+    public Vector3 At => at;
+    public float Yaw => facing;
+    public Quaternion Facing => Mathx.Yaw(facing);
+    public ArmLead Lead { get; private set; }
+    /// The average colour of its skin.
+    public Color Flesh { get; private set; }
+    public Joint Bone(Unblessed.Bone bone) => figure[bone];
+    /// From now on this node goes wherever that joint goes.
+    public void Carry(Joint joint, Node3D node) => figure.Carry(joint, node);
+
+    BodyMap map;
+    GrownArm[] grown;
+    List<Growth> growths;
+    SpareArmGrowth spare; // null: it has only the arms it was born with
+
     /// 0 to 1 while it kneels stunned.
     public float Limp => kneel.Share;
     public WarlordGenome Genome { get; private set; }
@@ -73,21 +94,32 @@ public sealed partial class FiendRig : Node3D, IHitStop
         AddChild(model);
         figure = new Figure((Skeleton3D)model.FindChildren("*", "Skeleton3D", true, false)[0]);
         var parts = model.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToArray();
-        crown = parts.Where(p => p.Name == "Body" || p.Name == "Head" + g.Mask).Max(p => p.GetAabb().End.Y);
+        crown = parts.Where(p => p.Name == "Body" || p.Name == "Crown" || p.Name == "Head" + g.Mask).Max(p => p.GetAabb().End.Y);
 
+        head = figure[Unblessed.Bone.Head];
+        Stature = figure.Rest[head.Index].Origin.Y + 0.21f;
         size = 1.8f * g.Height / Stature;
         hunch = g.Hunch;
         Heft = g.Heft;
         Ground = where.Y;
-        head = figure[Bone.Head];
-        armL = figure[Bone.LeftUpperArm]; armR = figure[Bone.RightUpperArm];
-        foreL = figure[Bone.LeftLowerArm]; foreR = figure[Bone.RightLowerArm];
-        handL = figure[Bone.LeftHand]; handR = figure[Bone.RightHand];
-        spine = new[] { figure[Bone.Spine], figure[Bone.Chest], figure[Bone.UpperChest] }.Where(j => j != null).ToArray();
+        armL = figure[Unblessed.Bone.LeftUpperArm]; armR = figure[Unblessed.Bone.RightUpperArm];
+        foreL = figure[Unblessed.Bone.LeftLowerArm]; foreR = figure[Unblessed.Bone.RightLowerArm];
+        handL = figure[Unblessed.Bone.LeftHand]; handR = figure[Unblessed.Bone.RightHand];
+        spine = new[] { figure[Unblessed.Bone.Spine], figure[Unblessed.Bone.Chest], figure[Unblessed.Bone.UpperChest] }.Where(j => j != null).ToArray();
         mixer = new Mixer(g.Kind.ToString(), figure, "Sword_Idle", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Heavy_Combo", "Death01");
         figure.Stand(where, Mathx.Yaw(facing), size);
 
-        Hold(g, folder);
+        Lead = new ArmLead(this, spine[^1]);
+        // Only a Veil has them: in pairs, the topmost first.
+        grown = figure.Joints.Where(j => j.Name.StartsWith("extra_") && j.Name.Length == 8).OrderBy(j => j.Name, StringComparer.Ordinal).Select((upper, i) =>
+        {
+            Joint Below(Joint of) => Array.Find(figure.Joints, j => j.Parent == of);
+            Joint fore = Below(upper), hand = Below(fore);
+            float side = figure.Root.InverseTransformPoint(upper.Position).X > 0f ? -1f : 1f;
+            return new GrownArm(Lead, upper, fore, hand, new[] { Below(hand) }, side, 0.05f + 0.07f * (i / 2) + (side < 0f ? 0.03f : 0f), 26f - 6f * (i / 2), i / 2 == 1, i * 1.9f);
+        }).ToArray();
+        Hold(g, 'r');
+        if (g.Weapon == Weapon.TwinBlades) Hold(g, 'l');
         recoil = new Recoil(spine, head, armL, armR);
         footing = new Footing(figure);
         kneel = new Kneel(figure, spine, true) { Landed = () => Stomp(at + figure.Root.Forward * (0.3f * size), Mathx.Lerp(0.7f, 1.3f, Heft), false) };
@@ -99,42 +131,52 @@ public sealed partial class FiendRig : Node3D, IHitStop
         head.LocalScale *= g.HeadScale;
         armL.LocalScale *= g.ArmLeft;
         armR.LocalScale *= g.ArmRight;
-        held.LocalScale /= g.ArmRight;
+        weapons[0].It.LocalScale /= g.ArmRight;
+        if (weapons.Count > 1) weapons[1].It.LocalScale /= g.ArmLeft;
 
         FleshParts = new HurtBody(figure, size, Mathx.Lerp(0.95f, 1.35f, Mathx.Inverse(0.8f, 1.55f, g.Bulk)));
-        Length = tip * size;
+        Length = weapons[0].Tip * size;
         Reach = 0.7f * size + Length;
-        trail = Stage.Add(new BladeTrail(shine.Rim * 1.1f, 0.3f));
+        foreach (Weaponry w in weapons) w.Trail = Stage.Add(new BladeTrail(shine.Rim * 1.1f, 0.3f));
+
+        map = new BodyMap(g.Kind, figure, name => Array.Exists(parts, p => p.Name == name && p.Visible));
+        Flesh = g.Skin * map.Flesh;
+        var die = new Rng(unchecked(g.Seed * 486187739 + 7)); // a die of its own, so names and traits stay as they are whatever can grow
+        growths = Growth.Draw(g.Kind, ref die);
+        foreach (Growth growth in growths)
+        {
+            growth.Attach(this, map, ref die);
+            if (growth is SpareArmGrowth arms) spare = arms;
+        }
         Step(1e-3f, where, yawNow);
     }
 
     public override void _ExitTree()
     {
-        if (IsInstanceValid(trail)) trail.QueueFree();
+        foreach (Weaponry w in weapons) if (IsInstanceValid(w.Trail)) w.Trail.QueueFree();
     }
 
     /// The grip runs from the little finger to the index finger, and the edge leads with the knuckles.
-    void Hold(WarlordGenome g, string folder)
+    void Hold(WarlordGenome g, char side)
     {
-        (heel, thick, tip) = g.Weapon switch
-        {
-            Weapon.Cleaver => (0.15f, 0.1f, 1.218f),
-            Weapon.Maul => (0.25f, 0.17f, 1.368f),
-            _ => (0.2f, 0.07f, 1.716f)
-        };
         Vector3 Rest(string name) => figure.Rest[figure.Find(name).Index].Origin;
-        Transform3D hand = figure.Rest[handR.Index];
-        Vector3 up = (Rest("index_01_r") - Rest("pinky_01_r")).Normalized(), along = (Rest("middle_01_r") - hand.Origin).Normalized();
+        Joint fist = side == 'r' ? handR : handL;
+        Transform3D hand = figure.Rest[fist.Index];
+        Vector3 up = (Rest("index_01_" + side) - Rest("pinky_01_" + side)).Normalized(), along = (Rest("middle_01_" + side) - hand.Origin).Normalized();
         Quaternion turned = Mathx.Look(Mathx.Cross(-along, up), up), from = hand.Basis.GetRotationQuaternion().Inverse();
-        held = new Joint("weapon", handR)
+        var held = new Joint("weapon", fist)
         {
-            LocalPosition = from * (hand.Origin.Lerp(Rest("middle_01_r"), 0.85f) + Vector3.Down * 0.035f - hand.Origin),
+            LocalPosition = from * (hand.Origin.Lerp(Rest("middle_01_" + side), 0.85f) + Vector3.Down * 0.035f - hand.Origin),
             LocalRotation = from * turned
         };
-        Node3D weapon = GD.Load<PackedScene>(folder + g.Weapon + ".glb").Instantiate<Node3D>();
+        // A Koloss carries weapons of its own.
+        steel = GD.Load<PackedScene>($"res://Art/{(g.Kind == Kind.Koloss ? "Koloss" : "Arms")}/Models/{(g.Weapon == Weapon.TwinBlades ? "Blade" : g.Weapon)}.glb");
+        Node3D weapon = steel.Instantiate<Node3D>();
         AddChild(weapon);
         figure.Carry(held, weapon);
-        foreach (Node part in weapon.FindChildren("*", "MeshInstance3D", true, false)) blades.Add((GeometryInstance3D)part);
+        var metal = weapon.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToArray();
+        blades.AddRange(metal);
+        weapons.Add(new Weaponry(held, g.Weapon, metal.Max(m => m.GetAabb().End.Y)));
     }
 
     /// Armour, adornment and colours.
@@ -150,29 +192,49 @@ public sealed partial class FiendRig : Node3D, IHitStop
                 "Plate" => g.ChestPlate,
                 "PauldronL" => g.PauldronLeft,
                 "PauldronR" => g.PauldronRight,
+                "CandlesL" => !g.PauldronLeft,
+                "CandlesR" => !g.PauldronRight,
+                "Extra" => g.Adorned,
                 "Robe" => g.Robe,
                 "Back" => g.Mantle,
                 "BracerL" => g.BracerLeft,
                 "BracerR" => g.BracerRight,
-                _ => !name.StartsWith("Head") || name == "Head" + g.Mask
+                _ when name.StartsWith("Head") => name == "Head" + g.Mask,
+                _ => g.Arms >= 6 || !name.StartsWith("Arms3") && !name.StartsWith("ArmsGear3")
             };
-            if (name == "Body") part.SetInstanceShaderParameter("dye", g.Skin);
-            else if (name is "Skirt" or "Robe") part.SetInstanceShaderParameter("dye", cloth);
+            if (name == "Body" || name.StartsWith("Arms") && !name.StartsWith("ArmsGear")) Dye(part, g.Skin);
+            else if (name is "Skirt" or "Robe") Dye(part, cloth);
             // The skeleton stands wherever the body goes, but the engine only knows the box of the bind pose.
             part.ExtraCullMargin = 6f;
         }
         float most = Mathf.Max(shine.Rim.R, Mathf.Max(shine.Rim.G, shine.Rim.B));
-        foreach (GeometryInstance3D blade in blades) blade.SetInstanceShaderParameter("glow_colour", new Color(shine.Rim.R / most, shine.Rim.G / most, shine.Rim.B / most));
-        if (g.Mask == Mask.Skull && !g.Mantle) return; // nothing burns on that one
+        hot = new Color(shine.Rim.R / most, shine.Rim.G / most, shine.Rim.B / most);
+        foreach (GeometryInstance3D blade in blades) blade.SetInstanceShaderParameter("glow_colour", hot);
+        if (g.Kind == Kind.Koloss && g.Mask == Mask.Skull && !g.Mantle) return; // nothing burns on that one
         // What burns on it also lights it.
-        var lamp = new OmniLight3D { LightColor = g.Mask == Mask.Diver ? new Color(0.35f, 1f, 0.6f) : new Color(1f, 0.55f, 0.25f), OmniRange = 10.5f, LightEnergy = 5f, OmniAttenuation = 1.4f };
+        var lamp = new OmniLight3D { LightColor = g.Kind == Kind.Veil ? new Color(0.45f, 0.65f, 1f) : g.Kind == Kind.Koloss && g.Mask == Mask.Diver ? new Color(0.35f, 1f, 0.6f) : new Color(1f, 0.55f, 0.25f), OmniRange = 10.5f, LightEnergy = 5f, OmniAttenuation = 1.4f };
         AddChild(lamp);
         figure.Carry(head, lamp, new Transform3D(Basis.Identity, figure.Rest[head.Index].Basis.GetRotationQuaternion().Inverse() * new Vector3(0f, 0.15f, 0.4f)));
+    }
+
+    /// The clean materials know what of them takes a colour, the painted skins take it all over.
+    static void Dye(GeometryInstance3D part, Color colour)
+    {
+        part.SetInstanceShaderParameter("dye", colour);
+        Color linear = colour.SrgbToLinear();
+        part.SetInstanceShaderParameter("tint", new Vector3(linear.R, linear.G, linear.B));
     }
 
     // ---------- cues from gameplay ----------
 
     public void Attack(in AttackDef def) { attack = def; strike = StrikeOf(def); anew = true; Begin(Doing.Attack, def.Duration, Mathf.Clamp((def.Windup - def.Hold) * 0.7f, 0.12f, 0.8f)); }
+    /// It strikes with its spare arms. which: see ArmBlows. The rest of it goes on walking.
+    public void Attack(in AttackDef def, int which) { attack = def; anew = true; Begin(Doing.Arms, def.Duration, 0.35f); spare.Begin(which); }
+    /// All it can do with them.
+    public ArmBlow[] ArmBlows => spare?.Blows ?? Array.Empty<ArmBlow>();
+    /// Seconds since it began to strike with them. Below 0: it does not.
+    public float ArmTime => doing == Doing.Arms ? time : -1f;
+    public AttackDef ArmDef => attack;
     /// Down on its knees for so long.
     public void Stun(float seconds) { Begin(Doing.Stunned, seconds, 0.3f); kneel.Set(true); }
     /// It is held down for at least so much longer.
@@ -180,7 +242,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
     /// Where it is open while it kneels.
     public Vector3 Weak => FleshParts.Belly(figure.Root.Forward);
     /// The edge of its weapon as it is now.
-    public Edge Blade => trace.Now;
+    public Edge Blade => weapons[0].Trace.Now;
     public float Size => size;
     /// A blow goes through it, whatever it is doing.
     public void Flinch(Vector3 away, float degrees) => recoil.Hit(away, degrees);
@@ -193,6 +255,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
         if (doing == Doing.Dying) return;
         Begin(Doing.Dying, float.PositiveInfinity, 0.7f);
         fallen = false;
+        foreach (Growth growth in growths) growth.Die();
     }
     /// Hit-stop on this body only, so one player's hit never pauses another's game.
     public void Freeze(float seconds) => freeze = Mathf.Max(freeze, seconds);
@@ -231,7 +294,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
         Settle(dt);
         figure.Show();
         Sweep(dt);
-        trail.Draw(dt);
+        foreach (Weaponry w in weapons) w.Trail.Draw(dt);
     }
 
     void Animate(float dt)
@@ -255,7 +318,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
                 break;
             default: Walk(dt); break;
         }
-        if (doing != Doing.Nothing) yaw = Mathx.Damp(yaw, 0f, ref yawPace, 0.14f, dt);
+        if (doing is not (Doing.Nothing or Doing.Arms)) yaw = Mathx.Damp(yaw, 0f, ref yawPace, 0.14f, dt);
 
         // A new movement takes over at once and Momentum hides the seam. Within one, paces blend into each other.
         float step = cut > 0f || Thrusting ? 1f : Mathx.Fade(9f, dt);
@@ -300,51 +363,124 @@ public sealed partial class FiendRig : Node3D, IHitStop
 
     void Settle(float passed)
     {
+        float dt = Stance(passed);
+        map.Follow();
+        foreach (Growth growth in growths) growth.Follow(dt);
+    }
+
+    /// Returns how much of that time has gone by for it.
+    float Stance(float passed)
+    {
         float dt = freeze > 0f ? 0f : passed;
         if (freeze > 0f) { freeze -= passed; momentum.ShowAgain(); }
         // Its blows from above come down to the left of it, the more it stoops: it turns in, so they come down in front.
         if (dt > 0f) aside = Mathx.Damp(aside, doing == Doing.Attack && attack.Swing is Swing.Overhead or Swing.Cast ? (6f + 0.25f * hunch) * striking : 0f, ref asidePace, 0.15f, dt);
         figure.Stand(at, Mathx.Yaw(facing + yaw + aside), size);
         Ground = Floor.Under(at, 0.5f, 14.5f, out float floor) ? floor : at.Y;
-        if (dt <= 0f) return; // the still of a hit
+        if (dt <= 0f) return 0f; // the still of a hit
         momentum.Apply(dt);
         if (doing == Doing.Dying)
         {
             recoil.Apply(passed);
             momentum.Remember();
-            return;
+            return passed;
         }
         Vector3 up = Vector3.Up, right = figure.Root.Right, ahead = figure.Root.Forward;
         float pace = velocity.Length();
         int foot = gait.Step(dt, at.Y, size, Heft, Mathx.Clamp01(pace / size), right);
         if (foot >= 0 && at.Y - Ground < 0.4f) Stomp(gait.Foot(foot), Mathx.Lerp(0.3f, 1f, Heft) * Mathx.Lerp(0.7f, 1.1f, pace / 3f), true);
         float breath = Mathf.Sin(Clock.Now * 1.8f);
-        float lean = Mathx.Lerp(hunch * (1f - 0.6f * striking) + breath * 1.5f + pace, -16f, threat);
+        float lean = Mathx.Lerp(hunch * (1f - 0.6f * striking) + breath * 1.5f + pace + (spare?.Push ?? 0f), -16f, threat);
         float each = 1f / spine.Length;
         foreach (Joint bone in spine)
             bone.Rotation = Mathx.Turn(-yaw * each, up) * Mathx.Turn(lean * each, right) * Mathx.Turn(gait.Roll * each, ahead) * bone.Rotation;
         head.Rotation = Mathx.Turn(-hunch * 0.7f * (1f - threat) + 20f * threat, right) * Mathx.Turn(6f * threat, ahead) * head.Rotation;
         Spread(armL, foreL, handL, -right, up, ahead);
         Spread(armR, foreR, handR, right, up, ahead);
-        if (threat > 0.001f) TwoBone.Aim(handR, Along, up + right * 0.45f, threat);
+        if (threat > 0.001f)
+            for (int i = 0; i < weapons.Count; i++) TwoBone.Aim(weapons[i].It.Parent, weapons[i].Along, up + right * (i == 0 ? 0.45f : -0.45f), threat);
         Bend(dt, ahead, right);
         Stab(dt);
-        KeepOffGround();
+        foreach (Weaponry w in weapons) KeepOffGround(w);
         recoil.Apply(passed);
         kneel.Apply(dt, Ground);
         footing.Apply(dt, size, kneel.Share < 0.1f);
+        Lead.Record(dt);
+        foreach (GrownArm arm in grown) arm.Pose(Lead, dt, striking, threat, Limp);
         momentum.Remember();
+        return dt;
     }
 
     // ---------- the weapon ----------
 
-    Joint held;
-    BladeTrail trail;
-    readonly BladeTrace trace = new();
-    float heel, tip, thick; // metres of the model
+    /// What it holds, and how much of it cuts, in metres of the model.
+    sealed class Weaponry
+    {
+        public readonly Joint It;
+        public readonly float Heel, Tip, Thick;
+        public readonly BladeTrace Trace = new();
+        public BladeTrail Trail;
+
+        public Weaponry(Joint it, Weapon kind, float tip)
+        {
+            It = it;
+            Tip = tip;
+            (Heel, Thick) = kind switch
+            {
+                Weapon.Cleaver => (0.15f, 0.1f),
+                Weapon.Maul => (0.25f, 0.17f),
+                Weapon.Spear => (0.2f, 0.07f),
+                _ => (0.12f, 0.07f)
+            };
+        }
+
+        public Vector3 Along => It.TransformDirection(Vector3.Up);
+    }
+
+    readonly List<Weaponry> weapons = new();
+    readonly List<Edge> edges = new();
+    PackedScene steel;
+    Color hot; // the colour of its element, as bright as it gets
+    bool bare;
     float sweptAt, stab, stabPace, aside, asidePace, course;
 
-    Vector3 Along => held.TransformDirection(Vector3.Up);
+    /// All it cuts with, as it is right now. Nothing while it has thrown its weapon.
+    public IReadOnlyList<Edge> Edges
+    {
+        get
+        {
+            edges.Clear();
+            if (!bare) foreach (Weaponry w in weapons) edges.Add(w.Trace.Now);
+            return edges;
+        }
+    }
+
+    /// Where it holds its weapon.
+    public Vector3 Hand => weapons[0].It.Position;
+
+    /// It has thrown its weapon, or has it back.
+    public void Disarm(bool gone)
+    {
+        bare = gone;
+        foreach (GeometryInstance3D blade in blades) blade.Visible = !gone;
+    }
+
+    /// Its weapon once more, glowing, to be thrown: the point ahead, the middle of it where the object is. share: of its size.
+    public Node3D Copy(float share = 1f)
+    {
+        float scale = size * share;
+        var root = new Node3D();
+        Node3D it = steel.Instantiate<Node3D>();
+        root.AddChild(it);
+        it.Transform = new Transform3D(new Basis(Mathx.FromTo(Vector3.Up, Mathx.Ahead)).Scaled(Vector3.One * scale), -Mathx.Ahead * (weapons[0].Tip * 0.5f * scale));
+        foreach (GeometryInstance3D part in it.FindChildren("*", "MeshInstance3D", true, false).Cast<GeometryInstance3D>())
+        {
+            part.SetInstanceShaderParameter("glow_colour", hot);
+            part.SetInstanceShaderParameter("heat", 0.75f);
+        }
+        return root;
+    }
+
     /// Metres from its middle to the point of its weapon, arm stretched out.
     public float Reach { get; private set; }
     /// Metres from its fist to that point.
@@ -353,31 +489,34 @@ public sealed partial class FiendRig : Node3D, IHitStop
     public float Front => Reach * 0.75f;
     /// Where it can be hit.
     public HurtBody FleshParts { get; private set; }
-    /// Called after it has moved, for each picture in which its weapon can cut: the way of the blade, and how thick it is.
+    /// Called after it has moved, once for each weapon and picture in which that can cut: the way of the blade, and how thick it is.
     public Action<BladeTrace, float> Swept { get; set; }
 
     void Sweep(float dt)
     {
         bool blow = doing == Doing.Attack;
-        bool live = blow && attack.WasLive(sweptAt, time), near = blow && time > attack.Windup - 0.07f && time < attack.Windup + attack.Active + 0.04f;
+        bool live = blow && !bare && attack.WasLive(sweptAt, time), near = blow && !bare && time > attack.Windup - 0.07f && time < attack.Windup + attack.Active + 0.04f;
         sweptAt = blow ? time : 0f;
-        Vector3 fist = held.Position, along = Along * size;
-        trace.Push(new Edge(fist + along * heel, fist + along * (tip * (blow ? 1f + attack.Longer : 1f))), dt);
-        float light = live && trace.Cuts ? attack.Heavy ? 1.3f : 1f : near ? 0.1f : 0f;
-        if (Thrusting) trail.AddStab(trace, 2f * thick * size, light * 1.5f, dt);
-        else trail.Add(trace, light, dt);
-        if (live) Swept?.Invoke(trace, thick * size);
+        foreach (Weaponry w in weapons)
+        {
+            Vector3 fist = w.It.Position, along = w.Along * size;
+            w.Trace.Push(new Edge(fist + along * w.Heel, fist + along * (w.Tip * (blow ? 1f + attack.Longer : 1f))), dt);
+            float light = live && w.Trace.Cuts ? attack.Heavy ? 1.3f : 1f : near ? 0.1f : 0f;
+            if (Thrusting) w.Trail.AddStab(w.Trace, 2f * w.Thick * size, light * 1.5f, dt);
+            else w.Trail.Add(w.Trace, light, dt);
+            if (live) Swept?.Invoke(w.Trace, w.Thick * size);
+        }
     }
 
     /// Stone stops steel: a point that would go under slides along the ground instead.
-    void KeepOffGround()
+    void KeepOffGround(Weaponry w)
     {
-        Vector3 fist = held.Position, along = Along * (tip * size);
+        Vector3 fist = w.It.Position, along = w.Along * (w.Tip * size);
         float drop = Ground + 0.04f * size - fist.Y;
         if (along.Y >= drop) return;
         drop = Mathf.Max(drop, -along.Length() * 0.99f);
         Vector3 flat = along.Flat().Normalized() * Mathf.Sqrt(along.LengthSquared() - drop * drop);
-        TwoBone.Aim(handR, along, flat + Vector3.Up * drop, 1f);
+        TwoBone.Aim(w.It.Parent, along, flat + Vector3.Up * drop, 1f);
     }
 
     bool Thrusting => doing == Doing.Attack && attack.Swing == Swing.Thrust;
@@ -390,24 +529,38 @@ public sealed partial class FiendRig : Node3D, IHitStop
     /// first and then goes down with the whole body.
     void Bend(float dt, Vector3 ahead, Vector3 right)
     {
-        bool blow = doing == Doing.Attack, above = blow && attack.Swing is Swing.Overhead or Swing.Cast, spins = blow && attack.Swing == Swing.Spin;
+        bool blow = doing == Doing.Attack, arms = doing == Doing.Arms, above = blow && attack.Swing is Swing.Overhead or Swing.Cast, spins = blow && attack.Swing == Swing.Spin;
         float live = attack.Windup + attack.Active;
-        bool down = blow && time < live + attack.Recovery * 0.45f && (!above || time > attack.Windup - 0.2f);
+        bool down = blow && time < live + attack.Recovery * 0.45f && (!above || time > attack.Windup - 0.2f) || arms && time < live + attack.Recovery * 0.3f;
         float knees = down ? 1f : above && time < attack.Windup ? 0.25f : 0f;
-        // Turning around itself it stays more upright.
-        stoop.Bow(dt, knees, knees * (spins ? 0.6f : 1f), above && down ? 0.12f : down ? 0.26f : 0.4f, size, ahead, right);
+        // An arm in its back strikes at whoever stands there: then it only goes into its knees. Turning around itself it stays more upright.
+        stoop.Bow(dt, knees, knees * (arms && spare.Backwards ? 0f : spins ? 0.6f : 1f), above && down ? 0.12f : down ? 0.26f : 0.4f, size, ahead, right);
 
         if (blow) course = Course.At(time, attack); // cut short, it stays where it was until it has faded
-        float p = course, round = stoop.Outward(0, ahead);
-        Vector3 way = attack.Swing switch
+        float p = course;
+        bool twins = weapons.Count > 1;
+        for (int i = 0; i < weapons.Count; i++)
         {
-            Swing.Spin => new Vector3(round, round, 0.8f),
-            Swing.Side => new Vector3(Mathx.Lerp(85f, -35f, p), Mathx.Lerp(120f, -75f, p), 0.7f),
-            Swing.Back => new Vector3(Mathx.Lerp(-35f, 80f, p), Mathx.Lerp(-110f, 110f, p), 0.7f),
-            _ => new Vector3(-8f, -4f, 0.1f)
-        };
-        bool low = blow && attack.Swing != Swing.Thrust && (!above || time > attack.Windup + attack.Active * 0.1f) && time < live + attack.Recovery * 0.45f;
-        stoop.Guide(0, dt, low ? 1f : 0f, above && low ? 0.07f : low ? 0.2f : spins ? 0.25f : 0.35f, anew, way, ahead, Ground, size, held, Vector3.Up, Length);
+            // The left blade does what the right one does, mirrored; with two of them the cut from the other side is its own.
+            float side = i == 0 ? 1f : -1f, round = stoop.Outward(i, ahead);
+            bool leads = attack.Swing switch
+            {
+                Swing.Side => i == 0,
+                Swing.Back => i == (twins ? 1 : 0),
+                Swing.Thrust => false,
+                _ => true
+            };
+            Vector3 way = attack.Swing switch
+            {
+                Swing.Spin => new Vector3(round, round, 0.8f),
+                Swing.Side => new Vector3(Mathx.Lerp(85f, -35f, p) * side, Mathx.Lerp(120f, -75f, p) * side, 0.7f),
+                Swing.Back when twins => new Vector3(Mathx.Lerp(85f, -35f, p) * side, Mathx.Lerp(120f, -75f, p) * side, 0.7f),
+                Swing.Back => new Vector3(Mathx.Lerp(-35f, 80f, p), Mathx.Lerp(-110f, 110f, p), 0.7f),
+                _ => new Vector3(-8f * side, -4f * side, 0.1f)
+            };
+            bool low = blow && leads && !bare && (!above || time > attack.Windup + attack.Active * 0.1f) && time < live + attack.Recovery * 0.45f;
+            stoop.Guide(i, dt, low ? 1f : 0f, above && low ? 0.07f : low ? 0.2f : spins ? 0.25f : 0.35f, anew, way, ahead, Ground, size, weapons[i].It, Vector3.Up, weapons[i].Tip * size);
+        }
         anew = false;
     }
 
@@ -425,7 +578,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
         Vector3 back = shoulder - ahead * (0.5f * arm) + right * (0.25f * arm) + Vector3.Down * (0.55f * arm);
         Vector3 hand = Mathx.Blend(back, shoulder + (ahead * 0.55f + Vector3.Down * 0.83f) * (0.97f * arm), Extended());
         TwoBone.Bend(armR, foreR, handR, hand, right * 0.7f + Vector3.Down * 0.6f - ahead * 0.4f, stab);
-        TwoBone.Aim(handR, Along, (goal - hand).Normalized(), stab);
+        TwoBone.Aim(handR, weapons[0].Along, (goal - hand).Normalized(), stab);
     }
 
     /// 0 drawn back, 1 stretched out. Just before it lets go it draws back a last bit further.

@@ -4,6 +4,9 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform float strength = 1.0;
 varying float dense;
 varying float gone;
+varying vec3 dye; // of this one alone
+
+vec3 unpack(float packed) { return vec3(mod(packed, 256.0), mod(floor(packed / 256.0), 256.0), floor(packed / 65536.0)) / 255.0; }
 
 vec3 mote(vec2 corner, vec3 middle, vec3 streak, vec4 own, mat4 view) {
 	vec3 at = (view * vec4(middle, 1.0)).xyz;

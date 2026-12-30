@@ -20,7 +20,7 @@ public static class Mathx
     }
 
     public static Quaternion Turn(float degrees, Vector3 axis) => Around(axis, degrees);
-    public static Quaternion Inverse(Quaternion q) => q.Inverse();
+    public static Quaternion Inverse(Quaternion q) => q.Normalized().Inverse();
     public static float Dot(Vector3 a, Vector3 b) => a.Dot(b);
     public static float Dot(Vector2 a, Vector2 b) => a.Dot(b);
     public static float Distance(Vector3 a, Vector3 b) => a.DistanceTo(b);
@@ -90,6 +90,14 @@ public static class Mathx
     public static Quaternion Part(Quaternion q, float share) => Quaternion.Identity.Slerp(q.W < 0f ? -q : q, Clamp01(share)).Normalized();
 
     /// Swings an arrow around towards another, as an arc.
+    /// The short way round. Neither has to be quite normal, as products of several never are.
+    public static Quaternion Between(Quaternion a, Quaternion b, float t)
+    {
+        a = a.Normalized();
+        b = b.Normalized();
+        return a.Slerp(a.Dot(b) < 0f ? -b : b, Clamp01(t)).Normalized();
+    }
+
     public static Vector3 Arc(Vector3 a, Vector3 b, float t)
     {
         float la = a.Length(), lb = b.Length();

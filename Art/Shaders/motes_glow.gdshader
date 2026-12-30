@@ -8,9 +8,10 @@ void vertex() {
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	dense = COLOR.a;
 	gone = INSTANCE_CUSTOM.w;
+	dye = unpack(INSTANCE_CUSTOM.z);
 }
 
 void fragment() {
 	vec4 c = texture(picture, UV);
-	ALBEDO = c.rgb * c.a * mix(tint.rgb, tint.rgb * cools, gone) * strength * dense;
+	ALBEDO = c.rgb * c.a * mix(tint.rgb, tint.rgb * cools, gone) * dye * strength * dense;
 }

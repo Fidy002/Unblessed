@@ -6,7 +6,7 @@ namespace Unblessed;
 /// A cloud of small things that fly: dust, grit, sparks, drops. Each is thrown on its own, all of them are drawn at once.
 public sealed partial class Motes : MultiMeshInstance3D
 {
-    struct Mote { public Vector3 At, Speed; public float Size, Life, Age, Turn; }
+    struct Mote { public Vector3 At, Speed; public float Size, Life, Age, Turn, Dye, Dense; }
 
     const int Numbers = 20;
 
@@ -40,10 +40,13 @@ public sealed partial class Motes : MultiMeshInstance3D
     }
     public Motes() : this(1, false, null) { }
 
-    public void Throw(Vector3 at, Vector3 speed, float size, float life)
+    public void Throw(Vector3 at, Vector3 speed, float size, float life) => Throw(at, speed, size, life, Colors.White);
+
+    /// dye: a colour of its own, no brighter than white; how it glows is up to Look.
+    public void Throw(Vector3 at, Vector3 speed, float size, float life, Color dye)
     {
         int i = count < motes.Length ? count++ : Chance.Range(0, motes.Length);
-        motes[i] = new Mote { At = at, Speed = speed, Size = size, Life = life, Turn = Chance.Range(0f, Mathf.Tau) };
+        motes[i] = new Mote { At = at, Speed = speed, Size = size, Life = life, Turn = Chance.Range(0f, Mathf.Tau), Dense = dye.A, Dye = dye.R8 + dye.G8 * 256f + dye.B8 * 65536f };
     }
 
     public override void _Process(double delta)
@@ -67,8 +70,8 @@ public sealed partial class Motes : MultiMeshInstance3D
             t[0] = 1f; t[1] = 0f; t[2] = 0f; t[3] = m.At.X;
             t[4] = 0f; t[5] = 1f; t[6] = 0f; t[7] = m.At.Y;
             t[8] = 0f; t[9] = 0f; t[10] = 1f; t[11] = m.At.Z;
-            t[12] = m.Speed.X * Streak; t[13] = m.Speed.Y * Streak; t[14] = m.Speed.Z * Streak; t[15] = Tint.A * (1f - gone) * Mathf.Min(1f, gone * 12f + 0.2f);
-            t[16] = m.Size * Mathf.Lerp(1f, Grows, 1f - (1f - gone) * (1f - gone)); t[17] = m.Turn; t[18] = 0f; t[19] = gone;
+            t[12] = m.Speed.X * Streak; t[13] = m.Speed.Y * Streak; t[14] = m.Speed.Z * Streak; t[15] = Tint.A * m.Dense * (1f - gone) * Mathf.Min(1f, gone * 12f + 0.2f);
+            t[16] = m.Size * Mathf.Lerp(1f, Grows, 1f - (1f - gone) * (1f - gone)); t[17] = m.Turn; t[18] = m.Dye; t[19] = gone;
         }
         Multimesh.VisibleInstanceCount = count;
         if (count > 0) RenderingServer.MultimeshSetBuffer(Multimesh.GetRid(), told);

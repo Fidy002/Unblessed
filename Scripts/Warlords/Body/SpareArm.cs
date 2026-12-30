@@ -1,0 +1,244 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace Unblessed;
+
+/// An arm that should not be there and has a will of its own: see ArmWhims. It also swings when he walks and
+/// strikes when he strikes, a little later than the arm it takes after.
+public sealed class SpareArm
+{
+    /// How fast it follows its whims, and how far it moves.
+    readonly float pace = 1f, reach = 1f;
+
+    sealed class Finger
+    {
+        public Joint it;
+        public Quaternion rest;
+        public Vector3 close, splay; // the axes it bends about, in its own space
+        public float most, wide;     // degrees when shut, degrees when spread
+        public int which;
+    }
+
+    static readonly string[] Names = { "thumb", "index", "middle", "ring", "pinky" };
+    static readonly float[] Wide = { 14f, 11f, 2f, -7f, -14f }, Shut = { 74f, 94f, 58f }, ShutThumb = { 26f, 40f, 52f };
+
+    public Joint Upper { get; private set; }
+    public Joint Fore { get; private set; }
+    public Joint Hand { get; private set; }
+
+    readonly List<Finger> fingers = new();
+    Vector3 upperAlong, foreAlong, foreFold, handAlong, handBend, handPalm; // in the space of the bone they turn
+    Quaternion upperRest, foreRest, handRest, swing = Quaternion.Identity, facing = Quaternion.Identity;
+    float side, delay, lift, fist = 0.8f;
+    bool crossed;
+    ArmLead lead;
+    ArmWhims whims;
+
+    /// The arm itself. Its shoulder is the root of it.
+    public readonly Figure Body;
+
+    public SpareArm(Figure body, GeometryInstance3D[] skin) { Body = body; this.skin = skin; }
+
+    /// While it still stretches out in its rest pose.
+    public void Join(ArmLead of, ref Rng rng)
+    {
+        Survey();
+        lead = of;
+        delay = rng.Range(0.05f, 0.16f);
+        lift = rng.Range(14f, 34f);
+        crossed = rng.Chance(0.5f);
+        fist = rng.Range(0.5f, 0.95f);
+        Quaternion inverse = Mathx.Inverse(lead.Body), mine = lead.Frame(Upper, Fore, Hand), born = lead.FrameOf(side);
+        // Laid over the arm he was born with; `swing` then turns it back out to where it grows.
+        Quaternion over = born * Mathx.Inverse(mine) * inverse;
+        upperRest = over * Upper.Rotation;
+        foreRest = over * Fore.Rotation;
+        handRest = over * Hand.Rotation;
+        Vector3 from = born * Mathx.Ahead, to = mine * Mathx.Ahead;
+        swing = Mathx.FromTo(from, to);
+        facing = Mathx.Turn(Mathx.SignedAngle(Mathx.OnPlane(from, Vector3.Up), Mathx.OnPlane(to, Vector3.Up), Vector3.Up), Vector3.Up);
+        whims = new ArmWhims(rng.Range(0, int.MaxValue));
+    }
+
+    /// Finds its bones and the way each of them bends: it lies along X, palm down, thumb ahead.
+    void Survey()
+    {
+        Joint Find(string start) => Array.Find(Body.Joints, t => t.Name.StartsWith(start));
+        Upper = Find("upperarm");
+        Fore = Find("lowerarm");
+        Hand = Find("hand");
+        Vector3 palm = -Body.Root.Up, thumbwards = Body.Root.Forward, knuckles = Find("middle_01").Position;
+        side = -Mathf.Sign(Body.Root.InverseTransformPoint(Hand.Position).X);
+        Vector3 upper = (Fore.Position - Upper.Position).Normalized(), fore = (Hand.Position - Fore.Position).Normalized(), hand = (knuckles - Hand.Position).Normalized();
+        static Vector3 Own(Joint bone, Vector3 axis) => (Mathx.Inverse(bone.Rotation) * axis).Normalized();
+        upperAlong = Own(Upper, upper);
+        foreAlong = Own(Fore, fore);
+        foreFold = Own(Fore, Mathx.Cross(fore, thumbwards));
+        handAlong = Own(Hand, hand);
+        handBend = Own(Hand, Mathx.Cross(hand, palm));
+        handPalm = Own(Hand, palm);
+        palmLong = Mathx.Distance(Hand.Position, knuckles) / Hand.Scale;
+        grown = Upper.LocalScale;
+        Length = Mathx.Distance(Upper.Position, Fore.Position) + Mathx.Distance(Fore.Position, Hand.Position) + 1.5f * palmLong * Hand.Scale;
+
+        fingers.Clear();
+        for (int f = 0; f < Names.Length; f++)
+            for (int j = 0; j < 3; j++)
+            {
+                Joint it = Find($"{Names[f]}_0{j + 1}"), next = j < 2 ? Find($"{Names[f]}_0{j + 2}") : it;
+                Vector3 along = (j < 2 ? next.Position - it.Position : it.Position - it.Parent.Position).Normalized();
+                // The thumb closes across the palm, over the other fingers.
+                Vector3 towards = f > 0 ? palm : knuckles + palm * (0.35f * Mathx.Distance(Hand.Position, knuckles)) - it.Position;
+                fingers.Add(new Finger
+                {
+                    it = it, rest = it.LocalRotation, which = f, most = f > 0 ? Shut[j] : ShutThumb[j], wide = j == 0 ? Wide[f] : 0f,
+                    close = Own(it, Mathx.Cross(along, towards)), splay = Own(it, Mathx.Cross(along, thumbwards))
+                });
+            }
+    }
+
+    /// strike, open and limp run from 0 to 1: he attacks, he threatens, he is stunned.
+    public void Pose(float dt, float strike, float open, float limp)
+    {
+        if (dt <= 0f) return;
+        whims.Step(dt * pace);
+        float will = reach * (1f - strike) * (1f - 0.45f * open) * (1f - 0.85f * limp);
+
+        Quaternion body = lead.Body;
+        ArmLead.Turns same = lead.At(side, delay), other = lead.At(-side, delay).Mirrored, blow = side > 0f ? same : other; // the right arm leads every blow
+        ArmLead.Turns t = ArmLead.Turns.Between(ArmLead.Turns.Between(crossed ? other : same, same, open), blow, strike);
+        // While he does nothing in particular it only half listens to him.
+        float listen = Mathf.Max(strike, open);
+        Quaternion shoulder = Mathx.Between(Quaternion.Identity, t.shoulder, Mathx.Lerp(0.62f, 1f, Mathf.Max(listen, 0.8f * limp)));
+        Quaternion elbow = Mathx.Between(Quaternion.Identity, t.elbow, Mathx.Lerp(0.3f, 1f, listen));
+        Quaternion wrist = Mathx.Between(Quaternion.Identity, t.wrist, Mathx.Lerp(0.3f, 1f, listen));
+        Quaternion turned = Mathx.Between(facing, Quaternion.Identity, 0.45f * strike);
+        Quaternion outward = Mathx.Between(swing, Quaternion.Identity, 0.45f * strike);
+        float up = lift * (1f - 0.6f * Mathf.Max(strike, limp));
+        // Up and sideways as seen from where it grows, not from his chest.
+        Quaternion aim = Mathx.Turn(-side * whims[ArmWhims.Move.Sweep] * will, Vector3.Up) * Mathx.Turn(side * (up + whims[ArmWhims.Move.Raise] * will), Mathx.Ahead);
+        shoulder = turned * aim * shoulder * Mathx.Inverse(turned) * outward;
+
+        Quaternion upperAt = body * shoulder * upperRest, foreAt = body * shoulder * elbow * foreRest, handAt = body * shoulder * elbow * wrist * handRest;
+        float turn = -side * 0.5f * whims[ArmWhims.Move.Turn] * will;
+        Upper.Rotation = upperAt * Mathx.Turn(-side * whims[ArmWhims.Move.Roll] * will, upperAlong);
+        Fore.Rotation = Upper.Rotation * Mathx.Inverse(upperAt) * foreAt * Mathx.Turn(whims[ArmWhims.Move.Elbow] * will, foreFold) * Mathx.Turn(turn, foreAlong);
+        Hand.Rotation = Fore.Rotation * Mathx.Inverse(foreAt) * handAt * Mathx.Turn(turn, handAlong) * Mathx.Turn(whims[ArmWhims.Move.Bend] * will, handBend);
+
+        float spread = Mathx.Lerp(Mathx.Lerp(whims[ArmWhims.Move.Splay] * reach, 0f, strike), 1f, open);
+        foreach (Finger j in fingers)
+        {
+            float shut = Mathx.Lerp(Mathx.Lerp(Mathx.Lerp(Mathx.Lerp(whims.Finger(j.which) * Mathf.Min(reach, 1f), fist, strike), 0.22f, open), 0.3f, 0.8f * limp), handShut, grip);
+            j.it.LocalRotation = j.rest * Mathx.Turn(j.wide * Mathx.Lerp(spread, handWide, grip), j.splay) * Mathx.Turn(j.most * shut, j.close);
+        }
+    }
+
+    // ---------- blows ----------
+
+    float grip, gripPace, handShut, shutPace, handWide, widePace, palmLong, heat, stage = 9f;
+    Vector3 way, off, offPace; // yaw, pitch, and how far stretched out. off: left over from what it did before
+    float face; // degrees
+    Vector3 held;
+    const float Fastest = 40f; // metres per second
+    float from = 1f, beam, beamPace, heading, headingPace, twist, twistPace; // smoothed: where the blow comes from and goes, how the hand is turned
+    ArmStyle style;
+    Vector3 grown;
+    readonly GeometryInstance3D[] skin;
+
+    /// Shoulder to fingertips in metres, as it grew.
+    public float Length { get; private set; }
+    /// The way of its forearm and hand.
+    public BladeTrace Trace { get; } = new();
+    /// How far around the line of its bones it hits, in metres.
+    public float Thick => 0.075f * Hand.Scale;
+
+    /// After Pose. at: 0 to 1 it draws back, to 2 it strikes, to 3 it lets go again. facing: the way the blow goes.
+    /// goal: where it is to end. side: which side it comes from, -1 or 1.
+    public void Strike(float dt, float at, ArmStyle how, float facing, Vector3 goal, float side, bool warn)
+    {
+        bool anew = at < stage - 0.5f;
+        Vector3 was = way + off;
+        float turned = Mathx.DeltaAngle(facing, face);
+        stage = at;
+        style = how;
+        face = facing;
+        from = side;
+        Vector3 to = Mathx.Yaw(-face) * (goal - Upper.Position);
+        float yaw = Mathx.YawOf(to), pitch = Mathf.Asin(Mathf.Clamp(to.Y / Mathf.Max(to.Length(), 0.01f), -1f, 1f)) * Mathx.Deg;
+        (Vector3 drawn, Vector3 end) = how switch
+        {
+            ArmStyle.Slap => (new Vector3(105f * side, pitch + 22f, 0.78f), new Vector3(-55f * side, pitch, 0.97f)),
+            ArmStyle.Clap => (new Vector3(95f * side, pitch + 15f, 0.85f), new Vector3(yaw - 12f * side, pitch, 0.97f)),
+            ArmStyle.Slam => (new Vector3(yaw, 100f, 0.8f), new Vector3(yaw, pitch - 12f, 0.98f)),
+            ArmStyle.Stab => (new Vector3(40f * side, pitch + 25f, 0.38f), new Vector3(yaw, pitch, 0.99f)),
+            _ => (new Vector3(65f * side, pitch + 12f, 0.55f), new Vector3(yaw, pitch, Mathx.Lerp(0.98f, 0.5f, Mathx.Smooth(0f, 1f, at - 2f)))) // what it holds it takes along
+        };
+        way = Mathx.Lerp(drawn, end, at - 1f);
+        if (anew)
+        {
+            off = grip < 0.01f ? Vector3.Zero : was + new Vector3(turned, 0f, 0f) - way; // out of one blow into the next without a jump
+            off.X = Mathx.DeltaAngle(0f, off.X);
+            offPace = Vector3.Zero;
+        }
+        off = Mathx.Damp(off, Vector3.Zero, ref offPace, 0.16f, dt);
+        (float shut, float wide) = how switch
+        {
+            ArmStyle.Slam => (0.96f, 0f),
+            ArmStyle.Stab => (0.04f, -0.2f),
+            ArmStyle.Snatch => at < 1.7f ? (0.06f, 1f) : (0.95f, 0f),
+            _ => (0.12f, 0.7f)
+        };
+        handShut = Mathx.Damp(handShut, shut, ref shutPace, 0.05f, dt);
+        handWide = Mathx.Damp(handWide, wide, ref widePace, 0.05f, dt);
+        Bring(dt, Mathx.Smooth(0f, 1f, at / 0.75f) * (1f - Mathx.Smooth(0f, 1f, (at - 2.1f) / 0.8f)), warn);
+    }
+
+    /// After Pose, while it strikes nobody. Whatever it was in the middle of runs out softly.
+    public void Relax(float dt)
+    {
+        stage = 9f;
+        Bring(dt, 0f, false);
+    }
+
+    void Bring(float dt, float wanted, bool warn)
+    {
+        grip = Mathx.Damp(grip, wanted, ref gripPace, wanted < grip ? 0.18f : 0.07f, dt);
+        if (grip < 0.001f && wanted <= 0f) grip = gripPace = 0f;
+        Upper.LocalScale = grown * Mathx.Lerp(1f, ArmMoves.Grow, grip);
+        Glow(Mathf.MoveToward(heat, warn ? 1f : 0f, dt * (warn ? 9f : 4f)));
+        if (grip > 0f)
+        {
+            Vector3 root = Upper.Position, now = Hand.Position - root, bent = Fore.Position - root, go = way + off;
+            float most = Mathx.Distance(root, Fore.Position) + Mathx.Distance(Fore.Position, Hand.Position);
+            Vector3 straight = Mathx.Yaw(face) * (Mathx.Aim(-go.Y, go.X) * Mathx.Ahead), across = Mathx.Yaw(face) * Mathx.Right * from;
+            bool fresh = grip < 0.02f;
+            beam = fresh ? from : Mathx.Damp(beam, from, ref beamPace, 0.14f, dt);
+            heading = fresh ? face : Mathx.DampAngle(heading, face, ref headingPace, 0.14f, dt);
+            Vector3 beside = Mathx.Yaw(heading) * Mathx.Right * beam;
+            // Eased from what the arm is doing anyway into the blow, elbow and all.
+            // Always around the outside: straight from hanging down to overhead there would be no telling which way.
+            Vector3 outside = (Mathx.Yaw(heading) * Mathx.Ahead * 0.5f + beside * 0.8f + Vector3.Up * 0.3f).Normalized();
+            Vector3 there = Mathx.Arc(Mathx.Arc(now.Normalized(), outside, grip), Mathx.Arc(outside, straight, grip), grip) * Mathx.Lerp(now.Length(), go.Z * most, grip);
+            // However far it has to come round, the hand travels no faster than this.
+            held = fresh ? there.Normalized() : Mathx.TurnToward(held, there.Normalized(), Fastest / most * dt * Mathx.Deg).Normalized();
+            there = held * there.Length();
+            TwoBone.Bend(Upper, Fore, Hand, root + there, Mathx.Arc(bent.Normalized(), (Vector3.Up * 0.7f + beside * 0.6f).Normalized(), grip), 1f);
+            TwoBone.Aim(Hand, Hand.TransformDirection(handAlong), straight, grip);
+            // The palm goes ahead of a slap, and down on everything else.
+            Vector3 palm = Mathx.OnPlane(Hand.TransformDirection(handPalm), straight), ahead = Mathx.OnPlane(style is ArmStyle.Slap or ArmStyle.Clap ? -across : Vector3.Down, straight);
+            twist = Mathx.Damp(twist, 70f * Mathf.Sin(Mathx.SignedAngle(palm, ahead, straight) * Mathx.Rad), ref twistPace, 0.07f, dt);
+            Hand.Rotation = Mathx.Turn(twist * grip, straight) * Hand.Rotation;
+        }
+        Vector3 fingers = Hand.TransformDirection(handAlong) * (palmLong * Hand.Scale * (handShut > 0.6f && grip > 0.5f ? 1.1f : 1.6f));
+        Trace.Push(new Edge(Mathx.Lerp(Fore.Position, Hand.Position, 0.3f), Hand.Position + fingers), dt);
+    }
+
+    void Glow(float hot)
+    {
+        if (hot == heat) return;
+        heat = hot;
+        foreach (GeometryInstance3D part in skin) part.SetInstanceShaderParameter("heat", heat);
+    }
+}

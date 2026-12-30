@@ -77,11 +77,12 @@ public sealed class Figure
     public Joint this[Bone bone] => known[(int)bone];
     public IEnumerable<Joint> Main => Array.FindAll(known, j => j != null);
 
-    public Figure(Skeleton3D skeleton)
+    /// on: a joint of another figure that all of this one hangs on.
+    public Figure(Skeleton3D skeleton, Joint on = null)
     {
         Skeleton = skeleton;
         skeleton.TopLevel = true;
-        Root = new Joint("", null);
+        Root = new Joint("", on);
         int count = skeleton.GetBoneCount();
         Joints = new Joint[count];
         Rest = new Transform3D[count];
