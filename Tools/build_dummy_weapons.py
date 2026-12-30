@@ -1,0 +1,296 @@
+"""White stand-ins for all weapons, to go with the white jointed doll: Art/Mannequin/Weapons/*.glb, each named like the model it stands for.
+
+    blender -b --factory-startup -P Tools/build_dummy_weapons.py -- <this project>
+
+Measures, grip and point are those of the real ones, in the game's axes, so poses and hits stay true. Those for the hand lie along +Z with an edge
+to both sides (X), those of the foes stand along +Y as theirs do. What is held is grey, what strikes a lighter grey, and an edge has its bevel.
+Hammer, Dagger and Katana stand for nothing yet: their holds are nodes in the file, GripRight, GripLeft and Tip.
+"""
+import sys
+from math import cos, pi, sin
+from pathlib import Path
+import bpy
+import numpy as np
+
+here = Path(sys.argv[sys.argv.index('--') + 1]) / 'Art/Mannequin/Weapons'
+WHITE, STRIKE, EDGE, GRIP, DARK = 0.83, 0.60, 0.42, 0.24, 0.12  # linear
+points, faces, colours = [], [], []
+
+
+def vec(*a): return np.array(a, float)
+
+
+def loft(rings, colour, side=None, caps=True):
+    """A skin over rings of as many points each. colour: of all of it, or for a stretch between two rings. side: colour by its place in the ring."""
+    n, base = len(rings[0]), sum(map(len, points))
+    rings = np.array(rings, float)
+    made = [((i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j), side[j] if side else colour(i) if callable(colour) else colour) for i in range(len(rings) - 1) for j in range(n)]
+    if caps: made += [(tuple(range(n))[::-1], colour(0) if callable(colour) else colour), (tuple((len(rings) - 1) * n + j for j in range(n)), colour(len(rings) - 2) if callable(colour) else colour)]
+    # Outwards, however it was wound.
+    flat, space, middle = rings.reshape(-1, 3), 0, rings.reshape(-1, 3).mean(0)
+    for f, _ in made:
+        for k in range(1, len(f) - 1): space += np.dot(np.cross(flat[f[0]] - middle, flat[f[k]] - middle), flat[f[k + 1]] - middle)
+    points.append(flat)
+    for f, c in made:
+        faces.append([base + i for i in (f if space > 0 else f[::-1])]); colours.append(c)
+
+
+AXES = dict(x=(vec(1, 0, 0), vec(0, 1, 0), vec(0, 0, 1)), y=(vec(0, 1, 0), vec(1, 0, 0), vec(0, 0, 1)), z=(vec(0, 0, 1), vec(1, 0, 0), vec(0, 1, 0)))
+
+
+def turned(axis, table, colour, at=(0, 0, 0), n=32):
+    """Turned on a lathe. table: along the axis, radius, and the radius the other way if it is not round."""
+    a, u, v = AXES[axis]
+    loft([[vec(*at) + a * r[0] + u * r[1] * cos(t) + v * (r[2] if len(r) > 2 else r[1]) * sin(t) for t in np.arange(n) * 2 * pi / n] for r in table], colour)
+
+
+def rod(way, thick, colour, n=16, flat=1.0):
+    """A round bar along a way of points. thick: one radius, or one for each point."""
+    way = np.array(way, float)
+    thick = np.full(len(way), thick) if np.isscalar(thick) else np.array(thick, float)
+    runs = np.gradient(way, axis=0); runs /= np.linalg.norm(runs, axis=1)[:, None]
+    up = vec(0, 1, 0) if abs(runs[0][1]) < 0.9 else vec(1, 0, 0)
+    rings = []
+    for p, d, r in zip(way, runs, thick):
+        side = np.cross(d, up); side /= np.linalg.norm(side)
+        up = np.cross(side, d)
+        rings.append([p + side * r * cos(t) + up * r * flat * sin(t) for t in np.arange(n) * 2 * pi / n])
+    loft(rings, colour)
+
+
+def ring(centre, a, b, r, thick, colour, n=32, m=12):
+    """A ring in the plane of a and b."""
+    a, b, centre = vec(*a), vec(*b), vec(*centre)
+    c, base, made = np.cross(a, b), sum(map(len, points)), []
+    r = (r, r) if np.isscalar(r) else r
+    for i in range(n):
+        s = 2 * pi * i / n
+        out = a * cos(s) + b * sin(s)
+        for j in range(m): made.append(centre + a * r[0] * cos(s) + b * r[1] * sin(s) + (out * cos(2 * pi * j / m) + c * sin(2 * pi * j / m)) * thick)
+    points.append(np.array(made))
+    for i in range(n):
+        for j in range(m):
+            k, l = (i + 1) % n, (j + 1) % m
+            faces.append([base + i * m + j, base + k * m + j, base + k * m + l, base + i * m + l]); colours.append(colour)
+
+
+def blade(axis, table, thick, colour=WHITE, bevel=0.3, edges=(True, True)):
+    """Flat steel along the axis. table: along, the edge on one side, the edge on the other (both in X). Its bevels are the darker part.
+    edges: which sides cut, the one towards -X first. The other stays as thick as its back."""
+    a, w, t = (vec(0, 0, 1), vec(1, 0, 0), vec(0, 1, 0)) if axis == 'z' else (vec(0, 1, 0), vec(1, 0, 0), vec(0, 0, 1))
+    rings = []
+    for s, low, high in table:
+        wide = high - low
+        h = min(thick, wide * 0.45 + 0.0006)
+        lo, hi = low + wide * bevel * edges[0], high - wide * bevel * edges[1]
+        thin = 0.0006
+        rings.append([a * s + w * x + t * y for x, y in ((low, thin if edges[0] else h), (lo + 1e-5, h), (hi - 1e-5, h), (high, thin if edges[1] else h), (high, -thin if edges[1] else -h), (hi - 1e-5, -h), (lo + 1e-5, -h), (low, -thin if edges[0] else -h))])
+    left, right = (EDGE if edges[0] else colour), (EDGE if edges[1] else colour)
+    loft(rings, colour, [left, colour, right, right, right, colour, left, left])
+
+
+def block(low, high, colour):
+    low, high = vec(*low), vec(*high)
+    loft([[(x, y, z) for x, y in ((low[0], low[1]), (high[0], low[1]), (high[0], high[1]), (low[0], high[1]))] for z in (low[2], high[2])], colour)
+
+
+def smooth(x, table, col=1):
+    """Through the points of a table without corners."""
+    t = np.array(table, float)
+    m = np.gradient(t[:, col], t[:, 0])
+    i = min(max(np.searchsorted(t[:, 0], x) - 1, 0), len(t) - 2)
+    h = t[i + 1, 0] - t[i, 0]; s = (x - t[i, 0]) / h
+    return (2 * s**3 - 3 * s**2 + 1) * t[i, col] + (s**3 - 2 * s**2 + s) * h * m[i] + (3 * s**2 - 2 * s**3) * t[i + 1, col] + (s**3 - s**2) * h * m[i + 1]
+
+
+def save(name, bevel=0.0025, marks=None):
+    global points, faces, colours
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    p = np.concatenate(points)
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1).tolist(), [], faces)
+    paint = mesh.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+    for f in mesh.polygons:
+        for l in f.loop_indices: paint.data[l].color = (*[colours[f.index]] * 3, 1)
+    mesh.color_attributes.active_color = paint
+    material = bpy.data.materials.new('Mannequin'); material.use_nodes = True
+    material.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.7
+    mesh.materials.append(material)
+    thing = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(thing)
+    bpy.context.view_layer.objects.active = thing; thing.select_set(True)
+    for f in mesh.polygons: f.use_smooth = True
+    if bevel:
+        b = thing.modifiers.new('b', 'BEVEL'); b.width = bevel; b.segments = 2; b.limit_method = 'ANGLE'; b.angle_limit = 0.65; b.use_clamp_overlap = True
+        bpy.ops.object.modifier_apply(modifier='b')
+    mesh.set_sharp_from_angle(angle=0.65)
+    for mark, at in (marks or {}).items():
+        spot = bpy.data.objects.new(mark, None); spot.location = (at[0], -at[2], at[1])
+        bpy.context.scene.collection.objects.link(spot)
+    bpy.ops.export_scene.gltf(filepath=str(here / f'{name}.glb'), export_vertex_color='ACTIVE', export_yup=True, export_animations=False)
+    print(f'{name:12} {len(mesh.vertices):6} points  {p.min(0).round(3)} {p.max(0).round(3)}', flush=True)
+    points, faces, colours = [], [], []
+
+
+def ends(a, b, r, *more):
+    """A bar with rounded ends."""
+    return [(a, r * 0.55), (a + r * 0.18, r * 0.85), (a + r * 0.5, r), *more, (b - r * 0.5, r), (b - r * 0.18, r * 0.85), (b, r * 0.55)]
+
+
+# ---------- of the players ----------
+
+# Sword: the grip in the hand, point at +0.934.
+turned('z', [(-0.346, 0.016), (-0.341, 0.028), (-0.325, 0.040, 0.026), (-0.305, 0.043, 0.029), (-0.285, 0.036, 0.026), (-0.270, 0.022)], WHITE)
+turned('z', [(-0.272, 0.0205), (-0.20, 0.0235), (-0.10, 0.0255, 0.0235), (0.015, 0.0225)], GRIP)
+rod([(x, 0, 0.040 - 0.022 * abs(x / 0.183) ** 2) for x in np.linspace(-0.183, 0.183, 13)], [0.017 - 0.004 * sin(pi * k / 12) if 0 < k < 12 else 0.012 for k in range(13)], WHITE)
+turned('z', [(0.012, 0.030, 0.026), (0.03, 0.034, 0.030), (0.06, 0.036, 0.026), (0.075, 0.034, 0.016)], WHITE)
+blade('z', [(0.07, -0.037, 0.037), (0.3, -0.0355, 0.0355), (0.55, -0.0325, 0.0325), (0.80, -0.0285, 0.0285), (0.87, -0.021, 0.021), (0.915, -0.0095, 0.0095), (0.934, -0.0012, 0.0012)], 0.008)
+save('Sword', 0)
+
+# Shield: its face towards -Y, the arm behind it.
+turned('y', [(0.012, 0.30), (0.028, 0.322), (0.030, 0.338), (0.018, 0.347), (-0.002, 0.340)], GRIP, n=64)
+turned('y', [(0.012, 0.30), (0.006, 0.325), (-0.014, 0.325), (-0.030, 0.29), (-0.044, 0.22), (-0.054, 0.12), (-0.057, 0.02)], WHITE, n=64)
+turned('y', [(-0.050, 0.098), (-0.066, 0.094), (-0.095, 0.080), (-0.122, 0.055), (-0.137, 0.028), (-0.143, 0.006)], STRIKE, n=48)
+rod([(x, 0.012 + 0.020 * (1 - (x / 0.09) ** 2), 0.0) for x in np.linspace(-0.09, 0.09, 9)], 0.010, GRIP)
+save('Shield', 0.0015)
+
+# Bow: held at the origin, it shoots towards +Z.
+BOW = [(0, 0.014), (0.13, 0.026), (0.25, 0.034), (0.34, 0.012), (0.45, -0.075), (0.55, -0.165), (0.65, -0.245), (0.7506, -0.284), (0.785, -0.268), (0.80, -0.235)]
+way = np.linspace(-0.80, 0.80, 65)
+# The tips turn over at their ends: along the way, not along the height.
+half = [(y, smooth(y, BOW)) for y in np.linspace(0, 0.7506, 30)] + [(0.772, -0.284), (0.790, -0.272), (0.798, -0.252), (0.792, -0.232), (0.778, -0.222)]
+line = [(0, -y, z) for y, z in half[:0:-1]] + [(0, y, z) for y, z in half]
+grows = [0.0205 if y < 0.12 else max(0.0085, 0.024 - 0.019 * (y - 0.12)) for y, _ in half]
+rod(line, grows[:0:-1] + grows, WHITE)
+rod([(0, y, smooth(abs(y), BOW)) for y in np.linspace(-0.085, 0.085, 9)], 0.0245, GRIP)
+for s in (-1, 1):
+    turned('y', [(s * 0.088, 0.030), (s * 0.096, 0.033), (s * 0.108, 0.030)], WHITE, (0, 0, 0.019))
+    turned('y', [(s * 0.735, 0.0165), (s * 0.75, 0.018), (s * 0.765, 0.0165)], EDGE, (0, 0, -0.281), 20)
+# In front, so that one sees where it shoots.
+rod([(0, y, smooth(abs(y), BOW) + 0.0205) for y in np.linspace(-0.30, 0.30, 25)], 0.006, EDGE, 10)
+save('Bow', 0)
+
+# Arrow and bolt: the end at the string, the point ahead.
+turned('z', [(0.0, 0.006), (0.004, 0.0085), (0.03, 0.0085), (0.036, 0.0075), (0.735, 0.0075)], WHITE, n=16)
+for k in range(3):
+    a = pi / 2 + k * 2 * pi / 3
+    out, side = vec(cos(a), sin(a), 0), vec(-sin(a), cos(a), 0) * 0.0012
+    loft([[out * r + side + vec(0, 0, z) for r, z in ((0.006, 0.02), (0.030, 0.025), (0.030, 0.085), (0.006, 0.13))], [out * r - side + vec(0, 0, z) for r, z in ((0.006, 0.02), (0.030, 0.025), (0.030, 0.085), (0.006, 0.13))]], GRIP if k else EDGE)
+blade('z', [(0.715, -0.008, 0.008), (0.725, -0.021, 0.021), (0.755, -0.015, 0.015), (0.80, -0.0008, 0.0008)], 0.0065, STRIKE, 0.35)
+save('Arrow', 0)
+turned('z', [(0.0, 0.007), (0.004, 0.0105), (0.03, 0.0105), (0.036, 0.0095), (0.335, 0.0095)], WHITE, n=16)
+for k in range(3):
+    a = pi / 2 + k * 2 * pi / 3
+    if k == 0: continue  # it lies in its groove with the free side up
+    out, side = vec(cos(a), abs(sin(a)) * 0.35, 0), vec(0, 0.0013, 0)
+    loft([[out * r + side + vec(0, 0, z) for r, z in ((0.008, 0.015), (0.036, 0.02), (0.036, 0.075), (0.008, 0.11))], [out * r - side + vec(0, 0, z) for r, z in ((0.008, 0.015), (0.036, 0.02), (0.036, 0.075), (0.008, 0.11))]], GRIP)
+turned('z', [(0.318, 0.0105), (0.330, 0.0185), (0.352, 0.0165), (0.40, 0.0010)], STRIKE, n=4)
+save('Bolt', 0)
+
+# Crossbow: the right hand at the origin, the left one under the stock at 0.294, the catch at 0.254.
+def stock(z, w, low, high): return [(x, y, z) for x, y in ((-w * 0.75, low), (w * 0.75, low), (w, low + 0.012), (w, high), (-w, high), (-w, low + 0.012))]
+loft([stock(-0.216, 0.026, -0.004, 0.034), stock(-0.205, 0.032, -0.022, 0.048), stock(-0.14, 0.033, -0.032, 0.060), stock(-0.09, 0.028, -0.020, 0.060)], WHITE)
+loft([stock(-0.09, 0.027, -0.019, 0.058), stock(-0.05, 0.024, -0.016, 0.054), stock(0.05, 0.024, -0.016, 0.054), stock(0.09, 0.027, -0.019, 0.060)], GRIP)
+loft([stock(0.09, 0.028, -0.020, 0.064), stock(0.21, 0.030, -0.021, 0.074)], WHITE)
+loft([stock(0.21, 0.0305, -0.0215, 0.072), stock(0.38, 0.0295, -0.0215, 0.072)], GRIP)
+loft([stock(0.38, 0.029, -0.022, 0.074), stock(0.60, 0.027, -0.020, 0.074), stock(0.66, 0.026, -0.018, 0.070), stock(0.684, 0.020, -0.008, 0.060)], WHITE)
+for s in (-1, 1): block((s * 0.017 - 0.006, 0.066, 0.262), (s * 0.017 + 0.006, 0.082, 0.655), WHITE)  # the groove the bolt lies in
+turned('x', [(-0.020, 0.012), (-0.016, 0.015), (0.016, 0.015), (0.020, 0.012)], EDGE, (0, 0.0735, 0.250), 20)
+arch = [(x, 0.050 + 0.0376 * abs(x / 0.2605) ** 1.5, 0.604 - 0.1355 * abs(x / 0.2605) ** 1.8) for x in np.linspace(-0.274, 0.274, 33)]
+rod(arch, [0.013 + 0.009 * (1 - abs(p[0]) / 0.274) for p in arch], STRIKE)
+turned('x', [(0.028, 0.026), (0.034, 0.029), (0.050, 0.029), (0.056, 0.026)], WHITE, (0, 0.040, 0.185))
+turned('x', [(-0.056, 0.026), (-0.050, 0.029), (-0.034, 0.029), (-0.028, 0.026)], WHITE, (0, 0.040, 0.185))
+rod([(-0.050, 0.040, 0.185), (-0.085, 0.040, 0.185), (-0.098, 0.052, 0.187), (-0.102, 0.10, 0.192), (-0.104, 0.18, 0.197), (-0.106, 0.215, 0.199)], 0.008, WHITE)
+turned('y', ends(0.205, 0.29, 0.0135), GRIP, (-0.106, 0, 0.2), 20)
+rod([(0, -0.012, 0.02), (0, -0.030, 0.028), (0, -0.034, 0.042)], [0.006, 0.005, 0.004], EDGE, 10)
+save('Crossbow', 0.002)
+
+# Morning star: the haft, its ball and one link. The chain is tied at 0.426.
+turned('z', [(-0.162, 0.018), (-0.156, 0.029), (-0.143, 0.034), (-0.125, 0.034), (-0.112, 0.026)], WHITE)
+turned('z', [(-0.115, 0.0215), (0.0, 0.0235), (0.125, 0.0215)], GRIP)
+turned('z', [(0.12, 0.0225), (0.13, 0.026), (0.142, 0.0225), (0.335, 0.0225), (0.345, 0.032), (0.375, 0.035), (0.395, 0.030), (0.405, 0.018)], WHITE)
+ring((0, 0, 0.418), (1, 0, 0), (0, 0, 1), 0.0145, 0.0055, EDGE)
+save('Morningstar', 0.0015)
+middle, r = vec(0, 0, -0.2182), 0.103
+turned('z', [(r * -cos(t), max(r * sin(t), 0.002)) for t in np.linspace(0, pi, 25)], WHITE, middle, 48)
+turned('z', [(-0.006, r + 0.0005), (-0.005, r + 0.004), (0.005, r + 0.004), (0.006, r + 0.0005)], EDGE, middle, 48)
+for t, count, off in ((0.0, 1, 0), (0.95, 5, 0), (pi / 2, 7, 0.3), (pi - 0.95, 5, 0.6)):
+    for k in range(count):
+        a = off + k * 2 * pi / count
+        d = vec(sin(t) * cos(a), sin(t) * sin(a), -cos(t))
+        rod([middle + d * s for s in (r - 0.012, r + 0.004, r + 0.012, 0.1605)], [0.0215, 0.0205, 0.0165, 0.0010], STRIKE, 14)
+turned('z', [(-0.125, 0.028), (-0.108, 0.030), (-0.100, 0.022), (-0.045, 0.014), (-0.036, 0.008)], WHITE)
+ring((0, 0, -0.020), (1, 0, 0), (0, 0, 1), (0.018, 0.024), 0.007, EDGE)
+save('Ball', 0)
+ring((0, 0, 0), (1, 0, 0), (0, 0, 1), (0.024, 0.013), 0.005, STRIKE, 24, 8)
+save('Link', 0)
+
+# Club: both hands on it, its head from 0.55 to 1.12.
+turned('z', [(-0.28, 0.018), (-0.274, 0.028), (-0.255, 0.031), (-0.235, 0.026)], WHITE)
+turned('z', [(-0.24, 0.0215), (0.0, 0.0235), (0.33, 0.0220)], GRIP)
+turned('z', [(0.325, 0.0225), (0.54, 0.0240), (0.555, 0.034), (0.58, 0.040)], WHITE)
+turned('z', [(0.565, 0.036), (0.60, 0.058), (0.66, 0.084), (0.78, 0.112), (0.90, 0.133), (1.0, 0.140), (1.07, 0.134), (1.105, 0.110), (1.12, 0.070)], STRIKE, n=48)
+for z, r in ((0.70, 0.100), (0.96, 0.143)): turned('z', [(z - 0.020, r - 0.010), (z - 0.018, r + 0.005), (z + 0.018, r + 0.008), (z + 0.020, r - 0.004)], EDGE, n=48)
+for k in range(8):
+    a = k * pi / 4
+    d = vec(cos(a), sin(a), 0)
+    rod([vec(0, 0, 0.96) + d * s for s in (0.140, 0.153, 0.160)], [0.013, 0.012, 0.007], WHITE, 14)
+save('Club', 0.002)
+
+# ---------- of the foes ----------
+
+turned('y', [(-0.254, 0.010), (-0.245, 0.024), (-0.222, 0.034), (-0.20, 0.028), (-0.188, 0.018)], WHITE)
+turned('y', [(-0.192, 0.0185), (0.0, 0.0205), (0.15, 0.0185)], GRIP)
+turned('y', [(0.145, 0.020), (0.16, 0.030), (0.20, 0.032), (0.235, 0.040, 0.030), (0.25, 0.036, 0.022)], WHITE)
+blade('y', [(0.235, -0.050, 0.070), (0.32, -0.058, 0.140), (0.48, -0.055, 0.180), (0.70, -0.050, 0.205), (0.90, -0.062, 0.215), (1.00, -0.075, 0.170), (1.07, -0.045, 0.115), (1.10, -0.010, 0.060)], 0.013, bevel=0.30, edges=(False, True))
+save('Cleaver', 0.0015)
+
+turned('y', [(-0.55, 0.012), (-0.543, 0.023), (-0.50, 0.023), (-0.2, 0.0235), (-0.13, 0.0235)], WHITE)
+turned('y', [(-0.135, 0.0275), (0.0, 0.029), (0.285, 0.0275)], GRIP)
+turned('y', [(0.28, 0.0225), (0.70, 0.0235), (0.71, 0.045), (0.74, 0.050)], WHITE)
+turned('y', [(0.725, 0.048), (0.78, 0.078), (0.88, 0.130), (0.98, 0.160), (1.10, 0.170), (1.20, 0.160), (1.28, 0.125), (1.30, 0.105)], STRIKE, n=48)
+for y, r in ((0.96, 0.158), (1.085, 0.170)): turned('y', [(y - 0.012, r - 0.006), (y - 0.008, r + 0.010), (y, r + 0.014), (y + 0.008, r + 0.010), (y + 0.012, r - 0.004)], EDGE, n=48)
+turned('y', [(1.29, 0.066), (1.30, 0.065), (1.42, 0.052), (1.445, 0.040), (1.46, 0.020)], WHITE)
+save('Maul', 0.002)
+
+turned('y', [(-0.92, 0.0015), (-0.86, 0.017), (-0.80, 0.024), (-0.775, 0.018)], STRIKE)
+turned('y', [(-0.78, 0.0175), (-0.09, 0.0185)], WHITE)
+turned('y', [(-0.095, 0.0215), (0.10, 0.0225), (0.33, 0.0215)], GRIP)
+turned('y', [(0.325, 0.0185), (1.04, 0.0185), (1.055, 0.024), (1.12, 0.030), (1.20, 0.025), (1.245, 0.012)], WHITE)
+blade('y', [(1.17, -0.022, 0.022), (1.24, -0.062, 0.062), (1.32, -0.068, 0.068), (1.45, -0.050, 0.050), (1.60, -0.024, 0.024), (1.72, -0.0010, 0.0010)], 0.011)
+for s in (-1, 1):
+    rod([(s * x, y, 0) for x, y in ((0.012, 1.115), (0.050, 1.135), (0.090, 1.185), (0.112, 1.25), (0.122, 1.34))], [0.014, 0.016, 0.015, 0.011, 0.001], STRIKE, 14, 0.6)
+save('Spear', 0)
+
+turned('y', [(-0.168, 0.010), (-0.160, 0.022), (-0.140, 0.028), (-0.118, 0.022), (-0.110, 0.017)], WHITE)
+turned('y', [(-0.113, 0.0175), (0.0, 0.0195), (0.080, 0.0175)], GRIP)
+turned('y', [(0.074, 0.050), (0.078, 0.060), (0.092, 0.060), (0.096, 0.050)], WHITE)
+CURVE = [(0.095, -0.032, 0.034), (0.20, -0.030, 0.038), (0.30, -0.036, 0.0405), (0.42, -0.054, 0.032), (0.54, -0.078, 0.014), (0.66, -0.105, -0.012), (0.76, -0.130, -0.048), (0.85, -0.155, -0.100), (0.93, -0.185, -0.1835)]
+blade('y', [(y, smooth(y, CURVE), smooth(y, CURVE, 2)) for y in np.linspace(0.095, 0.93, 26)], 0.009, bevel=0.35, edges=(False, True))
+save('Blade', 0)
+
+# ---------- of the classes, without a moveset ----------
+
+# The great hammer of Wrath: as long as he is high to the belt, a block of iron at its end.
+turned('z', [(-0.42, 0.012), (-0.412, 0.032), (-0.385, 0.043), (-0.355, 0.040), (-0.335, 0.027)], WHITE)
+turned('z', [(-0.34, 0.0255), (0.0, 0.0270), (0.40, 0.0255)], GRIP)
+turned('z', [(0.395, 0.0275), (0.60, 0.0275), (0.605, 0.036), (0.66, 0.042)], WHITE)
+head = lambda x, w, h: [(x, y, 0.82 + z) for y, z in ((-w, -h), (w, -h), (w, h), (-w, h))]
+loft([head(x, w, h) for x, w, h in ((-0.195, 0.104, 0.120), (-0.145, 0.122, 0.140), (0.145, 0.122, 0.140), (0.195, 0.104, 0.120))], lambda i: WHITE if i == 1 else STRIKE)
+save('Hammer', 0.007, dict(GripRight=(0, 0, 0), GripLeft=(0, 0, -0.27), Tip=(0, 0, 0.96)))
+
+# One of the two daggers of Lust.
+turned('z', [(-0.118, 0.008), (-0.113, 0.016), (-0.100, 0.019), (-0.086, 0.015), (-0.080, 0.012)], WHITE)
+turned('z', [(-0.082, 0.0125), (-0.02, 0.0155), (0.052, 0.0125)], GRIP)
+rod([(x, 0, 0.060 + 0.016 * abs(x / 0.066) ** 2) for x in np.linspace(-0.066, 0.066, 9)], [0.008, 0.007, 0.0075, 0.009, 0.0105, 0.009, 0.0075, 0.007, 0.008], WHITE)
+blade('z', [(0.062, -0.0175, 0.0175), (0.15, -0.0165, 0.0165), (0.28, -0.0130, 0.0130), (0.36, -0.0070, 0.0070), (0.395, -0.0006, 0.0006)], 0.0052)
+save('Dagger', 0, dict(Grip=(0, 0, 0), Tip=(0, 0, 0.395)))
+
+# One of the two katanas of Sloth: the edge towards +X, the back towards -X. Its curve is in the steel, not in the grip.
+bend = lambda z: -0.055 * max(0.0, (z - 0.05) / 0.73) ** 2
+turned('z', [(-0.176, 0.012, 0.009), (-0.172, 0.0185, 0.014), (-0.158, 0.0185, 0.014)], WHITE)
+turned('z', [(-0.160, 0.0172, 0.0128), (-0.05, 0.0160, 0.0118), (0.038, 0.0178, 0.0132)], GRIP)
+turned('z', [(0.038, 0.036, 0.034), (0.040, 0.040, 0.038), (0.047, 0.040, 0.038), (0.049, 0.036, 0.034)], WHITE, n=40)
+turned('z', [(0.047, 0.0185, 0.0075), (0.072, 0.0178, 0.0068)], EDGE)
+blade('z', [(z, bend(z) - 0.016 + 0.003 * z / 0.78, bend(z) + 0.0155 - 0.004 * z / 0.78) for z in np.linspace(0.06, 0.735, 24)] + [(0.76, bend(0.76) - 0.013, bend(0.76) + 0.004), (0.78, bend(0.78) - 0.0128, bend(0.78) - 0.0118)], 0.0042, bevel=0.42, edges=(False, True))
+save('Katana', 0, dict(Grip=(0, 0, 0), Tip=(-0.068, 0, 0.78)))
