@@ -167,7 +167,7 @@ public sealed partial class Sea : MeshInstance3D
         if (!last.wet && falls > 3f) { Splash.Burst(at, moved.Flat() / Mathf.Max(dt, 0.001f), Mathf.Min(0.5f + falls * 0.05f * size, 2.5f)); walked = 0f; }
         else if (walked > 0.8f * size)
         {
-            Splash.Burst(at, moved.Flat() / Mathf.Max(dt, 0.001f), Mathf.Min((0.16f + 0.3f * Mathf.Min(deep, 1f)) * size, 2f));
+            Splash.Burst(at, moved.Flat() / Mathf.Max(dt, 0.001f), Mathf.Min((0.16f + 0.3f * Mathf.Min(deep, 1f)) * size, 2f), size < 1.5f);
             walked = 0f;
         }
         waders[id] = (at, walked, true);
