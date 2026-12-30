@@ -14,6 +14,8 @@ public sealed partial class Warlord
     public bool Chants => IsAlive && Clock.Now < chantsUntil;
     bool sent; // what the blow being shown sends out is on its way
     float chantsUntil, struckAt = -1f;
+    Vector3 mark; // where the verse that seeks its prey begins
+    float markYaw;
 
     /// aim: the ground under its prey, or where that will be. enraged: more of everything. peer: whose player it is after.
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -31,7 +33,7 @@ public sealed partial class Warlord
             case Art.Hail: Hail(aim, dice, enraged); break;
             case Art.Crescent: Crescent(aim); break;
             case Art.Sown: Sown(dice, enraged); break;
-            case Art.Rite: Chant(dice, enraged, Player.All.Find(p => p.Peer == peer)); break;
+            case Art.Rite: Chant(aim, dice, enraged, Player.All.Find(p => p.Peer == peer)); break;
         }
     }
 
@@ -312,22 +314,35 @@ public sealed partial class Warlord
         }
     }
 
-    void Chant(int dice, bool enraged, Player after)
+    const float MarksEarly = 0.3f; // seconds before the verse begins, so that everybody knows in time
+    const float RiteRest = 8f;     // seconds without a rite, at the least, after the last explosion of one
+
+    /// The host has seen where its prey stands. The whole verse is laid out from there.
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void MarkRpc(Vector3 at, float yaw) => (mark, markYaw) = (at, yaw);
+
+    void Chant(Vector3 aim, int dice, bool enraged, Player after)
     {
         Rite rite = Genome.Rite;
         Sting sting = Stinging(28f);
-        Vector3 middle = GlobalPosition, last = after != null ? after.GlobalPosition : middle + Ahead * Rig.Front;
+        Vector3 middle = GlobalPosition;
         Quaternion turn = Mathx.Yaw(Yaw);
         List<Bang> all = rite.Score(enraged, dice);
-        // One cage closes around one place: all that begins together is laid around the same spot.
-        float asked = -1f;
+        MarkRpc(aim, Mathx.YawOf(Toward(aim, out _)));
         foreach (Bang bang in all)
-            if (!bang.Follows) Hazards.Burst(middle + turn * bang.Place, bang.Radius, bang.At, rite.Fuse, Element, sting);
-            else Hazards.Burst(() =>
-            {
-                if (IsInstanceValid(after) && asked != bang.At) { asked = bang.At; last = after.GlobalPosition; }
-                return last + bang.Place;
-            }, bang.Radius, bang.At, rite.Fuse, Element, sting);
-        chantsUntil = Clock.Now + all[^1].At + rite.Fuse;
+            if (!bang.Marked) Hazards.Burst(middle + turn * bang.Place, bang.Radius, bang.At, rite.Fuse, Element, sting);
+            else Hazards.Burst(() => mark + Mathx.Yaw(markYaw) * bang.Place, bang.Radius, bang.At, rite.Fuse, Element, sting);
+        float lasts = all[^1].At + rite.Fuse;
+        chantsUntil = Clock.Now + lasts;
+        if (!Multiplayer.IsServer()) return;
+        riteIn = Mathf.Max(riteIn, lasts + RiteRest);
+        int seeks = all.FindIndex(b => b.Marked);
+        if (seeks < 0 || all[seeks].At <= 0f) return; // it begins at once, from where the cast was aimed
+        Hazards.Later(Mathf.Max(0f, all[seeks].At - MarksEarly), () =>
+        {
+            if (!Stands || !IsInstanceValid(after) || after.IsDown) return;
+            Vector3 at = after.GlobalPosition;
+            Rpc(MethodName.MarkRpc, at, Mathx.YawOf(Toward(at, out _)));
+        });
     }
 }

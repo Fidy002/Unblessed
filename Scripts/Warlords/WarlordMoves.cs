@@ -62,8 +62,8 @@ public static class WarlordMoves
         new(new AttackDef(Swing.Side, 1.15f, 0.2f, 1f, 28f, 0f, true), Art.Boulder),
         new(new AttackDef(Swing.Overhead, 1.3f, 0.16f, 1.3f, 36f, 0.6f, true), Art.Quake)
     },
-    new[] { "0 1q 2h", "2l 1q", "1 0q 3h", "4 2h", "5 4", "6 0h", "2 4q 1q", "0h 1q 6", "5h 5q", "4l 0q 2" },
-    new[] { "0 1q 3q 2l", "4 4q 6h", "2 2q 2l", "5 5q 4 0q" });
+    new[] { "0 1q 2h", "2l 1q", "1 0q 3h", "4 2h", "5 2h", "6 0h", "2 4q 1q", "0h 1q 6", "5h 0q", "4l 0q 2" },
+    new[] { "0 1q 3q 2l", "4 0q 6h", "2 2q 2l", "5 1q 4 0q" });
 
     /// Always at the edge of its reach, and beyond it.
     static readonly School Spear = new(new Move[]
@@ -77,7 +77,7 @@ public static class WarlordMoves
         new(new AttackDef(Swing.Cast, 1.25f, 0.16f, 0.9f, 28f, 0f, true), Art.Hail)
     },
     new[] { "0 0q 0h", "0 0q 1l", "2 3q 0q 1h", "1 2q 3q", "5 5q 5h", "6 1", "3 0q 0q 4h", "0l 1q", "5 1", "5h 5q 2" },
-    new[] { "0 0q 0q 2q 1l", "5 5q 5q 1h", "1 4q 0q 0q 0h", "6 5q 1 2q 0l" });
+    new[] { "0 0q 0q 2q 1l", "5 5q 5q 1h", "1 4q 0q 0q 0h", "6 1 2q 0l" });
 
     /// Never still.
     static readonly School TwinBlades = new(new Move[]
@@ -110,6 +110,14 @@ public static class WarlordMoves
 
     /// Good for whoever is out of reach: it comes flying itself, or something else does.
     public static bool Flies(Art art) => art is Art.Hurl or Art.Furrow or Art.Boulder or Art.Javelin or Art.Hail or Art.Crescent or Art.Charge;
+    /// The ground bursts in many places. No row has two of these one right after the other.
+    static bool Bursts(Art art) => art is Art.Furrow or Art.Boulder or Art.Quake or Art.Hail or Art.Sown;
+    /// What is left of a row before the ground would burst.
+    public static Beat[] Quiet(WarlordGenome g, Beat[] row)
+    {
+        int cut = System.Array.FindIndex(row, b => Bursts(ArtOf(g, b.Move)));
+        return cut < 0 ? row : row[..cut];
+    }
     static bool Leaps(WarlordGenome g, int move) => Of(g).Blows[move].Lunge >= 4f;
     static bool Bridges(WarlordGenome g, int move) => Leaps(g, move) || Flies(ArtOf(g, move));
 
