@@ -26,12 +26,15 @@ public static class Paint
     /// Darker, and as solid as before.
     public static Color Dark(this Color color, float share, float alpha = 1f) => new(color.R * share, color.G * share, color.B * share, alpha);
 
-    /// box: where the words stand. Lines are split at \n.
+    /// box: where the words stand. Lines are split at \n, and all of them get smaller if one is too long for it.
     public static void Words(this CanvasItem on, string text, Rect2 box, int size, Color color, HorizontalAlignment across = HorizontalAlignment.Left, VerticalAlignment down = VerticalAlignment.Center, Font font = null)
     {
         if (string.IsNullOrEmpty(text) || color.A <= 0.002f) return;
         font ??= Regular;
         string[] lines = text.Split('\n');
+        float widest = 0f;
+        foreach (string words in lines) widest = Mathf.Max(widest, font.GetStringSize(words, HorizontalAlignment.Left, -1f, size).X);
+        if (widest > box.Size.X) size = Mathf.Max(1, Mathf.FloorToInt(size * box.Size.X / widest));
         float line = font.GetHeight(size), high = line * lines.Length;
         float y = box.Position.Y + font.GetAscent(size) + (down == VerticalAlignment.Top ? 0f : down == VerticalAlignment.Bottom ? box.Size.Y - high : (box.Size.Y - high) * 0.5f);
         foreach (string words in lines)

@@ -75,7 +75,7 @@ public sealed partial class Appearance : Control
             Dress();
             MenuItem.Hush();
             admin.GrabFocus();
-        }, Stash.Mine.Admin ? "yes" : "no");
+        }, () => (Stash.Mine.Admin ? "yes" : "no").Told());
         Line("Back", back);
         Connect();
         list.QueueRedraw();
@@ -105,7 +105,7 @@ public sealed partial class Appearance : Control
     {
         foreach ((string words, float top, float end) in headings)
         {
-            list.Words(words, new Rect2(20f, top, 400f, HeadHigh - 12f), 31, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Bottom);
+            list.Words(words.Told(), new Rect2(20f, top, 400f, HeadHigh - 12f), 31, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Bottom);
             list.Rule(new Vector2(20f, top + HeadHigh - 8f), 300f);
             list.DrawRect(new Rect2(20f, end - 1f, TilePitch * TilesInRow, 2f), Palette.Iron.Dim(0.5f));
         }
@@ -138,7 +138,7 @@ public sealed partial class Appearance : Control
     };
 
     /// A plain line under the tiles.
-    MenuEntry Line(string words, Action does, string value = "")
+    MenuEntry Line(string words, Action does, Func<string> value = null)
     {
         var line = new MenuEntry
         {
@@ -191,7 +191,7 @@ public sealed partial class Appearance : Control
         string[] lines = Stash.Mine.Admin ? Array.Empty<string>() : (tried == null ? Stash.Mine.Gained.Lines : tried.Lines).ToArray();
         float low = gift.Size.Y - 110f, right = gift.Size.X - 90f, line = Paint.Regular.GetHeight(28), high = line * lines.Length;
         gift.Words(string.Join('\n', lines), new Rect2(right - 700f, low - high, 700f, high), 28, Palette.Bone, HorizontalAlignment.Right, VerticalAlignment.Bottom);
-        if (tried != null) gift.Words(tried.Title, new Rect2(right - 700f, low - high - 50f, 700f, 48f), 38, Palette.Bone, HorizontalAlignment.Right, VerticalAlignment.Bottom);
+        if (tried != null) gift.Words(tried.Title.Told(), new Rect2(right - 700f, low - high - 50f, 700f, 48f), 38, Palette.Bone, HorizontalAlignment.Right, VerticalAlignment.Bottom);
     }
 
     /// What he may put on there. Null: nothing. Where he starts with nothing, that comes first.

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Godot;
 
@@ -132,7 +131,7 @@ public static class Boons
     public static float Value(BoonKind kind, int rank) => Of(kind).Per * Mathf.Min(rank, Of(kind).Most);
 
     public static string Text(BoonKind kind, int rank) =>
-        string.Format(CultureInfo.InvariantCulture, Of(kind).Says, Value(kind, rank));
+        Of(kind).Says.Told(Value(kind, rank));
 }
 
 /// Everything a player's items do for him together: a rank for every kind. Small enough to send as it is.

@@ -54,8 +54,8 @@ public sealed partial class Entrance : Control
         spot = warlord.GlobalPosition;
         facing = Mathx.Yaw(warlord.Yaw);
         name.Write(warlord.Genome.Name.ToUpperInvariant(), 700f);
-        epithet.Write(warlord.Genome.Epithet.ToUpperInvariant(), 640f);
-        taunt = "\"" + warlord.Genome.Taunt + "\"";
+        epithet.Write(warlord.Genome.Epithet.Told().ToUpperInvariant(), 640f);
+        taunt = Tongue.Quoted(warlord.Genome.Taunt);
         warlord.Rig.Threaten(FlyIn + FlyOut * 0.6f);
     }
 

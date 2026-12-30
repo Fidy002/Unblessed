@@ -180,6 +180,10 @@ mist_share={
 "value": 0.3
 }
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://Texts/de.po")
+
 [rendering]
 
 rendering_device/driver.windows="vulkan"

@@ -33,7 +33,7 @@ public sealed class WarlordGenome
     public const float Giant = 3f;
     /// How heavily it treads: 0 for the slightest of them, 1 for the heaviest.
     public float Heft => Mathx.Inverse(1.2f * Giant, 2.3f * Giant, Height * Bulk);
-    public string FullName => Name + " " + Epithet;
+    public string FullName => Name + " " + Epithet.Told();
     /// Which parts of it are worth a blow of their own. A bell for a head leaves nothing to strike at there.
     public bool Exposes(Spot spot) => spot switch
     {
