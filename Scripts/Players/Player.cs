@@ -24,6 +24,9 @@ public sealed partial class Player : CharacterBody3D
     const float LedgeMin = 0.5f, LedgeMax = 1.9f, ClimbPull = 0.28f, ClimbOver = 0.52f;
     const float HangBelow = 0.87f; // how far his feet hang under a ledge while his hands are on it, plus his chest: see ClimbUp_1m
     const float ClimbSpeed = 1.75f, ShimmySpeed = 1.5f, ClimbEase = 7f, ClimbDrain = 11f, HangDrain = 3f, GrabAfter = 0.12f;
+    const int MostKicks = 3; // how often he pushes himself up a wall before he has to stand on something again
+    const float KickVelocity = 8.4f; // metres per second: a little higher than from the ground
+    const float KickFrom = 4f, GrabFrom = 2f; // he rises no faster than this when he kicks again, or takes hold: a jump is not cut short
     const float WallReach = 0.5f, WallGap = 0.08f, High = 1.9f; // how far he can grab, how close he then hangs, how tall he is
     const float LockFrom = 45f, LockTo = 55f, StepUp = 0.45f;
     public const float Wide = 0.35f;
@@ -204,6 +207,7 @@ public sealed partial class Player : CharacterBody3D
             case PlayerAction.Cling: rig.Cling(Wide + WallGap); Sfx.Play(Sound.Grab, at, 0.5f); break;
             case PlayerAction.Climb: rig.Climb(ClimbPull, ClimbOver); Sfx.Play(Sound.Grab, at, 0.5f); break;
             case PlayerAction.Jump: rig.Jump(2f * JumpVelocity / Gravity); break;
+            case PlayerAction.WallKick: rig.Kick(Wide + WallGap, 2f * KickVelocity / Gravity); break;
             case PlayerAction.Fall: rig.Fall(); break;
             case PlayerAction.Dodge: rig.Dodge(DodgeTime); Sfx.Play(Sound.Dodge, at, 0.5f); break;
             case PlayerAction.Flask: rig.Drink(FlaskTime); Sfx.Play(Sound.Heal, at, 0.6f); break;
@@ -257,13 +261,14 @@ public sealed partial class Player : CharacterBody3D
         if (Action is PlayerAction.Free or PlayerAction.Flask or PlayerAction.Item or PlayerAction.Draw or PlayerAction.Loose or PlayerAction.Reload || velocity == Vector3.Zero)
             velocity = pace = pace.MoveToward(velocity, (velocity.LengthSquared() > pace.LengthSquared() ? SpeedUp : SlowDown) * dt);
         else pace = PlayerMoves.IsAttack(Action) ? Vector3.Zero : velocity;
-        if (Rooted && IsOnFloor() && Action is not (PlayerAction.Dodge or PlayerAction.Finisher or PlayerAction.Jump)) velocity = pace = Vector3.Zero;
+        if (Rooted && IsOnFloor() && Action is not (PlayerAction.Dodge or PlayerAction.Finisher or PlayerAction.Jump or PlayerAction.WallKick)) velocity = pace = Vector3.Zero;
         if (Action is PlayerAction.Cling or PlayerAction.Climb) { Velocity = Vector3.Zero; return; } // hands on stone: no gravity, no breath to catch
         if (IsOnFloor()) winded = false;
         if (IsOnFloor() && fall < 0f) fall = -2f;
         else fall -= Gravity * dt;
         Velocity = velocity.Flat() + Vector3.Up * fall;
         Stepper.Go(this, StepUp, dt);
+        if (fall > 0f && IsOnCeiling()) fall = 0f;
         KeepOut();
         Breath.Tick(dt, dashing || surging || IsDown ? 0f : (guarding ? 0.35f : 1f) * (Ails.Has(Element.Frost) ? Elements.SlowBreath : 1f));
     }
@@ -369,7 +374,9 @@ public sealed partial class Player : CharacterBody3D
 
     Vector3 climbFrom, climbHang, climbTo;
     Vector2 climbPace; // sideways and up, metres per second
-    float climbSide;
+    Vector3 climbInto; // towards the wall he climbs or kicks
+    float climbSide, climbRush; // climbRush: metres per second upwards with which he reaches the ledge
+    int kicks; // since he last stood on something
 
     static Vector3 Into(Vector3 normal) => (-normal).Flat().Normalized();
 
@@ -389,37 +396,62 @@ public sealed partial class Player : CharacterBody3D
 
     static readonly PhysicsShapeQueryParameters3D room = new() { Shape = new CapsuleShape3D { Radius = Wide * 0.9f, Height = High - 0.12f }, CollisionMask = Floor.Layer };
 
-    /// A top to that wall which he can reach, and with room to stand on.
-    bool TryLedge(Vector3 wall, Vector3 normal)
+    /// A top to that wall which he can reach, and with room to stand on. rush: metres per second he rises, or falls.
+    /// pushes: he is steered onto it, so he may as well fly over the edge if he rises that high by himself.
+    bool TryLedge(Vector3 wall, Vector3 normal, float rush, bool pushes)
     {
-        Vector3 into = Into(normal);
+        Vector3 into = Into(normal), here = GlobalPosition;
         foreach (float depth in new[] { 0.55f, 0.4f })
         {
             Vector3 above = wall + into * depth;
-            above.Y = GlobalPosition.Y + LedgeMax;
+            above.Y = here.Y + LedgeMax;
             if (!Floor.Ray(above, above + Vector3.Down * (LedgeMax - LedgeMin), out Vector3 top, out Vector3 flat, out _) || flat.Y < 0.8f) continue;
             room.Transform = new Transform3D(Basis.Identity, top + Vector3.Up * (High * 0.5f + 0.06f));
             if (GetWorld3D().DirectSpaceState.IntersectShape(room, 1).Count > 0) continue;
-            climbFrom = GlobalPosition;
+            if (pushes && rush > 0f && rush * rush / (2f * Gravity) > top.Y - here.Y + 0.15f) return false;
+            climbFrom = here;
             climbTo = top + Vector3.Up * 0.03f;
+            climbInto = into;
             climbHang = wall - into * (Wide + 0.05f);
-            climbHang.Y = top.Y - HangBelow;
+            // Still rising he does not sink back to hang on his arms first.
+            climbHang.Y = Mathf.Clamp(here.Y + Mathf.Max(rush, 0f) * ClimbPull * 0.4f, top.Y - HangBelow, top.Y - 0.35f);
+            climbRush = Mathf.Clamp(rush, -4f, 3f * Mathf.Max(climbHang.Y - here.Y, 0f) / ClimbPull);
+            bufferLeft = fall = 0f;
             Begin(PlayerAction.Climb);
             return true;
         }
         return false;
     }
 
-    /// Jump held in the air at a wall: he takes hold.
-    bool TryGrab(Vector3 wish)
+    /// Jump pressed in the air at a wall: a foot against it, and straight up. It costs no breath, but he can do it only so often.
+    bool TryKick(Vector3 wish)
     {
-        if (winded || !Breath.Ready || actionTime < GrabAfter || !FindWall(wish, out Vector3 at, out Vector3 normal)) return false;
-        Yaw = Mathx.YawOf(Into(normal));
-        bufferLeft = fall = 0f;
-        climbPace = Vector2.Zero;
-        climbSide = 0f;
+        if (bufferLeft <= 0f || buffered != PlayerAction.Jump || kicks >= MostKicks || fall > KickFrom || Rooted) return false;
+        if (!FindWall(wish, out Vector3 at, out Vector3 normal) && !FindWall(Vector3.Zero, out at, out normal)) return false;
+        kicks++;
+        bufferLeft = 0f;
+        climbInto = Into(normal);
+        // Up, and only as much towards the stone as he is away from it.
+        travel = climbInto * Mathf.Clamp((Mathx.Dot(at - GlobalPosition, climbInto) - Wide - WallGap) * 4f, 0f, 2f);
+        fall = KickVelocity;
+        Begin(PlayerAction.WallKick);
+        return true;
+    }
+
+    /// In the air at a wall. With jump held he takes hold of it. Whoever has kicked himself up pulls himself over the edge
+    /// without holding anything, unless he steers away.
+    bool TryGrab(Vector3 wish, bool holds)
+    {
+        bool may = holds && !winded && Breath.Ready;
+        if (!may && kicks == 0 || actionTime < GrabAfter || !FindWall(wish, out Vector3 at, out Vector3 normal)) return false;
+        float pushed = Mathx.Dot(wish, Into(normal));
         // Up and over an edge only if he is pushed that way. Otherwise he just holds on.
-        if (Mathx.Dot(wish, Into(normal)) < 0.3f || !TryLedge(at, normal)) Begin(PlayerAction.Cling);
+        if (pushed > (kicks > 0 ? -0.2f : 0.3f) && TryLedge(at, normal, fall, pushed > 0.3f)) return true;
+        if (!may || fall > GrabFrom) return false;
+        climbPace = new Vector2(0f, Mathf.Clamp(fall, -3f, GrabFrom)); // his weight still runs on for a moment
+        climbSide = 0f;
+        bufferLeft = fall = 0f;
+        Begin(PlayerAction.Cling);
         return true;
     }
 
@@ -436,13 +468,13 @@ public sealed partial class Player : CharacterBody3D
             return;
         }
         Vector3 into = Into(normal), right = Mathx.Cross(Vector3.Up, into);
-        Turn(into, 360f, dt);
+        Turn(into, 540f, dt);
         // Right on the stick is right on the screen, even if the camera looks at him from the wall.
         float seen = PlayerCamera.Instance != null ? Mathx.Dot(PlayerCamera.Instance.Heading * Mathx.Right, right) : 1f;
         if (climbSide == 0f || Mathf.Abs(seen) > 0.35f) climbSide = seen < 0f ? -1f : 1f;
         if (stick.LengthSquared() < 0.04f) stick = Vector2.Zero;
         float rise = stick.Y, side = stick.X * climbSide;
-        if (rise > 0.4f && TryLedge(wall, normal)) return;
+        if (rise > 0.4f && TryLedge(wall, normal, climbPace.Y, true)) return;
         // His hands need stone to go to.
         if (rise > 0f && !Grip(at + Vector3.Up * 1.9f, into, WallReach + 0.2f, out _, out _)) rise = 0f;
         if (side != 0f && !Grip(at + Vector3.Up * 1.3f + right * (0.45f * Mathf.Sign(side)), into, WallReach + 0.2f, out _, out _)) side = 0f;
@@ -455,15 +487,24 @@ public sealed partial class Player : CharacterBody3D
         if (rise < 0f && IsOnFloor()) Begin(PlayerAction.Free);
     }
 
-    void ClimbStep()
+    /// The pull takes up the speed he comes with and hands it on to the way over the edge: no stop in between.
+    void ClimbStep(Vector3 wish, float dt)
     {
-        GlobalPosition = actionTime < ClimbPull
-            ? climbFrom.Lerp(climbHang, Mathx.Smooth(0f, 1f, actionTime / ClimbPull))
-            : climbHang.Lerp(climbTo, Mathx.Clamp01((actionTime - ClimbPull) / ClimbOver));
+        Turn(climbInto, 720f, dt);
+        Vector3 over = (climbTo - climbHang) / ClimbOver;
+        if (actionTime < ClimbPull)
+        {
+            float t = actionTime / ClimbPull, t2 = t * t, t3 = t2 * t;
+            GlobalPosition = climbFrom * (2f * t3 - 3f * t2 + 1f) + Vector3.Up * (climbRush * ClimbPull * (t3 - 2f * t2 + t))
+                + climbHang * (3f * t2 - 2f * t3) + over * (ClimbPull * (t3 - t2));
+        }
+        else GlobalPosition = climbHang.Lerp(climbTo, Mathx.Clamp01((actionTime - ClimbPull) / ClimbOver));
         if (actionTime < ClimbPull + ClimbOver) return;
         fall = -2f;
         unsupported = 0f;
+        kicks = 0;
         Begin(PlayerAction.Free);
+        pace = wish * (Class.Run * 0.5f); // and he walks on
     }
 
     /// Nobody walks through the legs of a giant.
@@ -555,7 +596,7 @@ public sealed partial class Player : CharacterBody3D
     {
         PlayerAction now = Action;
         if (now != PlayerAction.Free) dashing = surging = false;
-        if (IsOnFloor()) { apex = GlobalPosition.Y; unsupported = 0f; }
+        if (IsOnFloor()) { apex = GlobalPosition.Y; unsupported = 0f; kicks = 0; }
         else { apex = Mathf.Max(apex, GlobalPosition.Y); unsupported += dt; }
 
         if (PlayerMoves.IsAttack(now))
@@ -610,13 +651,16 @@ public sealed partial class Player : CharacterBody3D
                 return Vector3.Zero;
 
             case PlayerAction.Climb:
-                ClimbStep();
+                ClimbStep(wish, dt);
                 return Vector3.Zero;
 
             case PlayerAction.Jump:
             case PlayerAction.Fall:
+            case PlayerAction.WallKick:
+                if (now == PlayerAction.WallKick) Turn(climbInto, 900f, dt);
                 if (wish.LengthSquared() > 0.04f) travel = travel.MoveToward(wish * Mathf.Max(3f, travel.Length()), AirSteer * dt);
-                if (input.Held("jump") && TryGrab(wish)) return Vector3.Zero;
+                if (TryKick(wish)) return travel;
+                if (TryGrab(wish, input.Held("jump"))) return Vector3.Zero;
                 if (TryBuffered(wish)) return travel;
                 if (actionTime > 0.1f && IsOnFloor()) Begin(PlayerAction.Free);
                 return travel;
