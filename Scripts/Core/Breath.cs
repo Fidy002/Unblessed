@@ -12,7 +12,8 @@ public sealed class Breath
     public const float Pause = 0.7f;
     const float PerSecond = 40f, LongPause = 1f;
 
-    public float Max = 100f;
+    float max = 100f;
+    public float Max { get => max; set { max = value; Left = Mathf.Min(Left, max); } }
     public float Left { get; private set; } = 100f;
     public bool Spent { get; private set; }
     public bool Ready => !Spent && Left > 0f;

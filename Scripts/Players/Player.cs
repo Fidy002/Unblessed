@@ -138,7 +138,7 @@ public sealed partial class Player : CharacterBody3D
 
     void Refresh()
     {
-        Health = Class.Health;
+        Health = MostHealth;
         Flasks = MostFlasks;
         gifts.Rest();
         System.Array.Fill(items, MostItems);
@@ -147,7 +147,7 @@ public sealed partial class Player : CharacterBody3D
         skillLeft = defianceLeft = 0f;
         ManaFlasks = Class.ManaFlasks;
         FillQuiver();
-        Mana = Class.Mana;
+        Mana = MostMana;
         drained = false;
         Ails.Clear();
         daze.Clear();
@@ -244,7 +244,7 @@ public sealed partial class Player : CharacterBody3D
         skillLeft -= dt;
         defianceLeft -= dt;
         if (Type.Shot != null) quiver = Mathf.Min(Type.Shot.Most, quiver + dt / Type.Shot.Back);
-        if (!IsDown) Mana = Mathf.Min(Class.Mana, Mana + Class.ManaBack * dt);
+        if (!IsDown) Mana = Mathf.Min(MostMana, Mana + Class.ManaBack * dt);
         OilLeft = Mathf.Max(0f, OilLeft - dt);
         daze.Tick(dt);
         gifts.Tick(dt);
@@ -701,7 +701,7 @@ public sealed partial class Player : CharacterBody3D
                 if (!applied && actionTime >= FlaskAt)
                 {
                     applied = true;
-                    if (drinksMana) { ManaFlasks--; Mana = Mathf.Min(Class.Mana, Mana + Class.ManaFlaskGives); }
+                    if (drinksMana) { ManaFlasks--; Mana = Mathf.Min(MostMana, Mana + Class.ManaFlaskGives); }
                     else { Flasks--; Mend(Class.FlaskHeals * (Gains.Has(BoonKind.SmallSips) ? Boons.SipShare : 1f)); MendAll(Gains.Value(BoonKind.SharedFlask), false); }
                 }
                 if (actionTime >= FlaskTime) Begin(PlayerAction.Free);
@@ -780,7 +780,7 @@ public sealed partial class Player : CharacterBody3D
         if (PlayerMoves.IsAirborne(Action) && next is not (PlayerAction.JumpAttack or PlayerAction.Item or PlayerAction.Draw)) return false;
         bool possible = next switch
         {
-            PlayerAction.Flask => wantsMana ? ManaFlasks > 0 && Mana < Class.Mana : Flasks > 0 && Health < Class.Health,
+            PlayerAction.Flask => wantsMana ? ManaFlasks > 0 && Mana < MostMana : Flasks > 0 && Health < MostHealth,
             PlayerAction.Defiance => Class.Defiance != null && defianceLeft <= 0f && Mana >= Class.Defiance.Mana,
             PlayerAction.Ultimate => Class.Ultimate != null && UltimateCharge >= 1f && Mana >= Class.Ultimate.Mana,
             PlayerAction.Item => Count(wantedItem) > 0,
@@ -1178,7 +1178,7 @@ public sealed partial class Player : CharacterBody3D
         if (!Mine || !IsDown) return;
         NearDeath = Mathf.Max(0f, NearDeath - damage);
         if (NearDeath > 0f) return;
-        Health = Class.Health * 0.4f;
+        Health = MostHealth * 0.4f;
         Breath.Fill();
         Begin(PlayerAction.Free);
     }

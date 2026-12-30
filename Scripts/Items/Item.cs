@@ -19,15 +19,16 @@ public sealed class Item
     public bool New { get; internal set; }
     /// What he has from the beginning. Never saved, and does nothing.
     public bool IsBasic { get; private init; }
+    public Rarity Rarity { get; init; }
     public readonly IReadOnlyList<Boon> Boons;
-    /// What it does, one short line for each boon.
+    /// What it does, one short line for each kind of boon.
     public IReadOnlyList<string> Lines
     {
         get
         {
-            var lines = new List<string>();
-            foreach (Boon boon in Boons) if (boon.Known(out BoonKind kind)) lines.Add(Unblessed.Boons.Text(kind, boon.Rank));
-            return lines;
+            var all = new BoonSet();
+            foreach (Boon boon in Boons) all.Add(boon);
+            return all.Lines;
         }
     }
 
@@ -40,6 +41,24 @@ public sealed class Item
         Place = place;
         Title = title;
         Boons = boons.ToArray();
+    }
+
+    /// For the way over the network. Whoever gets it has a piece of his own, with its own Id.
+    public Godot.Collections.Array Told
+    {
+        get
+        {
+            var told = new Godot.Collections.Array { Place, Title, (int)Rarity };
+            foreach (Boon boon in Boons) { told.Add(boon.Kind); told.Add(boon.Rank); }
+            return told;
+        }
+    }
+
+    public static Item From(Godot.Collections.Array told)
+    {
+        var boons = new List<Boon>();
+        for (int i = 3; i + 1 < told.Count; i += 2) boons.Add(new Boon(told[i].AsString(), told[i + 1].AsInt32()));
+        return new Item(told[0].AsString(), told[1].AsString(), boons, null) { Rarity = (Rarity)told[2].AsInt32() };
     }
 
     public static Item Basic(Slot slot, string title) => new(slot, title, Array.Empty<Boon>(), "basic:" + slot) { IsBasic = true };

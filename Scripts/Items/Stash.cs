@@ -142,7 +142,11 @@ public sealed class Stash
                 {
                     var boons = new List<Boon>();
                     foreach (Godot.Collections.Dictionary boon in it["boons"].AsGodotArray<Godot.Collections.Dictionary>()) boons.Add(new Boon(boon["kind"].AsString(), boon["rank"].AsInt32()));
-                    read.Items.Add(new Item(it["slot"].AsString(), it["title"].AsString(), boons, it["id"].AsString()) { New = it["fresh"].AsBool() });
+                    read.Items.Add(new Item(it["slot"].AsString(), it["title"].AsString(), boons, it["id"].AsString()) 
+                    {
+                        New = it["fresh"].AsBool(),
+                        Rarity = it.TryGetValue("rarity", out Variant told) && Enum.TryParse(told.AsString(), out Rarity rarity) && Enum.IsDefined(rarity) ? rarity : Rarities.Guess(boons)
+                    });
                 }
                 foreach (Godot.Collections.Dictionary at in all["worn"].AsGodotArray<Godot.Collections.Dictionary>()) read.Worn.Add(new Place { Slot = at["slot"].AsString(), Id = at["id"].AsString() });
                 return read;
@@ -160,7 +164,7 @@ public sealed class Stash
         {
             var boons = new Godot.Collections.Array();
             foreach (Boon boon in item.Boons) boons.Add(new Godot.Collections.Dictionary { ["kind"] = boon.Kind, ["rank"] = boon.Rank });
-            items.Add(new Godot.Collections.Dictionary { ["id"] = item.Id, ["slot"] = item.Place, ["title"] = item.Title, ["fresh"] = item.New, ["boons"] = boons });
+            items.Add(new Godot.Collections.Dictionary { ["id"] = item.Id, ["slot"] = item.Place, ["title"] = item.Title, ["fresh"] = item.New, ["rarity"] = item.Rarity.ToString(), ["boons"] = boons });
         }
         var worn = new Godot.Collections.Array();
         foreach (Place place in kept.Worn) worn.Add(new Godot.Collections.Dictionary { ["slot"] = place.Slot, ["id"] = place.Id });
