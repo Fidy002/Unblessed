@@ -4,8 +4,8 @@ using Godot;
 
 namespace Unblessed;
 
-/// A stray's visible body: one closed skin on bones, moved without a single clip. A hand or foot that stands keeps its spot on the
-/// ground; the spine sways after the limbs, and every change of posture is damped. How each kind holds itself: StrayStance. Eyes have opened in its flesh wherever they liked,
+/// A stray's visible body: one closed skin on bones. How it moves are clips, see StrayMoves; on top of them a hand or foot that stands
+/// keeps its spot on the ground, limbs are as long as they have grown, the head looks for people and blows shake it. What else is peculiar to a kind: StrayStance. Eyes have opened in its flesh wherever they liked,
 /// on no two of them in the same places. Purely local presentation. Bodies: Art/Strays.
 /// This node is the frame of the body: its feet, turned the way it looks, as large as it is. Everything below lives in there.
 public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
@@ -38,12 +38,13 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         public Bone upper, lower, end;
         public LimbShape shape;
         public bool arm;
-        public float side, scale, walk, run; // side: 1 right. walk, run: when in the cycle it is its turn
+        public float side, scale;            // side: 1 right
         public Quaternion limp;              // how its end lay on the bone before when it fell
-        public Vector3 socket, home;         // socket: from the waist
-        public Vector3 foot, from, tip;      // in the world: where it stands, where it set off from; tip: its last joint, as drawn
-        public Quaternion turn = Quaternion.Identity, turnFrom = Quaternion.Identity;
-        public float swing = 1f;             // 1: it stands
+        public Vector3 socket;               // from the waist
+        public Vector3 foot, spot, tip;      // in the world. spot: where it stands. tip: its last joint, as drawn
+        public Vector3 off, offPace;         // how far it is from where the clip has it
+        public float ground, groundPace, turn, turnPace, spotYaw, free; // turn: the same in degrees. free: how little it cares for the ground
+        public bool stands;
     }
 
     /// A bone at a joint that turns half as far as the joint is bent, so that the skin rounds it and does not buckle.
@@ -81,14 +82,13 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
     MultiMesh mounds, balls, lids;
     float[] moundsAt, ballsAt, lidsAt;
     StrayStance stance;
-    StrayMove move;
+    StrayMoves moves;
     StrayAct act;
     StrayShape shape;
     StrayGenome g;
     AttackDef attack;
-    Posture now, pace; // pace: how fast each part of it is changing
-    float time, freeze, size, beat, cycle, run, runPace, loose, loosePace, aloft, aloftPace, yawRate, tick;
-    float twist, twistPace, roll, rollPace, sway, swayPace, glance, glancePace, swings, gape;
+    float time, freeze, size, beat, cycle, run, runPace, moving, movingPace, going, goingPace, aloft, aloftPace, yawRate, glance, glancePace;
+    Quaternion chews = Quaternion.Identity; // the jaw, seen from the head
     bool attacking, dead, known, wasUp;
     Vector3 lastPosition, velocity, lean, leanPace, shake, shakePace, wind, windPace;
     float lastYaw;
@@ -146,7 +146,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
     static StrayShape Named(string name) => shapes.TryGetValue(name, out StrayShape s) ? s : shapes[name] = GD.Load<StrayShape>($"res://Art/Strays/{name}/{name}.tres");
 
     /// One of the bodies of its kind.
-    static StrayShape Drawn(StrayGenome g) => g.Kind switch
+    public static StrayShape ShapeOf(StrayKind kind) => kind switch
     {
         StrayKind.Wolf => Named("Wolf"),
         StrayKind.Sexton => Named("Sexton"),
@@ -181,17 +181,17 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         g = genome;
         stance = StrayStance.Of(g.Kind);
         act = g.Acts[0];
-        move = stance.moves[act];
         size = g.Size;
         attack = g.Attack;
-        now = stance.still;
-        loose = stance.upright ? 1f : 0f;
         TopLevel = true;
         here = frameAt = at;
         facing = Mathx.Yaw(yaw);
 
-        shape = Drawn(g);
+        shape = ShapeOf(g.Kind);
         Skin(coat);
+        Skeleton3D puppet = StrayPuppet.Make(skeleton, shape, stance);
+        AddChild(puppet);
+        moves = new StrayMoves(g.Kind, puppet, stance.upright);
         pelvis = bones["pelvis"];
         chest = bones["chest"];
         neck = bones["neck"];
@@ -211,9 +211,8 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
             limbs.Add(new Limb
             {
                 shape = new LimbShape(arm ? shape.Arm : shape.Leg), arm = arm, side = side, scale = scale,
-                socket = new Vector3(socket.X * side, socket.Y, socket.Z), home = Out(arm ? stance.hand : stance.foot, side),
-                upper = bones[name + "upper"], lower = bones[name + "lower"], end = bones.GetValueOrDefault(name + "end"),
-                walk = arm == side > 0f ? 0f : 0.5f, run = (arm ? 0f : 0.48f) + (side > 0f ? 0f : 0.1f)
+                socket = new Vector3(socket.X * side, socket.Y, socket.Z),
+                upper = bones[name + "upper"], lower = bones[name + "lower"], end = bones.GetValueOrDefault(name + "end")
             });
             AddHalf(name + "root", arm ? "chest" : "pelvis", name + "upper");
             AddHalf(name + "bend1", name + "upper", name + "lower");
@@ -234,6 +233,14 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         wade.Add(() => World(chest.At), 0.2f * size);
         wade.Add(() => World(head.At), 0.13f * size);
         Step(0f, at, yaw);
+    }
+
+    /// How much larger than in its mesh this bone is on every one of this kind.
+    internal static Vector3 SizeOf(string bone, StrayStance stance)
+    {
+        bool arm = bone.StartsWith("arm");
+        if (!arm && !bone.StartsWith("bein")) return bone == "chest" ? stance.trunk : Vector3.One;
+        return Slim(arm ? stance.arms : stance.legs, bone.EndsWith("end") ? Mathf.Sqrt(stance.thin) : stance.thin);
     }
 
     static Vector3 Slim(float length, float thick) => new(length * thick, length, length * thick);
@@ -354,7 +361,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
     {
         act = which;
         attack = g.Blow(act);
-        move = stance.moves[act];
+        moves.Begin(act);
         attacking = true;
         time = 0f;
     }
@@ -453,7 +460,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         foreach (Limb l in limbs)
             if (l.end != null) { l.end.At = l.lower.Point(Vector3.Down * l.shape.Second); l.end.Turn = l.lower.Turn * l.limp; }
         Bend();
-        if (jaw != null) Chew(dt, 22f);
+        if (jaw != null) Chew(chews.Slerp(Mathx.Turn(22f, Mathx.Right), Mathx.Fade(24f, dt)));
         Trail(dt);
         Burn(dt);
         foreach (Eye e in eyes) Blink(e, 0.38f, dt);
@@ -500,7 +507,6 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
     public void Step(float dt, Vector3 at, float yaw)
     {
         trail.Draw(dt);
-        tick = dt;
         if (dead) { Lie(dt); wade.Step(dt); return; }
         if (freeze > 0f) { freeze -= dt; return; }
         here = at;
@@ -510,7 +516,6 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
             known = true;
             lastPosition = here;
             lastYaw = yaw;
-            foreach (Limb l in limbs) { l.foot = OnGround(Home(l)); l.turn = Planted(l); }
         }
         if (dt > 0f)
         {
@@ -521,14 +526,13 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         lastYaw = yaw;
         beat += dt;
         if (attacking && (time += dt) >= attack.Duration) attacking = false;
-        bool up = attacking && move.flies && time >= attack.Windup && time < attack.Windup + attack.Active;
+        bool up = attacking && act is StrayAct.Leap or StrayAct.Dart && time >= attack.Windup && time < attack.Windup + attack.Active;
 
-        Hold(up, dt);
         Walk(up, dt);
         Carry(dt);
-        foreach (Limb l in limbs) Reach(l);
+        for (int i = 0; i < limbs.Count; i++) Reach(limbs[i], i);
         Bend();
-        if (jaw != null) Chew(dt, now.jaw);
+        if (jaw != null) Chew(moves.Jaw.LocalRotation);
         Trail(dt);
         Burn(dt);
         Gaze(dt);
@@ -537,100 +541,80 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         wade.Step(dt);
         if (wasUp && !up && dt > 0f)
         {
-            pace.pelvis.Y -= 3.6f * stance.still.pelvis.Y; // it lands on all of them and sinks in
             Dust.Burst(here, 0.4f * size);
             Sfx.Play(Sound.PawLand, here, 0.3f, Deep);
         }
         wasUp = up;
     }
 
-    /// Which posture it is on its way to, and how quickly.
-    void Hold(bool up, float dt)
-    {
-        Posture goal = Dozes ? stance.lies : stance.still;
-        float quick = Dozes ? 0.45f : 0.16f, free = stance.upright ? 1f : 0f;
-        if (attacking)
-        {
-            // What holds its blow back has gathered itself long before.
-            float gather = Mathx.Smooth(0f, 1f, time / ((attack.Windup - attack.Hold) * 0.6f)), since = time - attack.Windup;
-            if (since < 0f)
-            {
-                goal = Posture.Mix(stance.still, move.gathers, gather);
-                quick = 0.1f;
-                if (move.lifts) free = Mathf.Max(free, gather);
-            }
-            else if (since < attack.Active) { goal = move.strikes; quick = move.quick; if (move.lifts || move.flies) free = 1f; }
-            else if (since < attack.Active + 0.24f) { goal = move.ends; quick = move.settles; if (move.lifts) free = 1f; }
-            else quick = stance.upright ? 0.28f : 0.2f; // it gathers itself again, slowly
-        }
-        float d = Mathf.Max(dt, 1e-5f);
-        float To(float from, float to, ref float speed) => Mathx.Damp(from, to, ref speed, quick, d);
-        Vector3 Toward(Vector3 from, Vector3 to, ref Vector3 speed) => Mathx.Damp(from, to, ref speed, quick, d);
-        now.pelvis = Toward(now.pelvis, goal.pelvis, ref pace.pelvis);
-        now.hand = Toward(now.hand, goal.hand, ref pace.hand);
-        now.foot = Toward(now.foot, goal.foot, ref pace.foot);
-        now.apart = Toward(now.apart, goal.apart, ref pace.apart);
-        now.sit = To(now.sit, goal.sit, ref pace.sit);
-        now.chest = To(now.chest, goal.chest, ref pace.chest);
-        now.neck = To(now.neck, goal.neck, ref pace.neck);
-        now.nod = To(now.nod, goal.nod, ref pace.nod);
-        now.grip = To(now.grip, goal.grip, ref pace.grip);
-        now.jaw = To(now.jaw, goal.jaw, ref pace.jaw);
-        loose = Mathx.Damp(loose, free, ref loosePace, free > loose ? 0.08f : 0.07f, d);
-        aloft = Mathx.Damp(aloft, up ? 1f : 0f, ref aloftPace, 0.05f, d);
-    }
-
     /// How loudly it treads, and how deep that sounds. Pilgrims creep: one hears them late.
     float Tread => g.Kind switch { StrayKind.Sexton => 0.14f, StrayKind.Pilgrim => 0.05f, _ => 0.07f };
     float Deep => (g.Kind switch { StrayKind.Sexton => 0.8f, StrayKind.Wolf => 1.1f, _ => 1f }) / Mathf.Sqrt(size);
 
-    Vector3 Home(Limb l) => here + facing * (l.home * size);
-    Quaternion Planted(Limb l) => (facing * Mathx.Yaw((l.arm ? 12f : 16f) * stance.splay * l.side)).Normalized();
-    Vector3 OnGround(Vector3 at) => new(at.X, Floor.Under(at, 0.7f, 0.9f, out float ground) ? ground : here.Y, at.Z);
-
-    /// Slowly it walks crosswise, one hand with the other side's foot. Fast it bounds: both hands, then both feet.
+    /// The clips move it; its feet stay where they have come down until the clip lifts them again.
     void Walk(bool up, float dt)
     {
+        const float Slowest = 1.1f; // rounds a second
+        float d = Mathf.Max(dt, 1e-5f);
         Vector3 flat = velocity.Flat();
-        float speed = flat.Length(), effort = (speed + Mathf.Abs(yawRate) * Mathx.Rad * 0.35f) / size;
-        run = Mathx.Damp(run, Mathx.Inverse(stance.runs.X, stance.runs.Y, speed / size), ref runPace, 0.25f, Mathf.Max(dt, 1e-5f));
-        float cadence = Mathf.Max(1.1f, effort / Mathx.Lerp(stance.stride.X, stance.stride.Y, run)), stands = Mathx.Lerp(stance.stands.X, stance.stands.Y, run), lasts = (1f - stands) / cadence;
-        bool going = effort > 0.2f;
-        foreach (Limb l in limbs) if (!l.arm || !stance.upright) going |= l.swing < 1f || Away(l) > 0.13f * size;
-        if (going && !up) cycle = Mathx.Repeat(cycle + cadence * dt, 1f);
+        float speed = flat.Length() / size, effort = speed + Mathf.Abs(yawRate) * Mathx.Rad * 0.35f / size;
+        run = Mathx.Damp(run, Mathx.Inverse(stance.runs.X, stance.runs.Y, speed), ref runPace, 0.25f, d);
+        bool goes = effort > 0.2f;
+        foreach (Limb l in limbs) goes |= l.stands && (l.off.Flat().Length() > 0.13f * size || Mathf.Abs(l.turn) > 35f); // it has turned or been pushed away from its feet
+        moving = Mathx.Damp(moving, goes && !up ? Mathx.Lerp(0.5f, 1f, Mathx.Clamp01(speed / 1.2f)) : 0f, ref movingPace, 0.1f, d);
+        float stride = moves.Stride(run), cadence = Mathf.Max(Slowest, effort / stride);
+        if (!up && moving > 0.01f) cycle = Mathx.Repeat(cycle + cadence * dt, 1f);
+        // Its steps go the way it does, whichever way it looks.
+        if (speed > 0.3f) going = Mathx.DampAngle(going, Mathx.YawOf(facing.Inverse() * flat), ref goingPace, 0.12f, d);
+        float reach = Mathf.Min(speed / (cadence * stride * Mathf.Max(moving, 0.3f)), 1.4f);
+        moves.Pose(dt, beat, cycle, moving, run, Dozes && !attacking, reach, Mathx.Yaw(going), attacking ? time : -1f, attack);
+        aloft = Mathx.Damp(aloft, up ? 1f : 0f, ref aloftPace, 0.05f, d);
 
-        foreach (Limb l in limbs)
+        float travels = Mathx.Clamp01(speed), yaw = Mathx.YawOf(facing * Mathx.Ahead);
+        for (int i = 0; i < limbs.Count; i++)
         {
-            if (up || l.arm && loose > 0.5f)
+            Limb l = limbs[i];
+            if (l.arm && stance.upright) { l.free = 1f; continue; }
+            float raised = moves.Raised(i), lets = moves.Share * Mathx.Smooth(0f, 0.12f, raised);
+            l.free = Mathf.Max(lets, aloft);
+            // While it is on its way it goes on stepping with whatever its blow leaves on the ground.
+            float strikes = moves.Share * Mathx.Lerp(1f, 1f - travels, 1f - Mathx.Smooth(0f, 0.08f, raised));
+            Vector3 goal = here + facing * (Mathx.Lerp(moves.Stepped(i), moves.Tip(i).Flat(), strikes) * size);
+            float high = Mathx.Lerp(moves.Lifted(i), raised, strikes);
+            bool stands = l.free < 0.3f && high < 0.002f, first = l.spot == default && l.foot == default;
+            if (first)
             {
-                // It has let go of the ground. Where it comes down again is below where it is by then.
-                l.swing = 1f;
-                if (!l.arm || !stance.upright) l.foot = OnGround(new Vector3(l.tip.X, here.Y, l.tip.Z));
-                l.turn = Planted(l);
-                continue;
+                l.foot = goal;
+                l.ground = Under(goal);
             }
-            float turn = Mathx.Repeat(cycle + Mathx.Lerp(l.walk, l.run, run), 1f) - stands;
-            if (l.swing >= 1f && going && turn > 0f && turn < 0.5f * (1f - stands) && (effort > 0.2f || Away(l) > 0.04f * size))
+            if (stands && !l.stands)
             {
-                l.swing = 0f;
-                l.from = l.foot;
-                l.turnFrom = l.turn;
+                l.spot = l.foot;
+                l.spotYaw = yaw + l.turn;
+                if (!first && speed * size > 0.5f) Sfx.Play(Snow.At(l.foot) ? Sound.PawSnow : Floor.Soft(l.foot) ? Sound.PawSoft : Sound.PawStone, l.foot, Tread * (l.arm ? 1f : 0.7f) * Mathx.Lerp(0.7f, 1.2f, run), Deep);
             }
-            if (l.swing >= 1f) continue;
-            l.swing = Mathf.Min(1f, l.swing + dt / lasts);
-            float left = (1f - l.swing) * lasts;
-            // Ahead of its place by half of what the body will travel while it stands.
-            Vector3 ahead = Mathx.Clamp(flat * (stands / cadence * 0.5f), 0.4f * size), goal = OnGround(Home(l) + flat * left + ahead);
-            float t = l.swing * l.swing * (3f - 2f * l.swing), high = Mathf.Sin(l.swing * Mathf.Pi);
-            l.foot = Mathx.Lerp(l.from, goal, t) + Vector3.Up * (high * high * Mathx.Lerp(0.13f, 0.2f, run) * size);
-            l.turn = l.turnFrom.Slerp(Planted(l), t).Normalized();
-            if (l.swing >= 1f && speed > 0.5f) Sfx.Play(Snow.At(l.foot) ? Sound.PawSnow : Floor.Soft(l.foot) ? Sound.PawSoft : Sound.PawStone, l.foot, Tread * (l.arm ? 1f : 0.7f) * Mathx.Lerp(0.7f, 1.2f, run), Deep);
+            l.stands = stands;
+            if (stands)
+            {
+                l.off = Mathx.Clamp((l.spot - goal).Flat(), 0.6f * size);
+                l.turn = Mathx.DeltaAngle(yaw, l.spotYaw);
+                l.offPace = Vector3.Zero;
+                l.turnPace = 0f;
+            }
+            else
+            {
+                l.off = Mathx.Damp(l.off, Vector3.Zero, ref l.offPace, 0.07f, d);
+                l.turn = Mathx.Damp(l.turn, 0f, ref l.turnPace, 0.07f, d);
+            }
+            Vector3 at = goal + l.off;
+            l.ground = Mathx.Damp(l.ground, Under(at), ref l.groundPace, 0.04f, d);
+            l.foot = new Vector3(at.X, l.ground + high * size, at.Z);
         }
 
-        float Away(Limb l) => (l.foot - Home(l)).Flat().Length();
+        float Under(Vector3 at) => Floor.Under(at, 0.7f, 0.9f, out float ground) ? ground : here.Y;
     }
 
-    /// The spine: it follows the hands, breathes, leans into its way and gives under blows.
+    /// The trunk as the clips have it. On top it leans into its way and gives under blows.
     void Carry(float dt)
     {
         float d = Mathf.Max(dt, 1e-5f);
@@ -640,26 +624,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         lean += leanPace * dt;
         shakePace += (shake * -150f - shakePace * 14f) * dt;
         shake = Mathx.Clamp(shake + shakePace * dt, 0.28f * size);
-
-        int lead = stance.upright ? 2 : 0;
-        Vector3 right = facing.Inverse() * (limbs[lead].foot - here) / size, left = facing.Inverse() * (limbs[lead + 1].foot - here) / size;
-        // On two legs the shoulders turn against the feet instead of along with the hands.
-        float held = stance.upright ? 0.6f : 1f - loose, turns = stance.upright ? -0.7f : stance.twist;
-        twist = Mathx.Damp(twist, Mathf.Clamp((left.Z - right.Z) * 24f, -13f, 13f) * held * turns, ref twistPace, 0.1f, d);
-        roll = Mathx.Damp(roll, Mathf.Clamp((right.Y - left.Y) * 45f, -8f, 8f) * held, ref rollPace, 0.12f, d);
-        sway = Mathx.Damp(sway, Mathf.Clamp((left.Y - right.Y) * 0.22f, -0.04f, 0.04f) * held, ref swayPace, 0.14f, d);
-
-        // Bounding, the hump rises over the hands and the pelvis swings in beneath it.
-        float bound = run * held, wave = cycle * 2f * Mathf.Pi, breath = Mathf.Sin(beat * (Dozes ? 1.1f : 1.9f));
-        float gather = attacking && time < attack.Windup ? time / attack.Windup : 0f;
-        float shiver = Mathf.Sin(beat * 31f) * 0.004f * gather;
-        Vector3 waist = now.pelvis + new Vector3(shiver - sway, breath * 0.007f + bound * 0.045f * Mathf.Sin(wave + 0.6f) + 0.39f * (g.Legs - 1f), bound * 0.05f * Mathf.Sin(wave - 0.9f));
-        float back = now.chest + lean.X + breath * 1.1f + bound * 7f * Mathf.Sin(wave - 0.5f);
-
         frameAt = here + shake;
-        pelvis.At = chest.At = waist;
-        pelvis.Turn = Euler(now.sit + lean.X * 0.5f - bound * 9f * Mathf.Sin(wave - 0.5f), -twist * 0.6f, lean.Z * 0.6f - roll * 0.5f);
-        chest.Turn = Euler(back, twist, lean.Z + roll);
 
         // The head keeps still while the body works beneath it, and listens with its whole skull.
         float side = 0f;
@@ -669,71 +634,63 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
             if (to.Z > -1f) side = Mathf.Clamp(Mathx.YawOf(to), -45f, 45f);
         }
         glance = Mathx.Damp(glance, side, ref glancePace, 0.22f, d);
+
+        pelvis.At = chest.At = moves.Pelvis.Position + Vector3.Up * (0.39f * (g.Legs - 1f));
+        pelvis.Turn = Euler(lean.X * 0.5f, 0f, lean.Z * 0.6f) * moves.Pelvis.Rotation;
+        chest.Turn = Euler(lean.X, 0f, lean.Z) * moves.Chest.Rotation;
         neck.At = chest.Point(shape.Neck);
-        neck.Turn = Euler(now.neck + back * 0.5f, twist * 0.4f + glance * 0.35f, roll * 0.4f);
+        neck.Turn = Euler(lean.X * 0.5f, glance * 0.35f, 0f) * moves.Neck.Rotation;
         head.At = neck.At + neck.Turn * shape.Nape;
-        head.Turn = Euler(now.nod + back * 0.2f + Mathf.Sin(beat * 1.3f) * 2.5f, glance + Mathf.Sin(beat * 0.8f) * 6f * held, Mathf.Sin(beat * 0.57f) * 9f * held);
+        head.Turn = Euler(lean.X * 0.2f, glance, 0f) * moves.Head.Rotation;
     }
 
-    /// From its socket to where it stands or is held: two bones and what is at their end.
-    void Reach(Limb l)
+    /// From its socket to where it stands or is held: two bones and what is at their end. They bend and turn as in the clip.
+    void Reach(Limb l, int which)
     {
+        Joint first = moves.Uppers[which], second = moves.Lowers[which], third = moves.Ends[which];
+        Vector3 from = first.Position, bends = second.Position, to = third.Position;
         Bone on = l.arm ? chest : pelvis;
         Vector3 root = on.At + on.Turn * l.socket;
-        float free = l.arm ? loose : aloft, a = l.shape.First * l.scale, b = l.shape.Second * l.scale;
-        Vector3 stood = Frame(l.foot) + Vector3.Up * (l.shape.Rise * l.scale), held = Out(l.arm ? Hand(l) : now.foot, l.side);
-        Vector3 line = Mathx.Lerp(stood, held, free) - root;
+        float a = l.shape.First * l.scale, b = l.shape.Second * l.scale;
+        float rise = l.shape.Rise * l.scale;
+        Vector3 stood = Frame(l.foot) + Vector3.Up * rise;
+        // Where the trunk is low, a foot does not swing through so high that the limb would have to fold up.
+        float drop = Mathf.Sqrt(Mathf.Max(0f, 0.25f * (a + b) * (a + b) - (stood - root).Flat().LengthSquared())), sole = Frame(l.foot with { Y = l.ground }).Y + rise;
+        stood.Y = Mathf.Max(Mathf.Min(stood.Y, root.Y - drop), Mathf.Min(stood.Y, sole));
+        Vector3 line = (l.free < 1f ? Mathx.Lerp(stood, to, l.free) : to) - root;
         float length = Mathf.Clamp(line.Length(), 0.3f * (a + b), (a + b) * 0.995f);
         line = line.Normalized();
-        Vector3 end = root + line * length, pole = Out(l.arm ? stance.elbow : stance.knee, l.side);
+        // A limb that is almost straight does not say which way it bends.
+        Vector3 end = root + line * length, pole = Mathx.FromTo(to - from, line) * Mathx.OnPlane(bends - from + Out(l.arm ? stance.elbow : stance.knee, l.side) * 0.05f, (to - from).Normalized());
         float cos = Mathf.Clamp((a * a + length * length - b * b) / (2f * a * length), -1f, 1f);
-        Vector3 joint = root + line * (a * cos) + Mathx.OnPlane(pole, line).Normalized() * (a * Mathf.Sqrt(1f - cos * cos)), front = Out(new Vector3(0.35f, 0.2f, 1f), l.side);
+        Vector3 joint = root + line * (a * cos) + Mathx.OnPlane(pole, line).Normalized() * (a * Mathf.Sqrt(1f - cos * cos));
         l.upper.At = root;
-        l.upper.Turn = Hang(joint - root, front);
+        l.upper.Turn = Mathx.FromTo(bends - from, joint - root) * first.Rotation;
         l.lower.At = joint;
-        l.lower.Turn = Hang(end - joint, front);
+        l.lower.Turn = Mathx.FromTo(to - bends, end - joint) * second.Rotation;
         l.tip = World(end);
         if (l.end == null) return;
-        // On the ground the palm lies flat; on its way the fingers trail; in the air it is bent back from the arm.
-        Quaternion flat = (facing.Inverse() * l.turn).Normalized(), lower = l.lower.Turn;
-        float trails = Mathf.Sin(Mathx.Clamp01(l.swing) * Mathf.Pi);
-        Quaternion rests = (flat * Mathx.Turn(l.arm ? stance.palm + stance.palmTrails * trails : stance.footTrails * trails, Mathx.Right)).Normalized();
-        Quaternion hangs = (lower * Mathx.Turn(l.arm ? now.grip : 28f, Mathx.Right)).Normalized();
-        if (l.arm && now.grip < -60f) hangs = hangs.Slerp(rests, Mathx.Inverse(-60f, -82f, now.grip)).Normalized();
         l.end.At = end;
-        l.end.Turn = rests.Slerp(hangs, Mathx.Clamp01(free));
+        l.end.Turn = (Mathx.Yaw(l.turn) * third.Rotation).Normalized().Slerp((l.lower.Turn * third.LocalRotation).Normalized(), l.free);
     }
 
-    /// Where a loose hand is held. Hanging arms swing against the legs, a little late.
-    Vector3 Hand(Limb l)
+    /// The lower jaw, as it sits on the head.
+    void Chew(Quaternion turn)
     {
-        Vector3 at = now.hand;
-        if (l.side < 0f) at += now.apart;
-        if (!stance.upright) return at;
-        float pendulum = attacking ? 0f : Mathx.Clamp01(velocity.Flat().Length() / (1.6f * size));
-        swings = Mathx.Lerp(swings, pendulum, Mathx.Fade(5f, tick));
-        float along = Mathf.Sin((cycle + (l.side > 0f ? 0.5f : 0f) - 0.12f) * 2f * Mathf.Pi);
-        return at + new Vector3(0f, 0.03f * along * along, 0.17f * along) * swings + new Vector3(0f, 0f, 0.012f * Mathf.Sin(beat * 1.3f + l.side));
-    }
-
-    /// The lower jaw: open is down.
-    void Chew(float dt, float open)
-    {
-        gape = Mathx.Lerp(gape, open + (dead ? 0f : 3f + 3f * Mathf.Sin(beat * 7f) * (attacking ? 0f : 1f)), Mathx.Fade(24f, dt));
+        chews = turn.Normalized();
         jaw.At = head.Point(shape.Jaw);
-        jaw.Turn = head.Turn * Mathx.Turn(gape, Mathx.Right);
+        jaw.Turn = head.Turn * chews;
     }
 
-    /// Each link of the tail comes after the one before, later the further out it is.
+    /// Each link of the tail wants to be where the clip has it, and comes there later the further out it is.
     void Trail(float dt)
     {
         if (tail.Count == 0) return;
         Vector3 at = pelvis.Point(shape.Tail);
-        Quaternion seat = (facing * pelvis.Turn).Normalized();
-        float wag = dead ? 0f : Mathf.Sin(beat * (attacking ? 9f : 2.6f)) * (attacking ? 0.12f : 0.3f), lifts = dead ? -0.6f : Mathx.Lerp(-0.75f, -0.12f, run) + (attacking ? 0.35f : 0f);
+        Quaternion seat = (facing * pelvis.Turn).Normalized(), clip = (seat * moves.Pelvis.Rotation.Inverse()).Normalized();
         for (int i = 0; i < tail.Count; i++)
         {
-            Vector3 goal = seat * new Vector3(wag * (i + 1) * 0.5f, lifts + 0.22f * i, -1f).Normalized(), pace = tailPaces[i];
+            Vector3 goal = dead ? seat * new Vector3(0f, -0.6f + 0.22f * i, -1f).Normalized() : clip * (moves.Tail[i].Rotation * Vector3.Down), pace = tailPaces[i];
             Vector3 way = Mathx.Damp(tailWays[i], goal, ref pace, 0.07f + 0.05f * i, Mathf.Max(dt, 1e-5f)).Normalized();
             tailWays[i] = way;
             tailPaces[i] = pace;

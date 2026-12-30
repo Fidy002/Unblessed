@@ -32,7 +32,7 @@ public sealed partial class HeroRig
         Type = type;
         held = new HeldWeapon(type, figure, this) { Guards = !twoHanded };
         stance?.Rest();
-        stance = Stance.For(type, figure);
+        stance = Stance.For(type, figure, mixer);
     }
 
     public void SetTwoHanded(bool value) { twoHanded = value; held.Guards = !value; }

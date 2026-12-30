@@ -6,7 +6,7 @@ using Godot;
 namespace Unblessed;
 
 /// An arm that should not be there and has a will of its own: see ArmWhims. It also swings when he walks and
-/// strikes when he strikes, a little later than the arm it takes after.
+/// strikes when he strikes, a little later than the arm it takes after. What it does of its own are clips, see ArmClips.
 public sealed class SpareArm
 {
     /// How fast it follows its whims, and how far it moves.
@@ -18,7 +18,8 @@ public sealed class SpareArm
         public Quaternion rest;
         public Vector3 close, splay; // the axes it bends about, in its own space
         public float most, wide;     // degrees when shut, degrees when spread
-        public int which;
+        public int which, clip; // clip: which joint that is in the clips
+        public Quaternion made;  // its rest, as seen from the arm
     }
 
     static readonly string[] Names = { "thumb", "index", "middle", "ring", "pinky" };
@@ -29,7 +30,11 @@ public sealed class SpareArm
     public Joint Hand { get; private set; }
 
     readonly List<Finger> fingers = new();
-    Vector3 upperAlong, foreAlong, foreFold, handAlong, handBend, handPalm; // in the space of the bone they turn
+    readonly ArmClips clips = ArmClips.All;
+    int upperClip, foreClip, handClip;
+    Vector3 handAlong, handPalm; // in the space of the hand
+    Quaternion upperMade, foreMade, handMade; // their rest, as seen from the arm
+    bool lefty;
     Quaternion upperRest, foreRest, handRest, swing = Quaternion.Identity, facing = Quaternion.Identity;
     float side, delay, lift, fist = 0.8f;
     bool crossed;
@@ -71,13 +76,13 @@ public sealed class SpareArm
         Hand = Find("hand");
         Vector3 palm = -Body.Root.Up, thumbwards = Body.Root.Forward, knuckles = Find("middle_01").Position;
         side = -Mathf.Sign(Body.Root.InverseTransformPoint(Hand.Position).X);
-        Vector3 upper = (Fore.Position - Upper.Position).Normalized(), fore = (Hand.Position - Fore.Position).Normalized(), hand = (knuckles - Hand.Position).Normalized();
+        Vector3 hand = (knuckles - Hand.Position).Normalized();
         static Vector3 Own(Joint bone, Vector3 axis) => (Mathx.Inverse(bone.Rotation) * axis).Normalized();
-        upperAlong = Own(Upper, upper);
-        foreAlong = Own(Fore, fore);
-        foreFold = Own(Fore, Mathx.Cross(fore, thumbwards));
+        lefty = Hand.Name.EndsWith("_l");
+        Quaternion Made(Joint bone) => Body.Rest[bone.Index].Basis.GetRotationQuaternion();
+        (upperMade, foreMade, handMade) = (Made(Upper), Made(Fore), Made(Hand));
+        (upperClip, foreClip, handClip) = (clips.IndexOf(Upper.Name), clips.IndexOf(Fore.Name), clips.IndexOf(Hand.Name));
         handAlong = Own(Hand, hand);
-        handBend = Own(Hand, Mathx.Cross(hand, palm));
         handPalm = Own(Hand, palm);
         palmLong = Mathx.Distance(Hand.Position, knuckles) / Hand.Scale;
         grown = Upper.LocalScale;
@@ -93,11 +98,14 @@ public sealed class SpareArm
                 Vector3 towards = f > 0 ? palm : knuckles + palm * (0.35f * Mathx.Distance(Hand.Position, knuckles)) - it.Position;
                 fingers.Add(new Finger
                 {
-                    it = it, rest = it.LocalRotation, which = f, most = f > 0 ? Shut[j] : ShutThumb[j], wide = j == 0 ? Wide[f] : 0f,
+                    it = it, rest = it.LocalRotation, clip = clips.IndexOf(it.Name), made = Made(it), which = f, most = f > 0 ? Shut[j] : ShutThumb[j], wide = j == 0 ? Wide[f] : 0f,
                     close = Own(it, Mathx.Cross(along, towards)), splay = Own(it, Mathx.Cross(along, thumbwards))
                 });
             }
     }
+
+    /// A turn from the clips as this arm makes it, about its own bone.
+    Quaternion Own(Quaternion moved, Quaternion made) => (made.Inverse() * (lefty ? ArmClips.Mirrored(moved) : moved) * made).Normalized();
 
     /// strike, open and limp run from 0 to 1: he attacks, he threatens, he is stunned.
     public void Pose(float dt, float strike, float open, float limp)
@@ -118,27 +126,34 @@ public sealed class SpareArm
         Quaternion outward = Mathx.Between(swing, Quaternion.Identity, 0.45f * strike);
         float up = lift * (1f - 0.6f * Mathf.Max(strike, limp));
         // Up and sideways as seen from where it grows, not from his chest.
-        Quaternion aim = Mathx.Turn(-side * whims[ArmWhims.Move.Sweep] * will, Vector3.Up) * Mathx.Turn(side * (up + whims[ArmWhims.Move.Raise] * will), Mathx.Ahead);
+        // Swinging the arm and rolling it are two things: the one is seen from where it grows, the other goes along with it.
+        Quaternion moved = Mathx.Part(lefty ? ArmClips.Mirrored(whims[upperClip]) : whims[upperClip], will);
+        Vector3 along = Mathx.Right * (lefty ? -1f : 1f), goes = moved * along;
+        Quaternion swings = Mathx.FromTo(along, goes), rolls = swings.Inverse() * moved;
+        Quaternion aim = Mathx.Turn(-side * whims.Aside * will, Vector3.Up) * swings * Mathx.Turn(side * (up + whims.High * will), Mathx.Ahead);
         shoulder = turned * aim * shoulder * Mathx.Inverse(turned) * outward;
 
         Quaternion upperAt = body * shoulder * upperRest, foreAt = body * shoulder * elbow * foreRest, handAt = body * shoulder * elbow * wrist * handRest;
-        float turn = -side * 0.5f * whims[ArmWhims.Move.Turn] * will;
-        Upper.Rotation = upperAt * Mathx.Turn(-side * whims[ArmWhims.Move.Roll] * will, upperAlong);
-        Fore.Rotation = Upper.Rotation * Mathx.Inverse(upperAt) * foreAt * Mathx.Turn(whims[ArmWhims.Move.Elbow] * will, foreFold) * Mathx.Turn(turn, foreAlong);
-        Hand.Rotation = Fore.Rotation * Mathx.Inverse(foreAt) * handAt * Mathx.Turn(turn, handAlong) * Mathx.Turn(whims[ArmWhims.Move.Bend] * will, handBend);
+        Upper.Rotation = upperAt * (upperMade.Inverse() * rolls * upperMade);
+        Fore.Rotation = Upper.Rotation * Mathx.Inverse(upperAt) * foreAt * Mathx.Part(Own(whims[foreClip], foreMade), will);
+        Hand.Rotation = Fore.Rotation * Mathx.Inverse(foreAt) * handAt * Mathx.Part(Own(whims[handClip], handMade), will);
 
-        float spread = Mathx.Lerp(Mathx.Lerp(whims[ArmWhims.Move.Splay] * reach, 0f, strike), 1f, open);
+        // Of its fingers so much does what it feels like. The rest makes a fist when he strikes, spreads when he threatens and droops when he is stunned.
+        float own = (1f - strike) * (1f - open) * (1f - 0.8f * limp);
+        float shut = Mathx.Lerp(Mathx.Lerp(fist * strike, 0.22f, open), 0.3f, 0.8f * limp) / Mathf.Max(1f - own, 0.01f);
         foreach (Finger j in fingers)
         {
-            float shut = Mathx.Lerp(Mathx.Lerp(Mathx.Lerp(Mathx.Lerp(whims.Finger(j.which) * Mathf.Min(reach, 1f), fist, strike), 0.22f, open), 0.3f, 0.8f * limp), handShut, grip);
-            j.it.LocalRotation = j.rest * Mathx.Turn(j.wide * Mathx.Lerp(spread, handWide, grip), j.splay) * Mathx.Turn(j.most * shut, j.close);
+            Quaternion does = j.rest * Own(whims[j.clip], j.made);
+            if (own < 0.999f) does = Mathx.Between(j.rest * Mathx.Turn(j.wide * open, j.splay) * Mathx.Turn(j.most * Mathx.Clamp01(shut), j.close), does, own);
+            j.it.LocalRotation = grip > 0.001f ? Mathx.Between(does, j.rest * Own(clips.Moved(style, Mathf.Min(stage, 3f), j.clip), j.made), grip) : does;
         }
     }
 
     // ---------- blows ----------
 
-    float grip, gripPace, handShut, shutPace, handWide, widePace, palmLong, heat, stage = 9f;
-    Vector3 way, off, offPace; // yaw, pitch, and how far stretched out. off: left over from what it did before
+    float grip, gripPace, palmLong, heat, stage = 9f;
+    ArmClips.Reach blow; // as seen from where it strikes to, in lengths of the arm
+    Vector3 off, offPace; // of the hand: left over from what it did before
     float face; // degrees
     Vector3 held;
     const float Fastest = 40f; // metres per second
@@ -159,39 +174,30 @@ public sealed class SpareArm
     public void Strike(float dt, float at, ArmStyle how, float facing, Vector3 goal, float side, bool warn)
     {
         bool anew = at < stage - 0.5f;
-        Vector3 was = way + off;
-        float turned = Mathx.DeltaAngle(facing, face);
+        Vector3 was = Mathx.Yaw(face - facing) * (blow.Hand + off);
         stage = at;
         style = how;
         face = facing;
         from = side;
         Vector3 to = Mathx.Yaw(-face) * (goal - Upper.Position);
         float yaw = Mathx.YawOf(to), pitch = Mathf.Asin(Mathf.Clamp(to.Y / Mathf.Max(to.Length(), 0.01f), -1f, 1f)) * Mathx.Deg;
-        (Vector3 drawn, Vector3 end) = how switch
-        {
-            ArmStyle.Slap => (new Vector3(105f * side, pitch + 22f, 0.78f), new Vector3(-55f * side, pitch, 0.97f)),
-            ArmStyle.Clap => (new Vector3(95f * side, pitch + 15f, 0.85f), new Vector3(yaw - 12f * side, pitch, 0.97f)),
-            ArmStyle.Slam => (new Vector3(yaw, 100f, 0.8f), new Vector3(yaw, pitch - 12f, 0.98f)),
-            ArmStyle.Stab => (new Vector3(40f * side, pitch + 25f, 0.38f), new Vector3(yaw, pitch, 0.99f)),
-            _ => (new Vector3(65f * side, pitch + 12f, 0.55f), new Vector3(yaw, pitch, Mathx.Lerp(0.98f, 0.5f, Mathx.Smooth(0f, 1f, at - 2f)))) // what it holds it takes along
-        };
-        way = Mathx.Lerp(drawn, end, at - 1f);
+        // The clip strikes at somebody straight ahead. How far beside and above that this one stands is made up for here: right from the
+        // beginning where the whole arm goes one way, only with the blow itself where it first swings out to the side.
+        blow = clips.At(how, at, from < 0f);
+        Vector3 end = clips.End(how);
+        float struck = Mathx.Clamp01(at - 1f);
+        (float round, float over) = how switch { ArmStyle.Slap => (0f, 1f), ArmStyle.Slam => (1f, struck), _ => (struck, 1f) };
+        Quaternion aim = Mathx.Yaw((yaw - Mathx.YawOf(end) * from) * round);
+        Vector3 beside = Mathx.Cross(Vector3.Up, aim * blow.Hand.Flat());
+        if (how == ArmStyle.Slam) beside = Mathx.Yaw(yaw) * Mathx.Right; // over its head and down
+        aim = Mathx.Turn(-(pitch - Mathf.Asin(Mathf.Clamp(end.Normalized().Y, -1f, 1f)) * Mathx.Deg) * over, beside) * aim;
+        (blow.Hand, blow.Elbow, blow.Point, blow.Palm) = (aim * blow.Hand, aim * blow.Elbow, aim * blow.Point, aim * blow.Palm);
         if (anew)
         {
-            off = grip < 0.01f ? Vector3.Zero : was + new Vector3(turned, 0f, 0f) - way; // out of one blow into the next without a jump
-            off.X = Mathx.DeltaAngle(0f, off.X);
+            off = grip < 0.01f ? Vector3.Zero : was - blow.Hand; // out of one blow into the next without a jump
             offPace = Vector3.Zero;
         }
         off = Mathx.Damp(off, Vector3.Zero, ref offPace, 0.16f, dt);
-        (float shut, float wide) = how switch
-        {
-            ArmStyle.Slam => (0.96f, 0f),
-            ArmStyle.Stab => (0.04f, -0.2f),
-            ArmStyle.Snatch => at < 1.7f ? (0.06f, 1f) : (0.95f, 0f),
-            _ => (0.12f, 0.7f)
-        };
-        handShut = Mathx.Damp(handShut, shut, ref shutPace, 0.05f, dt);
-        handWide = Mathx.Damp(handWide, wide, ref widePace, 0.05f, dt);
         Bring(dt, Mathx.Smooth(0f, 1f, at / 0.75f) * (1f - Mathx.Smooth(0f, 1f, (at - 2.1f) / 0.8f)), warn);
     }
 
@@ -210,9 +216,9 @@ public sealed class SpareArm
         Glow(Mathf.MoveToward(heat, warn ? 1f : 0f, dt * (warn ? 9f : 4f)));
         if (grip > 0f)
         {
-            Vector3 root = Upper.Position, now = Hand.Position - root, bent = Fore.Position - root, go = way + off;
+            Vector3 root = Upper.Position, now = Hand.Position - root, bent = Fore.Position - root, go = blow.Hand + off;
             float most = Mathx.Distance(root, Fore.Position) + Mathx.Distance(Fore.Position, Hand.Position);
-            Vector3 straight = Mathx.Yaw(face) * (Mathx.Aim(-go.Y, go.X) * Mathx.Ahead), across = Mathx.Yaw(face) * Mathx.Right * from;
+            Vector3 straight = Mathx.Yaw(face) * go.Normalized(), point = Mathx.Yaw(face) * (Mathx.FromTo(blow.Hand, go) * blow.Point);
             bool fresh = grip < 0.02f;
             beam = fresh ? from : Mathx.Damp(beam, from, ref beamPace, 0.14f, dt);
             heading = fresh ? face : Mathx.DampAngle(heading, face, ref headingPace, 0.14f, dt);
@@ -220,18 +226,19 @@ public sealed class SpareArm
             // Eased from what the arm is doing anyway into the blow, elbow and all.
             // Always around the outside: straight from hanging down to overhead there would be no telling which way.
             Vector3 outside = (Mathx.Yaw(heading) * Mathx.Ahead * 0.5f + beside * 0.8f + Vector3.Up * 0.3f).Normalized();
-            Vector3 there = Mathx.Arc(Mathx.Arc(now.Normalized(), outside, grip), Mathx.Arc(outside, straight, grip), grip) * Mathx.Lerp(now.Length(), go.Z * most, grip);
+            Vector3 there = Mathx.Arc(Mathx.Arc(now.Normalized(), outside, grip), Mathx.Arc(outside, straight, grip), grip) * Mathx.Lerp(now.Length(), Mathf.Min(go.Length(), 1f) * most, grip);
             // However far it has to come round, the hand travels no faster than this.
             held = fresh ? there.Normalized() : Mathx.TurnToward(held, there.Normalized(), Fastest / most * dt * Mathx.Deg).Normalized();
             there = held * there.Length();
-            TwoBone.Bend(Upper, Fore, Hand, root + there, Mathx.Arc(bent.Normalized(), (Vector3.Up * 0.7f + beside * 0.6f).Normalized(), grip), 1f);
-            TwoBone.Aim(Hand, Hand.TransformDirection(handAlong), straight, grip);
-            // The palm goes ahead of a slap, and down on everything else.
-            Vector3 palm = Mathx.OnPlane(Hand.TransformDirection(handPalm), straight), ahead = Mathx.OnPlane(style is ArmStyle.Slap or ArmStyle.Clap ? -across : Vector3.Down, straight);
-            twist = Mathx.Damp(twist, 70f * Mathf.Sin(Mathx.SignedAngle(palm, ahead, straight) * Mathx.Rad), ref twistPace, 0.07f, dt);
-            Hand.Rotation = Mathx.Turn(twist * grip, straight) * Hand.Rotation;
+            // Its elbow changes sides by way of the middle, like the rest of it.
+            Vector3 elbow = Mathx.Yaw(heading) * new Vector3(blow.Elbow.X * beam * from, blow.Elbow.Y, blow.Elbow.Z);
+            TwoBone.Bend(Upper, Fore, Hand, root + there, Mathx.Arc(bent.Normalized(), elbow.Normalized(), grip), 1f);
+            TwoBone.Aim(Hand, Hand.TransformDirection(handAlong), point, grip);
+            Vector3 palm = Mathx.OnPlane(Hand.TransformDirection(handPalm), point), ahead = Mathx.OnPlane(Mathx.Yaw(face) * blow.Palm, point);
+            twist = Mathx.Damp(twist, 70f * Mathf.Sin(Mathx.SignedAngle(palm, ahead, point) * Mathx.Rad), ref twistPace, 0.07f, dt);
+            Hand.Rotation = Mathx.Turn(twist * grip, point) * Hand.Rotation;
         }
-        Vector3 fingers = Hand.TransformDirection(handAlong) * (palmLong * Hand.Scale * (handShut > 0.6f && grip > 0.5f ? 1.1f : 1.6f));
+        Vector3 fingers = Hand.TransformDirection(handAlong) * (palmLong * Hand.Scale * (style == ArmStyle.Slam && grip > 0.5f ? 1.1f : 1.6f));
         Trace.Push(new Edge(Mathx.Lerp(Fore.Position, Hand.Position, 0.3f), Hand.Position + fingers), dt);
     }
 

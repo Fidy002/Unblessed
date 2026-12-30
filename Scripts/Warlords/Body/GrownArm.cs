@@ -106,22 +106,28 @@ public sealed class ArmLead
 }
 
 /// An arm that should not be there, but works like the others: it swings when it walks, strikes when it strikes, a little
-/// later than the arm it takes after, and in between it gropes for things on its own.
+/// later than the arm it takes after, and in between it gropes for things on its own: that is the clip Extra_Arms.
 public sealed class GrownArm
 {
     public readonly Joint Upper, Fore, Hand;
 
+    /// What all of them do of their own, over and over.
+    public const string Gropes = "Extra_Arms";
+
     readonly Joint[] fingers;
+    readonly Mixer mixer;
     readonly Quaternion upperRest, foreRest, handRest, swing;
-    readonly Quaternion[] fingerRest;
+    readonly Quaternion upperMade, foreMade, handMade, laid; // their rest in the chest, and from there onto the arm it was born with
+    readonly Quaternion upperStill, foreStill, handStill;
     readonly Vector3 curl; // the axis the fingers close about, in the hand's own space
     readonly float side, delay, lift;
     readonly bool crossed; // walks in step with the arm on the other side
     float own;
 
     /// While it still stretches out in its rest pose. side: -1 left, 1 right.
-    public GrownArm(ArmLead lead, Joint upper, Joint fore, Joint hand, Joint[] fingers, float side, float delay, float lift, bool crossed, float own)
+    public GrownArm(ArmLead lead, Mixer mixer, Joint upper, Joint fore, Joint hand, Joint[] fingers, float side, float delay, float lift, bool crossed)
     {
+        this.mixer = mixer;
         Upper = upper;
         Fore = fore;
         Hand = hand;
@@ -130,43 +136,43 @@ public sealed class GrownArm
         this.delay = delay;
         this.lift = lift;
         this.crossed = crossed;
-        this.own = own;
         Quaternion inverse = Mathx.Inverse(lead.Body), mine = lead.Frame(upper, fore, hand), born = lead.FrameOf(side);
         // Laid over the arm it was born with; `swing` then turns it back out to where it grows, without the twist it was stuck on with.
         Quaternion over = born * Mathx.Inverse(mine);
+        laid = over.Normalized();
+        (upperMade, foreMade, handMade) = ((inverse * upper.Rotation).Normalized(), (inverse * fore.Rotation).Normalized(), (inverse * hand.Rotation).Normalized());
+        (upperStill, foreStill, handStill) = (upper.LocalRotation.Inverse(), fore.LocalRotation.Inverse(), hand.LocalRotation.Inverse());
         upperRest = over * inverse * upper.Rotation;
         foreRest = over * inverse * fore.Rotation;
         handRest = over * inverse * hand.Rotation;
         swing = Mathx.FromTo(born.Normalized() * Mathx.Ahead, mine.Normalized() * Mathx.Ahead);
         curl = Mathx.Inverse(hand.Rotation) * (lead.Body * (Mathx.Inverse(over) * Mathx.Ahead));
-        fingerRest = Array.ConvertAll(fingers, f => f.LocalRotation);
     }
 
     /// strike, open and limp run from 0 to 1: it attacks, it threatens, it is stunned.
     public void Pose(ArmLead lead, float dt, float strike, float open, float limp)
     {
-        own += dt * (1f + open);
+        own = Mathx.Repeat(own + dt * (1f + open), mixer.Length(Gropes));
         ArmLead.Turns same = lead.At(side, delay), other = lead.At(-side, delay).Mirrored;
         ArmLead.Turns calm = ArmLead.Turns.Between(same, other, crossed ? 1f : 0f), blow = side > 0f ? same : other; // the right arm leads every blow
         ArmLead.Turns t = ArmLead.Turns.Between(ArmLead.Turns.Between(calm, same, open), blow, strike);
 
         float idle = (1f - strike) * (1f - 0.7f * open) * (1f - 0.8f * limp);
-        float reach = Mathf.Sin(own * 0.9f), raise = Mathf.Sin(own * 0.63f + 1f), wring = Mathf.Sin(own * 1.7f + 2f);
-        // Now and then it stretches out and snatches at something.
-        float grab = Mathx.Smooth(0f, 1f, Mathx.Inverse(0.55f, 0.95f, Mathf.Sin(own * 0.71f + 4f))) * idle;
-        float up = Mathx.Lerp(lift, lift * 0.4f, Mathf.Max(strike, limp)) + raise * 11f * idle + grab * 34f;
-        Quaternion shoulder = Mathx.Turn(side * up, Mathx.Ahead) * Mathx.Turn(-side * (reach * 13f * idle + grab * 38f), Vector3.Up)
-            * t.shoulder * Mathx.Between(swing, Quaternion.Identity, Mathf.Max(0.45f * strike, 0.85f * limp));
-        Quaternion fold = Mathx.Turn(-side * ((16f + 13f * wring) * idle - 12f * grab), Vector3.Up);
-        Quaternion elbow = shoulder * t.elbow * fold, wrist = elbow * t.wrist * Mathx.Turn(side * 16f * wring * idle, Mathx.Ahead);
+        // How far each joint is turned from its rest there, about the axes of the chest.
+        Quaternion Moved(Joint joint, Quaternion still, Quaternion made) => Mathx.Part(made * still * mixer.Local(Gropes, own, joint) * made.Inverse(), idle);
+        Quaternion Laid(Quaternion moved) => laid * moved * laid.Inverse();
+        float up = Mathx.Lerp(lift, lift * 0.4f, Mathf.Max(strike, limp));
+        Quaternion shoulder = Moved(Upper, upperStill, upperMade) * Mathx.Turn(side * up, Mathx.Ahead) * t.shoulder * Mathx.Between(swing, Quaternion.Identity, Mathf.Max(0.45f * strike, 0.85f * limp));
+        Quaternion elbow = shoulder * t.elbow * Laid(Moved(Fore, foreStill, foreMade)), wrist = elbow * t.wrist * Laid(Moved(Hand, handStill, handMade));
 
         Quaternion body = lead.Body;
         Upper.Rotation = body * shoulder * upperRest;
         Fore.Rotation = body * elbow * foreRest;
         Hand.Rotation = body * wrist * handRest;
-        float close = Mathx.Lerp(18f + 10f * Mathf.Sin(own * 1.9f) - 14f * grab, 52f, strike) * (1f - 0.85f * open);
-        for (int i = 0; i < fingers.Length; i++) fingers[i].LocalRotation = fingerRest[i];
+        for (int i = 0; i < fingers.Length; i++) fingers[i].LocalRotation = mixer.Local(Gropes, own, fingers[i]);
+        // It makes a fist when it strikes and opens it when it threatens.
+        float close = (52f * strike - 18f * open) * (1f - 0.8f * limp);
         Vector3 axis = Hand.TransformDirection(curl);
-        for (int i = 0; i < fingers.Length; i++) fingers[i].Rotation = Mathx.Turn(-side * (close + 5f * Mathf.Sin(own * 2.3f + i * 0.4f) * idle), axis) * fingers[i].Rotation;
+        for (int i = 0; i < fingers.Length; i++) fingers[i].Rotation = Mathx.Turn(-side * close, axis) * fingers[i].Rotation;
     }
 }

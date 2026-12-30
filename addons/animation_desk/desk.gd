@@ -4,12 +4,66 @@ extends EditorPlugin
 ## In GDScript, so that it also works where the game has not been built yet.
 
 const WORD := "--animation="
+# Where the 3D editor draws what is not part of the scene: bones and frames, and from there on the rings of each of its views.
+const GIZMOS := 26
+const VIEWS := 4
+
+var bare: Button
 
 
 func _enter_tree() -> void:
+	bare = Button.new()
+	bare.toggle_mode = true
+	bare.theme_type_variation = &"FlatButton"
+	bare.icon = EditorInterface.get_editor_theme().get_icon(&"GuiVisibilityVisible", &"EditorIcons")
+	bare.tooltip_text = "Show the body alone, without bones, joints, rings and frame"
+	bare.shortcut = Shortcut.new()
+	var key := InputEventKey.new()
+	key.keycode = KEY_G
+	bare.shortcut.events = [key]
+	bare.toggled.connect(_strip)
+	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, bare)
+	EditorInterface.get_selection().selection_changed.connect(_hold_joints)
+
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with(WORD):
 			_open.call_deferred(arg.trim_prefix(WORD))
+
+
+func _exit_tree() -> void:
+	if bare == null:
+		return # this file was replaced while an older one was running
+	EditorInterface.get_selection().selection_changed.disconnect(_hold_joints)
+	_strip(false)
+	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, bare)
+	bare.queue_free()
+
+
+## Nothing is deselected and nothing stops: the views only no longer draw it.
+func _strip(on: bool) -> void:
+	bare.icon = EditorInterface.get_editor_theme().get_icon(&"GuiVisibilityHidden" if on else &"GuiVisibilityVisible", &"EditorIcons")
+	_put_joints()
+	for i in VIEWS:
+		var camera := EditorInterface.get_editor_viewport_3d(i).get_camera_3d()
+		var own := 1 << GIZMOS | 1 << (GIZMOS + 1 + i)
+		camera.cull_mask = camera.cull_mask & ~own if on else camera.cull_mask | own
+
+
+## Whenever a skeleton is selected the editor makes the points on its joints anew.
+func _hold_joints() -> void:
+	if bare.button_pressed:
+		_put_joints.call_deferred()
+
+
+## The points on the joints lie among the things of the scene; from here on they lie where the bones do.
+func _put_joints() -> void:
+	var root := EditorInterface.get_edited_scene_root()
+	if root == null:
+		return
+	for skeleton in root.find_children("*", "Skeleton3D", true, false):
+		for child in skeleton.get_children(true):
+			if child is MeshInstance3D and child.owner == null:
+				child.layers = 1 << GIZMOS
 
 
 func _open(what: String) -> void:
@@ -18,6 +72,9 @@ func _open(what: String) -> void:
 	var files := EditorInterface.get_resource_filesystem()
 	while files.is_scanning() or files.get_filesystem() == null:
 		await get_tree().process_frame
+	if Engine.has_meta(&"animation_desk"):
+		return # it was only switched off and on again
+	Engine.set_meta(&"animation_desk", true)
 	await get_tree().create_timer(1.0).timeout # until the editor has opened what was open last time
 	EditorInterface.open_scene_from_path("res://Scenes/Animation/%s.tscn" % kind)
 	await get_tree().process_frame
