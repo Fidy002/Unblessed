@@ -457,6 +457,14 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         Pose();
     }
 
+    /// The bone nearest to there, wherever it goes from now on.
+    public System.Func<Transform3D> Grip(Vector3 at)
+    {
+        Bone best = chest;
+        foreach (Bone b in bones.Values) if (World(b.At).DistanceSquaredTo(at) < World(best.At).DistanceSquaredTo(at)) best = b;
+        return () => GlobalTransform * new Transform3D(new Basis(best.Turn), best.At);
+    }
+
     /// The pose goes to the engine.
     void Pose()
     {

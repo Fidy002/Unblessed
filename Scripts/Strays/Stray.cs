@@ -22,6 +22,7 @@ public sealed partial class Stray : Foe
     public override IReadOnlyList<Capsule> Flesh => Rig.Parts;
     public override Vector3 Aim(Spot spot) => Rig.Middle;
     public override IHitStop Struck => Rig;
+    public override System.Func<Transform3D> Grip(Vector3 at) => Rig.Grip(at);
     protected override float Vigour { get => health; set => health = value; }
     protected override float Whole => Genome.MaxHealth;
     protected override float Frail => Elements.StrayShare;

@@ -26,6 +26,10 @@ public abstract partial class Foe : CharacterBody3D
     /// Where it can be hit right now.
     public abstract IReadOnlyList<Capsule> Flesh { get; }
     public abstract IHitStop Struck { get; }
+    /// Its bones: whatever sticks in it goes along with them. Null: none.
+    public virtual Figure Body => null;
+    /// For those without one: the bone nearest to there, wherever it goes from now on.
+    public virtual System.Func<Transform3D> Grip(Vector3 at) => null;
     /// Whether that part of it can be singled out: to look at, and to strike with an effect of its own.
     public virtual bool Exposes(Spot spot) => false;
     /// That part of it, as it is right now. Only for what it exposes.
@@ -100,8 +104,15 @@ public abstract partial class Foe : CharacterBody3D
         if (ails.Has(Element.Light)) { ails.End(Element.Light); damage *= Elements.Branded; }
         damage *= Elements.Hurts(e, Nature);
         if (!ails.Add(e, damage * soak * Elements.Soaks(e, Nature))) return damage;
+        if (e == Element.Blood) return damage + Bled();
         ails.Limit *= 1.15f; // it learns
-        return e == Element.Blood ? damage + Whole * Elements.BleedShare * Frail : damage;
+        return damage;
+    }
+
+    float Bled()
+    {
+        ails.Limit *= 1.15f;
+        return Whole * Elements.BleedShare * Frail;
     }
 
     /// Host, with every picture.
@@ -115,15 +126,28 @@ public abstract partial class Foe : CharacterBody3D
     // ---------- blows ----------
 
     /// Whoever strikes it tells the host. from: where he stands. at: where the blade went in.
-    /// element: what the blade carries. soak: how much of the damage fills its measure.
-    public void TakeHit(float damage, bool heavy, Spot spot, Vector3 from, Vector3 at, Element element, float soak) => RpcId(1, MethodName.HitRpc, damage, heavy, (int)spot, from, at, (int)element, soak);
+    /// element: what the blade carries. soak: how much of the damage fills its measure. force: what the weapon does besides. Null: nothing.
+    public void TakeHit(float damage, bool heavy, Spot spot, Vector3 from, Vector3 at, Element element, float soak, Force? force = null)
+    {
+        Force with = force ?? Force.Plain;
+        RpcId(1, MethodName.HitRpc, damage, heavy, (int)spot, from, at, (int)element, soak, with.Jolt, with.Bleed, with.Blunt);
+    }
+
+    /// Host. The force of the last blow that met it.
+    protected Force struckBy = Force.Plain;
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void HitRpc(float damage, bool heavy, int spot, Vector3 from, Vector3 at, int element, float soak)
+    void HitRpc(float damage, bool heavy, int spot, Vector3 from, Vector3 at, int element, float soak, float jolt, float bleed, bool blunt)
     {
         if (!IsAlive || !Multiplayer.IsServer()) return;
         int by = Multiplayer.GetRemoteSenderId();
-        if (!Numb) damage = Touch((Element)element, damage, soak);
+        if (!Numb)
+        {
+            float dealt = damage;
+            damage = Touch((Element)element, damage, soak);
+            if (bleed > 0f && ails.Add(Element.Blood, dealt * bleed * Elements.Soaks(Element.Blood, Nature))) damage += Bled();
+        }
+        struckBy = new Force(jolt, bleed, blunt);
         Suffer(damage, heavy, (Spot)spot, from, at, by == 0 ? 1 : by);
     }
 

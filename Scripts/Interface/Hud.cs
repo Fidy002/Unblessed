@@ -34,6 +34,7 @@ public sealed partial class Hud : Control
         bool seen = target != null && IsInstanceValid(target) && target.IsAlive && !eye.IsPositionBehind(target.Aim(me.Aimed));
         marked = Mathf.MoveToward(marked, seen ? 1f : 0f, dt * 7f);
         if (seen) mark = eye.UnprojectPosition(target.Aim(me.Aimed));
+        AimStep(me, dt);
         QueueRedraw();
     }
 
@@ -60,6 +61,7 @@ public sealed partial class Hud : Control
         float x = Flasks(74f, me.Flasks, me.Class.Flasks, life.Lightened(0.12f));
         Flasks(x + 14f, me.ManaFlasks, me.Class.ManaFlasks, magic.Lightened(0.15f));
         Signs(me);
+        DrawAim(me);
 
         if (shown > 0.01f && Warlord.Current is Warlord w)
         {

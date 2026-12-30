@@ -1,0 +1,240 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/WeaponType.cs" id="type"]
+[ext_resource type="Script" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Morningstar.glb" id="Morningstar"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Ball.glb" id="Ball"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Link.glb" id="Link"]
+
+[sub_resource type="Resource" id="Light1"]
+script = ExtResource("move")
+Action = 1
+Swing = 0
+Windup = 0.3
+Active = 0.2
+Recovery = 0.34
+Damage = 18.0
+Lunge = 1.0
+Heavy = false
+Breath = 15.0
+Clip = "Sword_Regular_A"
+From = 0.0
+Draw = 0.15
+Hit = 0.2
+HitEnd = 0.33
+To = 0.8
+Rest = "Sword_Regular_A_Rec"
+
+[sub_resource type="Resource" id="Light2"]
+script = ExtResource("move")
+Action = 2
+Swing = 4
+Windup = 0.27
+Active = 0.2
+Recovery = 0.36
+Damage = 20.0
+Lunge = 1.1
+Heavy = false
+Breath = 15.0
+Clip = "Sword_Regular_B"
+From = 0.02
+Draw = 0.16
+Hit = 0.2
+HitEnd = 0.35
+To = 1.0
+Rest = "Sword_Regular_B_Rec"
+
+[sub_resource type="Resource" id="Light3"]
+script = ExtResource("move")
+Action = 3
+Swing = 3
+Windup = 0.46
+Active = 0.3
+Recovery = 0.5
+Damage = 30.0
+Lunge = 1.6
+Heavy = false
+Breath = 18.0
+Clip = "Sword_Heavy_Combo"
+From = 1.42
+Draw = 1.64
+Hit = 1.74
+HitEnd = 1.96
+To = 2.12
+Rest = ""
+
+[sub_resource type="Resource" id="Heavy"]
+script = ExtResource("move")
+Action = 5
+Swing = 0
+Windup = 0.2
+Active = 0.25
+Recovery = 0.55
+Damage = 36.0
+Lunge = 1.5
+Heavy = true
+Breath = 0.0
+Clip = "Sword_Heavy_Combo"
+From = 0.31
+Draw = 0.34
+Hit = 0.375
+HitEnd = 0.57
+To = 0.76
+Rest = ""
+
+[sub_resource type="Resource" id="Heavy2"]
+script = ExtResource("move")
+Action = 6
+Swing = 0
+Windup = 0.6
+Active = 0.27
+Recovery = 0.62
+Damage = 40.0
+Lunge = 1.5
+Heavy = true
+Breath = 28.0
+Clip = "Sword_Heavy_Combo"
+From = 0.76
+Draw = 0.98
+Hit = 1.08
+HitEnd = 1.25
+To = 1.42
+Rest = ""
+Firm = true
+
+[sub_resource type="Resource" id="ChargedHeavy"]
+script = ExtResource("move")
+Action = 7
+Swing = 1
+Windup = 0.3
+Active = 0.2
+Recovery = 0.75
+Damage = 70.0
+Lunge = 1.8
+Heavy = true
+Breath = 0.0
+Clip = "Sword_Heavy_Combo"
+From = 2.3
+Draw = 2.45
+Hit = 2.53
+HitEnd = 2.67
+To = 3.75
+Rest = ""
+Firm = true
+
+[sub_resource type="Resource" id="GuardCounter"]
+script = ExtResource("move")
+Action = 8
+Swing = 1
+Windup = 0.28
+Active = 0.19
+Recovery = 0.48
+Damage = 44.0
+Lunge = 1.4
+Heavy = true
+Breath = 26.0
+Clip = "Sword_Regular_C"
+From = 0.4
+Draw = 0.53
+Hit = 0.6
+HitEnd = 0.74
+To = 1.45
+Rest = ""
+
+[sub_resource type="Resource" id="JumpAttack"]
+script = ExtResource("move")
+Action = 9
+Swing = 1
+Windup = 0.26
+Active = 0.2
+Recovery = 0.5
+Damage = 42.0
+Lunge = 0.0
+Heavy = true
+Breath = 27.0
+Clip = "Sword_Heavy_Combo"
+From = 2.27
+Draw = 2.45
+Hit = 2.53
+HitEnd = 2.67
+To = 3.75
+Rest = ""
+
+[sub_resource type="Resource" id="DashAttack"]
+script = ExtResource("move")
+Action = 10
+Swing = 0
+Windup = 0.24
+Active = 0.2
+Recovery = 0.45
+Damage = 28.0
+Lunge = 2.8
+Heavy = false
+Breath = 19.0
+Clip = "Sword_Dash"
+From = 0.08
+Draw = 0.22
+Hit = 0.275
+HitEnd = 0.41
+To = 1.35
+Rest = ""
+
+[sub_resource type="Resource" id="RollAttack"]
+script = ExtResource("move")
+Action = 27
+Swing = 4
+Windup = 0.22
+Active = 0.2
+Recovery = 0.4
+Damage = 19.0
+Lunge = 1.4
+Heavy = false
+Breath = 15.0
+Clip = "Sword_Regular_B"
+From = 0.05
+Draw = 0.16
+Hit = 0.2
+HitEnd = 0.35
+To = 1.0
+Rest = "Sword_Regular_B_Rec"
+
+[sub_resource type="Resource" id="Skill"]
+script = ExtResource("move")
+Action = 11
+Swing = 3
+Windup = 0.4
+Active = 0.32
+Recovery = 0.55
+Damage = 54.0
+Lunge = 4.0
+Heavy = true
+Breath = 30.0
+Clip = "Sword_Heavy_Combo"
+From = 1.42
+Draw = 1.64
+Hit = 1.74
+HitEnd = 1.96
+To = 2.12
+Rest = ""
+Firm = true
+
+[resource]
+script = ExtResource("type")
+Title = "Morning star"
+Model = ExtResource("Morningstar")
+Ball = ExtResource("Ball")
+Link = ExtResource("Link")
+Hands = 1
+Tip = 1.174
+Thickness = 0.15
+GuardBoth = 1.6
+Jolt = 1.25
+Bleed = 0.55
+Blunt = true
+StandOff = 1.1
+Pitch = 0.92
+Eye = Vector3(0.0009, 0, 0.426)
+Chain = 0.4
+Drop = 0.2182
+Radius = 0.1605
+Moves = [SubResource("Light1"), SubResource("Light2"), SubResource("Light3"), SubResource("Heavy"), SubResource("Heavy2"), SubResource("ChargedHeavy"), SubResource("GuardCounter"), SubResource("JumpAttack"), SubResource("DashAttack"), SubResource("RollAttack"), SubResource("Skill")]

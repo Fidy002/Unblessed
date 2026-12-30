@@ -1,0 +1,109 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/WeaponType.cs" id="type"]
+[ext_resource type="Script" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="Script" path="res://Scripts/Data/Shot.cs" id="shot"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Bow.glb" id="Bow"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Arrow.glb" id="Arrow"]
+
+[sub_resource type="Resource" id="Draw"]
+script = ExtResource("move")
+Action = 24
+Swing = 0
+Windup = 0.0
+Active = 0.0
+Recovery = 0.0
+Damage = 0.0
+Lunge = 0.0
+Heavy = false
+Breath = 12.0
+Clip = ""
+From = 0.0
+Draw = 0.0
+Hit = 0.0
+HitEnd = 0.0
+To = 0.0
+Rest = ""
+
+[sub_resource type="Resource" id="Bash"]
+script = ExtResource("move")
+Action = 26
+Swing = 2
+Windup = 0.16
+Active = 0.14
+Recovery = 0.4
+Damage = 9.0
+Lunge = 1.0
+Heavy = false
+Breath = 14.0
+Clip = "Shield_OneShot"
+From = 0.0
+Draw = 0.02
+Hit = 0.04
+HitEnd = 0.17
+To = 0.83
+Rest = ""
+
+[sub_resource type="Resource" id="Skill"]
+script = ExtResource("move")
+Action = 11
+Swing = 2
+Windup = 0.85
+Active = 0.05
+Recovery = 0.5
+Damage = 16.0
+Lunge = 0.0
+Heavy = false
+Breath = 28.0
+Clip = ""
+From = 0.0
+Draw = 0.0
+Hit = 0.0
+HitEnd = 0.0
+To = 0.0
+Rest = ""
+Arrows = 5
+Fan = 26
+Costless = false
+Pierces = false
+
+[sub_resource type="Resource" id="Ultimate"]
+script = ExtResource("move")
+Action = 20
+Swing = 2
+Windup = 1.25
+Active = 0.05
+Recovery = 0.8
+Damage = 150.0
+Lunge = 0.0
+Heavy = true
+Breath = 0.0
+Clip = ""
+From = 0.0
+Draw = 0.0
+Hit = 0.0
+HitEnd = 0.0
+To = 0.0
+Rest = ""
+Arrows = 1
+Fan = 0
+Costless = true
+Pierces = true
+
+[sub_resource type="Resource" id="Shot"]
+script = ExtResource("shot")
+Arrow = ExtResource("Arrow")
+
+[resource]
+script = ExtResource("type")
+Title = "Bow"
+Model = ExtResource("Bow")
+Hands = 3
+Tip = 0.8
+Thickness = 0.16
+Heel = -0.6
+Blunt = true
+Top = Vector3(-0.0018, 0.7506, -0.284)
+Bottom = Vector3(-0.0005, -0.7502, -0.2578)
+Shot = SubResource("Shot")
+Moves = [SubResource("Draw"), SubResource("Bash"), SubResource("Skill"), SubResource("Ultimate")]

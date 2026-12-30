@@ -30,6 +30,7 @@ public sealed partial class Soldier : Foe
     public override IReadOnlyList<Capsule> Flesh => Rig.Flesh.Parts;
     public override Vector3 Aim(Spot spot) => Rig.Flesh.Middle(spot);
     public override IHitStop Struck => Rig;
+    public override Figure Body => Rig.Body;
     protected override float Vigour { get => health; set => health = value; }
     protected override float Whole => Genome.MaxHealth;
     protected override float Frail => Elements.StrayShare;
@@ -190,7 +191,7 @@ public sealed partial class Soldier : Foe
             if (me == null || me.IsDown || !trace.Touches(me.Flesh.Parts, 0.07f, out Vector3 at)) return false;
             return me.TakeBlow(def, true, from, at, Element.None, 0f) || !me.IsRolling && me.Action != PlayerAction.Ultimate;
         }
-        Arrow.Shoot(Rig.Type.Shot, from, from, velocity, Element.None, false, null, Meets, false);
+        Arrow.Shoot(Rig.Type.Shot, from, from, velocity, Element.None, false, null, Meets, false, Genome.ArrowDrop);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]

@@ -97,7 +97,7 @@ public sealed partial class Player
     /// The blow of this move, with what his powers make of it.
     AttackDef Empowered(PlayerAction a)
     {
-        AttackDef d = MoveOf(a)?.Blow ?? default;
+        AttackDef d = BlowOf(a);
         float tempo = 1f / (1f + 0.12f * Power(Strength.Frenzied)), thunder = d.Heavy ? Power(Strength.Thunderous) : 0f;
         return PlayerMoves.IsAttack(a)
             ? new AttackDef(d.Swing, d.Windup * tempo, d.Active, d.Recovery * tempo, d.Damage * (1f + 0.2f * thunder), d.Lunge, d.Heavy, d.Shock * (1f + 0.15f * thunder), 0.2f * thunder)

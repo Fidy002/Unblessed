@@ -139,6 +139,13 @@ public sealed partial class Camps : Node
             rig.QueueFree();
         }
         foreach (string piece in Soldier.Wears) armour.Add(Wardrobe.Cloth(piece));
-        Guard.Instantiate().Free();
+        foreach (WeaponKind weapon in System.Enum.GetValues<WeaponKind>())
+        {
+            var soldier = Guard.Instantiate<Soldier>();
+            soldier.Prepare(1, 0, 1, 0, -1, weapon, Vector3.Down * 60f, 0f);
+            soldier.ProcessMode = ProcessModeEnum.Disabled;
+            AddChild(soldier);
+            soldier.QueueFree();
+        }
     }
 }
