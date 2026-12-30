@@ -74,7 +74,7 @@ public sealed partial class Stray : Foe
         rest = 0.8f + 0.9f * number;
         side = number % 2 == 0 ? 1f : -1f;
         CollisionLayer = 0; // men are pushed out of its way by hand, see Player and MakeRoom
-        CollisionMask = Floor.Layer;
+        CollisionMask = Floor.Layer | Floor.Fence;
         FloorSnapLength = 0.3f;
         float height = Mathf.Max(2f * Radius, Genome.Size * Genome.Kind switch { StrayKind.Sexton => 1.7f, StrayKind.Pilgrim => 0.7f, _ => 0.95f });
         AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = Radius, Height = height }, Position = Vector3.Up * (height * 0.5f + 0.03f) });

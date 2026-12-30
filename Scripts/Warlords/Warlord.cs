@@ -126,7 +126,7 @@ public sealed partial class Warlord : Foe
         Measure(players);
         known = WarlordMoves.Known(Genome);
         CollisionLayer = 0; // men are pushed out of its way by hand, see Player
-        CollisionMask = Floor.Layer;
+        CollisionMask = Floor.Layer | Floor.Fence;
         FloorMaxAngle = Mathf.DegToRad(60f); // over steps
         FloorSnapLength = 0.4f;
         float height = Mathf.Max(3.2f, 2f * Radius); // only as high as a man can touch, so that no arch and no chain ever holds it up

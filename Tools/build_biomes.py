@@ -1,5 +1,5 @@
 """Makes what the biomes are made of (see Scripts/World/Biome.cs): the pictures of their ground, their rock, and what stands on it.
-python build_biomes.py [pictures] [materials] [models]   (needs numpy, scipy and Pillow; without a word all of it)"""
+python build_biomes.py [pictures] [materials] [sound] [models]   (needs numpy, scipy and Pillow; without a word all of it)"""
 import json, os, struct, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -9,7 +9,7 @@ from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 
 OUT = 'Art/Biomes/'
-NAMES = ('Rye', 'Forest', 'Heath', 'Salt', 'Ash')
+NAMES = ('Rye', 'Forest', 'Heath', 'Salt', 'Ash', 'Snow', 'Shore')
 N = 1024
 only = sys.argv[1:]
 wants = lambda what: not only or what in only
@@ -98,6 +98,26 @@ if wants('pictures'):
     drift, fine = smooth(.46, .62, clouds(13, 2, 18)), clouds(14, 30, 420, .8)
     crust = mix((.075, .07, .072), (.13, .12, .118), fine) * (1 - .55 * np.exp(-(d / 3.5) ** 2))[..., None]
     ground('Ash', mix(crust, mix((.23, .22, .22), (.31, .30, .295), fine), drift), (1 - np.exp(-(d / 5) ** 2)) * .5 * (1 - drift) + drift * .7 + fine * .08, 7)
+    # Snow, packed by the wind into low scales.
+    drift, fine = clouds(15, 2, 14), clouds(16, 60, 500, .5)
+    scale = clouds(17, 6, 60, 1.3)
+    ground('Snow', mix((.80, .845, .90), (.93, .945, .96), np.clip(scale * .7 + drift * .5 - .1, 0, 1)) + (fine[..., None] - .5) * .035, drift * .6 + scale * .35 + fine * .03, 6)
+    # Sand in ripples, with broken shells.
+    y, x = np.mgrid[:N, :N] / N
+    bend, fine = clouds(18, 2, 9), clouds(19, 80, 512, .3)
+    ripple = .5 + .5 * np.sin(2 * np.pi * (13 * y + 2 * x) + (bend - .5) * 26)
+    ripple = ripple ** 1.5 * smooth(.3, .6, clouds(20, 2, 8))
+    lay, over = strokes(21, 420, (3, 8), (2, 5), (.5, 1.), .9)
+    shell = np.clip(over * 3, 0, 1) * (lay > 0)
+    ground('Shore', mix(mix((.56, .47, .34), (.70, .605, .45), np.clip(ripple * .5 + bend * .5, 0, 1)) + (fine[..., None] - .5) * .09, (.80, .76, .69), shell * .75), ripple * .5 + bend * .3 + fine * .05 + shell * .12, 8)
+    # For the sea: lace of foam, how thick it lies, and the small ripples as slopes.
+    d, _ = cells(22, 260)
+    e, _ = cells(23, 900)
+    lace = np.clip(np.exp(-(d / 4.5) ** 2) + .6 * np.exp(-(e / 2.6) ** 2), 0, 1)
+    small = sum(np.roll(clouds(24 + k, 10 * 2 ** k, 26 * 2 ** k, 1.), 37 * k, 0) * .6 ** k for k in range(3))
+    dx, dy = np.roll(small, -1, 1) - np.roll(small, 1, 1), np.roll(small, -1, 0) - np.roll(small, 1, 0)
+    k = .14 / max(dx.std(), dy.std())
+    Image.fromarray((np.clip(np.stack([lace, clouds(28, 2, 30), .5 + dx * k, .5 + dy * k], -1), 0, 1) * 255 + .5).astype(np.uint8), 'RGBA').save(f'{here}/{OUT}Textures/Sea.png')
     # The rock of the salt land: the same stone, bleached.
     for source, to in (('Art/Ruins/Textures/Rock_Color.jpg', 'RockPale'), ('Art/Land/Textures/Cliff_Color.jpg', 'CliffPale')):
         a = np.asarray(Image.open(f'{here}/{source}').convert('RGB'), np.float32) / 255
@@ -107,6 +127,7 @@ if wants('pictures'):
         Image.fromarray((np.clip(np.array([.80, .78, .75]) * (1 + np.clip(grey, -2.5, 2.5)[..., None] * .085), 0, 1) * 255 + .5).astype(np.uint8)).save(f'{here}/{OUT}Textures/{to}_Color.jpg', quality=93)
 
 def bring(name, normal):
+    if os.path.exists(f'{here}/{OUT}Textures/{name}.import'): return
     write(f'{OUT}Textures/{name}.import', f'''[remap]
 
 importer="texture"
@@ -127,18 +148,21 @@ detect_3d/compress_to=0
 
 # ---------- materials ----------
 
-ROCK = dict(Rye=(2.5, 2.2, 1.75), Forest=(1.5, 1.65, 1.4), Heath=(2.2, 2.15, 2.35), Salt=(1, 1, 1), Ash=(.85, .82, .85))
-CLIFF = dict(Rye=(1.35, 1.02, .74), Forest=(.78, .7, .56), Heath=(1.12, .93, .86), Salt=(1, 1, 1), Ash=(.42, .34, .3))
-BARK = dict(Rye=(.62, .54, .46), Forest=(.36, .35, .33), Heath=(.6, .58, .58), Salt=(1.5, 1.52, 1.55), Ash=(.14, .13, .135))
+ROCK = dict(Rye=(2.5, 2.2, 1.75), Forest=(1.5, 1.65, 1.4), Heath=(2.2, 2.15, 2.35), Salt=(1, 1, 1), Ash=(.85, .82, .85), Snow=(1.9, 2.05, 2.3), Shore=(1.7, 1.55, 1.35))
+CLIFF = dict(Rye=(1.35, 1.02, .74), Forest=(.78, .7, .56), Heath=(1.12, .93, .86), Salt=(1, 1, 1), Ash=(.42, .34, .3), Snow=(1.05, .98, 1.), Shore=(1., .8, .62), Coast=(.6, .52, .46))  # the last one stands in the sea
+BARK = dict(Rye=(.62, .54, .46), Forest=(.36, .35, .33), Heath=(.6, .58, .58), Salt=(1.5, 1.52, 1.55), Ash=(.14, .13, .135), Snow=(.42, .42, .45), Shore=(1.25, 1.2, 1.12))
 if wants('materials'):
-    for n in ('Forest', 'Heath', 'Salt', 'Ash'): bring(n + '_Color.png', False); bring(n + '_Normal.png', True)
+    for n in ('Forest', 'Heath', 'Salt', 'Ash', 'Snow', 'Shore'): bring(n + '_Color.png', False); bring(n + '_Normal.png', True)
+    bring('Sea.png', False)
     for n in ('RockPale', 'CliffPale'): bring(n + '_Color.jpg', False)
     f = File()
     tex = lambda p: f.use(p, 'Texture2D')
     G, R = 'Art/Grass/Turf_', 'Art/Ruins/Textures/Mud_'
     f.resource('Art/Land/Ground.tres', 'ShaderMaterial', shader=f.use('Art/Shaders/ground.gdshader', 'Shader'), **{f'shader_parameter/{k}': tex(p) for k, p in dict(
         heath_colour=G + 'Color.jpg', heath_normal=G + 'Normal.jpg', heath_orm=G + 'ORM.png', mud_colour=R + 'Color.jpg', mud_normal=R + 'Normal.jpg', mud_orm=R + 'ORM.png',
-        **{f'{short}_{what.lower() if what == "Normal" else "colour"}': f'{OUT}Textures/{name}_{what}.png' for short, name in dict(forest='Forest', moor='Heath', salt='Salt', ash='Ash').items() for what in ('Color', 'Normal')}).items()})
+        **{f'{short}_{what.lower() if what == "Normal" else "colour"}': f'{OUT}Textures/{name}_{what}.png' for short, name in dict(forest='Forest', moor='Heath', salt='Salt', ash='Ash', snow='Snow', shore='Shore').items() for what in ('Color', 'Normal')}).items()})
+    f = File()
+    f.resource('Art/Land/Sea.tres', 'ShaderMaterial', render_priority=-10, shader=f.use('Art/Shaders/sea.gdshader', 'Shader'), **{'shader_parameter/foam': f.use(OUT + 'Textures/Sea.png', 'Texture2D')})
     for n in NAMES:
         pale = n == 'Salt'
         f = File()
@@ -146,10 +170,35 @@ if wants('materials'):
                    orm_texture=f.use('Art/Ruins/Textures/Rock_ORM.png', 'Texture2D'), ao_enabled=True, normal_enabled=True, normal_scale=1.25, normal_texture=f.use('Art/Ruins/Textures/Rock_Normal.jpg', 'Texture2D'), texture_filter=5)
         f = File()
         f.resource(f'{OUT}Bark{n}.tres', 'StandardMaterial3D', resource_name=f'"Bark{n}"', albedo_color=color(*BARK[n]), albedo_texture=f.use('Art/Props/Wood_Color.jpg', 'Texture2D'), roughness=.9, normal_enabled=True, normal_texture=f.use('Art/Props/Wood_Normal.jpg', 'Texture2D'), texture_filter=5)
+    T = 'Art/Land/Textures/Cliff_'
+    for n in CLIFF:
+        pale = n == 'Salt'
         f = File()
-        T = 'Art/Land/Textures/Cliff_'
         f.resource(f'{OUT}Cliff{n}.tres', 'ShaderMaterial', resource_name=f'"Cliff{n}"', shader=f.use('Art/Shaders/relief.gdshader', 'Shader'), **{'shader_parameter/' + k: v for k, v in dict(tint=color(*CLIFF[n]),
             colour_map=f.use(f'{OUT}Textures/CliffPale_Color.jpg' if pale else T + 'Color.jpg', 'Texture2D'), orm_map=f.use(T + 'ORM.png', 'Texture2D'), normal_map=f.use(T + 'Normal.jpg', 'Texture2D'), relief_map=f.use(T + 'Relief.png', 'Texture2D'), tile=1, bump=1.25, depth=.35, wear=0, vary=.6).items()})
+
+# ---------- sound ----------
+
+if wants('sound'):
+    # Surf: noise that swells and breaks. Everything in it repeats after its whole length, so it has no seam.
+    from scipy.io import wavfile
+    rate, long_ = 44100, 24
+    n = rate * long_
+    f, rng, t = np.fft.rfftfreq(n, 1 / rate), np.random.default_rng(3), np.arange(n) / n
+    def band(low, high, slope):
+        s = np.fft.irfft(np.fft.rfft(rng.normal(size=n)) * (f > low) * np.exp(-(f / high) ** 2) / np.maximum(f, 20) ** slope, n)
+        return s / s.std()
+    sides = []
+    for side in range(2):
+        rumble, body, hiss = band(28, 160, .8), band(120, 1500, .7), band(1500, 9000, .25)
+        s = rumble * .35 + body * .12
+        for k in range(5):
+            # Each wave roars up quickly and runs out hissing.
+            p = (t - (k + .5 * (k % 2) + side * .02) / 5) % 1 * long_
+            s = s + body * np.minimum(p / .9, 1) ** 2 * np.exp(-p / 1.7) * (.55 + .12 * k % .3) + hiss * np.minimum(p / 1.5, 1) ** 2 * np.exp(-p / 2.1) * .26
+        sides.append(s)
+    s = np.stack(sides, 1)
+    wavfile.write(f'{here}/Music/Surf.wav', rate, (np.tanh(s / np.abs(s).max() * 1.6) * .8 * 32767).astype(np.int16))
 
 if wants('models'):
     import build_flora

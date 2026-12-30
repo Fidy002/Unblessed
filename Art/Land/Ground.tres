@@ -15,6 +15,10 @@
 [ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Salt_Normal.png" id="13"]
 [ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Ash_Color.png" id="14"]
 [ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Ash_Normal.png" id="15"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Snow_Color.png" id="16"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Snow_Normal.png" id="17"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Shore_Color.png" id="18"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Shore_Normal.png" id="19"]
 
 [resource]
 shader = ExtResource("1")
@@ -32,3 +36,7 @@ shader_parameter/salt_colour = ExtResource("12")
 shader_parameter/salt_normal = ExtResource("13")
 shader_parameter/ash_colour = ExtResource("14")
 shader_parameter/ash_normal = ExtResource("15")
+shader_parameter/snow_colour = ExtResource("16")
+shader_parameter/snow_normal = ExtResource("17")
+shader_parameter/shore_colour = ExtResource("18")
+shader_parameter/shore_normal = ExtResource("19")
