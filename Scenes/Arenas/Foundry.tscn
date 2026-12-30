@@ -40,6 +40,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/Modules/RampartHigh.tscn" id="38"]
 [ext_resource type="PackedScene" path="res://Scenes/Land/TreeB.tscn" id="39"]
 [ext_resource type="PackedScene" path="res://Scenes/Land/TreeC.tscn" id="40"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Foundry/BellArch.tscn" id="arch"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_1"]
 radius = 60.7
@@ -54,9 +55,6 @@ GroundMap = "res://Art/Arenas/Foundry/Ground.bytes"
 [node name="Shape" type="CollisionShape3D" parent="Floor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
 shape = SubResource("CylinderShape3D_1")
-
-[node name="WarlordGate" type="Marker3D" parent="."]
-transform = Transform3D(-1, -0, 0, 0, 1, 0, -0, 0, -1, -0, 0.1, 49.09091)
 
 [node name="Beams" parent="." instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.466036, 2.046601, 1.732568)
@@ -635,8 +633,11 @@ transform = Transform3D(-1.772596, 0, -0.404585, 0, 1.818182, 0, 0.404585, -0, -
 [node name="Gantry" parent="Heart" instance=ExtResource("27")]
 transform = Transform3D(1.818182, 0, -0, -0, 1.818182, 0, 0, 0, 1.818182, -0, -0.16, 0)
 
+[node name="BellArch" parent="Heart" instance=ExtResource("arch")]
+transform = Transform3D(-0.856364, 0, -1.603637, 0, 1.818182, 0, 1.603637, 0, -0.856364, 30, -0.16, 16)
+
 [node name="Bell" parent="Heart" instance=ExtResource("28")]
-transform = Transform3D(-1, -0, 0, 0, 1, 0, -0, 0, -1, -0, -0.16, 0)
+transform = Transform3D(-0.471, 0, -0.882, 0, 1, 0, 0.882, 0, -0.471, 30, -0.16, 16)
 
 [node name="Bells" type="Node3D" parent="."]
 

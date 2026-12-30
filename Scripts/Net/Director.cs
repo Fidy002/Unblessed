@@ -5,15 +5,18 @@ using Godot;
 
 namespace Unblessed;
 
-/// The course of a hunt: seven warlords, each called by the bell of its own arena. The one owner of its state: interface, sound
-/// and players react to its phase, nothing else tracks it. Also passes on what happens to the world: bells struck, things broken.
+/// The course of a hunt: six arenas, in each of them a guardian that waits before its bell. Once it is slain the bell can be rung, and once
+/// all six have rung the way to the seventh is open. Its bell ends the hunt. The one owner of its state: interface, sound
+/// and players react to it, nothing else tracks it. Also passes on what happens to the world: bells struck, things broken.
 /// The host decides all of it.
 public sealed partial class Director : Node
 {
-    /// How many have to fall until the run is won. Up to WorldPlan.ArenaCount.
-    public const int WarlordsPerRun = 7;
-    const float OmenTime = 2.9f; // seconds from the bell to the warlord
-    const float BellRange = 6.5f * Arena.Larger; // metres
+    /// How many have to fall until the run is won: one for every arena.
+    public const int WarlordsPerRun = WorldPlan.ArenaCount;
+    /// What the guardians are grown for. Their numbers follow the hunt, see Warlord.RiseRpc.
+    public const int GuardianTier = 1;
+    const float LastToll = 2.9f; // seconds from the last bell to the end
+    const float SearchTime = 0.3f; // seconds, for a guardian that wears what grows around its arena
     const int MostBlows = 60;
 
     public static Director Instance { get; private set; }
@@ -28,16 +31,19 @@ public sealed partial class Director : Node
     public RunPhase Phase { get; private set; }
     /// How many warlords lie dead.
     public int Felled { get; private set; }
-    /// From the stroke of a bell until its warlord stands in the gate.
-    public bool Called { get; private set; }
+    readonly Watch[] watches = new Watch[WorldPlan.ArenaCount];
+    /// How it stands with the bell of this arena.
+    public Watch WatchOf(int arena) => watches[arena];
+    /// All bells but the last have rung.
+    public bool WayOpen { get; private set; }
+    /// A real hunt, not the title and not practice.
+    public bool Hunts => Runs && !Practice;
 
     public event Action<RunPhase> PhaseChanged;
+    /// The guardian of this arena has fallen (Freed), or its bell has been rung (Rung).
+    public event Action<int, Watch> WatchChanged;
 
     static bool Runs => Session.Instance.Runs;
-    /// Nothing is hunted and nothing has been called: a bell that still has its voice would bring the next warlord.
-    public bool BellWaits => Runs && !Practice && Phase is RunPhase.Camp or RunPhase.Respite && !Called;
-    /// The player on this machine stands before a bell that still has its voice.
-    public bool AtBell => Player.Local is Player me && Bell.Nearest(me.GlobalPosition) is { Broken: false } bell && bell.GlobalPosition.DistanceTo(me.GlobalPosition) < BellRange;
     /// The run is over, one way or the other.
     public bool CanRiseAgain => Runs && Phase is RunPhase.Won or RunPhase.Lost && Player.Local != null && Spoils.Instance is not { Wanted: true };
 
@@ -46,11 +52,12 @@ public sealed partial class Director : Node
     readonly List<Vector4> dents = new(); // so that latecomers find every bell as battered as it is
     readonly List<int> dented = new();    // the arena of each of them
     readonly List<int> smashed = new();
-    readonly HashSet<int> rung = new();
-    (Kind kind, Weapon weapon)[] cast;    // who comes in this run, in this order
-    int calling = -1; // the arena whose bell has been struck, while its warlord is on the way
-    float omen, phaseTime;
-    int chosen, tried; // seeds of who is on the way. 0: none yet
+    (Kind kind, Weapon weapon)[] cast;    // who waits in which arena
+    int posted = WorldPlan.ArenaCount;    // so many of them stand at their bells
+    int tried;       // seed of the next one. 0: none yet
+    float searched;  // seconds spent on it
+    float ending;    // seconds until the hunt is over. 0: it is not
+    float phaseTime;
 
     MultiplayerSpawner players, foes;
 
@@ -78,7 +85,7 @@ public sealed partial class Director : Node
         Sfx.Music("Camp");
     }
 
-    /// Everything a giant needs is read now and not in the moment it steps through the gate.
+    /// Everything a giant needs is read now and not in the middle of the game.
     void Rehearse()
     {
         Hazards.Prepare();
@@ -115,16 +122,17 @@ public sealed partial class Director : Node
     void Welcome(long peer)
     {
         if (!Multiplayer.IsServer() || !Runs) return;
-        RpcId(peer, MethodName.LandRpc, World.Instance.Plan.Seed, (int)Phase, Felled, Called, dented.ToArray(), dents.ToArray(), smashed.ToArray());
+        RpcId(peer, MethodName.LandRpc, World.Instance.Plan.Seed, (int)Phase, Felled, Array.ConvertAll(watches, w => (int)w), dented.ToArray(), dents.ToArray(), smashed.ToArray());
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void LandRpc(int seed, int phase, int felled, bool called, int[] bells, Vector4[] blows, int[] broken)
+    void LandRpc(int seed, int phase, int felled, int[] stand, int[] bells, Vector4[] blows, int[] broken)
     {
         World.Instance.Raise(seed);
         foreach (int thing in broken) World.Instance.Thing(thing)?.Break(default, false, false);
         for (int i = 0; i < bells.Length; i++) World.Instance.Arenas[bells[i]].Bell.Batter(blows[i]);
-        Called = called;
+        for (int i = 0; i < stand.Length; i++) watches[i] = (Watch)stand[i];
+        WayOpen = Opened;
         Felled = felled;
         Phase = (RunPhase)phase;
         Sfx.Music(Phase == RunPhase.Hunt ? "Hunt" : "Camp");
@@ -134,7 +142,12 @@ public sealed partial class Director : Node
 
     /// The ground is there, now he may stand on it.
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void HereRpc() => Admit(Multiplayer.GetRemoteSenderId());
+    void HereRpc()
+    {
+        long peer = Multiplayer.GetRemoteSenderId();
+        if (Multiplayer.IsServer()) foreach (Node foe in GetNode("../Foes").GetChildren()) (foe as Warlord)?.Greet(peer);
+        Admit(peer);
+    }
 
     void Admit(long peer)
     {
@@ -162,7 +175,7 @@ public sealed partial class Director : Node
     {
         Godot.Collections.Array say = told.AsGodotArray();
         var warlord = new Warlord { Name = "Warlord" + say[0].AsInt32() };
-        warlord.Prepare(say[0].AsInt32(), say[1].AsInt32(), say[2].AsInt32(), say[3].AsVector3(), say[4].AsSingle(), say[5].AsInt32());
+        warlord.Prepare(say[0].AsInt32(), say[1].AsInt32(), say[2].AsInt32(), say[3].AsVector3(), say[4].AsSingle(), say[5].AsInt32(), say[6].AsBool());
         return warlord;
     }
 
@@ -176,12 +189,13 @@ public sealed partial class Director : Node
         dents.Clear();
         dented.Clear();
         smashed.Clear();
-        rung.Clear();
-        calling = -1;
-        omen = 0f;
+        ending = searched = 0f;
+        tried = 0;
         Felled = 0;
         cast = WarlordGenome.Deal(World.Instance.Plan.Seed, WarlordsPerRun);
-        if (!Practice) Camps.Instance.Lay(World.Instance.Plan);
+        if (Practice) return;
+        Camps.Instance.Lay(World.Instance.Plan);
+        posted = 0;
     }
 
     void SetPhase(RunPhase next)
@@ -193,10 +207,10 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void PhaseRpc(int next, int felled)
     {
+        bool heavier = felled > Felled;
         Phase = (RunPhase)next;
         Felled = felled;
-        Called = false;
-        if (Phase is not (RunPhase.Camp or RunPhase.Hunt)) Sfx.PlayFlat(Sound.Toll, 0.16f);
+        if (heavier || Phase is RunPhase.Won or RunPhase.Lost) Sfx.PlayFlat(Sound.Toll, 0.16f);
         Sfx.Music(Phase == RunPhase.Hunt ? "Hunt" : "Camp");
         PhaseChanged?.Invoke(Phase);
     }
@@ -216,12 +230,15 @@ public sealed partial class Director : Node
     }
 
     /// For practice: this one, there, whoever else is about.
-    public void Call(int seed, int tier, Vector3 at, float yaw) => foes.Spawn(new Godot.Collections.Array { seed, tier, 1, at, yaw, Arena.Nearest(at) is Arena near && near.Holds(at) ? near.Number : -1 });
+    public void Call(int seed, int tier, Vector3 at, float yaw) => foes.Spawn(new Godot.Collections.Array { seed, tier, 1, at, yaw, Arena.Nearest(at) is Arena near && near.Holds(at) ? near.Number : -1, false });
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void BeginRunRpc(int seed)
     {
         Spoils.Instance.Gather();
+        Array.Clear(watches);
+        WayOpen = false;
+        Felled = 0;
         World.Instance.Raise(seed);
         Player.Local?.StartOver();
     }
@@ -238,21 +255,35 @@ public sealed partial class Director : Node
         if (!Runs || !Multiplayer.IsServer()) return;
         phaseTime += Clock.Delta;
         if (!Practice && Phase is not (RunPhase.Won or RunPhase.Lost) && phaseTime > 1f && Player.All.Count > 0 && Player.All.TrueForAll(p => p.IsDown)) SetPhase(RunPhase.Lost);
-        if (calling >= 0) Choose();
-        if (calling >= 0 && (omen -= Clock.Delta) <= 0f) { int arena = calling; calling = -1; Appear(World.Instance.Arenas[arena]); }
+        if (posted < WorldPlan.ArenaCount && Choose()) Post(World.Instance.Arenas[posted++]);
+        if (ending > 0f && (ending -= Clock.Delta) <= 0f && Phase != RunPhase.Lost) SetPhase(RunPhase.Won);
     }
 
-    /// While the bell still tolls: one of that kind that wears what grows around its arena. A little of the search in every picture.
-    void Choose()
+    static int TierOf(int arena) => arena == WorldPlan.Last ? WorldPlan.Last : GuardianTier;
+
+    /// Who is to guard the next arena: one of its kind that wears what grows around there. A little of the search in every picture.
+    /// True once it is found, or has taken too long.
+    bool Choose()
     {
-        if (tried > 0 && SkinCoat.Of(WarlordGenome.Create(tried, Felled)) == Camps.Instance.Around(calling)) { chosen = tried; return; }
-        (Kind kind, Weapon weapon) = cast[Felled];
-        ulong until = Time.GetTicksUsec() + 2000;
-        while (Time.GetTicksUsec() < until)
+        int tier = TierOf(posted);
+        (Kind kind, Weapon weapon) = cast[posted];
+        ulong begun = Time.GetTicksUsec();
+        while (Time.GetTicksUsec() < begun + 2000)
         {
-            tried = WarlordGenome.Find(tried > 0 ? unchecked(tried + 1) & int.MaxValue : NewSeed(), Felled, kind, weapon);
-            if (SkinCoat.Of(WarlordGenome.Create(tried, Felled)) == Camps.Instance.Around(calling)) return;
+            tried = WarlordGenome.Find(tried > 0 ? unchecked(tried + 1) & int.MaxValue : NewSeed(), tier, kind, weapon);
+            if (posted == WorldPlan.Last || SkinCoat.Of(WarlordGenome.Create(tried, tier)) == Camps.Instance.Around(posted)) return true;
         }
+        searched += (Time.GetTicksUsec() - begun) * 1e-6f;
+        return searched > SearchTime;
+    }
+
+    /// It waits there from now on, seen by everybody.
+    void Post(Arena arena)
+    {
+        (Vector3 at, float yaw) = arena.Post;
+        foes.Spawn(new Godot.Collections.Array { tried, TierOf(arena.Number), 1, at, yaw, arena.Number, true });
+        tried = 0;
+        searched = 0f;
     }
 
     // ---------- bells ----------
@@ -260,45 +291,50 @@ public sealed partial class Director : Node
     /// Somebody's blade has met bronze.
     public void StrikeBell(Bell bell, Vector3 from, Vector3 at, bool heavy) => RpcId(1, MethodName.StrikeBellRpc, bell.Number, from, bell.Local(at), heavy);
 
-    /// A bell sounds once. That blow calls the warlord of its arena and breaks it; every later one only rattles.
-    /// While another warlord lives it keeps its voice. at: as the bell sees it.
+    /// A bell sounds once, and that breaks it; every later blow only rattles. While its guardian lives nobody gets to it.
+    /// at: as the bell sees it.
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void StrikeBellRpc(int arena, Vector3 from, Vector3 at, bool heavy)
     {
-        if (!Multiplayer.IsServer() || arena < 0 || arena >= World.Instance.Arenas.Length) return;
-        bool calls = !Practice && !rung.Contains(arena) && calling < 0 && Phase is RunPhase.Camp or RunPhase.Respite;
-        if (calls)
-        {
-            rung.Add(arena);
-            calling = arena;
-            omen = OmenTime;
-        }
-        bool marks = rung.Contains(arena) && dents.Count < MostBlows;
+        if (!Multiplayer.IsServer() || arena < 0 || arena >= World.Instance.Arenas.Length || Hunts && watches[arena] == Watch.Guarded) return;
+        bool sounds = Hunts && watches[arena] == Watch.Freed && Phase is not (RunPhase.Won or RunPhase.Lost);
+        bool marks = (sounds || watches[arena] == Watch.Rung) && dents.Count < MostBlows;
         if (marks) { dented.Add(arena); dents.Add(new Vector4(at.X, at.Y, at.Z, heavy ? 1f : 0.55f)); }
-        Rpc(MethodName.RingRpc, arena, from, at, heavy, calls, marks);
+        Rpc(MethodName.RingRpc, arena, from, at, heavy, sounds, marks);
+        if (!sounds) return;
+        Rpc(MethodName.WatchRpc, arena, (int)Watch.Rung);
+        if (arena == WorldPlan.Last) ending = LastToll;
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void RingRpc(int arena, Vector3 from, Vector3 at, bool heavy, bool calls, bool marks)
+    void RingRpc(int arena, Vector3 from, Vector3 at, bool heavy, bool sounds, bool marks)
     {
-        if (calls)
-        {
-            Called = true;
-            Player.Local?.BellCalled();
-        }
+        if (sounds) Player.Local?.BellCalled();
         Bell bell = World.Instance.Arenas[arena].Bell;
         float force = heavy ? 1f : 0.55f;
-        bell.Ring(from, at, force, calls);
+        bell.Ring(from, at, force, sounds);
         if (marks) bell.Batter(new Vector4(at.X, at.Y, at.Z, force));
     }
 
-    /// For "--hunt": the first bell is struck and he stands right beside it.
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void WatchRpc(int arena, int next)
+    {
+        watches[arena] = (Watch)next;
+        bool opens = Opened && !WayOpen;
+        WayOpen = Opened;
+        if (opens) Sfx.PlayFlat(Sound.Toll, 0.5f); // heard wherever they are
+        WatchChanged?.Invoke(arena, watches[arena]);
+    }
+
+    bool Opened => Array.TrueForAll(watches[..WorldPlan.Last], w => w == Watch.Rung);
+
+    /// For "--hunt": he stands before the first guardian.
     public void HuntAtOnce()
     {
         if (Player.Local == null) return;
         Arena arena = World.Instance.Arenas[0];
-        Player.Local.GlobalPosition = arena.GlobalPosition + arena.GlobalBasis * new Vector3(0f, 0.3f, -26f);
-        StrikeBell(arena.Bell, Player.Local.GlobalPosition, arena.Bell.Bronze.A, true);
+        (Vector3 at, float yaw) = arena.Post;
+        Player.Local.Place(at + Mathx.Way(yaw) * 30f + Vector3.Up * 0.3f, yaw + 180f);
     }
 
     // ---------- things ----------
@@ -323,25 +359,27 @@ public sealed partial class Director : Node
 
     // ---------- warlords ----------
 
-    void Appear(Arena arena)
+    /// Host. The last one is out of reach until the way is open.
+    public bool MayRise(int arena) => Phase is not (RunPhase.Won or RunPhase.Lost) && (arena != WorldPlan.Last || WayOpen);
+
+    /// Host, from a guardian that somebody has roused.
+    public void GuardianRises() { if (Phase != RunPhase.Hunt) SetPhase(RunPhase.Hunt); }
+
+    /// Host, from one that has been left alone, or has fallen.
+    public void GuardianRests()
     {
-        if (Phase is RunPhase.Won or RunPhase.Lost) return;
-        if (Warlord.Current is Warlord last) { last.GetParent().RemoveChild(last); last.QueueFree(); }
-        (Kind kind, Weapon weapon) = cast[Felled];
-        int seed = chosen > 0 ? chosen : WarlordGenome.Find(NewSeed(), Felled, kind, weapon);
-        chosen = tried = 0;
-        Vector3 gate = arena.Gate;
-        SetPhase(RunPhase.Hunt);
-        foes.Spawn(new Godot.Collections.Array { seed, Felled, Mathf.Max(1, Player.All.Count), gate, Mathx.YawOf((arena.GlobalPosition - gate).Flat()), arena.Number });
+        if (Phase == RunPhase.Hunt && !Foe.All.Exists(f => f is Warlord { Awake: true, IsAlive: true })) SetPhase(RunPhase.Respite);
     }
 
-    /// Host, from the warlord itself.
+    /// Host, from the warlord itself. The ban on its bell breaks; the bell is rung by those who have earned it.
     public void WarlordFell(Warlord fallen)
     {
-        if (Practice || Phase != RunPhase.Hunt) return; // a last blow cannot undo a lost run
+        if (Practice || Phase is RunPhase.Won or RunPhase.Lost) return; // a last blow cannot undo a lost run
+        Rpc(MethodName.SpoilsRpc, (int)fallen.Genome.Element, fallen.GlobalPosition, fallen.Radius, fallen.Guards == WorldPlan.Last);
+        Rpc(MethodName.WatchRpc, fallen.Guards, (int)Watch.Freed);
         Felled++;
-        Rpc(MethodName.SpoilsRpc, (int)fallen.Genome.Element, fallen.GlobalPosition, fallen.Radius, Felled >= WarlordsPerRun);
-        SetPhase(Felled >= WarlordsPerRun ? RunPhase.Won : RunPhase.Respite);
+        Rpc(MethodName.PhaseRpc, (int)Phase, Felled);
+        GuardianRests();
     }
 
     /// What it was made of passes into their blades, and they are whole again. What else it leaves behind they have to pick up.

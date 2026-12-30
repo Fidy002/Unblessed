@@ -65,9 +65,6 @@ GroundMap = "res://Art/Arenas/Chapel/Ground.bytes"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
 shape = SubResource("CylinderShape3D_1")
 
-[node name="WarlordGate" type="Marker3D" parent="."]
-transform = Transform3D(-1, -0, 0, 0, 1, 0, -0, 0, -1, -0, 0.1, 49.09091)
-
 [node name="Beams" parent="." instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.466036, 2.046601, 1.732568)
 

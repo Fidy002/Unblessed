@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Mood" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/Mood.cs" id="mood"]
+
+[resource]
+script = ExtResource("mood")
+Sun = Color(1, 0.84, 0.7, 1)
+Strength = 1.7
+Zenith = Color(0.3, 0.33, 0.4, 1)
+Horizon = Color(0.58, 0.53, 0.5, 1)
+Haze = Color(0.47, 0.42, 0.4, 1)
+FromAbove = Color(0.56, 0.58, 0.64, 1)
+FromAside = Color(0.56, 0.52, 0.5, 1)
+HazeFrom = 35.0
+HazeFull = 430.0
+HazeMost = 0.9
+Dust = 0.002
+DustColour = Color(0.95, 0.88, 0.82, 1)
+Cover = 0.8
+Cloud = Color(0.72, 0.68, 0.66, 1)
+CloudShade = Color(0.42, 0.39, 0.4, 1)
+Saturation = 0.95
+Fires = 0.45
+FiresInHaze = 0.12
