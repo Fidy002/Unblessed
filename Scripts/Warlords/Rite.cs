@@ -49,7 +49,9 @@ public sealed class Rite
     public readonly Element Element;
     public readonly Verse[] Verses; // the last one only for the wounded
     public readonly float Fuse;     // seconds between the sign on the ground and the explosion
-    public readonly string Name;
+    readonly string form, matter;
+    /// In the language of the player.
+    public string Name => "{0} of {1}".Told(form.Told(), matter.Told());
 
     public Rite(int seed, Element own)
     {
@@ -64,7 +66,7 @@ public sealed class Rite
             figures.RemoveAt(pick);
         }
         Fuse = rng.Range(1f, 1.3f);
-        string form = Verses[0].Figure switch
+        form = Verses[0].Figure switch
         {
             Figure.Rings => rng.Pick(new[] { "Crown", "Halo", "Toll" }),
             Figure.Spiral => rng.Pick(new[] { "Wheel", "Coil", "Dance" }),
@@ -74,7 +76,7 @@ public sealed class Rite
             Figure.Cage => rng.Pick(new[] { "Cradle", "Embrace", "Grave" }),
             _ => rng.Pick(new[] { "March", "Tide", "Procession" })
         };
-        string matter = Element switch
+        matter = Element switch
         {
             Element.Fire => rng.Pick(new[] { "Embers", "the Pyre", "Cinders", "Tallow", "the Vigil" }),
             Element.Thorn => rng.Pick(new[] { "Thorns", "the Buried", "Roots" }),
@@ -82,7 +84,6 @@ public sealed class Rite
             Element.Frost => rng.Pick(new[] { "Winter", "the Drowned", "Pale Glass" }),
             _ => rng.Pick(new[] { "Marrow", "the Flayed", "Red Bones" })
         };
-        Name = form + " of " + matter;
     }
 
     /// Every explosion of it, in order. dice: a new number for each time it is cast.

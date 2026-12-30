@@ -1,0 +1,1062 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+# ---------- Title menu ----------
+
+msgid "Hunt alone"
+msgstr "Allein jagen"
+
+msgid "Seven warlords, and no one to raise you."
+msgstr "Sieben Kriegsherren, und niemand hilft dir auf."
+
+msgid "Hunt together"
+msgstr "Gemeinsam jagen"
+
+msgid "With friends, over the network."
+msgstr "Mit Freunden, über das Netz."
+
+msgid "Appearance"
+msgstr "Aussehen"
+
+msgid "Who you are, and what the others see of you."
+msgstr "Wer du bist, und was die anderen von dir sehen."
+
+msgid "Boss lab"
+msgstr "Boss-Labor"
+
+msgid "Call whichever warlord you like, as often as you like."
+msgstr "Ruf jeden Kriegsherrn, sooft du willst."
+
+msgid "Controls"
+msgstr "Steuerung"
+
+msgid "Every button, for whatever you hold."
+msgstr "Jede Taste, was du auch in Händen hältst."
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "Quit"
+msgstr "Beenden"
+
+msgid "The gods will not notice."
+msgstr "Die Götter werden es nicht merken."
+
+msgid "Host a hunt"
+msgstr "Zur Jagd rufen"
+
+msgid "Others join with your IP address. Port 7777 (UDP)."
+msgstr "Andere folgen dir über deine IP-Adresse. Port 7777 (UDP)."
+
+msgid "Join a hunt"
+msgstr "Einer Jagd folgen"
+
+msgid "Enter the host's address below first."
+msgstr "Gib zuerst unten die Adresse des Gastgebers ein."
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Continue"
+msgstr "Weiter"
+
+msgid "Leave the hunt"
+msgstr "Die Jagd verlassen"
+
+msgid "RESPITE"
+msgstr "ATEMPAUSE"
+
+msgid "HUNT TOGETHER"
+msgstr "GEMEINSAM JAGEN"
+
+msgid "CONTROLS"
+msgstr "STEUERUNG"
+
+msgid "APPEARANCE"
+msgstr "AUSSEHEN"
+
+msgid "The dawn holds its breath."
+msgstr "Die Dämmerung hält den Atem an."
+
+msgid "The hunt does not wait for you."
+msgstr "Die Jagd wartet nicht auf dich."
+
+msgid "No one kneels alone."
+msgstr "Niemand kniet allein."
+
+msgid "Laid out for a controller."
+msgstr "Für den Controller gemacht."
+
+msgid "The gods never looked at you. Somebody will."
+msgstr "Die Götter sahen dich nie an. Jemand wird es tun."
+
+msgid "The gods chose others."
+msgstr "Die Götter wählten andere."
+
+msgid "Nobody answered."
+msgstr "Niemand antwortet."
+
+msgid "The host has left."
+msgstr "Der Gastgeber ist fort."
+
+msgid "Port 7777 is taken."
+msgstr "Port 7777 ist belegt."
+
+msgid "No such address."
+msgstr "Diese Adresse gibt es nicht."
+
+# ---------- Buttons ----------
+
+msgid "Xbox"
+msgstr "Xbox"
+
+msgid "PlayStation"
+msgstr "PlayStation"
+
+msgid "Keyboard"
+msgstr "Tastatur"
+
+msgid "Light attack"
+msgstr "Leichter Angriff"
+
+msgid "Left mouse"
+msgstr "Linke Maustaste"
+
+msgid "Strong attack, hold to charge"
+msgstr "Starker Angriff, halten: aufladen"
+
+msgid "Guard"
+msgstr "Blocken"
+
+msgid "Right mouse"
+msgstr "Rechte Maustaste"
+
+msgid "Aim"
+msgstr "Zielen"
+
+msgid "Hold LT"
+msgstr "LT halten"
+
+msgid "Hold L2"
+msgstr "L2 halten"
+
+msgid "Hold Left Alt"
+msgstr "Alt links halten"
+
+msgid "Weapon skill"
+msgstr "Waffenkunst"
+
+msgid "Defiance"
+msgstr "Trotz"
+
+msgid "Ultimate art"
+msgstr "Höchste Kunst"
+
+msgid "Two-hand"
+msgstr "Beidhändig führen"
+
+msgid "E + Left mouse"
+msgstr "E + linke Maustaste"
+
+msgid "Element of the blade"
+msgstr "Element der Klinge"
+
+msgid "E + Right mouse"
+msgstr "E + rechte Maustaste"
+
+msgid "Roll, hold to sprint"
+msgstr "Rolle, halten: rennen"
+
+msgid "Left Shift"
+msgstr "Umschalt links"
+
+msgid "Sprint"
+msgstr "Rennen"
+
+msgid "Left stick"
+msgstr "Linker Stick"
+
+msgid "Left Ctrl"
+msgstr "Strg links"
+
+msgid "Jump"
+msgstr "Springen"
+
+msgid "Space"
+msgstr "Leertaste"
+
+msgid "Climb a wall"
+msgstr "An der Wand klettern"
+
+msgid "Hold A + left stick"
+msgstr "A + linker Stick"
+
+msgid "Hold ✕ + left stick"
+msgstr "✕ + linker Stick"
+
+msgid "Hold Space + WASD"
+msgstr "Leertaste + WASD"
+
+msgid "Health / mana flask"
+msgstr "Heiltrank / Manatrank"
+
+msgid "D-pad up / down"
+msgstr "Steuerkreuz ↑ / ↓"
+
+msgid "Interact"
+msgstr "Interagieren"
+
+msgid "Map"
+msgstr "Karte"
+
+msgid "View"
+msgstr "Ansicht"
+
+msgid "Share"
+msgstr "Share"
+
+msgid "Zoom / move the map"
+msgstr "Karte zoomen / verschieben"
+
+msgid "RT, LT / right stick"
+msgstr "RT, LT / rechter Stick"
+
+msgid "R2, L2 / right stick"
+msgstr "R2, L2 / rechter Stick"
+
+msgid "Wheel / mouse"
+msgstr "Mausrad / Maus"
+
+msgid "Lock-on off / on"
+msgstr "Ziel lösen / erfassen"
+
+msgid "Press right stick"
+msgstr "Rechten Stick drücken"
+
+msgid "Next enemy"
+msgstr "Nächster Gegner"
+
+msgid "R stick left / right"
+msgstr "R-Stick links / rechts"
+
+msgid "Mouse wheel"
+msgstr "Mausrad"
+
+msgid "Aim at head / feet"
+msgstr "Auf Kopf / Füße zielen"
+
+msgid "R stick up / down"
+msgstr "R-Stick hoch / runter"
+
+msgid "Ember Oil / Grave Salt"
+msgstr "Glutöl / Grabsalz"
+
+msgid "D-pad left / right"
+msgstr "Steuerkreuz ← / →"
+
+# ---------- On the screen ----------
+
+msgid "Rise again"
+msgstr "Erneut erheben"
+
+msgid "Take"
+msgstr "Aufheben"
+
+msgid "Wear"
+msgstr "Anlegen"
+
+msgid "Unblessed {0}"
+msgstr "Ungesegnet {0}"
+
+msgid "FALLEN"
+msgstr "GEFALLEN"
+
+msgid "THE UNBLESSED"
+msgstr "THE UNBLESSED"
+
+msgid "FORSAKEN"
+msgstr "VERLASSEN"
+
+msgid "No one is coming for you."
+msgstr "Niemand kommt für dich."
+
+msgid "STILL UNBLESSED"
+msgstr "NOCH IMMER UNGESEGNET"
+
+msgid "Seven crowns broken. The gods look away."
+msgstr "Sieben Kronen zerbrochen. Die Götter sehen weg."
+
+# ---------- Editor ----------
+
+msgid "Head"
+msgstr "Kopf"
+
+msgid "Hood"
+msgstr "Kapuze"
+
+msgid "Neck"
+msgstr "Hals"
+
+msgid "Chest"
+msgstr "Brust"
+
+msgid "Shoulders"
+msgstr "Schultern"
+
+msgid "Arms"
+msgstr "Arme"
+
+msgid "Hips"
+msgstr "Hüfte"
+
+msgid "Legs"
+msgstr "Beine"
+
+msgid "Weapon"
+msgstr "Waffe"
+
+msgid "Shield"
+msgstr "Schild"
+
+msgid "Cloak"
+msgstr "Umhang"
+
+msgid "Leave it to chance"
+msgstr "Dem Zufall überlassen"
+
+msgid "As you were"
+msgstr "Wie du einst warst"
+
+msgid "Admin mode"
+msgstr "Admin-Modus"
+
+msgid "yes"
+msgstr "ja"
+
+msgid "no"
+msgstr "nein"
+
+# ---------- Things to wear ----------
+
+msgid "Sackcloth"
+msgstr "Sackleinen"
+
+msgid "Oak"
+msgstr "Eiche"
+
+msgid "Porcelain"
+msgstr "Porzellan"
+
+msgid "Bone"
+msgstr "Knochen"
+
+msgid "Leather"
+msgstr "Leder"
+
+msgid "Linen"
+msgstr "Leinen"
+
+msgid "Bronze"
+msgstr "Bronze"
+
+msgid "Slate"
+msgstr "Schiefer"
+
+msgid "Horn"
+msgstr "Horn"
+
+msgid "Wicker"
+msgstr "Weidengeflecht"
+
+msgid "Wax"
+msgstr "Wachs"
+
+msgid "Iron"
+msgstr "Eisen"
+
+msgid "Sackcloth hood"
+msgstr "Kapuze aus Sackleinen"
+
+msgid "Rag scarf"
+msgstr "Lumpenschal"
+
+msgid "Scarf"
+msgstr "Schal"
+
+msgid "Ragged shirt"
+msgstr "Zerlumptes Hemd"
+
+msgid "Patched plate"
+msgstr "Geflickter Harnisch"
+
+msgid "Scout's gambeson"
+msgstr "Gambeson des Spähers"
+
+msgid "Layered plate"
+msgstr "Geschichteter Harnisch"
+
+msgid "Single pauldron"
+msgstr "Einzelne Schulterplatte"
+
+msgid "Heavy pauldrons"
+msgstr "Schwere Schulterplatten"
+
+msgid "Ragged sleeves"
+msgstr "Zerlumpte Ärmel"
+
+msgid "Patched sleeves"
+msgstr "Geflickte Ärmel"
+
+msgid "Scout's sleeves"
+msgstr "Ärmel des Spähers"
+
+msgid "Plated arms"
+msgstr "Armschienen"
+
+msgid "Surcoat"
+msgstr "Waffenrock"
+
+msgid "Ragged trousers"
+msgstr "Zerlumpte Hose"
+
+msgid "Split skirt"
+msgstr "Geschlitzter Rock"
+
+msgid "Long coat"
+msgstr "Langer Mantel"
+
+msgid "Hip plates"
+msgstr "Hüftplatten"
+
+msgid "Foot rags"
+msgstr "Fußlappen"
+
+msgid "Greaves"
+msgstr "Beinschienen"
+
+msgid "Wrapped legs"
+msgstr "Umwickelte Beine"
+
+msgid "Plated boots"
+msgstr "Plattenstiefel"
+
+msgid "Charred shirt"
+msgstr "Verkohltes Hemd"
+
+msgid "Bloodsoaked shirt"
+msgstr "Blutgetränktes Hemd"
+
+msgid "Embroidered shirt"
+msgstr "Besticktes Hemd"
+
+msgid "Rusted plate"
+msgstr "Rostiger Harnisch"
+
+msgid "Gilded plate"
+msgstr "Vergoldeter Harnisch"
+
+msgid "Overgrown gambeson"
+msgstr "Überwucherter Gambeson"
+
+msgid "Embroidered gambeson"
+msgstr "Bestickter Gambeson"
+
+msgid "Charred sackcloth"
+msgstr "Verkohltes Sackleinen"
+
+msgid "Overgrown sackcloth"
+msgstr "Überwuchertes Sackleinen"
+
+msgid "Embroidered sackcloth"
+msgstr "Besticktes Sackleinen"
+
+msgid "Embroidered hood"
+msgstr "Bestickte Kapuze"
+
+msgid "Bloodsoaked rags"
+msgstr "Blutgetränkte Lumpen"
+
+msgid "Overgrown rags"
+msgstr "Überwucherte Lumpen"
+
+msgid "Bloodsoaked scarf"
+msgstr "Blutgetränkter Schal"
+
+msgid "Overgrown trousers"
+msgstr "Überwucherte Hose"
+
+msgid "Bloodsoaked trousers"
+msgstr "Blutgetränkte Hose"
+
+msgid "Charred sleeves"
+msgstr "Verkohlte Ärmel"
+
+msgid "Bloodsoaked sleeves"
+msgstr "Blutgetränkte Ärmel"
+
+msgid "Charred foot rags"
+msgstr "Verkohlte Fußlappen"
+
+msgid "Overgrown foot rags"
+msgstr "Überwucherte Fußlappen"
+
+msgid "Rusted greaves"
+msgstr "Rostige Beinschienen"
+
+msgid "Rusted pauldrons"
+msgstr "Rostige Schulterplatten"
+
+msgid "Gilded pauldrons"
+msgstr "Vergoldete Schulterplatten"
+
+msgid "Bloodsoaked sackcloth"
+msgstr "Blutgetränktes Sackleinen"
+
+msgid "Rusted iron"
+msgstr "Rostiges Eisen"
+
+msgid "Gilded iron"
+msgstr "Vergoldetes Eisen"
+
+# ---------- Weapons ----------
+
+msgid "Sword and shield"
+msgstr "Schwert und Schild"
+
+msgid "Club"
+msgstr "Keule"
+
+msgid "Bow"
+msgstr "Bogen"
+
+msgid "Crossbow"
+msgstr "Armbrust"
+
+msgid "Morning star"
+msgstr "Morgenstern"
+
+# ---------- Boons. {0}: the number ----------
+
+msgid "Fire fills foes {0}% faster"
+msgstr "Feuer füllt Gegner {0} % schneller"
+
+msgid "Thorn fills foes {0}% faster"
+msgstr "Dornen füllen Gegner {0} % schneller"
+
+msgid "Light fills foes {0}% faster"
+msgstr "Licht füllt Gegner {0} % schneller"
+
+msgid "Frost fills foes {0}% faster"
+msgstr "Frost füllt Gegner {0} % schneller"
+
+msgid "Blood fills foes {0}% faster"
+msgstr "Blut füllt Gegner {0} % schneller"
+
+msgid "Start with an element on your blade"
+msgstr "Beginne mit einem Element auf der Klinge"
+
+msgid "+{0}% damage for each element holding the foe"
+msgstr "+{0} % Schaden je Element, das den Gegner hält"
+
+msgid "+{0}% damage while an element holds you"
+msgstr "+{0} % Schaden, solange dich ein Element hält"
+
+msgid "First blow with another element fills {0}% more"
+msgstr "Der erste Hieb mit einem anderen Element füllt {0} % mehr"
+
+msgid "Rolling sheds every element"
+msgstr "Rollen streift jedes Element ab"
+
+msgid "Ember Oil lasts {0} s longer"
+msgstr "Glutöl brennt {0} s länger"
+
+msgid "Grave Salt heals {0} and sheds elements"
+msgstr "Grabsalz heilt {0} und löst Elemente"
+
+msgid "+{0}% damage right after a roll"
+msgstr "+{0} % Schaden gleich nach einer Rolle"
+
+msgid "Rolling through a blow returns {0} stamina"
+msgstr "Durch einen Hieb rollen bringt {0} Ausdauer"
+
+msgid "Rolling through a blow charges the ultimate {0}%"
+msgstr "Durch einen Hieb rollen lädt die höchste Kunst um {0} %"
+
+msgid "A guard raised just in time costs no stamina"
+msgstr "Im letzten Moment blocken kostet keine Ausdauer"
+
+msgid "Blocking charges the ultimate {0}%"
+msgstr "Blocken lädt die höchste Kunst um {0} %"
+
+msgid "Next heavy blow returns {0}% of what you blocked"
+msgstr "Der nächste schwere Hieb gibt {0} % des Geblockten zurück"
+
+msgid "Guard counters heal {0}"
+msgstr "Konter nach dem Blocken heilen {0}"
+
+msgid "+{0}% damage two-handed"
+msgstr "+{0} % Schaden mit beiden Händen"
+
+msgid "+{0}% damage on the third light attack"
+msgstr "+{0} % Schaden beim dritten leichten Angriff"
+
+msgid "+{0}% damage to head and feet"
+msgstr "+{0} % Schaden an Kopf und Füßen"
+
+msgid "+{0}% damage from the air"
+msgstr "+{0} % Schaden aus der Luft"
+
+msgid "Finishing a warlord heals you and allies {0}"
+msgstr "Der Gnadenstoß heilt dich und Gefährten um {0}"
+
+msgid "+{0}% damage below a third of health"
+msgstr "+{0} % Schaden unter einem Drittel Leben"
+
+msgid "+{0}% damage, but blows hurt 20% more"
+msgstr "+{0} % Schaden, doch Hiebe treffen dich 20 % härter"
+
+msgid "Blows hurt 12% less, but rolls cost half more"
+msgstr "Hiebe treffen dich 12 % schwächer, Rollen kosten 50 % mehr"
+
+msgid "Defiance returns {0} s sooner"
+msgstr "Trotz kehrt {0} s früher zurück"
+
+msgid "Weapon skill costs {0} less stamina"
+msgstr "Die Waffenkunst kostet {0} Ausdauer weniger"
+
+msgid "Your flask heals allies beside you {0}"
+msgstr "Dein Trank heilt Gefährten neben dir um {0}"
+
+msgid "One more flask, but each heals a fifth less"
+msgstr "Ein Trank mehr, doch jeder heilt ein Fünftel weniger"
+
+msgid "You can run while drinking"
+msgstr "Du kannst beim Trinken laufen"
+
+msgid "Climbing costs {0}% less stamina"
+msgstr "Klettern kostet {0} % weniger Ausdauer"
+
+msgid "+{0}% damage for 8 s after climbing"
+msgstr "+{0} % Schaden für 8 s nach dem Klettern"
+
+msgid "A bell's call: +{0}% damage for 40 s against the next warlord"
+msgstr "Glockenruf: 40 s lang +{0} % Schaden am nächsten Kriegsherrn"
+
+msgid "A bell's call charges the ultimate {0}%"
+msgstr "Ein Glockenruf lädt die höchste Kunst um {0} %"
+
+msgid "Start with a warlord's power"
+msgstr "Beginne mit der Kraft eines Kriegsherrn"
+
+msgid "+{0}% damage for each warlord slain"
+msgstr "+{0} % Schaden je erschlagenem Kriegsherrn"
+
+msgid "{0}% chance that a warlord leaves one more item"
+msgstr "Mit {0} % lässt ein Kriegsherr ein Teil mehr zurück"
+
+msgid "Survive one deadly blow until you rest"
+msgstr "Überlebe einen tödlichen Hieb, bis du rastest"
+
+msgid "Blows hurt allies beside you {0}% less"
+msgstr "Hiebe treffen Gefährten neben dir {0} % schwächer"
+
+msgid "You raise the fallen {0}% faster"
+msgstr "Du hilfst Gefallenen {0} % schneller auf"
+
+msgid "+{0}% damage for 15 s after an ally falls"
+msgstr "+{0} % Schaden für 15 s, wenn ein Gefährte fällt"
+
+msgid "+{0}% damage beside an ally"
+msgstr "+{0} % Schaden neben einem Gefährten"
+
+# ---------- Warlords: epithets ----------
+
+msgid "the Unpierced"
+msgstr "der Undurchbohrte"
+
+msgid "Ironback"
+msgstr "Eisenrücken"
+
+msgid "the Anvil"
+msgstr "der Amboss"
+
+msgid "the Rabid"
+msgstr "der Tollwütige"
+
+msgid "Froth-Mouth"
+msgstr "Schaummaul"
+
+msgid "the Howling"
+msgstr "der Heulende"
+
+msgid "Red-Tongue"
+msgstr "Rotzunge"
+
+msgid "the Leech"
+msgstr "der Blutegel"
+
+msgid "the Thirsting"
+msgstr "der Dürstende"
+
+msgid "Earthbreaker"
+msgstr "Erdbrecher"
+
+msgid "the Loud"
+msgstr "der Laute"
+
+msgid "Bell-Ringer"
+msgstr "Glockenschläger"
+
+msgid "the Tireless"
+msgstr "der Rastlose"
+
+msgid "Never-Done"
+msgstr "Nimmermüd"
+
+msgid "the Tide"
+msgstr "die Flut"
+
+msgid "the Unmoved"
+msgstr "der Unbewegte"
+
+msgid "Mountain-Born"
+msgstr "Bergkind"
+
+msgid "the Stubborn"
+msgstr "der Sture"
+
+msgid "One-Eye"
+msgstr "Einauge"
+
+msgid "the Squinting"
+msgstr "der Blinzelnde"
+
+msgid "the Careful"
+msgstr "der Vorsichtige"
+
+msgid "Last-to-Charge"
+msgstr "Der-zuletzt-kommt"
+
+msgid "the Wheezing"
+msgstr "der Keuchende"
+
+msgid "Short-Breath"
+msgstr "Kurzatem"
+
+msgid "Loose-Tooth"
+msgstr "Wackelzahn"
+
+msgid "the Rattled"
+msgstr "der Erschütterte"
+
+msgid "the Stabbed"
+msgstr "der Erstochene"
+
+msgid "Watch-My-Back"
+msgstr "Halt-mir-den-Rücken"
+
+# ---------- Warlords: what they say ----------
+
+msgid "No god is watching. I checked."
+msgstr "Kein Gott sieht zu. Ich habe nachgesehen."
+
+msgid "Your boots. Mine, soon."
+msgstr "Deine Stiefel. Bald meine."
+
+msgid "Kneel. It is quicker."
+msgstr "Knie nieder. Dann geht es schneller."
+
+msgid "I buried better than you this morning."
+msgstr "Heute früh begrub ich Bessere als dich."
+
+msgid "Did they send you? They must hate you."
+msgstr "Dich schicken sie? Sie müssen dich hassen."
+
+msgid "Shh. Listen. That is your own heart."
+msgstr "Still. Hör hin. Das ist dein eigenes Herz."
+
+msgid "Unblessed meat tastes the same."
+msgstr "Ungesegnetes Fleisch schmeckt genauso."
+
+msgid "One of you may leave. Fight over it."
+msgstr "Einer von euch darf gehen. Schlagt euch darum."
+
+# ---------- Warlords: rites, "Crown of Embers" ----------
+
+msgid "{0} of {1}"
+msgstr "{0} {1}"
+
+msgid "Crown"
+msgstr "Krone"
+
+msgid "Halo"
+msgstr "Heiligenschein"
+
+msgid "Toll"
+msgstr "Geläut"
+
+msgid "Wheel"
+msgstr "Rad"
+
+msgid "Coil"
+msgstr "Gewinde"
+
+msgid "Dance"
+msgstr "Tanz"
+
+msgid "Star"
+msgstr "Stern"
+
+msgid "Verdict"
+msgstr "Urteil"
+
+msgid "Rose"
+msgstr "Rose"
+
+msgid "Hounds"
+msgstr "Hunde"
+
+msgid "Footsteps"
+msgstr "Schritte"
+
+msgid "Hunger"
+msgstr "Hunger"
+
+msgid "Rain"
+msgstr "Regen"
+
+msgid "Tears"
+msgstr "Tränen"
+
+msgid "Harvest"
+msgstr "Ernte"
+
+msgid "Cradle"
+msgstr "Wiege"
+
+msgid "Embrace"
+msgstr "Umarmung"
+
+msgid "Grave"
+msgstr "Grab"
+
+msgid "March"
+msgstr "Marsch"
+
+msgid "Tide"
+msgstr "Flut"
+
+msgid "Procession"
+msgstr "Prozession"
+
+msgid "Embers"
+msgstr "der Glut"
+
+msgid "the Pyre"
+msgstr "des Scheiterhaufens"
+
+msgid "Cinders"
+msgstr "der Asche"
+
+msgid "Tallow"
+msgstr "des Talgs"
+
+msgid "the Vigil"
+msgstr "der Totenwache"
+
+msgid "Thorns"
+msgstr "der Dornen"
+
+msgid "the Buried"
+msgstr "der Begrabenen"
+
+msgid "Roots"
+msgstr "der Wurzeln"
+
+msgid "False Dawn"
+msgstr "der falschen Dämmerung"
+
+msgid "the Saints"
+msgstr "der Heiligen"
+
+msgid "Judgement"
+msgstr "des Gerichts"
+
+msgid "Winter"
+msgstr "des Winters"
+
+msgid "the Drowned"
+msgstr "der Ertrunkenen"
+
+msgid "Pale Glass"
+msgstr "des bleichen Glases"
+
+msgid "Marrow"
+msgstr "des Marks"
+
+msgid "the Flayed"
+msgstr "der Gehäuteten"
+
+msgid "Red Bones"
+msgstr "der roten Knochen"
+
+# ---------- Boss lab ----------
+
+msgid "BOSS LAB"
+msgstr "BOSS-LABOR"
+
+msgid "Random warlord"
+msgstr "Zufälliger Kriegsherr"
+
+msgid "The same once more"
+msgstr "Derselbe noch einmal"
+
+msgid "Kind"
+msgstr "Art"
+
+msgid "Skin"
+msgstr "Haut"
+
+msgid "any"
+msgstr "beliebig"
+
+msgid "bare"
+msgstr "nackt"
+
+msgid "(no Koloss)"
+msgstr "(kein Koloss)"
+
+msgid "Place in the run"
+msgstr "Stelle in der Jagd"
+
+msgid "Nothing hurts me"
+msgstr "Unverwundbar"
+
+msgid "Rite, now"
+msgstr "Ritus, jetzt"
+
+msgid "Heal me"
+msgstr "Heile mich"
+
+msgid "Send them all away"
+msgstr "Schick alle fort"
+
+msgid "Next arena"
+msgstr "Nächste Arena"
+
+msgid "□  Place     ○  Play"
+msgstr "□  Rufen     ○  Spielen"
+
+msgid "△ + Share  Lab"
+msgstr "△ + Share  Labor"
+
+msgid "Click  Place     Tab  Play"
+msgstr "Klick  Rufen     Tab  Spielen"
+
+msgid "Tab  Lab"
+msgstr "Tab  Labor"
+
+msgid "X  Place     B  Play"
+msgstr "X  Rufen     B  Spielen"
+
+msgid "Y + View  Lab"
+msgstr "Y + Ansicht  Labor"
+
+msgid "{0}\n{1} with {2}, skin: {3}, seed {4}\nRite: {5}\n{6} of {7}"
+msgstr "{0}\n{1}, {2}, Haut: {3}, Saat {4}\nRitus: {5}\n{6} aus {7}"
+
+msgid "Bell"
+msgstr "Glocke"
+
+msgid "Saint"
+msgstr "Heiliger"
+
+msgid "Root"
+msgstr "Wurzel"
+
+msgid "Veil"
+msgstr "Schleier"
+
+msgid "Koloss"
+msgstr "Koloss"
+
+msgid "Cleaver"
+msgstr "Hackbeil"
+
+msgid "Maul"
+msgstr "Streithammer"
+
+msgid "Spear"
+msgstr "Speer"
+
+msgid "TwinBlades"
+msgstr "Zwillingsklingen"
+
+msgid "Fur"
+msgstr "Fell"
+
+msgid "Stone"
+msgstr "Stein"
+
+msgid "Dirt"
+msgstr "Erde"
+
+msgid "Bark"
+msgstr "Rinde"
+
+msgid "Feathers"
+msgstr "Federn"
+
+msgid "Moss"
+msgstr "Moos"
+
+msgid "Char"
+msgstr "Kohle"
+
+msgid "Pelt"
+msgstr "Pelz"
+
+msgid "Gold"
+msgstr "Gold"
+
+msgid "Hide"
+msgstr "Tierhaut"
+
+msgid "Scales"
+msgstr "Schuppen"
+
+msgid "Rings"
+msgstr "Ringe"
+
+msgid "Spiral"
+msgstr "Spirale"
+
+msgid "Hunt"
+msgstr "Jagd"
+
+msgid "Hail"
+msgstr "Hagel"
+
+msgid "Cage"
+msgstr "Käfig"
+
+msgid "Fire"
+msgstr "Feuer"
+
+msgid "Thorn"
+msgstr "Dornen"
+
+msgid "Light"
+msgstr "Licht"
+
+msgid "Frost"
+msgstr "Frost"
+
+msgid "Blood"
+msgstr "Blut"
+
+msgid "None"
+msgstr "nichts"

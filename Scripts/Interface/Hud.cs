@@ -88,6 +88,7 @@ public sealed partial class Hud : Control
             health = Behind(health, Me.Health / Me.Class.Health, dt);
             TickIcons(Me);
         }
+        if (boss is { Chants: true }) Chants(boss.Genome.Rite.Name);
         if (boss != null) foe = Behind(foe, boss.Health / boss.MaxHealth, dt);
         dying = Mathx.Damp(dying, Me != null && Clear ? Rim(Me.Health / Me.Class.Health) : 0f, ref dyingPace, 0.25f, real);
         dark = Mathf.MoveToward(dark, Me is { IsDown: true } ? 0.45f : 0f, real * 0.6f);
@@ -114,7 +115,7 @@ public sealed partial class Hud : Control
             DrawSight();
             if (boss != null) DrawBoss();
             // The only hint: without it nobody would know how to go on.
-            if (Director.Instance.CanRiseAgain) this.Words($"[{Glyphs.Event}]  Rise again", new Rect2(0f, Size.Y - 241f, Size.X, 50f), 26, Palette.Bone, HorizontalAlignment.Center);
+            if (Director.Instance.CanRiseAgain) this.Words($"[{Glyphs.Event}]  " + "Rise again".Told(), new Rect2(0f, Size.Y - 241f, Size.X, 50f), 26, Palette.Bone, HorizontalAlignment.Center);
             DrawBanner();
             DrawFound();
             DrawLoot();
@@ -137,7 +138,7 @@ public sealed partial class Hud : Control
         Stun(new Vector2(40f, 122f), 240f, me.Dazed, me.Action == PlayerAction.Stunned);
         DrawIcons();
 
-        string allies = string.Join('\n', Player.All.Where(p => p != me).Select(p => $"Unblessed {p.Number + 1}   " + (p.IsDown ? $"FALLEN  {Mathf.CeilToInt(p.NearDeath)}" : Mathf.CeilToInt(p.Health).ToString())));
+        string allies = string.Join('\n', Player.All.Where(p => p != me).Select(p => "Unblessed {0}".Told(p.Number + 1) + "   " + (p.IsDown ? "FALLEN".Told() + $"  {Mathf.CeilToInt(p.NearDeath)}" : Mathf.CeilToInt(p.Health).ToString())));
         this.Words(allies, new Rect2(40f, 210f, 400f, 120f), 20, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Top);
     }
 
@@ -217,7 +218,7 @@ public sealed partial class Hud : Control
     string riteName = "";
 
     /// It calls something out of the ground: its name stands over its bar for as long as this is called.
-    public void Chants(string name) => (riteName, rite) = (name, Mathf.Min(1f, rite + Clock.Delta * 5f));
+    void Chants(string name) => (riteName, rite) = (name, Mathf.Min(1f, rite + Clock.Delta * 5f));
 
     void DrawBoss()
     {
@@ -236,6 +237,7 @@ public sealed partial class Hud : Control
     Color bannerColor;
     float bannerLeft, bannerSeen;
 
+    /// In English, see Tongue.
     public void Banner(string title, string sub, Color color, float seconds) => (banner, under, bannerColor, bannerLeft) = (title, sub, color, seconds);
 
     void Turned(RunPhase phase)
@@ -260,8 +262,8 @@ public sealed partial class Hud : Control
         float grow = 1f + 0.04f * bannerSeen, high = lone ? 130f : 190f;
         DrawSetTransform(Size * 0.5f, 0f, Vector2.One * grow);
         DrawRect(new Rect2(-Size.X * 0.5f, (lone ? -285f : -250f) - high * 0.5f, Size.X, high), new Color(0f, 0f, 0f, 0.55f * bannerSeen));
-        this.Words(banner, new Rect2(-850f, -340f, 1700f, 110f), 84, bannerColor.Dim(bannerSeen), HorizontalAlignment.Center);
-        this.Words(under, new Rect2(-850f, -210f, 1700f, 40f), 28, Palette.Bone.Dim(bannerSeen), HorizontalAlignment.Center);
+        this.Words(banner.Told(), new Rect2(-850f, -340f, 1700f, 110f), 84, bannerColor.Dim(bannerSeen), HorizontalAlignment.Center);
+        this.Words(under.Told(), new Rect2(-850f, -210f, 1700f, 40f), 28, Palette.Bone.Dim(bannerSeen), HorizontalAlignment.Center);
         DrawSetTransform(Vector2.Zero);
     }
 
@@ -270,11 +272,11 @@ public sealed partial class Hud : Control
     {
         if (Spoils.Instance is not { Wanted: true } spoils || Me is not { IsDown: false }) return;
         float low = Size.Y - 241f;
-        this.Words($"[{Glyphs.Event}]  " + (spoils.Near != null ? "Take" : "Wear"), new Rect2(0f, low, Size.X, 50f), 26, Palette.Bone, HorizontalAlignment.Center);
+        this.Words($"[{Glyphs.Event}]  " + (spoils.Near != null ? "Take" : "Wear").Told(), new Rect2(0f, low, Size.X, 50f), 26, Palette.Bone, HorizontalAlignment.Center);
         if (spoils.Near?.Item is not Item item) return;
         float high = Paint.Regular.GetHeight(24) * item.Lines.Count;
         this.Words(string.Join('\n', item.Lines), new Rect2(0f, low - high - 4f, Size.X, high), 24, Palette.Bone, HorizontalAlignment.Center);
-        this.Words(item.Title, new Rect2(0f, low - high - 56f, Size.X, 48f), 36, Palette.Ember, HorizontalAlignment.Center, VerticalAlignment.Center, Paint.Italic);
+        this.Words(item.Title.Told(), new Rect2(0f, low - high - 56f, Size.X, 48f), 36, Palette.Ember, HorizontalAlignment.Center, VerticalAlignment.Center, Paint.Italic);
     }
 
     /// Comes out of the dark glowing, settles, and cools down to bone.
@@ -284,7 +286,7 @@ public sealed partial class Hud : Control
         float land = Mathf.Exp(-foundAge * 5f), alpha = Mathx.Smooth(0f, 1f, foundAge / 0.35f) * Mathx.Smooth(0f, 1f, (FoundTime - foundAge) / 1.2f);
         Color color = Mathx.Lerp(Palette.Bone, Mathx.Lerp(Palette.Ember, Colors.White, land), Mathf.Exp(-foundAge * 0.9f));
         DrawSetTransform(Size * 0.5f + Vector2.Up * 92f, 0f, Vector2.One * (1f + 0.45f * land + 0.01f * foundAge));
-        this.Words(found.Title, new Rect2(-850f, -45f, 1700f, 90f), 66, color.Dim(alpha), HorizontalAlignment.Center, VerticalAlignment.Center, Paint.Italic);
+        this.Words(found.Title.Told(), new Rect2(-850f, -45f, 1700f, 90f), 66, color.Dim(alpha), HorizontalAlignment.Center, VerticalAlignment.Center, Paint.Italic);
         DrawSetTransform(Vector2.Zero);
         this.Words(string.Join('\n', found.Lines), new Rect2(Size.X * 0.5f - 600f, Size.Y * 0.5f - 40f, 1200f, 200f), 30, Palette.Bone.Dim(alpha * Mathx.Smooth(0f, 1f, (foundAge - 0.5f) / 0.6f)), HorizontalAlignment.Center, VerticalAlignment.Top);
     }

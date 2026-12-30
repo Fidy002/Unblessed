@@ -49,7 +49,8 @@ public abstract partial class MenuItem : Control
 public sealed partial class MenuEntry : MenuItem
 {
     public string Words { get; init; } = "";
-    public string Value { get; init; } = "";
+    /// What it is set to, already in his language.
+    public Func<string> Value { get; init; }
     public int Letters { get; init; } = 40;
     public float Mark { get; init; } = 11f;
     /// There is something new behind it.
@@ -63,8 +64,8 @@ public sealed partial class MenuEntry : MenuItem
             DrawTextureRect(Paint.Fading, new Rect2(-20f, 0f, Size.X + 20f, Size.Y), false, Palette.Ember.Dim(0.2f * ease));
             this.Diamond(new Vector2(-2f, middle), Mark, Palette.Ember.Dim(ease));
         }
-        this.Words(Words, new Rect2(26f * ease, 0f, Size.X, Size.Y), Letters, Mathx.Lerp(Palette.Bone.Dim(0.62f), Colors.White, ease));
-        this.Words(Value, new Rect2(300f, 0f, 120f, Size.Y), Letters, Palette.Bone);
+        this.Words(Words.Told(), new Rect2(26f * ease, 0f, Size.X, Size.Y), Letters, Mathx.Lerp(Palette.Bone.Dim(0.62f), Colors.White, ease));
+        if (Value != null) this.Words(Value(), new Rect2(300f, 0f, 240f, Size.Y), Letters, Palette.Bone);
         if (New != null && New()) this.Spark(new Vector2(290f, middle));
     }
 }

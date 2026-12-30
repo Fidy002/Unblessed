@@ -49,17 +49,17 @@ public sealed partial class BossLab : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         void Add(Func<string> words, Action<int> does, bool choice = false) => rows.Add(new Row { Words = words, Does = does, Choice = choice });
-        Add(() => "Random warlord", _ => CallAhead(Next()));
-        Add(() => "The same once more", _ => CallAhead(seed == 0 ? Next() : seed));
-        Add(() => $"Kind   <  {kind?.ToString() ?? "any"}  >", by => kind = Step(kinds, kind, by), true);
-        Add(() => $"Weapon   <  {weapon?.ToString() ?? "any"}  >" + (kind == Kind.Koloss && weapon == Weapon.TwinBlades ? "  (no Koloss)" : ""), by => weapon = Step(Enum.GetValues<Weapon>(), weapon, by), true);
-        Add(() => $"Skin   <  {(SkinCoat.Wanted is CoatKind worn ? worn == CoatKind.None ? "bare" : worn.ToString() : "any")}  >", by => SkinCoat.Wanted = Step(Enum.GetValues<CoatKind>(), SkinCoat.Wanted, by), true);
-        Add(() => $"Place in the run   <  {tier + 1}  >", by => tier = (tier + by + Director.WarlordsPerRun) % Director.WarlordsPerRun, true);
-        Add(() => $"Nothing hurts me   <  {(Player.Unhurt ? "yes" : "no")}  >", _ => Player.Unhurt = !Player.Unhurt, true);
-        Add(() => "Rite, now", _ => Last?.CallRite());
-        Add(() => "Heal me", _ => Player.Local.Rest());
-        Add(() => "Send them all away", _ => Director.Instance.Clear());
-        Add(() => "Next arena", _ => { Director.Instance.Clear(); Enter(arena + 1); });
+        Add(() => "Random warlord".Told(), _ => CallAhead(Next()));
+        Add(() => "The same once more".Told(), _ => CallAhead(seed == 0 ? Next() : seed));
+        Add(() => Choice("Kind", kind?.ToString() ?? "any"), by => kind = Step(kinds, kind, by), true);
+        Add(() => Choice("Weapon", weapon?.ToString() ?? "any") + (kind == Kind.Koloss && weapon == Weapon.TwinBlades ? "  " + "(no Koloss)".Told() : ""), by => weapon = Step(Enum.GetValues<Weapon>(), weapon, by), true);
+        Add(() => Choice("Skin", SkinCoat.Wanted is CoatKind worn ? worn == CoatKind.None ? "bare" : worn.ToString() : "any"), by => SkinCoat.Wanted = Step(Enum.GetValues<CoatKind>(), SkinCoat.Wanted, by), true);
+        Add(() => Choice("Place in the run", (tier + 1).ToString()), by => tier = (tier + by + Director.WarlordsPerRun) % Director.WarlordsPerRun, true);
+        Add(() => Choice("Nothing hurts me", Player.Unhurt ? "yes" : "no"), _ => Player.Unhurt = !Player.Unhurt, true);
+        Add(() => "Rite, now".Told(), _ => Last?.CallRite());
+        Add(() => "Heal me".Told(), _ => Player.Local.Rest());
+        Add(() => "Send them all away".Told(), _ => Director.Instance.Clear());
+        Add(() => "Next arena".Told(), _ => { Director.Instance.Clear(); Enter(arena + 1); });
 
         float high = 96f + rows.Count * Line + 150f;
         AddChild(panel = new Control { Visible = false });
@@ -71,6 +71,8 @@ public sealed partial class BossLab : Control
         panel.Draw += Lay;
         panel.GuiInput += Point;
     }
+
+    static string Choice(string what, string now) => $"{what.Told()}   <  {now.Told()}  >";
 
     /// The next or the last of these, and between the two ends: any.
     static T? Step<T>(T[] all, T? now, int by) where T : struct
@@ -217,13 +219,13 @@ public sealed partial class BossLab : Control
     void Lay()
     {
         panel.DrawRect(new Rect2(Vector2.Zero, panel.Size), new Color(0.03f, 0.03f, 0.04f, 0.82f));
-        panel.Words("BOSS LAB", new Rect2(16f, 12f, Wide - 32f, 36f), 30, Palette.Ember);
-        panel.Words(Glyphs.Now switch
+        panel.Words("BOSS LAB".Told(), new Rect2(16f, 12f, Wide - 32f, 36f), 30, Palette.Ember);
+        panel.Words((Glyphs.Now switch
         {
             Glyphs.Device.PlayStation => free ? "\u25A1  Place     \u25CB  Play" : "\u25B3 + Share  Lab",
             Glyphs.Device.Keyboard => free ? "Click  Place     Tab  Play" : "Tab  Lab",
             _ => free ? "X  Place     B  Play" : "Y + View  Lab"
-        }, new Rect2(16f, 50f, Wide - 32f, 26f), 19, Palette.Bone);
+        }).Told(), new Rect2(16f, 50f, Wide - 32f, 26f), 19, Palette.Bone);
         for (int i = 0; i < rows.Count; i++)
         {
             Row row = rows[i];
@@ -233,6 +235,7 @@ public sealed partial class BossLab : Control
         }
         if (Last is not { } last) return;
         WarlordGenome g = last.Genome;
-        panel.Words($"{g.FullName}\n{g.Kind} with {g.Weapon}, {last.Rig?.Coat?.Kind.ToString() ?? "bare"} skin, seed {g.Seed}\nRite: {g.Rite.Name}\n{string.Join(", ", g.Rite.Verses.Select(v => v.Figure.ToString()))} of {g.Element}", new Rect2(16f, 96f + rows.Count * Line, Wide - 32f, 140f), 18, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Top);
+        panel.Words("{0}\n{1} with {2}, skin: {3}, seed {4}\nRite: {5}\n{6} of {7}".Told(g.FullName, g.Kind.ToString().Told(), g.Weapon.ToString().Told(), (last.Rig?.Coat?.Kind.ToString() ?? "bare").Told(), g.Seed, g.Rite.Name,
+            string.Join(", ", g.Rite.Verses.Select(v => v.Figure.ToString().Told())), g.Element.ToString().Told()), new Rect2(16f, 96f + rows.Count * Line, Wide - 32f, 140f), 18, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Top);
     }
 }
