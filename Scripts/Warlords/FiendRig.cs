@@ -153,6 +153,8 @@ public sealed partial class FiendRig : Node3D, IHitStop
         map = new BodyMap(g.Kind, figure, name => Array.Exists(parts, p => p.Name == name && p.Visible));
         Flesh = g.Skin * map.Flesh;
         Skin = parts.Where(p => IsSkin(p.Name)).ToArray();
+        // The model of the Koloss comes in its clean skin, which only a coat of bone brings out.
+        if (g.Kind == Kind.Koloss) foreach (MeshInstance3D part in Skin) part.MaterialOverride = GD.Load<ShaderMaterial>("res://Art/Koloss/Materials/Painted.tres");
         Rng die = GrowthDie(g);
         growths = SkinCoat.Heed(Growth.Draw(g.Kind, ref die));
         foreach (Growth growth in growths)

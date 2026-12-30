@@ -48,9 +48,12 @@ public sealed class SkinCoat : Growth
     {
         look = Coats.Roll(Wanted ?? Drawn(Rig.Genome), ref rng);
         Rig.Coat = this;
-        if (Fits) return;
-        foreach (MeshInstance3D part in Rig.Skin)
-            Dress(part, Rig.Genome.Kind == Unblessed.Kind.Koloss ? GD.Load<ShaderMaterial>("res://Art/Koloss/Materials/Painted.tres") : (ShaderMaterial)part.Mesh.SurfaceGetMaterial(0), Rig.Stature);
+        if (Fits)
+        {
+            foreach (MeshInstance3D part in Rig.Skin) part.MaterialOverride = null;
+            return;
+        }
+        foreach (MeshInstance3D part in Rig.Skin) Dress(part, (ShaderMaterial)(part.MaterialOverride ?? part.Mesh.SurfaceGetMaterial(0)), Rig.Stature);
         if (!Coats.Find(look.Kind).GetShaderParameter("drips").AsBool()) return;
         drops = new Motes(40, false, Stage.Texture<Texture2D>("BloodDrop")) { Gravity = 9.81f, Tint = new Color(0.86f, 0.74f, 0.55f), Streak = 0.02f };
         drops.Look.SetShaderParameter("tint", drops.Tint);
@@ -60,7 +63,7 @@ public sealed class SkinCoat : Growth
     }
 
     /// Whether this body shows the clean skin and not a coat.
-    public static bool Clean(FiendRig rig) => rig.Genome.Kind == Unblessed.Kind.Koloss && (rig.Coat == null || rig.Coat.Fits);
+    public static bool Clean(FiendRig rig) => rig.Coat is { Fits: true };
 
     /// Lays the same coat over one more piece of skin. top: how high above its origin the skin ends.
     public void Dress(MeshInstance3D part, ShaderMaterial skin, float top) => Coats.Wear(part, skin, look, top);
