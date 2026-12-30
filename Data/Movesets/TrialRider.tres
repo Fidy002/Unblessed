@@ -20,7 +20,39 @@ Lunge = 0.0
 Bearing = -40.0
 Cuts = PackedStringArray("right")
 
+[sub_resource type="Resource" id="Resource_2altg"]
+script = ExtResource("1_s011v")
+Name = "RideDown"
+Swing = 1
+Recovery = 1.0
+Damage = 34.0
+Lunge = 0.0
+Heavy = true
+Bearing = 25.0
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_owqfe"]
+script = ExtResource("1_s011v")
+Name = "Vault"
+Swing = 1
+Recovery = 1.1
+Damage = 34.0
+Lunge = 6.0
+Heavy = true
+Shock = 2.6
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_a3qg6"]
+script = ExtResource("1_s011v")
+Name = "Spur"
+Swing = 2
+Damage = 20.0
+Lunge = 1.4
+Cuts = PackedStringArray("heel_r")
+
 [resource]
 script = ExtResource("2_0nqsy")
-Moves = [SubResource("Resource_qd2rr"), SubResource("Resource_ti7in")]
-Saddle = PackedStringArray("RideRight", "RideLeft", "RideRight RideLeft:q")
+Moves = [SubResource("Resource_qd2rr"), SubResource("Resource_ti7in"), SubResource("Resource_2altg"), SubResource("Resource_owqfe"), SubResource("Resource_a3qg6")]
+Calm = PackedStringArray("Vault", "Spur", "Spur Vault:q")
+Furious = PackedStringArray("Vault Spur:q", "Spur Spur:q Vault")
+Saddle = PackedStringArray("RideRight", "RideLeft", "RideRight RideLeft:q", "RideDown", "RideLeft RideDown:h")

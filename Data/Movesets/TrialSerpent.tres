@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="Moveset" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/MovesetMove.cs" id="1_ood6t"]
+[ext_resource type="Script" path="res://Scripts/Data/Moveset.cs" id="2_u33u3"]
+
+[sub_resource type="Resource" id="Resource_t1vkk"]
+script = ExtResource("1_ood6t")
+Name = "Swat"
+Recovery = 1.0
+Damage = 26.0
+Cuts = PackedStringArray("tail_7+tail_8+tail_9+tail_10+tail_11+tail_12")
+
+[sub_resource type="Resource" id="Resource_7mmfq"]
+script = ExtResource("1_ood6t")
+Name = "Unwind"
+Swing = 3
+Recovery = 1.5
+Damage = 32.0
+Lunge = 0.6
+Heavy = true
+Cuts = PackedStringArray("tail_5+tail_6+tail_7+tail_8+tail_9+tail_10+tail_11+tail_12")
+
+[sub_resource type="Resource" id="Resource_2xxpa"]
+script = ExtResource("1_ood6t")
+Name = "Sting"
+Swing = 1
+Recovery = 1.1
+Damage = 34.0
+Heavy = true
+Cuts = PackedStringArray("tail_11+tail_12")
+
+[sub_resource type="Resource" id="Resource_ouuta"]
+script = ExtResource("1_ood6t")
+Name = "Tower"
+Swing = 1
+Recovery = 1.6
+Damage = 40.0
+Lunge = 1.6
+Heavy = true
+Shock = 3.6
+Cuts = PackedStringArray("trunk+right")
+
+[resource]
+script = ExtResource("2_u33u3")
+Moves = [SubResource("Resource_t1vkk"), SubResource("Resource_7mmfq"), SubResource("Resource_2xxpa"), SubResource("Resource_ouuta")]
+Calm = PackedStringArray("Swat", "Unwind", "Sting Swat:q", "Tower", "Sting:h")
+Furious = PackedStringArray("Sting Sting:q Tower:h", "Swat Unwind:q", "Tower Swat:q Sting")

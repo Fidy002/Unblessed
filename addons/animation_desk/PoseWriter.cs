@@ -15,6 +15,7 @@ namespace Unblessed;
 ///   pelvis @ 0 -.1 0       moved from where it was made
 ///   foot_r @ 0 .3 .4       the end of a leg, moved from where it stands
 ///   hand_r = .3 1 .5 > 0 0 1    the end of an arm: where, and where what it holds points
+///   tail ~ 0 .2 -.5 / .3 .1 -1    the long body of a snake, laid along a smooth line through these places
 ///   arms 90    all ends of arms, carried around it by so many degrees to the right
 /// With a * for the side it means both, mirrored. What is not named is as in Base.
 sealed class PoseWriter
@@ -27,8 +28,11 @@ sealed class PoseWriter
     readonly string path;
     public string Base = "";
 
-    public PoseWriter(Figure body, string path, IEnumerable<Limb> limbs)
+    readonly string[] tail;
+
+    public PoseWriter(Figure body, string path, IEnumerable<Limb> limbs, string[] tail = null)
     {
+        this.tail = tail ?? Array.Empty<string>();
         this.body = body;
         this.path = path;
         foreach (Limb l in limbs) this.limbs[l.End] = l;
@@ -46,10 +50,12 @@ sealed class PoseWriter
         var ends = new Dictionary<string, (Vector3 at, Vector3? points)>();
         Vector3 moved = Vector3.Zero;
         Quaternion around = Quaternion.Identity;
+        Vector3[] line = null;
         foreach (string part in (Base + ";" + words).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             string[] w = part.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (w[0] == "arms") { around = Mathx.Yaw(Number(w[1])); continue; }
+            if (w[0] == "tail") { line = Array.ConvertAll(part[(part.IndexOf('~') + 1)..].Split('/', StringSplitOptions.TrimEntries), p => Place(p.Split(' ', StringSplitOptions.RemoveEmptyEntries), 0)); continue; }
             foreach (string side in w[0].Contains('*') ? new[] { "r", "l" } : new[] { "" })
             {
                 string bone = w[0].Replace("*", side);
@@ -75,6 +81,37 @@ sealed class PoseWriter
             Quaternion fore = body.Find(l.Lower).Rotation;
             end.Rotation = !l.End.Contains("hand") ? Quaternion.Identity : goal.points is Vector3 way ? Fist(way.Normalized(), fore) : fore;
             if (turns.TryGetValue(l.End, out var t)) end.Rotation = Turned(t.p, t.y, t.r) * end.Rotation;
+        }
+        if (line != null) Lay(line);
+    }
+
+    /// Bone by bone along the line, so that each begins and ends on it.
+    void Lay(Vector3[] through)
+    {
+        var p = new List<Vector3> { body.Find(tail[0]).Position };
+        p.AddRange(through);
+        var line = new List<Vector3>();
+        for (int i = 0; i + 1 < p.Count; i++)
+        {
+            Vector3 a = i > 0 ? p[i - 1] : p[0] * 2f - p[1], d = i + 2 < p.Count ? p[i + 2] : p[^1] * 2f - p[^2];
+            for (int k = 0; k < 60; k++) line.Add(p[i].CubicInterpolate(p[i + 1], a, d, k / 60f));
+        }
+        for (int k = 0; k <= 300; k++) line.Add(p[^1] + (p[^1] - p[^2]).Normalized() * (k * 0.02f));
+        int at = 0;
+        Vector3 up = Vector3.Up;
+        for (int i = 0; i < tail.Length; i++)
+        {
+            Joint j = body.Find(tail[i]);
+            float far = i + 1 < tail.Length ? body.Rest[body.Find(tail[i + 1]).Index].Origin.DistanceTo(body.Rest[j.Index].Origin) : 0.4f;
+            Vector3 from = j.Position;
+            while (at < line.Count - 1 && line[at].DistanceTo(from) < far) at++;
+            Vector3 back = (from - line[at]).Normalized();
+            // As it was made, each lies straight behind the one before. The first two do not: they come down from the hips.
+            Vector3 made = i + 1 < tail.Length ? (body.Rest[j.Index].Origin - body.Rest[body.Find(tail[i + 1]).Index].Origin).Normalized() : Mathx.Ahead;
+            up = Mathx.OnPlane(up, back);
+            up = up.LengthSquared() > 1e-4f ? up.Normalized() : Mathx.Ahead;
+            Vector3 over = Mathx.OnPlane(Vector3.Up, made);
+            j.Rotation = Mathx.Look(back, up) * Mathx.Look(made, over.Normalized()).Inverse();
         }
     }
 
