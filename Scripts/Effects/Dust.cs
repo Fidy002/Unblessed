@@ -18,6 +18,12 @@ public static class Stage
     }
 
     public static T Add<T>(T node) where T : Node { Root.AddChild(node); return node; }
+    /// Blood, scraps and whatever still flies or sticks somewhere is gone.
+    public static void Clear()
+    {
+        Blood.Clear();
+        foreach (Node one in Root.GetChildren()) if (one is Arrow or Missile or Shock) one.QueueFree();
+    }
     public static T Texture<T>(string name) where T : Resource => GD.Load<T>("res://Art/Effects/" + name + ".png");
 }
 

@@ -82,8 +82,29 @@ public sealed partial class Director : Node
         Session.Instance.Changed += Begin;
         Multiplayer.PeerConnected += Welcome;
         Multiplayer.PeerDisconnected += Farewell;
-        if (!Loading.Runs) Loading.Now(Rehearse());
+        if (!Loading.Runs && World.Instance != null) Loading.Now(Rehearse());
         Sfx.Music("Camp");
+    }
+
+    /// What giants of these kinds are made of, folder by folder.
+    static List<IEnumerable<Task>> Files(params Kind[] kinds)
+    {
+        var files = new List<IEnumerable<Task>>();
+        foreach (Kind kind in kinds) if (System.Enum.IsDefined(kind)) files.Add(Kept.Folder("res://Art/" + kind + "/Models/", ".glb"));
+        files.Add(Kept.Folder("res://Art/Arms/Models/", ".glb"));
+        files.Add(Kept.Folder("res://Art/Growths/Models/", ".glb"));
+        files.Add(Kept.Folder("res://Art/Growths/Materials/", ".tres"));
+        files.Add(Kept.Folder("res://Data/Bodies/", ".json"));
+        files.Add(Kept.Folder("res://Art/Effects/", ".png", ".tres"));
+        files.Add(Kept.Folder("res://Art/Shaders/", ".gdshader"));
+        if (Array.IndexOf(kinds, Kind.Koloss) >= 0) files.Add(Kept.Folder("res://Art/Koloss/Materials/", ".tres"));
+        return files;
+    }
+
+    /// For the test area: only what this one needs.
+    public static IEnumerable<Task> Fetch(Kind kind)
+    {
+        foreach (IEnumerable<Task> folder in Files(kind)) foreach (Task step in folder) yield return step;
     }
 
     /// Everything a giant needs is read now and not in the middle of the game. Step by step, see Loading.
@@ -91,15 +112,7 @@ public sealed partial class Director : Node
     {
         Hazards.Prepare();
         yield return null;
-        var files = new List<IEnumerable<Task>>();
-        foreach (Kind kind in System.Enum.GetValues<Kind>()) files.Add(Kept.Folder("res://Art/" + kind + "/Models/", ".glb"));
-        files.Add(Kept.Folder("res://Art/Arms/Models/", ".glb"));
-        files.Add(Kept.Folder("res://Art/Growths/Models/", ".glb"));
-        files.Add(Kept.Folder("res://Art/Growths/Materials/", ".tres"));
-        files.Add(Kept.Folder("res://Data/Bodies/", ".json"));
-        files.Add(Kept.Folder("res://Art/Effects/", ".png", ".tres"));
-        files.Add(Kept.Folder("res://Art/Shaders/", ".gdshader"));
-        files.Add(Kept.Folder("res://Art/Koloss/Materials/", ".tres"));
+        List<IEnumerable<Task>> files = Files(System.Enum.GetValues<Kind>());
         for (int i = 0; i < files.Count; i++)
         {
             foreach (Task step in files[i]) yield return step;
@@ -228,7 +241,7 @@ public sealed partial class Director : Node
         if (!Multiplayer.IsServer() || Player.All.Exists(p => p.Peer == peer)) return;
         int number = 0;
         while (Player.All.Exists(p => p.Number == number)) number++;
-        (Vector3 at, float yaw) = World.Instance.StartOf(number);
+        (Vector3 at, float yaw) = World.Beginning(number);
         players.Spawn(new Godot.Collections.Array { peer, number, at, yaw });
     }
 
@@ -267,8 +280,8 @@ public sealed partial class Director : Node
         ending = searched = 0f;
         tried = 0;
         Felled = 0;
-        cast = WarlordGenome.Deal(World.Instance.Plan.Seed, WarlordsPerRun);
         if (Practice) return;
+        cast = WarlordGenome.Deal(World.Instance.Plan.Seed, WarlordsPerRun);
         Camps.Instance.Lay(World.Instance.Plan);
         posted = 0;
     }
@@ -345,10 +358,11 @@ public sealed partial class Director : Node
         Settled();
     }
 
-    /// Host. Whatever hunts them, alive or dead, is gone.
+    /// Host. Whatever hunts them, alive or dead, is gone. The sandbag hunts nobody.
     public void Clear()
     {
-        foreach (Node foe in GetNode("../Foes").GetChildren()) { foe.GetParent().RemoveChild(foe); foe.QueueFree(); }
+        Camps.Instance?.Clear();
+        foreach (Node foe in GetNode("../Foes").GetChildren()) if (foe is not Sandbag) { foe.GetParent().RemoveChild(foe); foe.QueueFree(); }
     }
 
     public override void _Process(double delta)
@@ -472,7 +486,7 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void SmashedRpc(int thing, Vector3 from, bool heavy)
     {
-        if (!Later(() => SmashedRpc(thing, from, heavy))) World.Instance.Thing(thing)?.Break(from, heavy);
+        if (!Later(() => SmashedRpc(thing, from, heavy))) World.Instance?.Thing(thing)?.Break(from, heavy);
     }
 
     // ---------- gates ----------

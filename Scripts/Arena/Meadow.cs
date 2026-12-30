@@ -352,7 +352,7 @@ public sealed partial class Meadow : Node3D
     static readonly List<(Vector3 at, float radius, Vector3 speed)> feet = new();
 
     /// Something stands here in this picture. speed: metres per second.
-    public static void Press(Vector3 at, float radius, Vector3 speed) => feet.Add((at, radius, speed));
+    public static void Press(Vector3 at, float radius, Vector3 speed) { if (here != null) feet.Add((at, radius, speed)); }
 
     public override void _Process(double delta)
     {

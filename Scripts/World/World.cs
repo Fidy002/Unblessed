@@ -55,7 +55,10 @@ public sealed partial class World : Node3D
     /// Whatever can be broken, by the number the host knows it by.
     public Breakable Thing(int number) => number >= 0 && number < things.Length && IsInstanceValid(things[number]) ? things[number] : null;
 
-    /// Where the player with that number begins, and which way he looks.
+    /// Where the player with that number begins here or in the test area, and which way he looks.
+    public static (Vector3 at, float yaw) Beginning(int number) => TestArea.Instance is { } small ? small.Start : Instance.StartOf(number);
+
+    /// The same on the island.
     public (Vector3 at, float yaw) StartOf(int number)
     {
         Vector3 at = Plan.Start.At + Mathx.Way(Plan.Start.Turn + number * 90f) * -4f;

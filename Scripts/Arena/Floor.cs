@@ -21,7 +21,7 @@ public static class Floor
     public static bool Ray(Vector3 from, Vector3 to, out Vector3 at, out Vector3 normal, out GodotObject what)
     {
         at = to; normal = Vector3.Up; what = null;
-        World world = World.Instance;
+        Node3D world = (Node3D)World.Instance ?? TestArea.Instance;
         if (world == null) return false;
         query.From = from;
         query.To = to;

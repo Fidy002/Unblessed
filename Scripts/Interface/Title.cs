@@ -6,13 +6,14 @@ namespace Unblessed;
 
 /// The title screen and the menu in the middle of a game: pages of plain words over the ruin, made for a controller.
 /// Started with "-- --alone", "-- --host" or "-- --join=address" the game goes straight on; with "--hunt" the bell has already rung.
+/// "-- --test" does not even come here, see Start.
 public sealed partial class Title : Control
 {
     enum Page { Title, Together, Look, Pause, Controls }
 
     const string Remembered = "user://join.txt";
     const float Left = 150f, Drop = 140f; // the word in wax is taller than the plain headings
-    const float Tight = 47f; // from line to line on the title page
+    const float Tight = 47f, Tighter = 42f; // from line to line on the title page, and with one more for the admin mode
     static bool started;
 
     /// He is in the menu, or still holds the button that closed it: that press is not meant for the game.
@@ -29,6 +30,7 @@ public sealed partial class Title : Control
     Page page;
     bool wanted;
     MenuEntry change, leave; // on the page in the middle of a game
+    MenuEntry test; // on the title page, only in admin mode
     string hint = "", status = "";
     HeldStep steps;
 
@@ -50,9 +52,10 @@ public sealed partial class Title : Control
         Entry(Page.Title, 2, "Appearance", "Who you are, and what the others see of you.", () => Turn(Page.Look), () => Stash.Mine.AnyNew);
         Entry(Page.Title, 3, "Boss lab", "Call whichever warlord you like, as often as you like.", Lab);
         Entry(Page.Title, 4, "Training ground", "", Train);
-        Entry(Page.Title, 5, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
-        pages[Page.Title].AddChild(new MenuEntry { Words = "Language", Value = () => Tongue.Name, Position = new Vector2(Left, 400f + Drop + 6 * Tight), Size = new Vector2(560f, Tight - 6f), Does = Tongue.Next, Chosen = () => hint = "" });
-        Entry(Page.Title, 7, "Quit", "The gods will not notice.", () => GetTree().Quit());
+        test = Entry(Page.Title, 5, "Test area", "A small place to try things out. It is there within seconds.", Loading.Test);
+        Entry(Page.Title, 6, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
+        pages[Page.Title].AddChild(new MenuEntry { Words = "Language", Value = () => Tongue.Name, Does = Tongue.Next, Chosen = () => hint = "" });
+        Entry(Page.Title, 8, "Quit", "The gods will not notice.", () => GetTree().Quit());
 
         Entry(Page.Together, 0, "Host a hunt", "Others join with your IP address. Port 7777 (UDP).", () => Host(false));
         Entry(Page.Together, 1, "Join a hunt", "Enter the host's address below first.", Join);
@@ -153,6 +156,7 @@ public sealed partial class Title : Control
         if (page == Page.Look) Player.Local?.Redress(); // in the middle of practice
         page = next;
         change.Visible = Director.Practice;
+        Arrange();
         leave.Position = new Vector2(Left, RowTop(Page.Pause, Director.Practice ? 3 : 2));
         foreach ((Page one, Control sheet) in pages) sheet.Visible = one == next;
         wax.Visible = next == Page.Title;
@@ -164,6 +168,19 @@ public sealed partial class Title : Control
         }
         MenuItem.Hush();
         GetViewport().GuiReleaseFocus(); // the first entry of the page is picked next
+    }
+
+    /// The lines of the title page, one below the other. In admin mode there is one more.
+    void Arrange()
+    {
+        test.Visible = Stash.Mine.Admin;
+        float high = test.Visible ? Tighter : Tight, top = RowTop(Page.Title, 0);
+        foreach (Node child in pages[Page.Title].GetChildren())
+        {
+            if (child is not MenuEntry { Visible: true } line) continue;
+            (line.Position, line.Size) = (new Vector2(Left, top), new Vector2(560f, high - 6f));
+            top += high;
+        }
     }
 
     static Control First(Node under)

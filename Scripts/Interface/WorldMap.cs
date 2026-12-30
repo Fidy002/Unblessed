@@ -42,6 +42,7 @@ public sealed partial class WorldMap : Control
     public void Follow(bool may)
     {
         float dt = Clock.Real;
+        may &= World.Instance != null; // the test area has none
         // With the event button the same key belongs to the boss lab.
         if (may && !Loading.Runs && Input.IsActionJustPressed("map") && !(Director.Practice && Input.IsActionPressed("event"))) Turn(!Open);
         else if (!may) Turn(false);
