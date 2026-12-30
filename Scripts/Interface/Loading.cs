@@ -89,11 +89,11 @@ public sealed partial class Loading : CanvasLayer
     /// The title, over the training ground. The island is only raised once there is a hunt.
     public static void Title() => Behind(OpenTitle);
 
-    /// The island, and then this. seed: which one, 0 is any.
-    public static void Hunt(Action then, int seed = 0) => Behind(() => Then(OpenLand(seed), then));
+    /// The island, and then this. seed: which one, 0 is any. draft: what the host has, see Draft.
+    public static void Hunt(Action then, int seed = 0, bool? draft = null) => Behind(() => Then(OpenLand(seed, draft), then));
 
     /// The training ground, without the island, and then this.
-    public static void Training(Action then) => Behind(() => Then(OpenSmall(), then));
+    public static void Training(Action then, bool? draft = null) => Behind(() => Then(OpenSmall(draft), then));
 
     /// The seven classes side by side, without the land and without the title.
     public static void Classes() => Behind(OpenClasses);
@@ -239,13 +239,16 @@ public sealed partial class Loading : CanvasLayer
 
     static IEnumerable<Task> OpenTitle()
     {
+        Draft.Settle();
         foreach (Task step in Swap(Small, 0.9f)) yield return step;
         Still(false);
     }
 
-    static IEnumerable<Task> OpenLand(int seed)
+    static IEnumerable<Task> OpenLand(int seed, bool? draft)
     {
         if (World.Instance != null) yield break; // started by itself from the editor
+        Draft.Settle(draft);
+        if (Blocks.Differs) scenes.Remove(Game);
         foreach (Task step in Blocks.Lay()) yield return step;
         foreach (Task step in Swap(Game, 0.25f)) yield return step;
         foreach (Task step in Part(0.25f, 0.65f, World.Instance.Rise(seed != 0 ? seed : Chance.Range(1, int.MaxValue)))) yield return step;
@@ -254,9 +257,10 @@ public sealed partial class Loading : CanvasLayer
     }
 
     /// Foes are only read once they are called, see BossLab.
-    static IEnumerable<Task> OpenSmall()
+    static IEnumerable<Task> OpenSmall(bool? draft)
     {
-        if (TestArea.Instance == null) foreach (Task step in Swap(Small, 0.8f)) yield return step; // else the title lies over it
+        Draft.Settle(draft);
+        if (TestArea.Instance?.Drafted != Draft.On) foreach (Task step in Swap(Small, 0.8f)) yield return step; // else the title lies over it
         Hazards.Prepare();
         yield return null;
         Still(false);
