@@ -43,8 +43,9 @@ public sealed partial class Minimap : Control
         foreach (Arena arena in World.Instance.Arenas)
         {
             Vector2 at = Place(arena.Bell.GlobalPosition - middle, turn, Range);
-            // One that has called already is only shown where it hangs.
-            Shape(BellShape, at, 12.5f * Mathx.Lerp(1f, 0.8f, Mathx.Inverse(Rim, Rim + 0.3f, at.Length())), 0f, arena.Bell.Broken ? Palette.Iron.Dim(Mathx.Inverse(0.98f, Rim, at.Length())) : Palette.Ember);
+            Watch stands = Director.Instance.WatchOf(arena.Number);
+            // One that has rung is only shown where it hangs.
+            Shape(BellShape, at, 12.5f * Mathx.Lerp(1f, 0.8f, Mathx.Inverse(Rim, Rim + 0.3f, at.Length())), 0f, Palette.Of(stands).Dim(stands == Watch.Rung ? Mathx.Inverse(0.98f, Rim, at.Length()) : 1f));
         }
         foreach (Player p in Player.All)
             if (p != me) Shape(Arrow, Place(p.GlobalPosition - middle, turn, Range), 9.5f, p.Yaw - turn, p.IsDown ? Palette.Blood : Palette.Cloth);
