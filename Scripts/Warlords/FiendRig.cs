@@ -33,6 +33,8 @@ public sealed partial class FiendRig : Node3D, IHitStop
     float time, length, freeze, phase, yaw, hunch, size, crown;
     float cut; // the clips change with the next picture, and the old movement settles within this many seconds
     Figure figure;
+    /// Its bones.
+    public Figure Body => figure;
     Mixer mixer;
     Momentum momentum;
     Recoil recoil;

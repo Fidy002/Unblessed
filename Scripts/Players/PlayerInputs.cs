@@ -12,6 +12,9 @@ public sealed partial class PlayerInputs : Node
     int wheel;
     bool flicked, focused = true;
 
+    /// He plays with a controller, not with mouse and keys.
+    public bool Pad { get; private set; } = true;
+
     /// False while a menu is open or another window is in front.
     public bool Listens => focused && !Title.Open;
 
@@ -21,6 +24,12 @@ public sealed partial class PlayerInputs : Node
     {
         if (what == NotificationApplicationFocusIn) focused = true;
         else if (what == NotificationApplicationFocusOut) focused = false;
+    }
+
+    public override void _Input(InputEvent now)
+    {
+        if (now is InputEventJoypadButton || now is InputEventJoypadMotion tilted && Mathf.Abs(tilted.AxisValue) > 0.3f) Pad = true;
+        else if (now is InputEventKey or InputEventMouse) Pad = false;
     }
 
     public override void _UnhandledInput(InputEvent now)

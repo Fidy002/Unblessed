@@ -18,7 +18,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
 
     static readonly string[] own =
     {
-        "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01", "ClimbUp_1m"
+        "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01", "ClimbUp_1m",
+        "Sword_Idle", "Sword_Block", "Sword_Attack"
     };
 
     Figure figure;
@@ -28,8 +29,6 @@ public sealed partial class HeroRig : Node3D, IHitStop
     Kneel kneel;
     Footing footing;
     Cape cape;
-    WeaponType weapon;
-    readonly List<Node3D> all = new();
 
     // What the body is doing. No clip means standing or moving.
     string actionClip, recoveryClip;
@@ -41,7 +40,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     Vector3 velocity, lastPosition, at;
     float facing;
 
-    Joint chest, head, armR, sword, shield;
+    Joint chest, head, armR;
     int[] leftArm;
 
     /// Where he can be hit.
@@ -51,7 +50,6 @@ public sealed partial class HeroRig : Node3D, IHitStop
 
     public void Build(PlayerClass kind, Color accent, Vector3 where, float yawNow)
     {
-        weapon = kind.Weapon;
         at = lastPosition = where;
         facing = yawNow;
         Node model = GetNode("Model");
@@ -60,8 +58,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
         foreach (MeshInstance3D part in parts) part.ExtraCullMargin = 2f;
 
         var clips = own.ToList();
-        IEnumerable<WeaponMove> moves = weapon.Moves.Concat(new[] { kind.Skill, kind.Defiance, kind.Ultimate }.Where(a => a != null).Select(a => a.Move));
-        foreach (string clip in moves.SelectMany(m => new[] { m.Clip, m.Rest }).Append(weapon.ChargeClip)) if (clip != "" && !clips.Contains(clip)) clips.Add(clip);
+        IEnumerable<WeaponMove> moves = WeaponType.All.SelectMany(w => w.Moves).Concat(new[] { kind.Skill, kind.Defiance, kind.Ultimate }.Where(a => a != null).Select(a => a.Move));
+        foreach (string clip in moves.SelectMany(m => new[] { m.Clip, m.Rest }).Concat(WeaponType.All.Select(w => w.ChargeClip))) if (clip != "" && !clips.Contains(clip)) clips.Add(clip);
         mixer = new Mixer("Hero", figure, clips.ToArray());
 
         Joint[] spine = new[] { figure[Bone.Spine], figure[Bone.Chest], figure[Bone.UpperChest] }.Where(j => j != null).ToArray();
@@ -69,13 +67,15 @@ public sealed partial class HeroRig : Node3D, IHitStop
         head = figure[Bone.Head];
         armR = figure[Bone.RightUpperArm];
         figure.Stand(Vector3.Zero, Quaternion.Identity, 1f);
-        Hold();
+        Take(kind.Weapon);
         FindLimbs();
+        FindLeftHand();
         recoil = new Recoil(spine, head, figure[Bone.LeftUpperArm], armR);
         kneel = new Kneel(figure, spine) { Landed = () => { Dust.Burst(at, 0.5f); Sfx.Play(Sound.Down, at, 0.5f); } };
         footing = new Footing(figure);
         momentum = new Momentum(figure);
         Flesh = new HurtBody(figure, 1f, 1f);
+        upperBody = figure.Joints.Where(j => Under(j, figure[Bone.Spine])).Select(j => j.Index).ToArray();
         leftArm = figure.Joints.Where(j => Under(j, figure[Bone.LeftShoulder])).Select(j => j.Index).ToArray();
 
         // With his arms down, as he will wear it.
@@ -99,30 +99,11 @@ public sealed partial class HeroRig : Node3D, IHitStop
         if (IsInstanceValid(slash)) slash.QueueFree();
     }
 
-    /// The grip runs from the little finger to the index finger, and the edge leads with the knuckles. The shield lies on the forearm.
-    void Hold()
-    {
-        Vector3 Rest(string name) => figure.Rest[figure.Find(name).Index].Origin;
-        Joint Held(string side, Vector3 place, Quaternion turned, PackedScene scene)
-        {
-            Joint hand = figure.Find("hand_" + side);
-            Transform3D rest = figure.Rest[hand.Index];
-            Quaternion from = rest.Basis.GetRotationQuaternion().Inverse();
-            var held = new Joint("held_" + side, hand) { LocalPosition = from * (place - rest.Origin), LocalRotation = from * turned };
-            Node3D thing = scene.Instantiate<Node3D>();
-            AddChild(thing);
-            figure.Carry(held, thing);
-            return held;
-        }
-        Vector3 up = (Rest("index_01_r") - Rest("pinky_01_r")).Normalized(), along = (Rest("middle_01_r") - Rest("hand_r")).Normalized();
-        sword = Held("r", Rest("hand_r").Lerp(Rest("middle_01_r"), 0.85f) + Vector3.Down * 0.03f, Mathx.Look(up, along), weapon.Model);
-        if (weapon.OffHand != null) shield = Held("l", Rest("hand_l") + Vector3.Up * 0.07f, Quaternion.Identity, weapon.OffHand);
-    }
-
     // ---------- cues from gameplay ----------
 
     public void Attack(WeaponMove move, in AttackDef def)
     {
+        if (move.Arrows > 0 && stance != null) { Draw(def.Windup * 0.3f, def.Windup * 0.6f); return; }
         strike = move.Show;
         attack = def;
         Begin(strike.Clip, 0f, 0f, def.Duration, Mathf.Clamp(def.Windup * 0.9f, 0.1f, 0.26f));
@@ -138,8 +119,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
 
     void Lead(float dt)
     {
-        bool on = striking && Goal.HasValue && actionTime < attack.Windup + attack.Active + 0.05f;
-        if (on) goal = Goal.Value;
+        bool on = striking && (pounding || Goal.HasValue) && stance == null && actionTime < attack.Windup + attack.Active + 0.05f;
+        if (on) goal = pounding ? wound() : Goal.Value;
         lead = Mathx.Damp(lead, on ? 1f : 0f, ref leadPace, on ? 0.05f : 0.14f, dt);
         if (lead < 0.002f) return;
 
@@ -147,8 +128,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
         chest.Rotation = Mathx.Turn(-0.3f * lead * Mathf.Clamp(Rise(goal - armR.Position), -50f, 60f), Mathx.Yaw(facing) * Mathx.Right) * chest.Rotation;
 
         // The part of the blade that is as far from the shoulder as what he wants to strike.
-        Vector3 shoulder = armR.Position, to = goal - shoulder, fist = sword.Position, along = Along, now = fist + along * weapon.Tip;
-        for (float far = weapon.Heel; far < weapon.Tip; far += 0.1f)
+        Vector3 shoulder = armR.Position, to = goal - shoulder, fist = Sword.Position, along = Along, now = fist + along * Type.Tip;
+        for (float far = Type.Heel; far < Type.Tip; far += 0.1f)
             if ((fist + along * far - shoulder).Length() >= to.Length()) { now = fist + along * far; break; }
         now -= shoulder;
 
@@ -168,7 +149,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     static float Rise(Vector3 way) => Mathf.Atan2(way.Y, way.Flat().Length()) * Mathx.Deg;
 
     /// Wound up low, the blade behind him. Heavy and ChargedHeavy both go on from here.
-    public void Charge() { Begin(weapon.ChargeClip, weapon.ChargeFrom, weapon.ChargeTo, 0.3f, 0.2f, true); charging = true; }
+    public void Charge() { Begin(Type.ChargeClip, Type.ChargeFrom, Type.ChargeTo, 0.3f, 0.2f, true); charging = true; }
 
     /// How far his attack has come. The owner's machine says so, because a hit or a long fall holds it up.
     public void Keep(float seconds) { if (striking) kept = seconds; }
@@ -195,7 +176,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     public void Flinch(Vector3 away, float degrees) => recoil.Hit(away, degrees);
     /// On his knees until the next cue.
     public void Stun() { Rest(); kneel.Set(true); }
-    public void Rest() { kneel.Set(false); clinging = reeling = charging = finishing = false; climbOver = 0f; actionClip = recoveryClip = null; striking = false; kept = -1f; cut = 0.42f; }
+    public void Rest() { kneel.Set(false); stance?.Rest(); clinging = reeling = charging = finishing = pounding = false; climbOver = 0f; actionClip = recoveryClip = null; striking = false; kept = -1f; cut = 0.42f; }
     public void SetBlocking(bool value) => blocking = value;
     /// Hit-stop on this body only, so one player's hit never pauses another's game.
     public void Freeze(float seconds) => freeze = Mathf.Max(freeze, seconds);
@@ -210,7 +191,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
     {
         actionClip = clip;
         recoveryClip = null;
-        clinging = reeling = charging = striking = finishing = false;
+        clinging = reeling = charging = striking = finishing = pounding = false;
+        stance?.Rest();
         climbOver = 0f;
         kept = -1f;
         sweptAt = 0f;
@@ -235,6 +217,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         Animate(dt);
         Settle(dt, still);
         figure.Show();
+        held.Show();
         Sweep(dt);
         slash.Draw(dt);
     }
@@ -264,6 +247,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
                 Begin("ClimbUp_1m", 0.15f, 0.65f, climbOver, 0.2f, true);
                 actionTime = spare;
             }
+            if (pounding && !again && actionTime >= SecondPound) { float spare = actionTime - SecondPound; Pound(true); actionTime = spare; }
             if (actionTime >= actionLength && !hold) Rest();
         }
         if (clinging)
@@ -280,8 +264,10 @@ public sealed partial class HeroRig : Node3D, IHitStop
         float step = cut > 0f ? 1f : Mathx.Fade(12f, dt);
         if (cut > 0f) { momentum.Change(cut); cut = 0f; }
         mixer.Pose(step);
-        shieldBlend = Mathx.Damp(shieldBlend, blocking ? 1f : 0f, ref shieldPace, 0.06f, dt);
+        shieldBlend = Mathx.Damp(shieldBlend, blocking && !BothHands ? 1f : 0f, ref shieldPace, 0.06f, dt);
+        bladeBlend = Mathx.Damp(bladeBlend, blocking && BothHands ? 1f : 0f, ref bladePace, 0.06f, dt);
         mixer.Over("Idle_Shield_Loop", Clock.Now % 2.5f, shieldBlend, leftArm);
+        mixer.Over("Sword_Block", 0.4f, bladeBlend, upperBody);
     }
 
     void PlayAction(float dt)
@@ -316,7 +302,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         float jog = Mathx.Inverse(WalkPace, JogPace * 0.8f, speed) * Mathx.Lerp(JogShare, 1f, sprint);
         float stride = Mathx.Lerp(Mathx.Lerp(WalkStride, JogStride, jog), SprintStride, sprint);
         phase = Mathx.Repeat(phase + direction * speed / stride * dt, 1f);
-        mixer.Loop("Idle_Loop", Clock.Now, 1f - moving);
+        mixer.Loop(twoHanded ? "Sword_Idle" : "Idle_Loop", Clock.Now, 1f - moving);
         Cycle("Walk_Loop", moving * (1f - jog));
         Cycle("Jog_Fwd_Loop", moving * jog * (1f - sprint));
         Cycle("Sprint_Loop", moving * jog * sprint);
@@ -334,11 +320,14 @@ public sealed partial class HeroRig : Node3D, IHitStop
             momentum.Apply(dt);
             if (Mathf.Abs(yaw) > 0.5f) chest.Rotation = Mathx.Turn(-yaw, Vector3.Up) * chest.Rotation;
             Lead(dt);
+            stance?.Apply(dt, held, AimWay ?? Mathx.Way(facing));
             Thrust(dt);
+            Shoulder(dt);
             recoil.Apply(dt);
             kneel.Apply(dt, ground);
             footing.Apply(dt, 1f, !clinging && wallBlend < 0.1f && kneel.Share < 0.1f);
             Reach(dt);
+            held.Flail?.Swing(dt, Drag(), charging, at, Mathx.Yaw(facing));
             momentum.Remember();
         }
         cape.Swing(Mathf.Min(dt, 0.033f), ground, onWall);
@@ -355,6 +344,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     public void Finish(WeaponMove move, in AttackDef def, Func<Vector3> where)
     {
         wound = where;
+        if (Type.Hands is Hands.Both or Hands.One) { finish = def; Pound(false); return; }
         Begin(move.Clip, move.From, move.To, def.Duration, 0.3f);
         attack = def;
         finishing = true;
@@ -380,11 +370,14 @@ public sealed partial class HeroRig : Node3D, IHitStop
 
         Limb arm = limbs[1];
         Vector3 shoulder = arm.Upper.Position, goal = wound(), aim = (goal - shoulder).Normalized();
-        float length = shoulder.DistanceTo(arm.Lower.Position) + arm.Lower.Position.DistanceTo(arm.End.Position);
+        float length = arm.Length;
         Vector3 back = shoulder - ahead * (0.45f * length) + right * (0.35f * length) + Vector3.Down * (0.45f * length);
         Vector3 sunk = goal - aim * Mathx.Lerp(0.3f, 0.22f, turn), high = shoulder + ahead * (0.45f * length) + right * (0.45f * length) + up * (0.7f * length);
         TwoBone.Bend(arm.Upper, arm.Lower, arm.End, back.Lerp(sunk, drive).Lerp(high, tear), right * 0.8f + Vector3.Down * 0.6f, grip);
-        TwoBone.Aim(arm.End, Along, Mathx.Arc(aim, (up + right * 0.6f - ahead * 0.15f).Normalized(), tear), grip);
+        Vector3 thrust = Mathx.Arc(aim, (up + right * 0.6f - ahead * 0.15f).Normalized(), tear);
+        // An archer does it with an arrow.
+        if (stance != null) { held.ShowArrow(true); held.Lay(arm.End.Position - thrust * 0.35f, thrust); }
+        else TwoBone.Aim(arm.End, Along, thrust, grip);
         arm.End.Rotation = Mathx.Turn(75f * turn * (1f - tear) * grip, aim) * arm.End.Rotation;
     }
 
@@ -399,12 +392,11 @@ public sealed partial class HeroRig : Node3D, IHitStop
         public bool Hand;
         public float Offset;
         public Quaternion Grip; // turns a hand so its palm lies on the wall
+        public readonly float Length => Upper.Position.DistanceTo(Lower.Position) + Lower.Position.DistanceTo(End.Position);
     }
 
     Limb[] limbs;
     Vector2 reach;
-    Vector3 swordPlace, shieldPlace;
-    Quaternion swordTurn, shieldTurn;
     bool clinging, stowed;
     float holds, onWall, wallBlend, wallDistance, climbRate, climbOver, effort, effortPace;
     int grips;
@@ -427,8 +419,6 @@ public sealed partial class HeroRig : Node3D, IHitStop
             Make(Bone.LeftUpperLeg, Bone.LeftLowerLeg, Bone.LeftFoot, -0.14f, 0.35f, 0.5f, false),
             Make(Bone.RightUpperLeg, Bone.RightLowerLeg, Bone.RightFoot, 0.16f, 0.5f, 0f, false)
         };
-        (swordPlace, swordTurn) = (sword.LocalPosition, sword.LocalRotation);
-        if (shield != null) (shieldPlace, shieldTurn) = (shield.LocalPosition, shield.LocalRotation);
     }
 
     /// Each hand and foot rests on its hold while the body passes it, then lets go and takes the next one.
@@ -482,17 +472,16 @@ public sealed partial class HeroRig : Node3D, IHitStop
         {
             if (!stowed) return;
             stowed = false;
-            (sword.LocalPosition, sword.LocalRotation) = (swordPlace, swordTurn);
-            if (shield != null) (shield.LocalPosition, shield.LocalRotation) = (shieldPlace, shieldTurn);
+            held.Home();
             return;
         }
         stowed = true;
         Vector3 back = -Mathx.Way(facing), right = Mathx.Yaw(facing) * Mathx.Right, on = chest.Position;
-        sword.Rotation = Mathx.FromTo(Along, Vector3.Down - right * 0.5f) * sword.Rotation;
-        sword.Position = on + back * (cape.Depth + 0.03f) + Vector3.Up * 0.42f + right * 0.2f;
-        if (shield == null) return;
-        shield.Rotation = Mathx.FromTo(shield.Up, back) * shield.Rotation;
-        shield.Position = on + back * (cape.Depth + 0.1f) + Vector3.Up * 0.08f;
+        Sword.Rotation = Mathx.FromTo(Along, Vector3.Down - right * 0.5f) * Sword.Rotation;
+        Sword.Position = on + back * (cape.Depth + 0.03f) + Vector3.Up * 0.42f + right * 0.2f;
+        if (Shield == null) return;
+        Shield.Rotation = Mathx.FromTo(Shield.Up, back) * Shield.Rotation;
+        Shield.Position = on + back * (cape.Depth + 0.1f) + Vector3.Up * 0.08f;
     }
 
     // ---------- the blade ----------
@@ -507,18 +496,16 @@ public sealed partial class HeroRig : Node3D, IHitStop
     BladeTrail slash;
     float kept = -1f, sweptAt;
 
-    Vector3 Along => sword.Forward;
-
     /// Called after he has moved, for every picture in which his blade can cut.
     public Action<BladeTrace> Swept { get; set; }
 
     /// The blade as it is now, and everything it has passed since the last picture.
     void Sweep(float dt)
     {
-        Vector3 fist = sword.Position, along = Along;
-        blade.Push(new Edge(fist + along * weapon.Heel, fist + along * (weapon.Tip * (striking ? 1f + attack.Longer : 1f))), dt);
+        Vector3 fist = Sword.Position, along = Along;
+        blade.Push(held.Flail?.Edge ?? new Edge(fist + along * Type.Heel, fist + along * (Type.Tip * (striking ? 1f + attack.Longer : 1f))), dt);
         bool live = striking && attack.WasLive(sweptAt, actionTime), near = striking && actionTime > attack.Windup - 0.05f && actionTime < attack.Windup + attack.Active + 0.03f;
-        bool torn = finishing && actionTime > attack.Windup + attack.Active - 0.04f && actionTime < attack.Windup + attack.Active + 0.2f;
+        bool torn = finishing && stance == null && actionTime > attack.Windup + attack.Active - 0.04f && actionTime < attack.Windup + attack.Active + 0.2f;
         slash.Add(blade, torn ? 1.6f : live ? attack.Heavy ? 1.5f : 1f : near ? 0.12f : 0f, dt);
         sweptAt = actionTime;
         if (!live) return;

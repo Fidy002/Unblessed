@@ -18,6 +18,8 @@ public sealed partial class WeaponMove : Resource
     /// Metres it carries him.
     [Export] public float Lunge;
     [Export] public bool Heavy;
+    /// A light blow does not throw him out of it, until his own has passed.
+    [Export] public bool Firm;
     /// Metres its wave runs over the ground. 0: none.
     [Export] public float Shock;
     [Export] public float Breath;
@@ -28,6 +30,13 @@ public sealed partial class WeaponMove : Resource
     [Export] public float From, Draw, Hit, HitEnd, To;
     /// The clip that goes on where that one ends.
     [Export] public string Rest = "";
+
+    /// How many arrows it looses instead of cutting, 0: none. Fan: degrees from the first to the last.
+    [ExportGroup("Volley")]
+    [Export] public int Arrows;
+    [Export] public float Fan;
+    /// Takes none out of the quiver; goes through everybody.
+    [Export] public bool Costless, Pierces;
 
     public AttackDef Blow => new(Swing, Windup, Active, Recovery, Damage, Lunge, Heavy, Shock);
     public Strike Show => new(Clip, From, Draw, Hit, HitEnd, To, Rest == "" ? null : Rest);

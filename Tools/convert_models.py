@@ -1,5 +1,5 @@
 # Turns the Unity project's FBX models into .glb. Run by Blender:
-#   blender -b --factory-startup -P Tools/convert_models.py -- <unity Assets> <this project> [part of a name]
+#   blender -b --factory-startup -P Tools/convert_models.py -- <unity Assets> <this project> [part of a name, or several whole ones with commas]
 # Godot's X is the mirrored X of Unity, up is Y and +Z is ahead in both, which is exactly what glTF makes of the files.
 import bpy, sys, os, json
 from mathutils import Vector
@@ -78,7 +78,7 @@ def note(name, meshes):
 
 
 def still(source, target, name):
-    if only not in name:
+    if only and name not in only.split(',') and only not in name:
         return
     meshes = load(source)
     for o in meshes:
@@ -107,7 +107,7 @@ def still(source, target, name):
 
 
 def body(source, target, name, keep=None, rest=False):
-    if only not in name:
+    if only and name not in only.split(',') and only not in name:
         return
     meshes = load(source)
     for o in list(meshes):
@@ -141,11 +141,14 @@ for f in sorted(os.listdir(R)):
         still(R + f, f'{here}/Art/Ruins/Models/{f[:-4]}.glb', f[:-4])
 for n in ('Barrel', 'Crate', 'Urn'):
     still(f'{unity}/Art/Props/{n}.fbx', f'{here}/Art/Props/{n}.glb', n)
-for n in ('Sword', 'Shield'):
+for n in ('Sword', 'Shield', 'Club', 'Morningstar', 'Ball', 'Bow', 'Arrow', 'Crossbow', 'Bolt'):
     still(f'{unity}/Art/Weapons/{n}.fbx', f'{here}/Art/Weapons/{n}.glb', n)
+still(f'{unity}/Art/Fiends/Growths/Link.fbx', f'{here}/Art/Weapons/Link.glb', 'Link')
+for n in ('Stump', 'ScrapA', 'ScrapB'):
+    still(f'{unity}/Art/Fiends/Gore/{n}.fbx', f'{here}/Art/Gore/{n}.glb', n)
 for n in ('Maul', 'Cleaver', 'Spear'):
     body(f'{unity}/Art/Fiends/Koloss/{n}.fbx', f'{here}/Art/Koloss/Models/{n}.glb', n, rest=True)
 body(f'{unity}/Art/Fiends/Koloss/Koloss.fbx', f'{here}/Art/Koloss/Models/Koloss.glb', 'Koloss', rest=True)
 OUTFIT = {'Chest00', 'Arms00_L', 'Arms00_R', 'Hips04', 'Legs00_L', 'Legs00_R', 'Hood00', 'Neck00', 'Head00', 'Under'}
 body('C:/ComfyUI/teile/entwurf_waffenrock/Unblessed_mit_Waffenrock.fbx', f'{here}/Art/Hero/Models/Hero.glb', 'Hero', keep=OUTFIT)
-json.dump(report, open(f'{here}/Tools/models{"_" + only if only else ""}.json', 'w'), indent=1)
+json.dump(report, open(f'{here}/Tools/models{"_" + only.split(",")[0] if only else ""}.json', 'w'), indent=1)
