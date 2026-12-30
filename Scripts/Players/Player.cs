@@ -471,13 +471,20 @@ public sealed partial class Player : CharacterBody3D
     {
         foreach (Foe foe in Foe.All)
         {
-            Vector3 off = GlobalPosition - foe.GlobalPosition;
-            if (!foe.IsAlive || Mathf.Abs(off.Y) > 3f) continue;
-            off.Y = 0f;
-            float away = off.Length(), least = foe.Radius + Wide;
-            if (away >= least) continue;
-            MoveAndCollide((away > 0.01f ? off / away : -Ahead) * (least - away));
+            if (!foe.IsAlive) continue;
+            var posts = foe.Posts;
+            if (posts.Count == 0) KeepOut(foe.GlobalPosition, foe.Radius);
+            else foreach ((Vector3 at, float radius) in posts) KeepOut(at, radius);
         }
+    }
+
+    void KeepOut(Vector3 of, float radius)
+    {
+        Vector3 off = GlobalPosition - of;
+        if (Mathf.Abs(off.Y) > 3f) return;
+        off.Y = 0f;
+        float away = off.Length(), least = radius + Wide;
+        if (away < least) MoveAndCollide((away > 0.01f ? off / away : -Ahead) * (least - away));
     }
 
     void Look()

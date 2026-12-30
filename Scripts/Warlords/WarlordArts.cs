@@ -116,6 +116,9 @@ public sealed partial class Warlord
         if (enraged) spear.Ends = at => { if (Stands) Hazards.Burst(at, 2.6f, 0f, Notice, Element, Stinging(20f)); };
     }
 
+    /// Half as wide as what comes along with a charge.
+    float ChargeHalf => 0.36f * Rig.Length + Man;
+
     const float JavelinSpeed = 21f, JavelinFar = 43f, JavelinThick = 0.35f, JavelinFrom = 0.3f;
     const float CrescentSpeed = 12f, CrescentLife = 1.6f, CrescentWide = 4.2f, CrescentThick = 0.3f, QuakeReach = 17f;
 
@@ -196,7 +199,7 @@ public sealed partial class Warlord
     // ---------- what the ground shows beforehand ----------
 
     Art warned; // what is about to fly
-    Vector3 warnedAim, landing;
+    Vector3 warnedAim, landing, chargeFrom;
     float warnedAt, warnedFor;
 
     /// The host has made up its mind where the next one flies. From now on that does not change any more.
@@ -207,6 +210,7 @@ public sealed partial class Warlord
         warnedAim = aim;
         warnedAt = Clock.Now;
         warnedFor = seconds;
+        chargeFrom = GlobalPosition with { Y = Rig.Ground };
     }
 
     /// Where its leap is going to end.
@@ -216,7 +220,7 @@ public sealed partial class Warlord
     /// For every picture of a blow: where it will come down and how far its wave will run, or which way something will fly.
     void ShowWarning()
     {
-        bool leap = shownMove == WarlordMoves.LeapIndex, quake = WarlordMoves.ArtOf(Genome.Weapon, shownMove) == Art.Quake;
+        bool leap = shownMove == WarlordMoves.LeapIndex, quake = WarlordMoves.ArtOf(Genome, shownMove) == Art.Quake;
         float reach = quake ? QuakeReach : shown.Shock, lands = leap ? shown.Windup : shown.Lands;
         if (reach > 0f && shown.Swing is Swing.Overhead or Swing.Cast && shownTime < lands)
         {
@@ -233,6 +237,7 @@ public sealed partial class Warlord
         {
             case Art.Hurl: Hazards.Warn(from, way, HurlFar(distance) + ThrownHalf, ThrownHalf + HurlThick + Man, 2.4f, Element, ready, gone); break;
             case Art.Crescent: Hazards.Warn(from + way * (Rig.Reach * 0.55f), way, CrescentSpeed * CrescentLife, 0.42f * CrescentWide + CrescentThick + Man, 0f, Element, ready, gone); break;
+            case Art.Charge: Hazards.Warn(chargeFrom + way * (Rig.Reach * 0.6f), way, distance, ChargeHalf, 0f, Element, ready, gone); break;
             case Art.Javelin:
                 Vector3 start = Low(way, JavelinFrom, 1.3f), line = (warnedAim + Vector3.Up * 0.95f - start).Normalized();
                 float far = Floor.Ray(start, start + line * JavelinFar, out Vector3 stopped) ? stopped.DistanceTo(start) : JavelinFar;

@@ -117,8 +117,8 @@ public static class ArmMoves
         for (int i = 0; i < blows.Length; i++) (blows[i].Behind ? behind : ahead).Add(First + i);
         // With its weapon only what it does on the spot: those that fly or leap would tear the row apart.
         var steel = new List<int>();
-        AttackDef[] own = WarlordMoves.Base(g.Weapon);
-        for (int i = 0; i < own.Length; i++) if (own[i].Lunge < 4f && WarlordMoves.ArtOf(g.Weapon, i) == Art.None) steel.Add(i);
+        AttackDef[] own = WarlordMoves.Base(g);
+        for (int i = 0; i < own.Length; i++) if (own[i].Lunge < 4f && WarlordMoves.ArtOf(g, i) == Art.None) steel.Add(i);
         calm = Make(blows, ahead, Calm, 1, 3, steel, ref rng);
         furious = Make(blows, ahead, Furious, 2, 5, steel, ref rng);
         rear = Make(blows, behind, Rear, 1, 3, null, ref rng);
