@@ -63,7 +63,7 @@ public sealed class Stash
     }
 
     /// What a slain warlord could leave for him. lies: what already lies there for him. Null only if there is nothing to find at all.
-    public Item Roll(bool together, IEnumerable<Item> lies) => Finds.Roll(parts, kept.Items.Concat(lies).ToList(), together);
+    public Item Roll(bool together, IEnumerable<Item> lies) => Finds.Roll(parts.Where(p => !p.Secret).ToList(), kept.Items.Concat(lies).ToList(), together);
 
     /// He has picked it up, it is his for good.
     public void Keep(Item found)

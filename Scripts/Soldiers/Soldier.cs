@@ -242,7 +242,7 @@ public sealed partial class Soldier : Foe
         Vector3 away = (GlobalPosition - from).Flat().Normalized();
         bool covered = Covered(from);
         if (covered) damage *= heavy ? 0.4f : 0.12f;
-        health = Mathf.Max(0f, health - damage);
+        Lose(damage, at, by);
         if (health <= 0f)
         {
             Rpc(MethodName.DieRpc, away * ((heavy ? 4f : 2.6f) * Mathf.Min(struckBy.Jolt, 1.6f)), !struckBy.Blunt && Chance.Value < 0.35f);

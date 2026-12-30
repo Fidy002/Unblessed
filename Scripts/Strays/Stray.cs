@@ -193,7 +193,7 @@ public sealed partial class Stray : Foe
         Wake();
         ShowHit(from, at, heavy, by);
         Vector3 away = (GlobalPosition - from).Flat().Normalized();
-        health = Mathf.Max(0f, health - damage);
+        Lose(damage, at, by);
         if (health <= 0f)
         {
             Rpc(MethodName.DieRpc, away * (heavy ? 5f : 3.4f));
