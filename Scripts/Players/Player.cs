@@ -281,7 +281,7 @@ public sealed partial class Player : CharacterBody3D
                 Begin(PlayerAction.Free);
                 return Vector3.Zero;
             }
-            if (actionTime >= attack.Duration && IsOnFloor()) Begin(PlayerAction.Free);
+            if (actionTime >= attack.Duration && IsOnFloor()) { Begin(PlayerAction.Free); return Vector3.Zero; }
             if (now == PlayerAction.JumpAttack) return IsOnFloor() ? Vector3.Zero : travel;
             // The speed he came with runs into the blow instead of stopping dead.
             carried *= Mathf.Exp(-9f * dt);

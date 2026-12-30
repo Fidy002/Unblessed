@@ -46,6 +46,7 @@ public readonly struct AttackDef
     /// Speed of a lunge that has run for this long out of so many seconds: it gathers and runs out, and covers its metres exactly.
     public float LungeSpeed(float at, float seconds)
     {
+        if (seconds <= 0f) return 0f;
         float share = at / seconds;
         return share <= 0f || share >= 1f ? 0f : Lunge / seconds * 6f * share * (1f - share);
     }
