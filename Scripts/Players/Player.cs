@@ -86,6 +86,7 @@ public sealed partial class Player : CharacterBody3D
     float actionTime, staggerTime, bufferLeft, fall, dodgeHeld, counterLeft, skillLeft, held, unsupported, apex;
     int downs;
     bool applied, surging, dashing, guarding;
+    float strideLeft; // while it lasts he is still in the sprint he has paid for
     bool locking = true; // R3 turns it off, and only R3 turns it on again
     Vector3 travel, pace, carried; // carried: metres per second he brought into the blow
     Vector3 blownAway; // metres per second the last blow threw him with
@@ -270,7 +271,7 @@ public sealed partial class Player : CharacterBody3D
         Stepper.Go(this, StepUp, dt);
         if (fall > 0f && IsOnCeiling()) fall = 0f;
         KeepOut();
-        Breath.Tick(dt, dashing || surging || IsDown ? 0f : (guarding ? 0.35f : 1f) * (Ails.Has(Element.Frost) ? Elements.SlowBreath : 1f));
+        Breath.Tick(dt, IsDown ? 0f : (guarding ? 0.35f : 1f) * (Ails.Has(Element.Frost) ? Elements.SlowBreath : 1f));
     }
 
     // ---------- elements ----------
@@ -620,6 +621,7 @@ public sealed partial class Player : CharacterBody3D
     {
         PlayerAction now = Action;
         if (now != PlayerAction.Free) dashing = surging = false;
+        if (now is not (PlayerAction.Jump or PlayerAction.Fall)) strideLeft -= dt; // a leap does not break the sprint
         if (IsOnFloor()) { apex = GlobalPosition.Y; unsupported = 0f; kicks = 0; }
         else { apex = Mathf.Max(apex, GlobalPosition.Y); unsupported += dt; }
 
@@ -737,6 +739,8 @@ public sealed partial class Player : CharacterBody3D
     /// Speed in the first picture of a move just begun.
     Vector3 Started() => Action == PlayerAction.Jump ? travel : Vector3.Zero;
 
+    const float StrideHolds = 0.25f; // seconds: the stick may cross its middle on a sharp turn
+
     Vector3 Move(Vector3 wish, float dt)
     {
         float tilt = wish.Length();
@@ -744,12 +748,14 @@ public sealed partial class Player : CharacterBody3D
         bool guards = Type.Shot == null && input.Held("guard") && !input.Held("event") && Breath.Ready;
         if (guards != guarding) gifts.Guards(guarding = guards);
         rig.SetBlocking(guarding);
-        bool canRun = tilt > 0.2f && Breath.Ready && !guarding && !Sighting;
+        // The burst may take his last breath: he runs on all the same, but cannot burst again.
+        bool canRun = tilt > 0.2f && (Breath.Ready || strideLeft > 0f) && !guarding && !Sighting;
         surging &= canRun;
         dashing = !surging && canRun && dodgeHeld >= TapTime;
         if (surging || dashing)
         {
-            Breath.Take(Class.SprintBreath * dt, 0.4f);
+            if (strideLeft <= 0f && Class.BurstBreath > 0f) Breath.Take(Class.BurstBreath, Breath.Pause);
+            strideLeft = StrideHolds;
             Turn(wish, 1000f, dt);
             return wish.Normalized() * (Class.Sprint * haste);
         }

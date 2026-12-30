@@ -8,7 +8,9 @@ public sealed class Breath
 {
     /// The share that must have come back before a spent body obeys again.
     public const float Recovered = 0.35f;
-    const float PerSecond = 40f, Pause = 0.7f, LongPause = 1f;
+    /// Seconds after a move until it comes back.
+    public const float Pause = 0.7f;
+    const float PerSecond = 40f, LongPause = 1f;
 
     public float Max = 100f;
     public float Left { get; private set; } = 100f;
@@ -41,7 +43,7 @@ public sealed class Breath
         return true;
     }
 
-    /// Takes it, whether he likes it or not: blows on the shield, seconds of running or hanging on a wall.
+    /// Takes it, whether he likes it or not: blows on the shield, the burst into a sprint, seconds of hanging on a wall.
     public void Take(float amount, float wait)
     {
         Left = Mathf.Max(0f, Left - amount);
