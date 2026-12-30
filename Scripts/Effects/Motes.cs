@@ -6,13 +6,15 @@ namespace Unblessed;
 /// A cloud of small things that fly: dust, grit, sparks, drops. Each is thrown on its own, all of them are drawn at once.
 public sealed partial class Motes : MultiMeshInstance3D
 {
-    struct Mote { public Vector3 At, Speed; public float Size, Life, Age, Turn; }
+    struct Mote { public Vector3 At, Speed; public float Size, Life, Age, Turn, Ground; }
 
     const int Numbers = 20;
 
     readonly Mote[] motes;
     readonly float[] told;
     int count;
+    Vector3 asked = Vector3.Inf; // where the ground was last looked for
+    float ground, askedAt;
 
     /// Metres per second, per second; share of the speed lost per second; how much larger at the end; seconds of its way it is stretched along.
     public float Gravity, Drag, Grows = 1f, Streak;
@@ -42,8 +44,15 @@ public sealed partial class Motes : MultiMeshInstance3D
 
     public void Throw(Vector3 at, Vector3 speed, float size, float life)
     {
+        // What is thrown together falls on the same ground.
+        if (Lands != null && (askedAt != Clock.Now || asked.DistanceSquaredTo(at) > 1f))
+        {
+            asked = at;
+            askedAt = Clock.Now;
+            if (!Floor.Under(at, 0.3f, 40f, out ground)) ground = float.MinValue;
+        }
         int i = count < motes.Length ? count++ : Chance.Range(0, motes.Length);
-        motes[i] = new Mote { At = at, Speed = speed, Size = size, Life = life, Turn = Chance.Range(0f, Mathf.Tau) };
+        motes[i] = new Mote { At = at, Speed = speed, Size = size, Life = life, Turn = Chance.Range(0f, Mathf.Tau), Ground = ground };
     }
 
     public override void _Process(double delta)
@@ -55,7 +64,7 @@ public sealed partial class Motes : MultiMeshInstance3D
             m.Age += dt;
             m.Speed = m.Speed * slow + Vector3.Down * (Gravity * dt);
             m.At += m.Speed * dt;
-            bool down = Lands != null && m.Speed.Y < 0f && m.At.Y < 0.02f;
+            bool down = Lands != null && m.Speed.Y < 0f && m.At.Y < m.Ground + 0.02f;
             if (down) Lands(m.At);
             if (down || m.Age >= m.Life) m = motes[--count];
         }

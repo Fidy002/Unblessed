@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ce6j2uywssd10"
-path.s3tc="res://.godot/imported/Turf_Color.jpg-2a22aba3e0f57c4d713f3e48ef368a87.s3tc.ctex"
+path.bptc="res://.godot/imported/Turf_Color.jpg-2a22aba3e0f57c4d713f3e48ef368a87.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://Art/Grass/Turf_Color.jpg"
-dest_files=["res://.godot/imported/Turf_Color.jpg-2a22aba3e0f57c4d713f3e48ef368a87.s3tc.ctex"]
+dest_files=["res://.godot/imported/Turf_Color.jpg-2a22aba3e0f57c4d713f3e48ef368a87.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -1,9 +1,16 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
+[ext_resource type="Shader" path="res://Art/Shaders/banner.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Stuffs/Brocade.png" id="2"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Stuffs/Brocade_Relief.png" id="3"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Stuffs/Gold.png" id="4"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Stuffs/Gold_Relief.png" id="5"]
 
 [resource]
 resource_name = "Banner"
-albedo_color = Color(0.31, 0.05, 0.05, 1)
-metallic = 0
-roughness = 0.9
-cull_mode = 2
+shader = ExtResource("1")
+shader_parameter/dye = Color(0.72, 0.12, 0.1, 1)
+shader_parameter/weave = ExtResource("2")
+shader_parameter/weave_relief = ExtResource("3")
+shader_parameter/gold = ExtResource("4")
+shader_parameter/gold_relief = ExtResource("5")

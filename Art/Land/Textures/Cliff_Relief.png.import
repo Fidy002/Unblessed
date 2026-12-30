@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2df40s4oyt2x"
-path.s3tc="res://.godot/imported/FortTrim_Depth.png-106fdc92edc799caf532abed77313b59.s3tc.ctex"
+uid="uid://cqefs8aukp5cv"
+path.s3tc="res://.godot/imported/Cliff_Relief.png-e5fecd366aea5753fe11f453b0796330.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://Art/Ruins/Textures/FortTrim_Depth.png"
-dest_files=["res://.godot/imported/FortTrim_Depth.png-106fdc92edc799caf532abed77313b59.s3tc.ctex"]
+source_file="res://Art/Land/Textures/Cliff_Relief.png"
+dest_files=["res://.godot/imported/Cliff_Relief.png-e5fecd366aea5753fe11f453b0796330.s3tc.ctex"]
 
 [params]
 

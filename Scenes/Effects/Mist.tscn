@@ -1,55 +1,25 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://Art/Effects/Mist.png" id="1"]
+[ext_resource type="Shader" path="res://Art/Shaders/ground_mist.gdshader" id="1"]
 
-[sub_resource type="Gradient" id="Gradient_1"]
-offsets = PackedFloat32Array(0, 0.3, 0.6, 1)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.7, 1, 1, 1, 0)
+[sub_resource type="FastNoiseLite" id="Noise"]
+noise_type = 3
+frequency = 0.045
+fractal_octaves = 3
 
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_2"]
-gradient = SubResource("Gradient_1")
+[sub_resource type="NoiseTexture3D" id="Clouds"]
+width = 64
+height = 64
+depth = 64
+seamless = true
+seamless_blend_skirt = 0.25
+noise = SubResource("Noise")
 
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_3"]
-emission_shape = 6
-emission_ring_axis = Vector3(0, 1, 0)
-emission_ring_height = 0.4
-emission_ring_radius = 60
-emission_ring_inner_radius = 16
-direction = Vector3(1, 0, 0)
-spread = 30
-flatness = 1
-initial_velocity_min = 0.12
-initial_velocity_max = 0.35
-gravity = Vector3(0, 0, 0)
-angle_min = -17
-angle_max = 17
-scale_min = 6
-scale_max = 10
-color = Color(0.42, 0.33, 0.35, 0.3)
-color_ramp = SubResource("GradientTexture1D_2")
+[sub_resource type="ShaderMaterial" id="Look"]
+shader = ExtResource("1")
+shader_parameter/clouds = SubResource("Clouds")
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_texture = ExtResource("1")
-billboard_mode = 3
-billboard_keep_scale = true
-proximity_fade_enabled = true
-proximity_fade_distance = 1.5
-distance_fade_mode = 1
-distance_fade_min_distance = 2
-distance_fade_max_distance = 9
-
-[sub_resource type="QuadMesh" id="QuadMesh_5"]
-material = SubResource("StandardMaterial3D_4")
-
-[node name="Mist" type="GPUParticles3D"]
-cast_shadow = 0
-amount = 150
-lifetime = 18
-randomness = 0.3
-preprocess = 18
-visibility_aabb = AABB(-66, -4, -66, 132, 12, 132)
-process_material = SubResource("ParticleProcessMaterial_3")
-draw_pass_1 = SubResource("QuadMesh_5")
+[node name="Mist" type="FogVolume"]
+size = Vector3(132, 9, 132)
+shape = 3
+material = SubResource("Look")

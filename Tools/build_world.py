@@ -52,18 +52,35 @@ C, T = 'Art/Land/Textures/Cliff_', 'Art/Arenas/Textures/'
 picture(A + 'Land/Textures/Cliff_Color.jpg', C + 'Color.jpg')
 picture(A + 'Land/Textures/Cliff_Normal.jpg', C + 'Normal.jpg', True)
 picture(A + 'Land/Textures/Cliff_Mask.png', C + 'ORM.png', change=orm(.6))
-picture(A + 'Land/Textures/Cliff_Height.jpg', C + 'Depth.png', change=lambda i: Image.fromarray(255 - np.asarray(i.convert('L'))))
+def deep(i):  # see relief.gdshader: nothing of it is in the mesh
+    a = 255 - np.asarray(i.convert('L'))
+    return Image.fromarray(np.stack([a, a, a * 0], -1))
+
+
+picture(A + 'Land/Textures/Cliff_Height.jpg', C + 'Relief.png', change=deep)
 for n in ('Molten_Color', 'Rust_Color', 'Rust_Normal', 'Shine_Color'): picture(f'{A}Arenas/Textures/{n}.png', f'{T}{n}.png', 'Normal' in n)
 
 # ---------- materials ----------
 
 M = 'Art/Arenas/Materials/'
-stone('Cliff', deep=3., folder='Art/Land/', source='Art/Land/Textures/')
+
+
+def relief(name, of, tint=(1, 1, 1), depth=0., tile=1., wear=0., vary=.5, folder=M, source='Art/Ruins/Textures/', bump=1.25):
+    f = File()
+    tex = lambda what: f.use(f'{source}{of}_{what}', 'Texture2D')
+    p = dict(resource_name=f'"{name}"', shader=f.use('Art/Shaders/relief.gdshader', 'Shader'))
+    p |= {'shader_parameter/' + k: v for k, v in dict(tint=color(*tint), colour_map=tex('Color.jpg'), orm_map=tex('ORM.png'), normal_map=tex('Normal.jpg'), relief_map=tex('Relief.png'), tile=tile, bump=bump, depth=depth, wear=wear, vary=vary).items()}
+    f.resource(f'{folder}{name}.tres', 'ShaderMaterial', **p)
+    where[name] = f'{folder}{name}.tres'
+
+
+relief('Cliff', 'Cliff', depth=.35, vary=.6, folder='Art/Land/', source='Art/Land/Textures/')
 for large in ('', 'Large'):
     t = 2. if large else 1.
     for n, of, tint in (('ChapelStone', 'Masonry', (1.3, 1.17, .97)), ('ChapelTrim', 'Paving', (1.55, 1.38, 1.12)), ('ChapelFloor', 'Paving', (1.2, 1.06, .88)),
                         ('SootStone', 'Masonry', (.66, .58, .55)), ('SootTrim', 'Paving', (.78, .7, .66)), ('SootFloor', 'Paving', (.7, .65, .63)), ('Earth', 'Mud', (1.5, 1.47, 1.45)), ('AshGround', 'Mud', (1.15, 1.25, 1.38))):
-        stone(n + large, of, tint, deep={'Masonry': 3., 'Paving': 2.6, 'Mud': 0.}[of], tile=t, folder=M)
+        if of == 'Mud': stone(n + large, of, tint, tile=t, folder=M)
+        else: relief(n + large, of, tint, {'Masonry': .07, 'Paving': .05}[of], t, 0. if 'Floor' in n else .4)
     for n, tint, metal, rough, bump in (('Rust', (1, 1, 1), .35, .68, 1.), ('OldBronze', (.75, 1.1, .9), .55, .58, .8)):
         f = File()
         f.resource(f'{M}{n}{large}.tres', 'StandardMaterial3D', resource_name=f'"{n}{large}"', albedo_color=color(*tint), albedo_texture=f.use(T + 'Rust_Color.png', 'Texture2D'), metallic=metal, roughness=rough, normal_enabled=True, normal_scale=bump, normal_texture=f.use(T + 'Rust_Normal.png', 'Texture2D'), texture_filter=5, uv1_scale=(t, t, t))
@@ -306,21 +323,18 @@ for n in 'ABC':
     f.node('Shape', 'CollisionShape3D', '.', transform=place((0, 1.2, 0)), shape=f.make('CapsuleShape3D', radius=.27, height=3.))
     f.scene(f'Scenes/Land/Tree{n}.tscn')
 
-# The arenas are built of larger stones than what stands alone between them.
+# The arenas are built of larger stones than what stands alone between them. See convert_models.py and carve_stones.py.
 for n in ('WallRuinA', 'WallRuinB', 'WallRuinC', 'ColumnBrokenA', 'ColumnBrokenB', 'Pedestal'):
+    raw = open(f'{here}/Art/Land/Models/{n}.glb', 'rb').read()
+    bring(f'Art/Land/Models/{n}.glb', [m['name'] for m in json.loads(raw[20:20 + struct.unpack('<I', raw[12:16])[0]])['materials']])
     f = File()
     f.node(n, 'StaticBody3D', **({} if n[0] == 'W' else dict(groups=['pillar'], **{'metadata/radius': 1.2 if n == 'Pedestal' else 1.})))
-    f.node('Model', None, '.', scene=f'Art/Ruins/Models/{n}.glb')
-    raw = open(f'{here}/Art/Ruins/Models/{n}.glb', 'rb').read()
-    head = json.loads(raw[20:20 + struct.unpack('<I', raw[12:16])[0]])
-    names = [head['materials'][p['material']]['name'] for p in head['meshes'][0]['primitives']]
-    f.nodes.append(f'[node name="{head["nodes"][0]["name"]}" parent="Model" index="0"]\n' + ''.join(f'surface_material_override/{k} = {f.use(where[m.replace("Large", "")], "Material")}\n' for k, m in enumerate(names)))
+    f.node('Model', None, '.', scene=f'Art/Land/Models/{n}.glb')
     if n[0] == 'W': shapes = [('Box', (0, 5, -1.27), dict(size=(7.45, 10, 2.54)))]
     elif n == 'Pedestal': shapes = [('Box', (0, .62, 0), dict(size=(1.8, 1.24, 1.8)))]
     else: shapes = [('Box', (0, .28, 0), dict(size=(1.75, .56, 1.75))), ('Capsule', (0, 1.4 if n[-1] == 'A' else 2.4, 0), dict(radius=.58, height=2.8 if n[-1] == 'A' else 4.8))]
     for k, (kind, at, props) in enumerate(shapes): f.node(f'Shape{k + 1 if k else ""}', 'CollisionShape3D', '.', transform=place(at), shape=f.make(kind + 'Shape3D', **props))
     f.scene(f'Scenes/Land/{n}.tscn')
-    with open(f'{here}/Scenes/Land/{n}.tscn', 'a', newline='\n') as out: out.write('\n[editable path="Model"]\n')
 
 f = File()
 f.node('CampFire', 'Node3D', groups=['pillar'], **{'metadata/radius': 1.1})
@@ -362,6 +376,7 @@ def arena(style):
     f.node('WarlordGate', 'Marker3D', '.', transform=place(gate['at'], gate['turn']))
     beams = next(g for g in root['children'] if g['name'] == 'Beams')
     f.node('Beams', None, '.', scene='Scenes/Effects/Beams.tscn', transform=place(beams['at']))
+    f.node('Mirror', 'ReflectionProbe', '.', transform=place((0, 6, 0)), intensity=.8, blend_distance=8., max_distance=200., size=(136, 60, 136), origin_offset=(0, -2.5, -20), enable_shadows=True, ambient_mode=0)
     count = {}
     for g in root['children']:
         if g['name'] in ('Warlord Gate', 'Beams'): continue
@@ -401,5 +416,7 @@ f.node('World', 'Node3D', script=f.use('Scripts/World/World.cs', 'Script'), Styl
        Rocks=scenes('Modules', [f'Rock{k}' for k in range(1, 7)]), Trees=scenes('Land', ['TreeA', 'TreeB', 'TreeC']), Walls=scenes('Land', ['WallRuinA', 'WallRuinB', 'WallRuinC']), Columns=scenes('Land', ['ColumnBrokenA', 'ColumnBrokenB']),
        Clutter=scenes('Modules', ['Crate', 'Barrel', 'Urn']), Fire=f.use('Scenes/Land/CampFire.tscn', 'PackedScene'), Pedestal=f.use('Scenes/Land/Pedestal.tscn', 'PackedScene'), Statue=f.use('Scenes/Modules/Statue.tscn', 'PackedScene'), Pad=f.use('Scenes/Land/JumpPad.tscn', 'PackedScene'), Rockface=f.use('Art/Land/Cliff.tres', 'Material'))
 f.node('Ground', 'Node3D', '.', script=f.use('Scripts/World/Ground.cs', 'Script'), Look=f.use('Art/Land/Ground.tres', 'Material'))
+f.node('Hollows', None, '.', scene='Scenes/Effects/Hollows.tscn')
+f.node('Vermin', 'MultiMeshInstance3D', '.', script=f.use('Scripts/World/Vermin.cs', 'Script'))
 f.scene('Scenes/World.tscn')
 print(len(done), 'modules')

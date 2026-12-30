@@ -32,7 +32,7 @@ public sealed partial class Meadow : Node3D
 
     [Export] public Material Near, Far;
 
-    const float NearPiece = 12f, FarPiece = 24f, NearReach = 52f, FarReach = 172f; // metres
+    const float NearPiece = 10f, FarPiece = 24f, NearReach = 52f, FarReach = 172f; // metres
     const int MostAtOnce = 6; // pieces that are brought to the graphics card in one picture
 
     sealed class Piece

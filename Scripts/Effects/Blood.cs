@@ -58,6 +58,9 @@ public sealed partial class Blood : Node3D
     /// Spreads on the ground, slowly.
     public static void Pool(Vector3 at, float size) => Here.Leave(at, size, 7f);
 
+    /// A small stain on the floor, as from something crushed.
+    public static void Smear(Vector3 at, float size) => Here.Leave(at, size, 0.12f);
+
     void Land(Vector3 at)
     {
         if (today >= 3 || Chance.Value > 0.3f) return;
