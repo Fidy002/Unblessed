@@ -30,6 +30,12 @@ msgstr "Boss-Labor"
 msgid "Call whichever warlord you like, as often as you like."
 msgstr "Ruf jeden Kriegsherrn, sooft du willst."
 
+msgid "Training ground"
+msgstr "Übungsplatz"
+
+msgid "Host the training ground"
+msgstr "Zum Übungsplatz rufen"
+
 msgid "Controls"
 msgstr "Steuerung"
 
@@ -329,6 +335,9 @@ msgstr "Dem Zufall überlassen"
 
 msgid "As you were"
 msgstr "Wie du einst warst"
+
+msgid "Godot head"
+msgstr "Godot-Kopf"
 
 msgid "Admin mode"
 msgstr "Admin-Modus"

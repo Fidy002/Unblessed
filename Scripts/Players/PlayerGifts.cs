@@ -31,6 +31,8 @@ public sealed partial class Player
     public void ShowBody(bool seen) { if (rig.Visible != seen) rig.Visible = seen; }
     /// On his feet and whole again, wherever he is. For practice.
     public void Raise() { Refresh(); Begin(PlayerAction.Free); }
+    /// Whole again, and with everything he has ready. For practice.
+    public void Renew() { Rest(); UltimateCharge = 1f; }
     /// When he last wanted to do something and had no breath for it, or no mana.
     public float RefusedAt { get; private set; } = -10f;
     public float DryAt { get; private set; } = -10f;

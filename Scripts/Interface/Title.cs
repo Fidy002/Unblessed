@@ -12,7 +12,7 @@ public sealed partial class Title : Control
 
     const string Remembered = "user://join.txt";
     const float Left = 150f, Drop = 140f; // the word in wax is taller than the plain headings
-    const float Tight = 54f; // from line to line on the title page
+    const float Tight = 47f; // from line to line on the title page
     static bool started;
 
     /// He is in the menu, or still holds the button that closed it: that press is not meant for the game.
@@ -28,6 +28,7 @@ public sealed partial class Title : Control
     Control words; // over everything else
     Page page;
     bool wanted;
+    MenuEntry change, leave; // on the page in the middle of a game
     string hint = "", status = "";
     HeldStep steps;
 
@@ -48,18 +49,21 @@ public sealed partial class Title : Control
         Entry(Page.Title, 1, "Hunt together", "With friends, over the network.", () => Turn(Page.Together));
         Entry(Page.Title, 2, "Appearance", "Who you are, and what the others see of you.", () => Turn(Page.Look), () => Stash.Mine.AnyNew);
         Entry(Page.Title, 3, "Boss lab", "Call whichever warlord you like, as often as you like.", Lab);
-        Entry(Page.Title, 4, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
-        pages[Page.Title].AddChild(new MenuEntry { Words = "Language", Value = () => Tongue.Name, Position = new Vector2(Left, 400f + Drop + 5 * Tight), Size = new Vector2(560f, Tight - 6f), Does = Tongue.Next, Chosen = () => hint = "" });
-        Entry(Page.Title, 6, "Quit", "The gods will not notice.", () => GetTree().Quit());
+        Entry(Page.Title, 4, "Training ground", "", () => Train(false));
+        Entry(Page.Title, 5, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
+        pages[Page.Title].AddChild(new MenuEntry { Words = "Language", Value = () => Tongue.Name, Position = new Vector2(Left, 400f + Drop + 6 * Tight), Size = new Vector2(560f, Tight - 6f), Does = Tongue.Next, Chosen = () => hint = "" });
+        Entry(Page.Title, 7, "Quit", "The gods will not notice.", () => GetTree().Quit());
 
         Entry(Page.Together, 0, "Host a hunt", "Others join with your IP address. Port 7777 (UDP).", () => Session.Instance.Host());
         Entry(Page.Together, 1, "Join a hunt", "Enter the host's address below first.", Join);
         pages[Page.Together].AddChild(address = Field());
-        Entry(Page.Together, 3, "Back", "", Back);
+        Entry(Page.Together, 3, "Host the training ground", "", () => Train(true));
+        Entry(Page.Together, 4, "Back", "", Back);
 
         Entry(Page.Pause, 0, "Continue", "", () => Show(false));
         Entry(Page.Pause, 1, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
-        Entry(Page.Pause, 2, "Leave the hunt", "", () => Session.Instance.Leave());
+        change = Entry(Page.Pause, 2, "Appearance", "", () => Turn(Page.Look));
+        leave = Entry(Page.Pause, 2, "Leave the hunt", "", () => Session.Instance.Leave());
 
         Entry(Page.Controls, 0, "Back", "", Back);
         pages[Page.Controls].Draw += Table;
@@ -81,6 +85,8 @@ public sealed partial class Title : Control
         {
             if (order == "--alone") Session.Instance.Alone();
             else if (order == "--lab") Lab();
+            else if (order == "--training") Train(false);
+            else if (order == "--host-training") Train(true);
             else if (order == "--host") Session.Instance.Host();
             else if (order.StartsWith("--join")) { if (order.Contains('=')) address.Text = order[(order.IndexOf('=') + 1)..]; Join(); }
             else if (order == "--hunt") Director.Instance.HuntAtOnce();
@@ -91,6 +97,14 @@ public sealed partial class Title : Control
     {
         AddSibling(new BossLab());
         Session.Instance.Alone();
+    }
+
+    void Train(bool together)
+    {
+        var ground = new TrainingGround();
+        Director.Instance.AddSibling(ground);
+        if (!together) Session.Instance.Alone();
+        else if (!Session.Instance.Host()) ground.Free();
     }
 
     void Join()
@@ -125,7 +139,10 @@ public sealed partial class Title : Control
     {
         // The editor is built anew every time and costs nothing while nobody looks at it.
         foreach (Node old in pages[Page.Look].GetChildren()) old.QueueFree();
+        if (page == Page.Look) Player.Local?.Redress(); // in the middle of practice
         page = next;
+        change.Visible = Director.Practice;
+        leave.Position = new Vector2(Left, RowTop(Page.Pause, Director.Practice ? 3 : 2));
         foreach ((Page one, Control sheet) in pages) sheet.Visible = one == next;
         wax.Visible = next == Page.Title;
         hint = "";
@@ -182,11 +199,14 @@ public sealed partial class Title : Control
 
     // ---------- pieces ----------
 
-    void Entry(Page on, int row, string label, string description, Action does, Func<bool> fresh = null)
+    static float Pitch(Page on) => on == Page.Title ? Tight : 72f; // the word in wax leaves less room
+    static float RowTop(Page on, int row) => 400f + (on == Page.Title ? Drop : 0f) + row * Pitch(on);
+
+    MenuEntry Entry(Page on, int row, string label, string description, Action does, Func<bool> fresh = null)
     {
-        float pitch = on == Page.Title ? Tight : 72f; // the word in wax leaves less room
-        float top = 400f + (on == Page.Title ? Drop : 0f) + row * pitch;
-        pages[on].AddChild(new MenuEntry { Words = label, Position = new Vector2(Left, top), Size = new Vector2(560f, pitch - 6f), Does = does, New = fresh, Chosen = () => hint = description });
+        var entry = new MenuEntry { Words = label, Position = new Vector2(Left, RowTop(on, row)), Size = new Vector2(560f, Pitch(on) - 6f), Does = does, New = fresh, Chosen = () => hint = description };
+        pages[on].AddChild(entry);
+        return entry;
     }
 
     LineEdit Field()

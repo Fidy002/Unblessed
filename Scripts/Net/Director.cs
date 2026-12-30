@@ -23,7 +23,7 @@ public sealed partial class Director : Node
 
     [Export] public PackedScene PlayerScene;
 
-    /// No hunt: warlords are called by hand and nobody stays dead. See BossLab.
+    /// No hunt: warlords are called by hand and nobody stays dead. See BossLab and TrainingGround.
     public static bool Practice { get; set; }
 
     // ---------- the state of the run, the same on every machine ----------
@@ -77,7 +77,7 @@ public sealed partial class Director : Node
         players = GetNode<MultiplayerSpawner>("PlayerSpawner");
         foes = GetNode<MultiplayerSpawner>("FoeSpawner");
         players.SpawnFunction = Callable.From<Variant, Node>(MakePlayer);
-        foes.SpawnFunction = Callable.From<Variant, Node>(MakeWarlord);
+        foes.SpawnFunction = Callable.From<Variant, Node>(told => told.VariantType == Variant.Type.Vector4 ? Sandbag.Of(told.AsVector4()) : MakeWarlord(told));
         Session.Instance.Changed += Begin;
         Multiplayer.PeerConnected += Welcome;
         Multiplayer.PeerDisconnected += Farewell;
@@ -122,12 +122,13 @@ public sealed partial class Director : Node
     void Welcome(long peer)
     {
         if (!Multiplayer.IsServer() || !Runs) return;
-        RpcId(peer, MethodName.LandRpc, World.Instance.Plan.Seed, (int)Phase, Felled, Array.ConvertAll(watches, w => (int)w), dented.ToArray(), dents.ToArray(), smashed.ToArray());
+        RpcId(peer, MethodName.LandRpc, World.Instance.Plan.Seed, (int)Phase, Felled, Array.ConvertAll(watches, w => (int)w), dented.ToArray(), dents.ToArray(), smashed.ToArray(), TrainingGround.Open);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void LandRpc(int seed, int phase, int felled, int[] stand, int[] bells, Vector4[] blows, int[] broken)
+    void LandRpc(int seed, int phase, int felled, int[] stand, int[] bells, Vector4[] blows, int[] broken, bool training)
     {
+        if (training) AddSibling(new TrainingGround());
         World.Instance.Raise(seed);
         foreach (int thing in broken) World.Instance.Thing(thing)?.Break(default, false, false);
         for (int i = 0; i < bells.Length; i++) World.Instance.Arenas[bells[i]].Bell.Batter(blows[i]);
@@ -231,6 +232,9 @@ public sealed partial class Director : Node
 
     /// For practice: this one, there, whoever else is about.
     public void Call(int seed, int tier, Vector3 at, float yaw) => foes.Spawn(new Godot.Collections.Array { seed, tier, 1, at, yaw, Arena.Nearest(at) is Arena near && near.Holds(at) ? near.Number : -1, false });
+
+    /// Host, for the training ground: the sandbag, there.
+    public void Hang(Vector3 at, float yaw) => foes.Spawn(new Vector4(at.X, at.Y, at.Z, yaw));
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void BeginRunRpc(int seed)

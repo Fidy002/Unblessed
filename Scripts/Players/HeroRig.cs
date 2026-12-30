@@ -60,6 +60,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         facing = yawNow;
         Node model = GetNode("Model");
         figure = new Figure((Skeleton3D)model.FindChildren("*", "Skeleton3D", true, false)[0]);
+        if (HasNode("Cape")) Wardrobe.Bring(figure); // soldiers never wear it
         var parts = model.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToArray();
         foreach (MeshInstance3D part in parts) part.ExtraCullMargin = 2f;
         wardrobe = new Wardrobe(parts);

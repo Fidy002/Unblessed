@@ -434,7 +434,7 @@ public sealed partial class Warlord : Foe
         if (angle > 115f) damage *= Genome.Weakness == Weakness.SoftBack ? 2f : 1.2f;
 
         ShowHit(from, at, heavy, by);
-        Health = Mathf.Max(0f, Health - damage);
+        Lose(damage, at, by);
         if (Health <= 0f)
         {
             mind = Mind.Dead;
