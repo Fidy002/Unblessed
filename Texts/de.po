@@ -1188,7 +1188,16 @@ msgid "Trial: beast on a chain"
 msgstr "Gliederpuppe: Bestie an der Kette"
 
 msgid "Trial: rider"
-msgstr "Platzhalter: Reiter"
+msgstr "Gliederpuppe: Reiter"
+
+msgid "Trial: mount"
+msgstr "Gliederpuppe: Reittier"
+
+msgid "Trial: serpent"
+msgstr "Gliederpuppe: Schlangenleib"
+
+msgid "Trial: knuckle walker"
+msgstr "Gliederpuppe: Knöchelgänger"
 
 msgid "Trial: many arms"
 msgstr "Gliederpuppe: Vielarmiger"

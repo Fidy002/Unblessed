@@ -66,6 +66,11 @@ public sealed class Treads
             return;
         }
 
+        if (legs.Length == 0)
+        {
+            Trunk(0f, (Under(at, at.Y) - at.Y) / size * (1f - air), d, size);
+            return;
+        }
         float yaw = Mathx.YawOf(facing * Mathx.Ahead), front = 0f, back = 0f, sum = 0f;
         int fronts = 0, backs = 0;
         for (int i = 0; i < legs.Length; i++)
