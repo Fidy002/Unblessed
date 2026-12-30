@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Ruins/Models/Banner.glb" id="1"]
+
+[node name="Banner" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+transform = Transform3D(1.818182, 0, 0, 0, 1.818182, 0, 0, 0, 1.818182, 0, 0, 0)

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/Ability.cs" id="type"]
+[ext_resource type="Script" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+
+[sub_resource type="Resource" id="Move"]
+script = ExtResource("move")
+Action = 11
+Swing = 3
+Windup = 0.32
+Active = 0.24
+Recovery = 0.5
+Damage = 48.0
+Lunge = 4.5
+Heavy = true
+Breath = 28.0
+Clip = "Sword_Heavy_Combo"
+From = 1.42
+Draw = 1.64
+Hit = 1.74
+HitEnd = 1.94
+To = 2.12
+Rest = ""
+
+[resource]
+script = ExtResource("type")
+Title = "Whirl"
+Move = SubResource("Move")

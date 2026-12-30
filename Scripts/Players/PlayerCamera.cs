@@ -1,0 +1,135 @@
+using Godot;
+
+namespace Unblessed;
+
+/// The eye behind the player's shoulder. A lock-on holds it, a giant makes it step back, and stone never comes in between.
+public sealed partial class PlayerCamera : Camera3D
+{
+    public static PlayerCamera Instance { get; private set; }
+
+    [ExportGroup("Place, in metres")]
+    [Export] public float Distance = 4.6f, PivotHeight = 1.58f, ArmHeight = 0.35f;
+    [Export] public Vector2 Shoulder = new(0.35f, 0.15f);
+
+    [ExportGroup("Lock-on")]
+    /// Seconds he has to keep pushing the view against its end until it lets go of the enemy.
+    [Export] public float TearsAfter = 1f;
+
+    /// With a warlord about: metres the view moves back and up, and seconds it takes for that.
+    [ExportGroup("Giants")]
+    [Export] public float GiantBack = 4.6f, GiantUp = 0.9f, GiantTime = 0.8f;
+
+    const float GiantNear = 34f; // metres
+    const float FreeAgain = 0.45f; // seconds in which the view finds its full speed after tearing loose
+
+    float yaw, pitch = 12f, freedom = 1f, loom, loomPace, near = 1f, nearPace, turning;
+    float? recentre;
+    Elastic band;
+    Vector3 shake, shakePace;
+    readonly SphereShape3D ball = new() { Radius = 0.2f };
+
+    public Quaternion Heading => Mathx.Yaw(yaw);
+
+    public override void _EnterTree() { Instance = this; Current = true; }
+    public override void _ExitTree() { if (Instance == this) Instance = null; }
+
+    /// Nobody in the game yet: a slow turn around the bell, which hangs to the right of the title.
+    public override void _Process(double delta)
+    {
+        if (Player.Local != null) return;
+        turning += (float)delta * 2.5f;
+        Quaternion view = Mathx.Aim(3f, 150f + turning);
+        Vector3 pivot = Vector3.Up * (4f * Arena.Larger);
+        Place(pivot + view * (Mathx.Right * (-5f * Arena.Larger) - Mathx.Ahead * (15.5f * Arena.Larger)), view);
+    }
+
+    public void Face(float newYaw) { yaw = newYaw; pitch = 12f; }
+    /// Lock-on with nothing to lock onto swings the view behind the player.
+    public void Recentre(float newYaw) => recentre = newYaw;
+
+    static Warlord Giant(Vector3 player, Foe target)
+    {
+        if (target is Warlord held) return held;
+        Warlord w = Warlord.Current;
+        return w is { IsAlive: true } && w.GlobalPosition.DistanceTo(player) < GiantNear ? w : null;
+    }
+
+    /// Once a picture, after he has moved. True: he has torn the view loose from the target.
+    public bool Track(Vector3 player, Vector2 look, Foe target)
+    {
+        float dt = Clock.Delta;
+        if (dt <= 0f) return false;
+        freedom = Mathf.MoveToward(freedom, 1f, dt / FreeAgain);
+        loom = Mathx.Damp(loom, Giant(player, target) != null ? 1f : 0f, ref loomPace, GiantTime, dt);
+        float high = PivotHeight + loom * GiantUp;
+        bool torn = false;
+        if (target != null)
+        {
+            recentre = null;
+            band.Tick(look, dt);
+            torn = band.Strained >= TearsAfter;
+            if (torn) freedom = 0f; // it gathers speed instead of leaping away
+            Vector3 to = target.GlobalPosition - player;
+            float ease = Mathx.Fade(16f, dt), far = to.Length();
+            yaw = Mathx.LerpAngle(yaw, Mathx.YawOf(to.Flat()), ease);
+            float down = Mathx.Lerp(20f, 9f, far / 9f);
+            // Up at a giant, so that all of him is in the picture, but never from below the ground.
+            if (target is Warlord tall) down = Mathx.Lerp(down, -Mathf.Clamp(Mathf.Atan2(0.5f * tall.Tall + to.Y - high, far + Distance + GiantBack) * Mathx.Deg, 0f, 10f), loom);
+            pitch = Mathx.Lerp(pitch, down, ease);
+        }
+        else
+        {
+            // Let go: the view stays where it was pulled to.
+            yaw += band.Off.X;
+            pitch -= band.Off.Y;
+            band.Release();
+            look *= freedom * freedom;
+            if (look.LengthSquared() > 0.01f) recentre = null;
+            if (recentre is float goal)
+            {
+                float left = Mathx.DeltaAngle(yaw, goal);
+                yaw += Mathf.Clamp(left, -1080f * dt, 1080f * dt);
+                pitch = Mathf.MoveToward(pitch, 12f, 240f * dt);
+                if (Mathf.Abs(left) < 0.5f) recentre = null;
+            }
+            yaw += look.X;
+            pitch = Mathf.Clamp(pitch - look.Y, Mathx.Lerp(-25f, -45f, loom), 60f);
+        }
+
+        Quaternion view = Mathx.Aim(pitch - band.Off.Y, yaw + band.Off.X), level = Mathx.Yaw(yaw + band.Off.X);
+        Vector3 pivot = player + Vector3.Up * high, hand = pivot + level * (Mathx.Right * Shoulder.X + Vector3.Up * Shoulder.Y) + view * (Vector3.Up * ArmHeight);
+        Vector3 back = view * -Mathx.Ahead * (Distance + loom * GiantBack);
+        // In front of stone it is at once, and it takes its time to go back again.
+        float room = Room(pivot, hand - pivot) < 1f ? 0f : Room(hand, back);
+        if (room < near) { near = room; nearPace = 0f; }
+        else near = Mathx.Damp(near, room, ref nearPace, 0.25f, dt);
+        Quiver(dt);
+        Place((near <= 0f ? pivot : hand) + back * near + view * new Vector3(-shake.X, shake.Y, 0f) * 0.12f, view * Mathx.Turn(shake.Z * 0.9f, Mathx.Ahead) * Mathx.Turn(shake.Y * 0.7f, Mathx.Right));
+        return torn;
+    }
+
+    /// How far a small ball gets on that way, 0 to 1.
+    float Room(Vector3 from, Vector3 way)
+    {
+        var ask = new PhysicsShapeQueryParameters3D { Shape = ball, Transform = new Transform3D(Basis.Identity, from), Motion = way, CollisionMask = Floor.Layer };
+        return GetWorld3D().DirectSpaceState.CastMotion(ask)[0];
+    }
+
+    /// The engine's cameras look along -z.
+    void Place(Vector3 at, Quaternion view) => GlobalTransform = new Transform3D(new Basis(view * new Quaternion(Vector3.Up, Mathf.Pi)), at);
+
+    /// A blow goes through the picture: a push that swings out, not a rattle.
+    public void Kick(float force) => shakePace += Chance.OnSphere() * (force * 26f);
+
+    void Quiver(float dt)
+    {
+        const float pace = 24f, damping = 0.42f;
+        for (float left = Mathf.Min(dt, 0.05f); left > 0f; left -= 1f / 240f)
+        {
+            float step = Mathf.Min(left, 1f / 240f);
+            shakePace -= (shake * (pace * pace) + shakePace * (2f * damping * pace)) * step;
+            shake += shakePace * step;
+        }
+        shake = Mathx.Clamp(shake, 1.6f);
+    }
+}

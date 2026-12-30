@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Arenas/FortressRuin.tscn" id="arena"]
+[ext_resource type="PackedScene" path="res://Scenes/Arenas/Dawn.tscn" id="dawn"]
+[ext_resource type="Script" path="res://Scripts/Arena/Land.cs" id="land"]
+[ext_resource type="Script" path="res://Scripts/Arena/Meadow.cs" id="meadow"]
+[ext_resource type="Script" path="res://Scripts/Net/Director.cs" id="director"]
+[ext_resource type="Script" path="res://Scripts/Players/PlayerCamera.cs" id="camera"]
+[ext_resource type="Script" path="res://Scripts/Interface/Hud.cs" id="hud"]
+[ext_resource type="Script" path="res://Scripts/Interface/Title.cs" id="title"]
+[ext_resource type="Material" path="res://Art/Grass/Turf.tres" id="turf"]
+[ext_resource type="Material" path="res://Art/Grass/Near.tres" id="near"]
+[ext_resource type="Material" path="res://Art/Grass/Far.tres" id="far"]
+[ext_resource type="PackedScene" path="res://Scenes/Actors/Player.tscn" id="player"]
+[ext_resource type="FontFile" path="res://Fonts/IMFellEnglish-Regular.ttf" id="font"]
+
+[node name="Main" type="Node3D"]
+
+[node name="Dawn" parent="." instance=ExtResource("dawn")]
+
+[node name="Arena" parent="." instance=ExtResource("arena")]
+
+[node name="Land" type="MeshInstance3D" parent="."]
+material_override = ExtResource("turf")
+cast_shadow = 0
+script = ExtResource("land")
+
+[node name="Meadow" type="Node3D" parent="."]
+script = ExtResource("meadow")
+Near = ExtResource("near")
+Far = ExtResource("far")
+
+[node name="Players" type="Node3D" parent="."]
+
+[node name="Foes" type="Node3D" parent="."]
+
+[node name="Director" type="Node" parent="."]
+script = ExtResource("director")
+PlayerScene = ExtResource("player")
+
+[node name="PlayerSpawner" type="MultiplayerSpawner" parent="Director"]
+spawn_path = NodePath("../../Players")
+
+[node name="FoeSpawner" type="MultiplayerSpawner" parent="Director"]
+spawn_path = NodePath("../../Foes")
+
+[node name="Camera" type="Camera3D" parent="."]
+process_priority = 10
+fov = 55.0
+near = 0.1
+far = 600.0
+script = ExtResource("camera")
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="Hud" type="Control" parent="Interface"]
+process_priority = 20
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("hud")
+Letters = ExtResource("font")
+
+[node name="Title" type="Control" parent="Interface"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("title")
+Letters = ExtResource("font")

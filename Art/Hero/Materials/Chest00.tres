@@ -1,0 +1,17 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://Art/Hero/Textures/Chest00_Color.jpg" id="1"]
+[ext_resource type="Texture2D" path="res://Art/Hero/Textures/Chest00_ORM.png" id="2"]
+[ext_resource type="Texture2D" path="res://Art/Hero/Textures/Chest00_Normal.jpg" id="3"]
+
+[resource]
+resource_name = "Chest00"
+albedo_color = Color(1, 1, 1, 1)
+albedo_texture = ExtResource("1")
+orm_texture = ExtResource("2")
+ao_enabled = true
+normal_enabled = true
+normal_scale = 1
+normal_texture = ExtResource("3")
+texture_filter = 5
+cull_mode = 2

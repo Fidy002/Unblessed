@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PlayerClass" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/PlayerClass.cs" id="type"]
+[ext_resource type="Resource" path="res://Data/Weapons/SwordAndShield.tres" id="weapon"]
+[ext_resource type="Resource" path="res://Data/Abilities/Whirl.tres" id="whirl"]
+
+[resource]
+script = ExtResource("type")
+Title = "Wanderer"
+Weapon = ExtResource("weapon")
+Abilities = [ExtResource("whirl")]

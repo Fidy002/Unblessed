@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://Art/Shaders/dawn_sky.gdshader" id="1"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1"]
+shader = ExtResource("1")
+
+[sub_resource type="Sky" id="Sky_2"]
+sky_material = SubResource("ShaderMaterial_1")
+radiance_size = 3
+process_mode = 2
+
+[sub_resource type="Environment" id="Environment_3"]
+background_mode = 2
+sky = SubResource("Sky_2")
+ambient_light_source = 3
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_exposure = 1.27
+tonemap_white = 6
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 2.2
+ssao_power = 1.4
+glow_enabled = true
+glow_intensity = 0.55
+glow_strength = 1
+glow_bloom = 0
+glow_blend_mode = 1
+glow_hdr_threshold = 1.1
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.21, 0.155, 0.16, 1)
+fog_density = 1
+fog_sky_affect = 0
+fog_depth_curve = 1
+fog_depth_begin = 25
+fog_depth_end = 230
+adjustment_enabled = true
+adjustment_contrast = 1.1
+adjustment_saturation = 0.94
+
+[node name="Dawn" type="Node3D"]
+
+[node name="Sky" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_3")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.258762, 0.282441, -0.9239, 0, 0.956477, 0.2924, 0.965941, -0.075662, 0.2475, 0, 30, 0)
+light_color = Color(1, 0.62, 0.4, 1)
+light_energy = 4.6
+light_angular_distance = 0.5
+shadow_enabled = true
+shadow_opacity = 0.94
+shadow_blur = 1.2
+directional_shadow_mode = 2
+directional_shadow_split_1 = 0.123
+directional_shadow_split_2 = 0.293
+directional_shadow_split_3 = 0.536
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 95

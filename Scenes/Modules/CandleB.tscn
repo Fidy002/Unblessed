@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://Art/Ruins/Materials/CandleWax.tres" id="1"]
+[ext_resource type="Material" path="res://Art/Ruins/Materials/CandleFlame.tres" id="2"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_1"]
+top_radius = 0.0506
+bottom_radius = 0.055
+height = 0.24
+radial_segments = 16
+rings = 1
+material = ExtResource("1")
+
+[sub_resource type="SphereMesh" id="SphereMesh_2"]
+radius = 0.013
+height = 0.075
+radial_segments = 8
+rings = 6
+material = ExtResource("2")
+
+[node name="CandleB" type="Node3D"]
+
+[node name="Wax" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+mesh = SubResource("CylinderMesh_1")
+
+[node name="Flame" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+mesh = SubResource("SphereMesh_2")
+cast_shadow = 0

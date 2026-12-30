@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Ruins/Models/FirePit.glb" id="1"]
+[ext_resource type="PackedScene" path="res://Scenes/Effects/PitFlame.tscn" id="2"]
+
+[node name="FirePit" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+transform = Transform3D(1.818182, 0, 0, 0, 1.818182, 0, 0, 0, 1.818182, 0, 0, 0)
+
+[node name="Flame" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.181818, 0)

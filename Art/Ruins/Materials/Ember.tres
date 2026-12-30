@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+
+[resource]
+resource_name = "Ember"
+albedo_color = Color(0.1, 0.03, 0.02, 1)
+metallic = 0
+roughness = 0.9
+emission_enabled = true
+emission = Color(1, 0.47, 0.19, 1)
+emission_energy_multiplier = 5

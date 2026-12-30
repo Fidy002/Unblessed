@@ -1,0 +1,37 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Art/Shaders/clad.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Textures/Cleaver_Zones.png" id="2"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Textures/Cleaver_Normal.jpg" id="3"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Textures/Cleaver_Shade.png" id="4"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Textures/Cleaver_Glow.jpg" id="5"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Stuffs/Steel.png" id="6"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Stuffs/Steel_Relief.png" id="7"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Stuffs/Leather.png" id="8"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Stuffs/Leather_Relief.png" id="9"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Stuffs/Gold.png" id="10"]
+[ext_resource type="Texture2D" path="res://Art/Koloss/Stuffs/Gold_Relief.png" id="11"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/zones = ExtResource("2")
+shader_parameter/relief = ExtResource("3")
+shader_parameter/shade_map = ExtResource("4")
+shader_parameter/glow_map = ExtResource("5")
+shader_parameter/stuff_a = ExtResource("6")
+shader_parameter/relief_a = ExtResource("7")
+shader_parameter/tint_a = Color(0.88, 0.92, 0.98, 1)
+shader_parameter/stuff_b = ExtResource("8")
+shader_parameter/relief_b = ExtResource("9")
+shader_parameter/tint_b = Color(1, 1, 1, 1)
+shader_parameter/stuff_c = ExtResource("10")
+shader_parameter/relief_c = ExtResource("11")
+shader_parameter/tint_c = Color(1, 1, 1, 1)
+shader_parameter/stuff_d = ExtResource("10")
+shader_parameter/relief_d = ExtResource("11")
+shader_parameter/tint_d = Color(1, 1, 1, 1)
+shader_parameter/metal = Vector4(1, 0, 1, 1)
+shader_parameter/dyed = Vector4(0, 0, 0, 0)
+shader_parameter/span = Vector4(0.55, 0.4, 0.4, 0.4)
+shader_parameter/rise = Vector4(0, 0.004, 0.003, 0.003)
+shader_parameter/glow_strength = 0

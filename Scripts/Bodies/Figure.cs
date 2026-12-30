@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+namespace Unblessed;
+
+public enum Bone : byte
+{
+    Hips, Spine, Chest, UpperChest, Neck, Head,
+    LeftShoulder, LeftUpperArm, LeftLowerArm, LeftHand, RightShoulder, RightUpperArm, RightLowerArm, RightHand,
+    LeftUpperLeg, LeftLowerLeg, LeftFoot, LeftToes, RightUpperLeg, RightLowerLeg, RightFoot, RightToes,
+    LeftIndex, LeftMiddle, LeftLittle, RightIndex, RightMiddle, RightLittle
+}
+
+/// One joint of a figure, or something it holds. Position and Rotation are those in the world; whatever hangs on it comes along.
+public sealed class Joint
+{
+    public readonly Joint Parent;
+    public readonly string Name;
+    public readonly int Index; // of the bone in the engine's skeleton. -1: none
+    public Vector3 LocalPosition, LocalScale = Vector3.One;
+    Quaternion turned = Quaternion.Identity;
+    /// The engine refuses to turn anything by a quaternion that has drifted ever so little, so each one is set right at once.
+    public Quaternion LocalRotation { get => turned; set => turned = value.Normalized(); }
+
+    public Joint(string name, Joint parent, int index = -1) { Name = name; Parent = parent; Index = index; }
+
+    public float Scale => Parent == null ? LocalScale.X : Parent.Scale * LocalScale.X; // the same along all axes, always
+
+    public Vector3 Position
+    {
+        get => Parent == null ? LocalPosition : Parent.TransformPoint(LocalPosition);
+        set => LocalPosition = Parent == null ? value : Parent.InverseTransformPoint(value);
+    }
+
+    public Quaternion Rotation
+    {
+        get => Parent == null ? turned : (Parent.Rotation * turned).Normalized();
+        set => LocalRotation = Parent == null ? value : Parent.Rotation.Inverse() * value.Normalized();
+    }
+
+    public Vector3 TransformPoint(Vector3 at)
+    {
+        for (Joint j = this; j != null; j = j.Parent) at = j.LocalRotation * (at * j.LocalScale.X) + j.LocalPosition;
+        return at;
+    }
+    public Vector3 InverseTransformPoint(Vector3 at) => Rotation.Inverse() * (at - Position) / Scale;
+    public Vector3 TransformDirection(Vector3 way) => Rotation * way;
+    public Vector3 InverseTransformDirection(Vector3 way) => Rotation.Inverse() * way;
+
+    public Vector3 Forward => Rotation * Mathx.Ahead;
+    public Vector3 Right => Rotation * Mathx.Right;
+    public Vector3 Up => Rotation * Vector3.Up;
+
+    public Transform3D World => new(new Basis(Rotation).Scaled(Vector3.One * Scale), Position);
+}
+
+/// A body made of joints. Everything that poses it works on these; once a picture the result goes to the engine's skeleton.
+public sealed class Figure
+{
+    static readonly string[] names =
+    {
+        "pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head",
+        "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
+        "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r",
+        "index_01_l", "middle_01_l", "pinky_01_l", "index_01_r", "middle_01_r", "pinky_01_r"
+    };
+
+    public readonly Skeleton3D Skeleton;
+    /// Its feet, turned the way its legs go. Everything else hangs on it.
+    public readonly Joint Root;
+    public readonly Joint[] Joints; // in the order of the skeleton
+    public readonly Transform3D[] Rest; // in the space of the skeleton
+    readonly Joint[] known = new Joint[names.Length];
+    readonly List<(Joint joint, Node3D node, Transform3D offset)> carried = new();
+
+    public Joint this[Bone bone] => known[(int)bone];
+    public IEnumerable<Joint> Main => Array.FindAll(known, j => j != null);
+
+    public Figure(Skeleton3D skeleton)
+    {
+        Skeleton = skeleton;
+        skeleton.TopLevel = true;
+        Root = new Joint("", null);
+        int count = skeleton.GetBoneCount();
+        Joints = new Joint[count];
+        Rest = new Transform3D[count];
+        for (int i = 0; i < count; i++)
+        {
+            int parent = skeleton.GetBoneParent(i);
+            Transform3D rest = skeleton.GetBoneRest(i);
+            Joints[i] = new Joint(skeleton.GetBoneName(i), parent < 0 ? Root : Joints[parent], i)
+            {
+                LocalPosition = rest.Origin, LocalRotation = rest.Basis.GetRotationQuaternion()
+            };
+            Rest[i] = skeleton.GetBoneGlobalRest(i);
+        }
+        for (int i = 0; i < names.Length; i++) known[i] = Array.Find(Joints, j => j.Name == names[i]);
+    }
+
+    public Joint Find(string name) => Array.Find(Joints, j => j.Name == name);
+    public int IndexOf(Bone bone) => this[bone].Index;
+
+    /// The feet of the body, and the way it looks.
+    public void Stand(Vector3 at, Quaternion facing, float size)
+    {
+        Root.LocalPosition = at;
+        Root.LocalRotation = facing;
+        Root.LocalScale = Vector3.One * size;
+    }
+
+    /// Back to the pose it was made in, arms out.
+    public void Spread()
+    {
+        for (int i = 0; i < Joints.Length; i++)
+        {
+            Transform3D rest = Skeleton.GetBoneRest(i);
+            Joints[i].LocalPosition = rest.Origin;
+            Joints[i].LocalRotation = rest.Basis.GetRotationQuaternion();
+        }
+    }
+
+    /// From now on this node goes wherever the joint goes.
+    public void Carry(Joint joint, Node3D node, Transform3D? offset = null)
+    {
+        node.TopLevel = true;
+        carried.Add((joint, node, offset ?? Transform3D.Identity));
+    }
+
+    public void Show()
+    {
+        Skeleton.GlobalTransform = Root.World;
+        foreach (Joint j in Joints)
+        {
+            Skeleton.SetBonePosePosition(j.Index, j.LocalPosition);
+            Skeleton.SetBonePoseRotation(j.Index, j.LocalRotation);
+            if (j.LocalScale.X != 1f) Skeleton.SetBonePoseScale(j.Index, j.LocalScale);
+        }
+        foreach ((Joint joint, Node3D node, Transform3D offset) in carried) node.GlobalTransform = joint.World * offset;
+    }
+}

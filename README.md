@@ -1,0 +1,30 @@
+# The Unblessed
+
+A co-op action game about hunting gigantic warlords. Made with Godot 4.8 (.NET) and C#.
+
+## Start
+
+1. Clone with [Git LFS](https://git-lfs.com) installed. Models, textures and sounds live there.
+2. Open the folder in Godot 4.8, the .NET version. The .NET SDK 10 has to be installed.
+3. Press F5. A controller is recommended.
+
+To test co-op on one PC, start two games: `-- --host` in one, `-- --join=127.0.0.1` in the other. Only the window in front listens to the controller. The game uses UDP port 7777.
+`-- --alone --hunt` goes straight into a fight. F3 shows the frame rate.
+
+## Where things are
+
+| Folder | What |
+| --- | --- |
+| `Data` | Classes, weapons and abilities as resources. A new class is a new file here. |
+| `Scenes` | `Main`, the arenas and their pieces, actors, effects |
+| `Scripts/Core`, `Scripts/Bodies` | Shared rules and mathematics; skeletons, clips, capes, hit shapes |
+| `Scripts/Players`, `Scripts/Warlords` | The two sides of every fight |
+| `Scripts/Arena`, `Scripts/Effects` | Ground, bell, grass, fire; dust, blood, waves, sound |
+| `Scripts/Net`, `Scripts/Interface` | Sessions and the course of a hunt; title and bars |
+| `Tools` | Scripts that converted the art |
+
+Each machine decides about its own player, the host about the warlord and the hunt.
+
+## Credits
+
+Animations: Universal Animation Library by [Quaternius](https://quaternius.com) (CC0). Textures and stones: [Poly Haven](https://polyhaven.com) (CC0). Some sounds: [OpenGameArt](https://opengameart.org) (CC0). Letters: IM Fell English by Igino Marini (SIL Open Font License, see `Fonts`).

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Ruins/Models/WallRuinA.glb" id="1"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
+size = Vector3(13.884091, 18.181819, 4.618182)
+
+[node name="WallRuinA" type="StaticBody3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+transform = Transform3D(1.863636, 0, 0, 0, 1.818182, 0, 0, 0, 1.818182, 0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.090909, -2.309091)
+shape = SubResource("BoxShape3D_1")

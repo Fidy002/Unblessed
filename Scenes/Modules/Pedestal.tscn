@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Ruins/Models/Pedestal.glb" id="1"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
+size = Vector3(3.272727, 2.254546, 3.272727)
+
+[node name="Pedestal" type="StaticBody3D" groups=["pillar"]]
+metadata/radius = 2.181818
+
+[node name="Model" parent="." instance=ExtResource("1")]
+transform = Transform3D(1.818182, 0, 0, 0, 1.818182, 0, 0, 0, 1.818182, 0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.127273, 0)
+shape = SubResource("BoxShape3D_1")

@@ -1,0 +1,9 @@
+.godot/
+.mono/
+*.tmp
+/Build/
+bin/
+obj/
+.vs/
+.vscode/
+*.user

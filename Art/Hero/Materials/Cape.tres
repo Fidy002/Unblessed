@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Art/Shaders/cape.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://Art/Hero/Textures/Cape_Color.png" id="colour"]
+[ext_resource type="Texture2D" path="res://Art/Hero/Textures/Cape_Normal.png" id="relief"]
+[ext_resource type="Texture2D" path="res://Art/Hero/Textures/Cape_Weave.png" id="weave"]
+[ext_resource type="Texture2D" path="res://Art/Hero/Textures/Cape_WeaveNormal.png" id="weave_relief"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/colour = ExtResource("colour")
+shader_parameter/relief = ExtResource("relief")
+shader_parameter/weave = ExtResource("weave")
+shader_parameter/weave_relief = ExtResource("weave_relief")

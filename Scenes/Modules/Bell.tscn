@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Ruins/Models/Bell.glb" id="1"]
+[ext_resource type="Script" path="res://Scripts/Arena/Bell.cs" id="2"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_1"]
+radius = 2.909091
+height = 12.727273
+
+[node name="Bell" type="StaticBody3D" groups=["pillar"]]
+metadata/radius = 3.454546
+script = ExtResource("2")
+
+[node name="Swing" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15.181819, 0)
+
+[node name="Model" parent="Swing" instance=ExtResource("1")]
+transform = Transform3D(1.818182, 0, 0, 0, 1.818182, 0, 0, 0, 1.818182, 0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.818182, 0)
+shape = SubResource("CylinderShape3D_1")

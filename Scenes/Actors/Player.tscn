@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Players/Player.cs" id="player"]
+[ext_resource type="Script" path="res://Scripts/Players/HeroRig.cs" id="rig"]
+[ext_resource type="Script" path="res://Scripts/Bodies/Cape.cs" id="cape"]
+[ext_resource type="Script" path="res://Scripts/Bodies/FurCollar.cs" id="collar"]
+[ext_resource type="Resource" path="res://Data/Classes/Wanderer.tres" id="class"]
+[ext_resource type="PackedScene" path="res://Art/Hero/Models/Hero.glb" id="hero"]
+[ext_resource type="Material" path="res://Art/Hero/Materials/Cape.tres" id="cloth"]
+[ext_resource type="Material" path="res://Art/Hero/Materials/Fur.tres" id="fur"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule"]
+radius = 0.35
+height = 1.9
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+floor_max_angle = 0.872665
+floor_snap_length = 0.3
+script = ExtResource("player")
+Class = ExtResource("class")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("Capsule")
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("rig")
+
+[node name="Model" parent="Rig" instance=ExtResource("hero")]
+
+[node name="Cape" type="MeshInstance3D" parent="Rig"]
+material_override = ExtResource("cloth")
+script = ExtResource("cape")
+
+[node name="Fur" type="MeshInstance3D" parent="Rig/Cape"]
+material_override = ExtResource("fur")
+script = ExtResource("collar")

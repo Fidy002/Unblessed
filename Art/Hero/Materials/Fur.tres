@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Art/Shaders/fur.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://Art/Hero/Textures/Fur_Strands.png" id="strands"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/strands = ExtResource("strands")
