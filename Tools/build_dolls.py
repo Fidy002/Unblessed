@@ -95,8 +95,9 @@ class Doll:
             else: p, n = (points - start) * scale, unit_all(normals / scale)
             self.add(bone, p @ turn.T + goal, n @ turn.T, faces, colour)
 
-    def human(self, wide, deep, limbs, head=1.0, belly=1.0, legs=True, pre='', arms=(('', '', 1.0),)):
-        """wide: chest, belly, deep: the same from front to back. limbs: how thick each piece is. pre: before the names of its bones."""
+    def human(self, wide, deep, limbs, head=1.0, belly=1.0, legs=True, stack=(), arms=(('', 1.0),)):
+        """wide: chest, belly, deep: the same from front to back. limbs: how thick each piece is.
+        stack: bones that each have a chest of their own, instead of a belly, and times how wide. arms: before the names of the bones of each pair."""
         T = lambda n: self[n]
         def tall(a, b): return (T(b)[1] - T(a)[1]) / (S[b][1] - S[a][1])
         if legs:
@@ -104,16 +105,17 @@ class Doll:
             self.laid('pelvis', 'pelvis', vec(0, S['thigh_l'][1], S['thigh_l'][2]), vec(0, *T('thigh_l')[1:]), vec(sx, sy, deep[1]))
         sy = tall('spine_01', 'spine_03')
         waist = wide[1]
-        self.laid('spine_01', 'spine_01', S['spine_01'], T('spine_01'), vec(waist, min(sy, waist), deep[1]))
-        self.laid('spine_02', 'spine_02', S['spine_01'], T('spine_01'), vec(waist, sy * belly, deep[1]))
         chest = vec(wide[0], tall('spine_03', 'neck_01'), deep[0])
-        self.laid('spine_03', 'spine_03', S['spine_03'], T('spine_03'), chest)
-        for prefix, on, m in arms:
+        if not stack:
+            self.laid('spine_01', 'spine_01', S['spine_01'], T('spine_01'), vec(waist, min(sy, waist), deep[1]))
+            self.laid('spine_02', 'spine_02', S['spine_01'], T('spine_01'), vec(waist, sy * belly, deep[1]))
+            self.laid('spine_03', 'spine_03', S['spine_03'], T('spine_03'), chest)
+        for bone, m in stack: self.laid('spine_03', bone, S['spine_03'], T(bone), chest * vec(m, 1, m))
+        for prefix, m in arms:
             c = chest * m
             sh = T(prefix + 'upperarm_l')
             if not prefix: self.laid('clavicle_l', 'clavicle_l', S['upperarm_l'], sh, chest, round=limbs['shoulder'])
-            else:  # only the ball, and a cap over it
-                self.laid('clavicle_l', prefix + 'clavicle_l', S['upperarm_l'], sh, vec(1, 1, 1) * limbs['shoulder'] * m)
+            else: self.laid('clavicle_l', prefix + 'clavicle_l', S['upperarm_l'], sh, c, round=limbs['shoulder'] * m)
             for a, b, thick in (('upperarm_l', 'lowerarm_l', 'upperarm'), ('lowerarm_l', 'hand_l', 'forearm')):
                 self.piece(a, b, prefix + a, prefix + b, limbs[thick] * m)
             self.fist(prefix + 'hand_l', limbs['hand'] * m)
@@ -229,6 +231,36 @@ class Doll:
         most = max(radii) + 0.02
         self.carve(bone, field, np.min(points, 0) - most, np.max(points, 0) + most, step, ratio)
 
+    def sheet(self, bone, corners, ribs, thick=0.007, bay=0.12, step=0.0055):
+        """A thin skin between corners that lie in one plane, the first two along the bone. Its last edges are hollowed out, as far as bay says.
+        ribs: pairs of points and how thick, that hold it."""
+        c = [np.array(p, float) for p in corners]
+        u = unit(c[1] - c[0]); n = unit(np.cross(u, c[2] - c[1])); v = np.cross(n, u)
+        flat = [np.array([(p - c[0]) @ u, (p - c[0]) @ v]) for p in c]
+        line = flat[:3]
+        for a, b in zip(flat[2:], flat[3:]):
+            across = b - a
+            inward = np.array([-across[1], across[0]]); inward /= np.linalg.norm(inward)
+            if inward @ (np.mean(flat, 0) - a) < 0: inward = -inward
+            line += [a + across * t + inward * bay * 4 * t * (1 - t) for t in np.linspace(0, 1, 14)[1:]]
+        a = np.array(line); b = np.roll(a, -1, 0)
+        def field(p):
+            q = p - c[0]
+            x = np.stack([q @ u, q @ v], 1)
+            d, inside = np.full(len(x), 1e9), np.zeros(len(x), bool)
+            for s, e in zip(a, b):
+                w, k = e - s, x - s
+                t = np.clip(k @ w / (w @ w), 0, 1)
+                d = np.minimum(d, ((k - t[:, None] * w)**2).sum(1))
+                cross = ((s[1] <= x[:, 1]) != (e[1] <= x[:, 1]))
+                with np.errstate(divide='ignore', invalid='ignore'): inside ^= cross & (x[:, 0] < s[0] + (x[:, 1] - s[1]) * w[0] / w[1])
+            d = np.sqrt(d) * np.where(inside, -1, 1)
+            d = both(d + 0.006, np.abs(q @ n) - thick, 0.006)
+            for r0, r1, k0, k1 in ribs: d = either(d, pill(p, np.array(r0, float), np.array(r1, float), k0, k1), 0.02)
+            return d
+        ends = np.array([*c, *[r[0] for r in ribs], *[r[1] for r in ribs]])
+        self.carve(bone, field, ends.min(0) - 0.05, ends.max(0) + 0.05, step, 0.16)
+
     # ---- its file
 
     def save(self):
@@ -341,6 +373,73 @@ def giant():
     return d
 
 
+def tail(d, at, long, thick, down=0.0):
+    """Three pieces and a point."""
+    d.bone('tail_1', 'pelvis', *at)
+    d.bone('tail_2', 'tail_1', 0, -down, -long)
+    d.bone('tail_3', 'tail_2', 0, -down, -long)
+    ends = [d['tail_1'], d['tail_2'], d['tail_3'], d['tail_3'] + vec(0, -down, -long * 1.15)]
+    r = np.array([1, 0.78, 0.58, 0.05]) * thick
+    for i in range(3):
+        d.tube(f'tail_{i + 1}', ends[i], ends[i + 1], [(0, r[i], r[i], r[i]), (0.3, r[i] * 1.08, r[i] * 1.08, r[i] * 1.08), (0.8, *[r[i] * 0.84] * 3), (1, *[r[i] * (0.8 if i < 2 else 0.3)] * 3)], r[i] * 0.97, r[i + 1] * 0.97, UP, LEFT, 0.0035)
+
+
+def horns(d, bone, points, radii):
+    """One on each side of a bone in the middle."""
+    d.horn(bone, points, radii)
+    _, p, n, f, c = d.pieces[-1]
+    d.pieces.append((bone, p * [-1, 1, 1], n * [-1, 1, 1], f[:, ::-1], c))
+
+
+def gargoyle():
+    """Hunched, long in the arms, claws on its toes, and wings that can carry it."""
+    d = Doll('TrialWinged')
+    d.bone('pelvis', '', 0, 0.9, 0)
+    d.bone('spine_01', 'pelvis', 0, 0.1, 0)
+    d.bone('spine_02', 'spine_01', 0, 0.13, 0)
+    d.bone('spine_03', 'spine_02', 0, 0.13, 0)
+    d.bone('neck_01', 'spine_03', 0, 0.22, 0.02)
+    d.bone('Head', 'neck_01', 0, 0.075, 0.025)
+    arms(d, 'spine_03', 0.05, 0.15, 0.225, 0.01, 0.33, 0.32, hand=1.3)
+    legs(d, 0.13, -0.02, 0.41, 0.39, 0.16)
+    d.bone('wing_*_1', 'spine_03', 0.09, 0.13, -0.15)
+    d.bone('wing_*_2', 'wing_*_1', 0.55, 0.3, 0)
+    d.bone('wing_*_3', 'wing_*_2', 0.75, 0, 0)
+    d.human((1.3, 1.3), (1.15, 1.1), dict(shoulder=1.3, upperarm=1.3, forearm=1.45, hand=1.4, thigh=1.35, calf=1.3, foot=1.35), 0.86)
+    tail(d, (0, 0.0, -0.13), 0.24, 0.05, 0.04)
+    H = d['Head']
+    horns(d, 'Head', [H + vec(0.045, 0.165, 0.0), H + vec(0.10, 0.24, -0.02), H + vec(0.14, 0.24, -0.14), H + vec(0.10, 0.33, -0.22)], [0.024, 0.021, 0.014, 0.004])
+    f, b = d['foot_l'], d['ball_l']
+    for x in (-0.035, 0.005, 0.045): d.horn('ball_l', [b + vec(x, 0.012, 0.06), b + vec(x * 1.15, 0.02, 0.105), b + vec(x * 1.25, -b[1] + 0.006, 0.15)], [0.017, 0.014, 0.003], 0.0025)
+    a, e, k = d['wing_l_1'], d['wing_l_2'], d['wing_l_3']
+    out = unit(e - a)
+    d.globe('wing_l_1', a, 0.05); d.globe('wing_l_2', e, 0.042); d.globe('wing_l_3', k, 0.034)
+    back = lambda z: vec(0, 0, -z)
+    d.sheet('wing_l_1', [a + out * 0.06 + back(0.02), e - out * 0.055, e - out * 0.03 + back(0.80), a + out * 0.03 + back(0.42)], [(a + out * 0.07, e - out * 0.062, 0.038, 0.032), (e - out * 0.05 + back(0.02), e - out * 0.03 + back(0.79), 0.02, 0.008)])
+    d.sheet('wing_l_2', [e + LEFT * 0.045, k - LEFT * 0.04, k - LEFT * 0.012 + back(0.86), e + LEFT * 0.0 + back(0.81)], [(e + LEFT * 0.058, k - LEFT * 0.05, 0.031, 0.025), (k - LEFT * 0.03 + back(0.02), k - LEFT * 0.012 + back(0.85), 0.018, 0.007)])
+    tip = k + vec(0.78, 0, -0.16)
+    d.sheet('wing_l_3', [k + LEFT * 0.035, tip, k + vec(0.42, 0, -0.66), k + vec(0.012, 0, -0.87)], [(k + LEFT * 0.046, tip, 0.024, 0.007), (k + vec(0.05, 0, -0.03), k + vec(0.42, 0, -0.65), 0.015, 0.006)], bay=0.07)
+    d.horn('wing_l_2', [e + vec(0, 0.03, 0.02), e + vec(-0.01, 0.1, 0.05), e + vec(-0.02, 0.13, 0.13)], [0.02, 0.014, 0.003], 0.0025)
+    return d
+
+
+def manyarmed():
+    """Three chests on top of each other, and a pair of arms on each."""
+    d = Doll('TrialArms')
+    d.bone('pelvis', '', 0, 0.96, 0)
+    d.bone('spine_01', 'pelvis', 0, 0.13, 0)
+    d.bone('spine_02', 'spine_01', 0, 0.19, 0)
+    d.bone('spine_03', 'spine_02', 0, 0.2, 0)
+    d.bone('neck_01', 'spine_03', 0, 0.21, 0)
+    d.bone('Head', 'neck_01', 0, 0.08, 0.015)
+    arms(d, 'spine_03', 0.05, 0.145, 0.2, 0.01, 0.31, 0.3)
+    arms(d, 'spine_02', 0.05, 0.135, 0.17, 0.0, 0.31, 0.3, 'mid_')
+    arms(d, 'spine_01', 0.05, 0.125, 0.14, 0.0, 0.31, 0.3, 'low_')
+    legs(d, 0.12, -0.02, 0.44, 0.42)
+    d.human((1.12, 1.1), (1.05, 1.02), dict(MAN, hand=1.12), 0.88, stack=(('spine_01', 0.84), ('spine_02', 0.93), ('spine_03', 1.0)), arms=(('', 1.0), ('mid_', 0.93), ('low_', 0.86)))
+    return d
+
+
 def beast():
     d = Doll('TrialBeast')
     d.bone('pelvis', '', 0, 1.25, -0.6)
@@ -424,6 +523,6 @@ def inlay(bone, field, line, wide=0.0026):
     pieces.append((bone, np.concatenate(points), np.concatenate(normals), np.array(faces), LINE))
 
 
-for make in (human, giant, beast):
+for make in (human, giant, beast, gargoyle, manyarmed):
     if wanted and make.__name__ not in wanted: continue
     make().save()

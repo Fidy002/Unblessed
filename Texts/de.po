@@ -1176,10 +1176,10 @@ msgid "Trial: four legs"
 msgstr "Gliederpuppe: Vierbeiner"
 
 msgid "Trial: wings"
-msgstr "Platzhalter: Flügel"
+msgstr "Gliederpuppe: Gargoyle"
 
 msgid "Trial: rider"
 msgstr "Platzhalter: Reiter"
 
-msgid "Trial: four arms"
-msgstr "Platzhalter: vier Arme"
+msgid "Trial: many arms"
+msgstr "Gliederpuppe: Vielarmiger"

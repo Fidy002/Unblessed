@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://Scripts/Data/BodyPart.cs" id="1_06jrt"]
 [ext_resource type="Script" path="res://Scripts/Data/BodyGrip.cs" id="2_cbbj3"]
 [ext_resource type="Script" path="res://Scripts/Data/BodyLeg.cs" id="3_hiocq"]
-[ext_resource type="PackedScene" path="res://Art/Trials/TrialArms.tscn" id="4_okhri"]
+[ext_resource type="PackedScene" path="res://Art/Trials/TrialArms.glb" id="4_okhri"]
 [ext_resource type="Resource" path="res://Data/Movesets/TrialArms.tres" id="5_kx16r"]
 [ext_resource type="Script" path="res://Scripts/Data/BodyType.cs" id="6_dys08"]
 
@@ -11,7 +11,7 @@
 script = ExtResource("1_06jrt")
 From = "thigh_l"
 To = "Head"
-Radius = 0.16
+Radius = 0.16799998
 Beyond = 0.8
 Core = true
 
@@ -19,7 +19,7 @@ Core = true
 script = ExtResource("1_06jrt")
 From = "thigh_r"
 To = "Head"
-Radius = 0.16
+Radius = 0.16799998
 Beyond = 0.8
 Core = true
 
@@ -35,92 +35,141 @@ Spot = 1
 script = ExtResource("1_06jrt")
 From = "thigh_l"
 To = "calf_l"
-Radius = 0.1
+Radius = 0.105
 
 [sub_resource type="Resource" id="Resource_bbjak"]
 script = ExtResource("1_06jrt")
 From = "thigh_r"
 To = "calf_r"
-Radius = 0.1
+Radius = 0.105
 
 [sub_resource type="Resource" id="Resource_ohxc4"]
 script = ExtResource("1_06jrt")
 From = "calf_l"
 To = "foot_l"
-Radius = 0.08
+Radius = 0.08399999
 Spot = 2
 
 [sub_resource type="Resource" id="Resource_i6ju6"]
 script = ExtResource("1_06jrt")
 From = "calf_r"
 To = "foot_r"
-Radius = 0.08
+Radius = 0.08399999
 Spot = 2
 
 [sub_resource type="Resource" id="Resource_rnvbb"]
 script = ExtResource("1_06jrt")
 From = "upperarm_l"
 To = "lowerarm_l"
-Radius = 0.08
+Radius = 0.08399999
 
 [sub_resource type="Resource" id="Resource_4v2w7"]
 script = ExtResource("1_06jrt")
 From = "upperarm_r"
 To = "lowerarm_r"
-Radius = 0.08
+Radius = 0.08399999
 
 [sub_resource type="Resource" id="Resource_44sv3"]
+script = ExtResource("1_06jrt")
+From = "lowerarm_l"
+To = "hand_l"
+Radius = 0.0735
+
+[sub_resource type="Resource" id="Resource_c570o"]
+script = ExtResource("1_06jrt")
+From = "lowerarm_r"
+To = "hand_r"
+Radius = 0.0735
+
+[sub_resource type="Resource" id="Resource_ady4u"]
+script = ExtResource("1_06jrt")
+From = "mid_upperarm_r"
+To = "mid_lowerarm_r"
+Radius = 0.08
+
+[sub_resource type="Resource" id="Resource_hjahf"]
+script = ExtResource("1_06jrt")
+From = "mid_upperarm_l"
+To = "mid_lowerarm_l"
+Radius = 0.08
+
+[sub_resource type="Resource" id="Resource_c7jqx"]
+script = ExtResource("1_06jrt")
+From = "low_upperarm_r"
+To = "low_lowerarm_r"
+Radius = 0.08
+
+[sub_resource type="Resource" id="Resource_nm6hi"]
+script = ExtResource("1_06jrt")
+From = "low_upperarm_l"
+To = "low_lowerarm_l"
+Radius = 0.08
+
+[sub_resource type="Resource" id="Resource_4jwgl"]
 script = ExtResource("2_cbbj3")
 Name = "right"
 Bone = "hand_r"
 
-[sub_resource type="Resource" id="Resource_c570o"]
+[sub_resource type="Resource" id="Resource_svf35"]
 script = ExtResource("2_cbbj3")
 Name = "left"
 Bone = "hand_l"
 Next = 1
 
-[sub_resource type="Resource" id="Resource_ady4u"]
+[sub_resource type="Resource" id="Resource_eliaf"]
+script = ExtResource("2_cbbj3")
+Name = "mid_right"
+Bone = "mid_hand_r"
+Next = 2
+
+[sub_resource type="Resource" id="Resource_k6wq4"]
+script = ExtResource("2_cbbj3")
+Name = "mid_left"
+Bone = "mid_hand_l"
+Next = 3
+
+[sub_resource type="Resource" id="Resource_e0us7"]
 script = ExtResource("2_cbbj3")
 Name = "low_right"
 Bone = "low_hand_r"
-Next = 2
+Next = 4
 
-[sub_resource type="Resource" id="Resource_hjahf"]
+[sub_resource type="Resource" id="Resource_vv0tl"]
 script = ExtResource("2_cbbj3")
 Name = "low_left"
 Bone = "low_hand_l"
-Next = 3
+Next = 5
 
-[sub_resource type="Resource" id="Resource_c7jqx"]
+[sub_resource type="Resource" id="Resource_u6oxw"]
 script = ExtResource("3_hiocq")
 Upper = "thigh_r"
 Lower = "calf_r"
 Foot = "foot_r"
-Thick = 0.12
+Thick = 0.12599999
 
-[sub_resource type="Resource" id="Resource_nm6hi"]
+[sub_resource type="Resource" id="Resource_egqmc"]
 script = ExtResource("3_hiocq")
 Upper = "thigh_l"
 Lower = "calf_l"
 Foot = "foot_l"
-Thick = 0.12
+Thick = 0.12599999
 
 [resource]
 script = ExtResource("6_dys08")
-Title = "Trial: four arms"
+Title = "Trial: many arms"
 Trial = true
 Model = ExtResource("4_okhri")
 Size = 3.4
+Tall = 1.95
 Wide = 0.28
 Bulk = 1.3
 Pace = 4.0
 Front = 0.9
 Reach = 1.35
 Spine = PackedStringArray("spine_01", "spine_02", "spine_03")
-Legs = [SubResource("Resource_c7jqx"), SubResource("Resource_nm6hi")]
-Grips = [SubResource("Resource_44sv3"), SubResource("Resource_c570o"), SubResource("Resource_ady4u"), SubResource("Resource_hjahf")]
-Flesh = [SubResource("Resource_hhaks"), SubResource("Resource_qsgye"), SubResource("Resource_v3hlg"), SubResource("Resource_cgkc4"), SubResource("Resource_bbjak"), SubResource("Resource_ohxc4"), SubResource("Resource_i6ju6"), SubResource("Resource_rnvbb"), SubResource("Resource_4v2w7")]
+Legs = [SubResource("Resource_u6oxw"), SubResource("Resource_egqmc")]
+Grips = [SubResource("Resource_4jwgl"), SubResource("Resource_svf35"), SubResource("Resource_eliaf"), SubResource("Resource_k6wq4"), SubResource("Resource_e0us7"), SubResource("Resource_vv0tl")]
+Flesh = [SubResource("Resource_hhaks"), SubResource("Resource_qsgye"), SubResource("Resource_v3hlg"), SubResource("Resource_cgkc4"), SubResource("Resource_bbjak"), SubResource("Resource_ohxc4"), SubResource("Resource_i6ju6"), SubResource("Resource_rnvbb"), SubResource("Resource_4v2w7"), SubResource("Resource_44sv3"), SubResource("Resource_c570o"), SubResource("Resource_ady4u"), SubResource("Resource_hjahf"), SubResource("Resource_c7jqx"), SubResource("Resource_nm6hi")]
 WeakBone = "spine_01"
 Weak = Vector3(0, 0.05, 0.2)
 Own = ExtResource("5_kx16r")

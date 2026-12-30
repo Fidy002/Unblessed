@@ -129,6 +129,9 @@ public sealed partial class CreatureRig : WarlordBody
         Step(1e-3f, where, yawNow);
     }
 
+    /// A doll has weapons as white as itself.
+    Node3D Seen(PackedScene weapon) => type.Trial ? Dummies.Of(weapon) : weapon.Instantiate<Node3D>();
+
     /// What it carries in this hand. A pair needs two of them.
     void Hold(Weapon weapon, BodyGrip grip)
     {
@@ -136,7 +139,7 @@ public sealed partial class CreatureRig : WarlordBody
         {
             WeaponType kind = WeaponType.Called(weapon.ToString());
             Joint teeth = grip.Kind == GripKind.Maw ? new Joint("weapon", figure.Find(grip.Bone)) { LocalPosition = grip.Heel, LocalRotation = Arming.Bitten(weapon) } : null;
-            tool = new Wielded(new HeldWeapon(kind, figure, this, teeth), figure.Find("hand_r"));
+            tool = new Wielded(new HeldWeapon(kind, figure, this, teeth, type.Trial), figure.Find("hand_r"));
             tool.Held.Grip.LocalScale = Vector3.One * type.Arms;
             tool.Grow();
             Add(new Claw { Name = grip.Name, On = tool.Held.Grip, Tool = tool, Thick = tool.Thick });
@@ -149,7 +152,7 @@ public sealed partial class CreatureRig : WarlordBody
         Joint held = grip.Kind == GripKind.Maw ? new Joint("weapon", figure.Find(grip.Bone)) { LocalPosition = grip.Heel, LocalRotation = Arming.Bitten(weapon) }
             : grip.Bone.StartsWith("hand_") ? FiendRig.Grip(figure, grip.Bone[^1]) : new Joint("weapon", figure.Find(grip.Bone)) { LocalPosition = new Vector3(0f, -0.1f, 0f), LocalRotation = Mathx.Look(Vector3.Up, Mathx.Ahead) };
         held.LocalScale = Vector3.One * type.Arms;
-        Node3D it = made.Instantiate<Node3D>();
+        Node3D it = Seen(made);
         AddChild(it);
         figure.Carry(held, it);
         var metal = it.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToArray();
@@ -392,7 +395,7 @@ public sealed partial class CreatureRig : WarlordBody
         if (steel != null)
         {
             float scale = Size * type.Arms * share;
-            Node3D it = steel.Instantiate<Node3D>();
+            Node3D it = Seen(steel);
             root.AddChild(it);
             it.Transform = new Transform3D(new Basis(Mathx.FromTo(Vector3.Up, Mathx.Ahead)).Scaled(Vector3.One * scale), -Mathx.Ahead * (tip * 0.5f * scale));
             foreach (GeometryInstance3D part in it.FindChildren("*", "MeshInstance3D", true, false).Cast<GeometryInstance3D>()) part.SetInstanceShaderParameter("heat", 0.75f);
