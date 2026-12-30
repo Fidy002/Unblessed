@@ -51,7 +51,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     public static string[] Clips(PlayerClass kind)
     {
         IEnumerable<WeaponMove> moves = WeaponType.All.SelectMany(w => w.Moves).Concat(new[] { kind.Skill, kind.Defiance, kind.Ultimate }.Where(a => a != null).Select(a => a.Move));
-        return own.Concat(Stance.Clips).Concat(moves.SelectMany(m => new[] { m.Clip, m.Rest })).Concat(WeaponType.All.Select(w => w.ChargeClip)).Where(c => c != "").Distinct().ToArray();
+        return own.Concat(Stance.Clips).Concat(moves.SelectMany(m => new[] { m.Clip, m.Rest })).Concat(WeaponType.All.SelectMany(w => new[] { w.ChargeClip, w.Ease })).Where(c => c != "").Distinct().ToArray();
     }
 
     // ---------- setup ----------
@@ -361,6 +361,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
             if (pounding && !again && actionTime >= SecondPound) { float spare = actionTime - SecondPound; Pound(true); actionTime = spare; }
             if (actionTime >= actionLength && !hold) Rest();
         }
+        Relax(dt);
         if (clinging)
         {
             yaw = Mathx.Damp(yaw, 0f, ref yawPace, 0.12f, dt);
@@ -369,6 +370,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
             if (Mathf.FloorToInt(holds * 2f) != grips) { grips = Mathf.FloorToInt(holds * 2f); Sfx.Play(Sound.Grab, at + Vector3.Up * 1.5f, 0.3f); }
         }
         else if (actionClip != null) PlayAction(dt);
+        else if (easy) { yaw = Mathx.Damp(yaw, 0f, ref yawPace, 0.09f, dt); mixer.Loop(Type.Ease, eased, 1f); }
         else PlayMovement(dt);
 
         // A new movement takes over at once and Momentum hides the seam. Within one, paces blend into each other.
@@ -380,6 +382,26 @@ public sealed partial class HeroRig : Node3D, IHitStop
         bladeBlend = Mathx.Damp(bladeBlend, blocking && BothHands ? 1f : 0f, ref bladePace, 0.06f, dt);
         mixer.Over("Idle_Shield_Loop", Clock.Now % 2.5f, shieldBlend, leftArm);
         mixer.Over("Sword_Block", 0.4f, bladeBlend, upperBody);
+    }
+
+    // ---------- at ease ----------
+
+    const float Settles = 3f; // seconds he stands before he makes himself comfortable
+    bool easy;
+    float stood, eased;
+
+    /// Nobody is after him, and he has nothing to do.
+    public bool Calm { get; set; }
+
+    void Relax(float dt)
+    {
+        bool idle = Calm && !down && !blocking && actionClip == null && !clinging && kneel.Share < 0.1f && Type.Ease != "" && velocity.Length() < 0.15f;
+        stood = idle ? stood + dt : 0f;
+        eased += dt;
+        if (easy == stood > Settles) return;
+        easy = !easy;
+        if (easy) eased = 0f;
+        cut = Mathf.Max(cut, easy ? 1.1f : 0.3f); // he takes his time for it, and is back at once
     }
 
     void PlayAction(float dt)

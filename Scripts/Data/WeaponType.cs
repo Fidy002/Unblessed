@@ -31,6 +31,8 @@ public sealed partial class WeaponType : Resource
     [Export] public float Pitch = 1f;
     /// Metres from the belly of a stunned warlord to where he stands to finish it.
     [Export] public float StandOff = 0.72f;
+    /// How he stands with it when nothing is going on: a clip that goes round. None: as always.
+    [Export] public string Ease = "";
     /// See Force.
     [Export] public float Jolt = 1f, Bleed;
     [Export] public bool Blunt;

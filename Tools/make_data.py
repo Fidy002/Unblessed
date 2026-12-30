@@ -87,7 +87,7 @@ with open("Data/Weapons/SwordAndShield.tres", "w", newline="\n") as f:
             + '\n[ext_resource type="PackedScene" path="res://Art/Weapons/Sword.glb" id="sword"]\n[ext_resource type="PackedScene" path="res://Art/Weapons/Shield.glb" id="shield"]\n\n')
     for m in MOVES:
         f.write(f'[sub_resource type="Resource" id="{m[0]}"]\n{move(m)}\n\n')
-    f.write('[resource]\nscript = ExtResource("type")\nTitle = "Sword and shield"\nModel = ExtResource("sword")\nOffHand = ExtResource("shield")\nMoves = ['
+    f.write('[resource]\nscript = ExtResource("type")\nTitle = "Sword and shield"\nModel = ExtResource("sword")\nOffHand = ExtResource("shield")\nEase = "Shoulder_Idle"\nMoves = ['
             + ", ".join(f'SubResource("{m[0]}")' for m in MOVES) + "]\n")
 
 

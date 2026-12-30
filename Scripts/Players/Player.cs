@@ -164,6 +164,7 @@ public sealed partial class Player : CharacterBody3D
         if (Mine) Play(dt);
         else Follow(dt);
         if (shockIn > 0f && (shockIn -= dt) <= 0f) SendShock(MoveOf(Action)?.Shock ?? 0f);
+        rig.Calm = Action == PlayerAction.Free && !Aiming && Focus == null && !Hunted();
         rig.Step(dt, GlobalPosition, Yaw);
         armour.Step(dt, GlobalPosition);
         aura.Ailing = IsDown ? 0 : Mine ? Ails.Mask : ailing;
@@ -323,6 +324,15 @@ public sealed partial class Player : CharacterBody3D
         if (e >= Element.None) return;
         elements[(int)e] = true;
         chosen = e;
+    }
+
+    /// Somebody is after him, or could be.
+    bool Hunted()
+    {
+        const float Near = 30f; // metres
+        foreach (Foe foe in Foe.All)
+            if (foe is { IsAlive: true, Hunts: true } and not Sandbag && foe.GlobalPosition.DistanceSquaredTo(GlobalPosition) < Near * Near) return true;
+        return false;
     }
 
     // ---------- finishing a warlord ----------

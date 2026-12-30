@@ -200,4 +200,5 @@ script = ExtResource("type")
 Title = "Sword and shield"
 Model = ExtResource("sword")
 OffHand = ExtResource("shield")
+Ease = "Shoulder_Idle"
 Moves = [SubResource("Light1"), SubResource("Light2"), SubResource("Light3"), SubResource("Heavy"), SubResource("Heavy2"), SubResource("ChargedHeavy"), SubResource("GuardCounter"), SubResource("JumpAttack"), SubResource("Finisher"), SubResource("DashAttack")]

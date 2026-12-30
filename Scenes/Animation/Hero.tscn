@@ -53,6 +53,7 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Kneel_Loop.tres" id="35_ktqok"]
 [ext_resource type="Animation" path="res://Animations/Hero/Walk.tres" id="36_2b0ne"]
 [ext_resource type="Animation" path="res://Animations/Hero/Shoulder_Loop.tres" id="41_3oldl"]
+[ext_resource type="Animation" path="res://Animations/Hero/Shoulder_Idle.tres" id="41_7c41v"]
 [ext_resource type="Animation" path="res://Animations/Hero/WallKick_L.tres" id="51_dmdlk"]
 [ext_resource type="Animation" path="res://Animations/Hero/WallKick_R.tres" id="52_10unf"]
 
@@ -998,6 +999,7 @@ _data = {
 &"Roll": ExtResource("22_7c41v"),
 &"Run": ExtResource("23_diseh"),
 &"Shield_OneShot": ExtResource("24_cxh2r"),
+&"Shoulder_Idle": ExtResource("41_7c41v"),
 &"Shoulder_Loop": ExtResource("41_3oldl"),
 &"Sprint": ExtResource("25_o4rlq"),
 &"Sword_Attack": ExtResource("26_f7nkx"),
