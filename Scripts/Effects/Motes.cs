@@ -20,12 +20,16 @@ public sealed partial class Motes : MultiMeshInstance3D
     /// Called when one of them reaches the ground. Without it they fall through.
     public Action<Vector3> Lands;
 
+    /// How they are drawn: picture, tint, strength, and what the light cools to.
+    public ShaderMaterial Look { get; private set; }
+
     public Motes(int most, bool glows, Texture2D picture)
     {
         motes = new Mote[most];
         told = new float[most * Numbers];
         var look = new ShaderMaterial { Shader = GD.Load<Shader>(glows ? "res://Art/Shaders/motes_glow.gdshader" : "res://Art/Shaders/motes.gdshader") };
         look.SetShaderParameter("picture", picture);
+        Look = look;
         Multimesh = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true,

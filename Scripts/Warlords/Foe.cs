@@ -74,16 +74,51 @@ public abstract partial class Foe : CharacterBody3D
         return best;
     }
 
+    // ---------- elements ----------
+
+    protected readonly Ailments ails = new(); // host only
+
+    /// What it is made of, strikes with and withstands.
+    public virtual Element Nature => Element.None;
+    /// What has hold of it, on every machine. See Ailments.Mask.
+    public int Ailing { get; protected set; }
+    /// Nothing goes in yet.
+    protected virtual bool Numb => false;
+    protected abstract float Vigour { get; set; }
+    protected abstract float Whole { get; }
+    protected bool Rooted => ails.Has(Element.Thorn);
+    protected bool Chilled => ails.Has(Element.Frost);
+
+    /// Host. What the element makes of a blow. Returns its damage.
+    float Touch(Element e, float damage, float soak)
+    {
+        if (ails.Has(Element.Light)) { ails.End(Element.Light); damage *= Elements.Branded; }
+        damage *= Elements.Hurts(e, Nature);
+        if (!ails.Add(e, damage * soak * Elements.Soaks(e, Nature))) return damage;
+        ails.Limit *= 1.15f; // it learns
+        return e == Element.Blood ? damage + Whole * Elements.BleedShare : damage;
+    }
+
+    /// Host, with every picture.
+    protected void Ail(float dt)
+    {
+        ails.Tick(dt);
+        Ailing = ails.Mask;
+        if (ails.Has(Element.Fire) && Vigour > 1f) Vigour = Mathf.Max(1f, Vigour - Whole * Elements.BurnShare * dt);
+    }
+
     // ---------- blows ----------
 
     /// Whoever strikes it tells the host. from: where he stands. at: where the blade went in.
-    public void TakeHit(float damage, bool heavy, Spot spot, Vector3 from, Vector3 at) => RpcId(1, MethodName.HitRpc, damage, heavy, (int)spot, from, at);
+    /// element: what the blade carries. soak: how much of the damage fills its measure.
+    public void TakeHit(float damage, bool heavy, Spot spot, Vector3 from, Vector3 at, Element element, float soak) => RpcId(1, MethodName.HitRpc, damage, heavy, (int)spot, from, at, (int)element, soak);
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void HitRpc(float damage, bool heavy, int spot, Vector3 from, Vector3 at)
+    void HitRpc(float damage, bool heavy, int spot, Vector3 from, Vector3 at, int element, float soak)
     {
         if (!IsAlive || !Multiplayer.IsServer()) return;
         int by = Multiplayer.GetRemoteSenderId();
+        if (!Numb) damage = Touch((Element)element, damage, soak);
         Suffer(damage, heavy, (Spot)spot, from, at, by == 0 ? 1 : by);
     }
 
@@ -106,7 +141,7 @@ public abstract partial class Foe : CharacterBody3D
     /// Rolling through is judged every frame, so leaving the roll inside the blade still hurts.
     protected bool Lands(Player me, in AttackDef blow, bool cuts, Vector3 at, out bool blood)
     {
-        blood = me.TakeBlow(blow, cuts, GlobalPosition, at);
-        return blood || !me.IsRolling;
+        blood = me.TakeBlow(blow, cuts, GlobalPosition, at, Nature, Elements.ByWeapon);
+        return blood || !me.IsRolling && me.Action != PlayerAction.Ultimate;
     }
 }

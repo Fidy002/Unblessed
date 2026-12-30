@@ -18,7 +18,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
 
     static readonly string[] own =
     {
-        "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01"
+        "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01", "ClimbUp_1m"
     };
 
     Figure figure;
@@ -60,7 +60,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         foreach (MeshInstance3D part in parts) part.ExtraCullMargin = 2f;
 
         var clips = own.ToList();
-        IEnumerable<WeaponMove> moves = weapon.Moves.Concat(kind.Abilities.Select(a => a.Move));
+        IEnumerable<WeaponMove> moves = weapon.Moves.Concat(new[] { kind.Skill, kind.Defiance, kind.Ultimate }.Where(a => a != null).Select(a => a.Move));
         foreach (string clip in moves.SelectMany(m => new[] { m.Clip, m.Rest }).Append(weapon.ChargeClip)) if (clip != "" && !clips.Contains(clip)) clips.Add(clip);
         mixer = new Mixer("Hero", figure, clips.ToArray());
 
@@ -70,6 +70,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         armR = figure[Bone.RightUpperArm];
         figure.Stand(Vector3.Zero, Quaternion.Identity, 1f);
         Hold();
+        FindLimbs();
         recoil = new Recoil(spine, head, figure[Bone.LeftUpperArm], armR);
         kneel = new Kneel(figure, spine) { Landed = () => { Dust.Burst(at, 0.5f); Sfx.Play(Sound.Down, at, 0.5f); } };
         footing = new Footing(figure);
@@ -82,7 +83,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
         mixer.Pose(1f);
         cape = GetNode<Cape>("Cape");
         cape.Hang(figure, new CapeFit(figure, parts, cape.Length, name => name.StartsWith("Head") || name.StartsWith("Hood")), accent * 0.95f);
-        slash = Stage.Add(new BladeTrail(Mathx.Lerp(new Color(0.8f, 0.9f, 1f), accent * 2f, 0.3f) * 1.1f, 0.2f)); // steel, tinted with his colour
+        steelLight = Mathx.Lerp(new Color(0.8f, 0.9f, 1f), accent * 2f, 0.3f) * 1.1f; // steel, tinted with his colour
+        slash = Stage.Add(new BladeTrail(steelLight, 0.2f));
         Step(1f / 60f, where, yawNow);
     }
 
@@ -170,6 +172,14 @@ public sealed partial class HeroRig : Node3D, IHitStop
 
     /// How far his attack has come. The owner's machine says so, because a hit or a long fall holds it up.
     public void Keep(float seconds) { if (striking) kept = seconds; }
+    /// Hands to the ledge, then up and over it.
+    public void Climb(float pull, float over)
+    {
+        Begin("ClimbUp_1m", 0.08f, 0.15f, pull, 0.2f, true);
+        climbOver = over;
+    }
+    /// On a wall this far in front of him. Hands and feet find their own holds, see Reach().
+    public void Cling(float distance) { Rest(); clinging = true; wallDistance = distance; }
     public void Jump(float seconds) => Begin("Jump_Start", 0.14f, 1f, seconds, 0.2f, true);
     public void Fall() => Begin("Jump_Start", 0.5f, 1f, 0.35f, 0.4f, true);
     public void Dodge(float seconds) => Begin("Roll", 0.08f, 1.02f, seconds, 0.16f);
@@ -185,7 +195,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     public void Flinch(Vector3 away, float degrees) => recoil.Hit(away, degrees);
     /// On his knees until the next cue.
     public void Stun() { Rest(); kneel.Set(true); }
-    public void Rest() { kneel.Set(false); reeling = charging = false; actionClip = recoveryClip = null; striking = false; kept = -1f; cut = 0.42f; }
+    public void Rest() { kneel.Set(false); clinging = reeling = charging = finishing = false; climbOver = 0f; actionClip = recoveryClip = null; striking = false; kept = -1f; cut = 0.42f; }
     public void SetBlocking(bool value) => blocking = value;
     /// Hit-stop on this body only, so one player's hit never pauses another's game.
     public void Freeze(float seconds) => freeze = Mathf.Max(freeze, seconds);
@@ -200,7 +210,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
     {
         actionClip = clip;
         recoveryClip = null;
-        reeling = charging = striking = false;
+        clinging = reeling = charging = striking = finishing = false;
+        climbOver = 0f;
         kept = -1f;
         sweptAt = 0f;
         kneel.Set(false);
@@ -230,8 +241,15 @@ public sealed partial class HeroRig : Node3D, IHitStop
 
     void Animate(float dt)
     {
-        Vector3 moved = (at - lastPosition).Flat();
+        Vector3 moved = at - lastPosition;
         lastPosition = at;
+        // Where he stops, his hands and feet stay on the holds they have.
+        Vector2 climbed = clinging ? new Vector2(Mathx.Dot(moved, Mathx.Yaw(facing) * Mathx.Right), moved.Y) : Vector2.Zero;
+        climbRate = Mathx.Lerp(climbRate, climbed.Length() / dt, Mathx.Fade(9f, dt));
+        effort = Mathx.Damp(effort, Mathx.Clamp01(climbRate / 1.2f), ref effortPace, 0.18f, dt);
+        holds = Mathx.Repeat(holds + climbRate * dt / HoldStride, 1f);
+        if (climbed.Length() / dt > 0.3f) reach = reach.Lerp(climbed.Normalized(), Mathx.Fade(6f, dt));
+        moved = moved.Flat();
         if (moved.LengthSquared() > 4f) { moved = Vector3.Zero; cape.Lay(); } // placed, not walked
         velocity = Mathx.Lerp(velocity, moved / dt, Mathx.Fade(14f, dt));
         if (freeze > 0f) { freeze -= dt; return; }
@@ -240,9 +258,22 @@ public sealed partial class HeroRig : Node3D, IHitStop
         if (actionClip != null)
         {
             actionTime = kept >= 0f ? kept : actionTime + dt;
+            if (climbOver > 0f && actionTime >= actionLength)
+            {
+                float spare = actionTime - actionLength;
+                Begin("ClimbUp_1m", 0.15f, 0.65f, climbOver, 0.2f, true);
+                actionTime = spare;
+            }
             if (actionTime >= actionLength && !hold) Rest();
         }
-        if (actionClip != null) PlayAction(dt);
+        if (clinging)
+        {
+            yaw = Mathx.Damp(yaw, 0f, ref yawPace, 0.12f, dt);
+            mixer.Loop("Idle_Loop", Clock.Now, 1f);
+            // One hand after the other takes hold.
+            if (Mathf.FloorToInt(holds * 2f) != grips) { grips = Mathf.FloorToInt(holds * 2f); Sfx.Play(Sound.Grab, at + Vector3.Up * 1.5f, 0.3f); }
+        }
+        else if (actionClip != null) PlayAction(dt);
         else PlayMovement(dt);
 
         // A new movement takes over at once and Momentum hides the seam. Within one, paces blend into each other.
@@ -303,15 +334,174 @@ public sealed partial class HeroRig : Node3D, IHitStop
             momentum.Apply(dt);
             if (Mathf.Abs(yaw) > 0.5f) chest.Rotation = Mathx.Turn(-yaw, Vector3.Up) * chest.Rotation;
             Lead(dt);
+            Thrust(dt);
             recoil.Apply(dt);
             kneel.Apply(dt, ground);
-            footing.Apply(dt, 1f, kneel.Share < 0.1f);
+            footing.Apply(dt, 1f, !clinging && wallBlend < 0.1f && kneel.Share < 0.1f);
+            Reach(dt);
             momentum.Remember();
         }
-        cape.Swing(Mathf.Min(dt, 0.033f), ground);
+        cape.Swing(Mathf.Min(dt, 0.033f), ground, onWall);
+    }
+
+    // ---------- the end of a warlord on its knees ----------
+
+    bool finishing;
+    Func<Vector3> wound;
+    float grip, gripPace, tear, tearPace;
+
+    /// Draws back, drives the blade into this point, leans in and turns it, and tears it out upwards. Timed by the move:
+    /// Windup until it is in, Active until it comes out.
+    public void Finish(WeaponMove move, in AttackDef def, Func<Vector3> where)
+    {
+        wound = where;
+        Begin(move.Clip, move.From, move.To, def.Duration, 0.3f);
+        attack = def;
+        finishing = true;
+        tear = tearPace = 0f;
+    }
+
+    void Thrust(float dt)
+    {
+        float inside = attack.Windup, away = attack.Windup + attack.Active;
+        bool on = finishing && actionTime < away + attack.Recovery * 0.35f;
+        grip = Mathx.Damp(grip, on ? 1f : 0f, ref gripPace, on ? 0.09f : 0.17f, dt);
+        if (grip < 0.002f || wound == null) return;
+
+        // 0 drawn back, 1 in to the hilt. It gathers for a moment, then goes in at once.
+        float drive = Mathx.Smooth(0f, 1f, Mathx.Inverse(inside - 0.13f, inside + 0.03f, actionTime));
+        float draw = Mathx.Smooth(0f, 1f, Mathx.Inverse(0.05f, inside - 0.16f, actionTime));
+        float turn = Mathx.Smooth(0f, 1f, Mathx.Inverse(inside + 0.22f, away - 0.18f, actionTime));
+        tear = Mathx.Damp(tear, !finishing || actionTime > away - 0.05f ? 1f : 0f, ref tearPace, 0.06f, dt);
+
+        Vector3 ahead = Mathx.Way(facing), right = Mathx.Yaw(facing) * Mathx.Right, up = Vector3.Up;
+        float lean = Mathx.Lerp(-8f * draw, 26f + 6f * turn, drive) * (1f - tear) - 14f * tear;
+        chest.Rotation = Mathx.Turn(grip * lean, right) * Mathx.Turn(grip * (Mathx.Lerp(28f * draw, -24f, drive) * (1f - tear) + 26f * tear), up) * chest.Rotation;
+
+        Limb arm = limbs[1];
+        Vector3 shoulder = arm.Upper.Position, goal = wound(), aim = (goal - shoulder).Normalized();
+        float length = shoulder.DistanceTo(arm.Lower.Position) + arm.Lower.Position.DistanceTo(arm.End.Position);
+        Vector3 back = shoulder - ahead * (0.45f * length) + right * (0.35f * length) + Vector3.Down * (0.45f * length);
+        Vector3 sunk = goal - aim * Mathx.Lerp(0.3f, 0.22f, turn), high = shoulder + ahead * (0.45f * length) + right * (0.45f * length) + up * (0.7f * length);
+        TwoBone.Bend(arm.Upper, arm.Lower, arm.End, back.Lerp(sunk, drive).Lerp(high, tear), right * 0.8f + Vector3.Down * 0.6f, grip);
+        TwoBone.Aim(arm.End, Along, Mathx.Arc(aim, (up + right * 0.6f - ahead * 0.15f).Normalized(), tear), grip);
+        arm.End.Rotation = Mathx.Turn(75f * turn * (1f - tear) * grip, aim) * arm.End.Rotation;
+    }
+
+    // ---------- climbing ----------
+
+    const float HoldStride = 1.3f; // metres he climbs while every hand and foot moves once: long, calm reaches
+
+    struct Limb
+    {
+        public Joint Upper, Lower, End;
+        public Vector2 Rest; // sideways and up, from his feet
+        public bool Hand;
+        public float Offset;
+        public Quaternion Grip; // turns a hand so its palm lies on the wall
+    }
+
+    Limb[] limbs;
+    Vector2 reach;
+    Vector3 swordPlace, shieldPlace;
+    Quaternion swordTurn, shieldTurn;
+    bool clinging, stowed;
+    float holds, onWall, wallBlend, wallDistance, climbRate, climbOver, effort, effortPace;
+    int grips;
+
+    /// Still in the bind pose: arms out, palms down.
+    void FindLimbs()
+    {
+        Limb Make(Bone upper, Bone lower, Bone end, float x, float y, float offset, bool hand)
+        {
+            var limb = new Limb { Upper = figure[upper], Lower = figure[lower], End = figure[end], Rest = new Vector2(x, y), Offset = offset, Hand = hand };
+            Transform3D wrist = figure.Rest[limb.End.Index];
+            Quaternion inverse = wrist.Basis.GetRotationQuaternion().Inverse();
+            limb.Grip = Mathx.Inverse(Mathx.Look(inverse * Vector3.Down, inverse * (wrist.Origin - figure.Rest[limb.Lower.Index].Origin)));
+            return limb;
+        }
+        limbs = new[]
+        {
+            Make(Bone.LeftUpperArm, Bone.LeftLowerArm, Bone.LeftHand, -0.23f, 1.84f, 0f, true),
+            Make(Bone.RightUpperArm, Bone.RightLowerArm, Bone.RightHand, 0.25f, 1.71f, 0.5f, true),
+            Make(Bone.LeftUpperLeg, Bone.LeftLowerLeg, Bone.LeftFoot, -0.14f, 0.35f, 0.5f, false),
+            Make(Bone.RightUpperLeg, Bone.RightLowerLeg, Bone.RightFoot, 0.16f, 0.5f, 0f, false)
+        };
+        (swordPlace, swordTurn) = (sword.LocalPosition, sword.LocalRotation);
+        if (shield != null) (shieldPlace, shieldTurn) = (shield.LocalPosition, shield.LocalRotation);
+    }
+
+    /// Each hand and foot rests on its hold while the body passes it, then lets go and takes the next one.
+    void Reach(float dt)
+    {
+        wallBlend = Mathf.MoveToward(wallBlend, clinging ? 1f : 0f, dt * 5f);
+        onWall = Mathx.Smooth(0f, 1f, wallBlend);
+        if (wallBlend <= 0f) { Stow(false); return; }
+        Vector3 ahead = Mathx.Way(facing), right = Mathx.Yaw(facing) * Mathx.Right;
+        Sway(ahead, right);
+        foreach (Limb limb in limbs)
+        {
+            float side = Mathf.Sign(limb.Rest.X), u = Mathx.Repeat(holds + limb.Offset, 1f) * 2f;
+            float along = u < 1f ? 0.5f - u : NextHold(u - 1f);
+            float off = u < 1f ? 0f : Mathf.Sin((u - 1f) * Mathf.Pi), lift = off * off * 0.09f * effort;
+            Vector2 to = limb.Rest + reach * (along * HoldStride * 0.5f);
+            Vector3 hold = at + right * to.X + Vector3.Up * to.Y + ahead * (wallDistance - (limb.Hand ? 0.06f : 0.2f) - lift);
+            // Elbows hang and knees point up the wall. Spread wide, he would crawl like an insect.
+            Vector3 pole = limb.Hand ? right * (side * 0.45f) - Vector3.Up - ahead * 0.35f : right * (side * 0.5f) + ahead * 0.35f + Vector3.Up * 0.5f;
+            Quaternion before = limb.End.Rotation, turned = limb.Hand ? Mathx.Look(ahead, Vector3.Up + right * (side * 0.15f)) * limb.Grip : before;
+            TwoBone.Bend(limb.Upper, limb.Lower, limb.End, hold, pole, onWall);
+            limb.End.Rotation = limb.End.Rotation.Slerp(turned.Normalized(), onWall);
+        }
+        Stow(onWall > 0.4f); // after the hands have moved, which carry both
+    }
+
+    /// From the old hold to the next one, leaving and arriving at the speed the body passes. No jerk at either end.
+    static float NextHold(float t)
+    {
+        float t2 = t * t, t3 = t2 * t;
+        return -0.5f * (2f * t3 - 3f * t2 + 1f) - (t3 - 2f * t2 + t) + 0.5f * (3f * t2 - 2f * t3) - (t3 - t2);
+    }
+
+    /// The body carries the climb: it swings under the hand that holds, rises with every pull and breathes when he rests.
+    /// The hands and feet are placed after this, so they stay on the stone.
+    void Sway(Vector3 ahead, Vector3 right)
+    {
+        float beat = holds * Mathf.Tau, breath = Mathf.Sin(Clock.Now * 1.7f), swing = Mathf.Sin(beat) * effort;
+        Vector3 off = right * (-0.055f * swing) + Vector3.Up * (0.03f * Mathf.Sin(beat * 2f - 0.6f) * effort + 0.008f * breath) - ahead * 0.03f;
+        Quaternion tilt = Mathx.Yaw(5f * swing * onWall) * Mathx.Turn((4f + 1.2f * breath) * onWall, Mathx.Right) * Mathx.Turn(4.5f * swing * onWall, Mathx.Ahead);
+        figure.Stand(at + off * onWall, (Mathx.Yaw(facing + yaw) * tilt).Normalized(), 1f);
+        chest.Rotation = Mathx.Turn(-9f * swing * onWall, Vector3.Up) * Mathx.Turn(5f * swing * onWall, ahead) * chest.Rotation;
+        // He looks where he is going.
+        head.Rotation = Mathx.Turn(-(14f + 12f * reach.Y * effort) * onWall, right) * Mathx.Turn(22f * reach.X * effort * onWall, Vector3.Up) * head.Rotation;
+    }
+
+    /// Both hands free: sword and shield hang on his back.
+    void Stow(bool away)
+    {
+        if (!away)
+        {
+            if (!stowed) return;
+            stowed = false;
+            (sword.LocalPosition, sword.LocalRotation) = (swordPlace, swordTurn);
+            if (shield != null) (shield.LocalPosition, shield.LocalRotation) = (shieldPlace, shieldTurn);
+            return;
+        }
+        stowed = true;
+        Vector3 back = -Mathx.Way(facing), right = Mathx.Yaw(facing) * Mathx.Right, on = chest.Position;
+        sword.Rotation = Mathx.FromTo(Along, Vector3.Down - right * 0.5f) * sword.Rotation;
+        sword.Position = on + back * (cape.Depth + 0.03f) + Vector3.Up * 0.42f + right * 0.2f;
+        if (shield == null) return;
+        shield.Rotation = Mathx.FromTo(shield.Up, back) * shield.Rotation;
+        shield.Position = on + back * (cape.Depth + 0.1f) + Vector3.Up * 0.08f;
     }
 
     // ---------- the blade ----------
+
+    Color steelLight;
+    /// The edge of his sword as it is now.
+    public Edge Blade => blade.Now;
+    /// What the light of his cuts is made of. None: steel.
+    public void Imbue(Element e) => slash.Tint = e < Element.None ? Elements.Of(e).Rim * 1.3f : steelLight;
 
     readonly BladeTrace blade = new();
     BladeTrail slash;
@@ -328,7 +518,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
         Vector3 fist = sword.Position, along = Along;
         blade.Push(new Edge(fist + along * weapon.Heel, fist + along * (weapon.Tip * (striking ? 1f + attack.Longer : 1f))), dt);
         bool live = striking && attack.WasLive(sweptAt, actionTime), near = striking && actionTime > attack.Windup - 0.05f && actionTime < attack.Windup + attack.Active + 0.03f;
-        slash.Add(blade, live ? attack.Heavy ? 1.5f : 1f : near ? 0.12f : 0f, dt);
+        bool torn = finishing && actionTime > attack.Windup + attack.Active - 0.04f && actionTime < attack.Windup + attack.Active + 0.2f;
+        slash.Add(blade, torn ? 1.6f : live ? attack.Heavy ? 1.5f : 1f : near ? 0.12f : 0f, dt);
         sweptAt = actionTime;
         if (!live) return;
         Swept?.Invoke(blade);

@@ -157,6 +157,25 @@ HitEnd = 2.655
 To = 3.75
 Rest = ""
 
+[sub_resource type="Resource" id="Finisher"]
+script = ExtResource("move")
+Action = 21
+Swing = 2
+Windup = 0.72
+Active = 0.75
+Recovery = 0.85
+Damage = 120.0
+Lunge = 0.0
+Heavy = true
+Breath = 0.0
+Clip = "Sword_Heavy_Combo"
+From = 0.31
+Draw = 0.31
+Hit = 0.32
+HitEnd = 0.33
+To = 0.34
+Rest = ""
+
 [sub_resource type="Resource" id="DashAttack"]
 script = ExtResource("move")
 Action = 10
@@ -181,4 +200,4 @@ script = ExtResource("type")
 Title = "Sword and Shield"
 Model = ExtResource("sword")
 OffHand = ExtResource("shield")
-Moves = [SubResource("Light1"), SubResource("Light2"), SubResource("Light3"), SubResource("Heavy"), SubResource("Heavy2"), SubResource("ChargedHeavy"), SubResource("GuardCounter"), SubResource("JumpAttack"), SubResource("DashAttack")]
+Moves = [SubResource("Light1"), SubResource("Light2"), SubResource("Light3"), SubResource("Heavy"), SubResource("Heavy2"), SubResource("ChargedHeavy"), SubResource("GuardCounter"), SubResource("JumpAttack"), SubResource("Finisher"), SubResource("DashAttack")]

@@ -15,6 +15,7 @@ public sealed partial class BladeTrail : MeshInstance3D
     readonly ImmediateMesh band = new();
     readonly float life;
     Color tint;
+    public Color Tint { set => tint = value; }
 
     public BladeTrail() : this(Colors.White, 0.2f) { }
     /// life: seconds until the light is gone.

@@ -175,6 +175,13 @@ public sealed partial class FiendRig : Node3D, IHitStop
     public void Attack(in AttackDef def) { attack = def; strike = StrikeOf(def); anew = true; Begin(Doing.Attack, def.Duration, Mathf.Clamp((def.Windup - def.Hold) * 0.7f, 0.12f, 0.8f)); }
     /// Down on its knees for so long.
     public void Stun(float seconds) { Begin(Doing.Stunned, seconds, 0.3f); kneel.Set(true); }
+    /// It is held down for at least so much longer.
+    public void Stay(float seconds) { if (doing == Doing.Stunned) length = Mathf.Max(length, time + seconds); }
+    /// Where it is open while it kneels.
+    public Vector3 Weak => FleshParts.Belly(figure.Root.Forward);
+    /// The edge of its weapon as it is now.
+    public Edge Blade => trace.Now;
+    public float Size => size;
     /// A blow goes through it, whatever it is doing.
     public void Flinch(Vector3 away, float degrees) => recoil.Hit(away, degrees);
     /// Gathers itself, then rears up with its arms wide. Held until the last moment.

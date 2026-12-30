@@ -129,7 +129,20 @@ public sealed partial class Director : Node
         foreach (Node foe in GetNode("../Foes").GetChildren()) { foe.GetParent().RemoveChild(foe); foe.QueueFree(); }
     }
 
-    public void WarlordFell(Warlord warlord) => Rpc(MethodName.QuietRpc);
+    public void WarlordFell(Warlord warlord)
+    {
+        Rpc(MethodName.QuietRpc);
+        Rpc(MethodName.InheritRpc, (int)warlord.Nature);
+    }
+
+    /// What it was made of passes into their blades, and they are whole again.
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void InheritRpc(int element)
+    {
+        if (Player.Local is not Player me) return;
+        me.GainElement((Element)element);
+        me.Rest();
+    }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void QuietRpc()

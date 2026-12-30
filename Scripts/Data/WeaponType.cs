@@ -20,6 +20,8 @@ public sealed partial class WeaponType : Resource
     [Export] public float Guard = 1f;
     /// Of its sounds. Below 1: deeper.
     [Export] public float Pitch = 1f;
+    /// Metres from the belly of a stunned warlord to where he stands to finish it.
+    [Export] public float StandOff = 0.72f;
 
     /// How he holds back a strong blow.
     [ExportGroup("Charge")]

@@ -109,6 +109,10 @@ flask={
 "deadzone": 0.5,
 "events": [Object(InputEventJoypadButton,"device":-1,"button_index":11), Object(InputEventKey,"device":-1,"physical_keycode":82)]
 }
+mana_flask={
+"deadzone": 0.5,
+"events": [Object(InputEventJoypadButton,"device":-1,"button_index":12), Object(InputEventKey,"device":-1,"physical_keycode":90)]
+}
 menu={
 "deadzone": 0.5,
 "events": [Object(InputEventJoypadButton,"device":-1,"button_index":6), Object(InputEventKey,"device":-1,"physical_keycode":4194305)]

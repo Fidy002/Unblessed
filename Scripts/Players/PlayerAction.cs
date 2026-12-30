@@ -4,13 +4,14 @@ namespace Unblessed;
 public enum PlayerAction : byte
 {
     Free, Light1, Light2, Light3, Charge, Heavy, Heavy2, ChargedHeavy, GuardCounter, JumpAttack, DashAttack, Skill,
-    Jump, Fall, Dodge, Flask, Stagger, Stunned, Down
+    Jump, Fall, Dodge, Flask, Stagger, Stunned, Down,
+    Defiance, Ultimate, Finisher, Cling, Climb
 }
 
 public static class PlayerMoves
 {
     public static bool IsAttack(PlayerAction a) => a is PlayerAction.Light1 or PlayerAction.Light2 or PlayerAction.Light3 or PlayerAction.Heavy or PlayerAction.Heavy2 or
-        PlayerAction.ChargedHeavy or PlayerAction.GuardCounter or PlayerAction.JumpAttack or PlayerAction.DashAttack or PlayerAction.Skill;
+        PlayerAction.ChargedHeavy or PlayerAction.GuardCounter or PlayerAction.JumpAttack or PlayerAction.DashAttack or PlayerAction.Skill or PlayerAction.Defiance or PlayerAction.Ultimate;
 
     /// In the air under his own power, free to strike.
     public static bool IsAirborne(PlayerAction a) => a is PlayerAction.Jump or PlayerAction.Fall;

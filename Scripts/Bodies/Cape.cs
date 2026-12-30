@@ -44,6 +44,9 @@ public sealed partial class Cape : MeshInstance3D
     float clock;
     bool fresh;
 
+    /// Metres from the middle of his chest to his back, with all he wears.
+    public float Depth => fit?.Depth ?? 0.2f;
+
     public void Hang(Figure on, CapeFit measured, Color color)
     {
         body = on;

@@ -1,4 +1,3 @@
-using System;
 using Godot;
 
 namespace Unblessed;
@@ -26,9 +25,20 @@ public sealed partial class PlayerClass : Resource
     [Export] public int Flasks = 3;
     [Export] public float FlaskHeals = 45f;
 
-    [ExportGroup("Abilities")]
-    /// The first one lies on the skill button. Others wait for a place of their own.
-    [Export] public Ability[] Abilities = Array.Empty<Ability>();
+    [Export] public int ManaFlasks = 2;
+    [Export] public float ManaFlaskGives = 60f, ManaBack = 1f; // back: per second
 
-    public Ability Skill => Abilities.Length > 0 ? Abilities[0] : null;
+    /// On the skill button; on the skill button with the event button held; on the strong button with it held.
+    [ExportGroup("Abilities")]
+    [Export] public Ability Skill, Defiance, Ultimate;
+    /// Damage he has to deal until his ultimate is ready.
+    [Export] public float UltimateAfter = 420f;
+
+    public Ability Of(PlayerAction a) => a switch
+    {
+        PlayerAction.Skill => Skill,
+        PlayerAction.Defiance => Defiance,
+        PlayerAction.Ultimate => Ultimate,
+        _ => null
+    };
 }

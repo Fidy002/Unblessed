@@ -2,10 +2,14 @@
 
 [ext_resource type="Script" path="res://Scripts/Data/PlayerClass.cs" id="type"]
 [ext_resource type="Resource" path="res://Data/Weapons/SwordAndShield.tres" id="weapon"]
-[ext_resource type="Resource" path="res://Data/Abilities/Whirl.tres" id="whirl"]
+[ext_resource type="Resource" path="res://Data/Abilities/Whirl.tres" id="Whirl"]
+[ext_resource type="Resource" path="res://Data/Abilities/Defiance.tres" id="Defiance"]
+[ext_resource type="Resource" path="res://Data/Abilities/Judgement.tres" id="Judgement"]
 
 [resource]
 script = ExtResource("type")
 Title = "Wanderer"
 Weapon = ExtResource("weapon")
-Abilities = [ExtResource("whirl")]
+Skill = ExtResource("Whirl")
+Defiance = ExtResource("Defiance")
+Ultimate = ExtResource("Judgement")

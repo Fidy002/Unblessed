@@ -24,6 +24,13 @@ public sealed partial class Warlord : Foe
     /// How close it is to being stunned, 0 to 1.
     public float Dazed { get; private set; }
     public bool IsStunned { get; private set; }
+    /// On its knees, and nobody has gone for its belly yet.
+    public bool IsOpen => IsAlive && IsStunned && !seized && Rig.Limp > 0.6f;
+    public Vector3 Weak => Rig.Weak;
+    public override Element Nature => Genome.Element;
+    protected override bool Numb => mind == Mind.Intro;
+    protected override float Vigour { get => Health; set => Health = value; }
+    protected override float Whole => MaxHealth;
     public override bool IsAlive => Health > 0f && !dead;
     /// Of what stands in the way: its legs. Everything above them goes over the heads of men.
     public override float Radius => 0.18f * Genome.Height * Mathx.Lerp(1f, Genome.Bulk, 0.5f);
@@ -43,6 +50,9 @@ public sealed partial class Warlord : Foe
     Vector3 landing;
     Omen sign;
     Shine shine;
+    Aura aura;
+    WeakSpot weak;
+    bool seized; // somebody is finishing it, nobody else can
 
     // Everybody but the host: where it is said to be.
     Vector3 toldAt, toldPace;
@@ -53,7 +63,7 @@ public sealed partial class Warlord : Foe
     Player prey;
     AttackDef current;
     Vector3 leapFrom, leapTo, post; // post: where it waits while nobody is there
-    float outOfReach, mindTime, circleFor, circleSide = 1f, fall, reel, steady, telling;
+    float kneels, outOfReach, mindTime, circleFor, circleSide = 1f, fall, reel, steady, telling;
     readonly Daze daze = new();
     Vector3 shove, pace, pacePush;
     Beat[] row = System.Array.Empty<Beat>(), rowBefore; // the blows it has set its mind on
@@ -72,6 +82,7 @@ public sealed partial class Warlord : Foe
         Yaw = toldYaw = yaw;
         MaxHealth = Health = Genome.MaxHealth * (1f + 0.7f * (players - 1));
         daze.Limit = 150f * Genome.Bulk * (Genome.Has(Strength.Unshakable) ? 1.7f : 1f) * (1f + 0.5f * (players - 1));
+        ails.Limit = Elements.WarlordHolds * Genome.Bulk * (Genome.Has(Strength.Unshakable) ? 1.4f : 1f) * (1f + 0.5f * (players - 1));
         known = WarlordMoves.Known(Genome);
         shine = Elements.Of(Genome.Element);
         CollisionLayer = 0; // men are pushed out of its way by hand, see Player
@@ -103,6 +114,8 @@ public sealed partial class Warlord : Foe
         Rig.Swept = Judge;
         Rig.Threaten(IntroTime - 0.2f);
         sign = Stage.Add(new Omen());
+        AddChild(aura = new Aura { Carries = Nature });
+        AddChild(weak = new WeakSpot());
         Sfx.Play(Sound.Roar, GlobalPosition + Vector3.Up * 4f, 1f, 0.85f);
     }
 
@@ -118,6 +131,9 @@ public sealed partial class Warlord : Foe
         if (showing) ShowAttack(dt);
         else sign.Visible = false;
         Rig.Step(dt, GlobalPosition, Yaw);
+        aura.Ailing = dead ? 0 : Ailing;
+        aura.Step(dt, Rig.FleshParts, Rig.Blade, Rig.Size, !dead);
+        weak.Step(dt, Rig.Weak, IsOpen);
         if (!dead) Meadow.Press(GlobalPosition, Radius * 1.5f, Velocity);
     }
 
@@ -127,11 +143,11 @@ public sealed partial class Warlord : Foe
     {
         if ((telling += dt) < Told || Multiplayer.GetPeers().Length == 0) return;
         telling = 0f;
-        Rpc(MethodName.StateRpc, GlobalPosition, Yaw, Health, Dazed, IsStunned);
+        Rpc(MethodName.StateRpc, GlobalPosition, Yaw, Health, Dazed, (IsStunned ? 1 : 0) + (seized ? 2 : 0), Ailing);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
-    void StateRpc(Vector3 at, float yaw, float health, float dazed, bool stunned)
+    void StateRpc(Vector3 at, float yaw, float health, float dazed, int kneeling, int ailing)
     {
         if (toldSince > 0.001f) toldPace = Mathx.Clamp((at - toldAt) / Mathf.Max(toldSince, Told * 0.5f), 30f);
         toldAt = at;
@@ -139,7 +155,9 @@ public sealed partial class Warlord : Foe
         toldSince = 0f;
         Health = Mathf.Max(health, 0.01f); // that it is dead it hears by itself
         Dazed = dazed;
-        IsStunned = stunned;
+        IsStunned = (kneeling & 1) != 0;
+        seized = (kneeling & 2) != 0;
+        Ailing = ailing;
     }
 
     void Follow(float dt)
@@ -152,9 +170,9 @@ public sealed partial class Warlord : Foe
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void AttackRpc(int move, int timing, bool linked, bool enraged, float lunge)
+    void AttackRpc(int move, int timing, bool linked, bool enraged, bool chilled, float lunge)
     {
-        shown = WarlordMoves.Get(Genome, move, enraged, (Timing)timing, linked).Stepping(lunge);
+        shown = BlowOf(move, enraged, (Timing)timing, linked, chilled).Stepping(lunge);
         shownMove = move;
         shownTime = 0f;
         showing = true;
@@ -163,6 +181,27 @@ public sealed partial class Warlord : Foe
         if (move == WarlordMoves.LeapIndex) Sfx.Play(Sound.Roar, GlobalPosition, 0.8f);
         else if ((Timing)timing != Timing.Quick) Sfx.Play(Sound.Growl, GlobalPosition, 0.7f); // in the middle of a row it has no breath for it
     }
+
+    AttackDef BlowOf(int move, bool enraged, Timing timing, bool linked, bool chilled)
+    {
+        AttackDef blow = WarlordMoves.Get(Genome, move, enraged, timing, linked);
+        return chilled ? blow.Slowed(Elements.SlowBlow) : blow;
+    }
+
+    /// One of them goes for its belly: it stays on its knees until that is over.
+    public void Seize(float seconds) => RpcId(1, MethodName.SeizeRpc, seconds);
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void SeizeRpc(float seconds)
+    {
+        if (!Multiplayer.IsServer() || mind != Mind.Stunned || seized) return;
+        seized = true;
+        kneels = Mathf.Max(kneels, mindTime + seconds);
+        Rpc(MethodName.StayRpc, seconds);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void StayRpc(float seconds) => Rig.Stay(seconds);
 
     /// Where its leap is going to end.
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -293,6 +332,7 @@ public sealed partial class Warlord : Foe
         Dazed = daze.Share;
         if (!full) return;
         daze.Limit *= 1.2f; // it learns
+        kneels = StunTime;
         Rpc(MethodName.StunRpc, StunTime);
         Enter(Mind.Stunned);
         IsStunned = true;
@@ -300,7 +340,7 @@ public sealed partial class Warlord : Foe
 
     void Enter(Mind next)
     {
-        IsStunned = false;
+        IsStunned = seized = false;
         mind = next;
         mindTime = 0f;
         if (next == Mind.Approach) eager = Chance.Range(0.9f, 2.6f) * (Enraged ? 0.6f : 1f);
@@ -313,6 +353,7 @@ public sealed partial class Warlord : Foe
         if (!turned) Coast(dt);
         turned = false;
         daze.Tick(dt);
+        Ail(dt);
         Dazed = daze.Share;
         reel -= dt;
         steady -= dt;
@@ -330,6 +371,7 @@ public sealed partial class Warlord : Foe
             outOfReach = above > 1.2f ? outOfReach + dt : 0f;
             Vector3 toward = distance > 0.01f ? to / distance : Ahead;
             float turn = Genome.Weakness == Weakness.HalfBlind ? 60f : 125f;
+            turn *= (Chilled ? Elements.Slow : 1f) * (Rooted ? 0.6f : 1f);
 
             switch (mind)
             {
@@ -342,7 +384,7 @@ public sealed partial class Warlord : Foe
                     Turn(Arena.Current.Around(GlobalPosition, toward, distance, Radius), turn, dt);
                     // Across the wide arena it comes running.
                     velocity = Ahead * (Genome.MoveSpeed * Mathx.Lerp(1f, 1.8f, Mathx.Inverse(13f, 24f, distance)));
-                    if (outOfReach > 1.2f && distance < 14f) StartLeap(prey.GlobalPosition);
+                    if (outOfReach > 1.2f && distance < 14f && !Rooted) StartLeap(prey.GlobalPosition);
                     else if (above > 1.2f) { if (distance < 2f) velocity = Vector3.Zero; }
                     else if (distance < Rig.Reach * 0.75f + 1.1f || distance < 24f && (mindTime > eager || Drinks())) StartAttack(distance);
                     break;
@@ -374,7 +416,7 @@ public sealed partial class Warlord : Foe
                     break;
 
                 case Mind.Stunned:
-                    if (mindTime >= StunTime + 0.4f) Enter(Mind.Approach); // back on its feet first
+                    if (mindTime >= kneels + 0.4f) Enter(Mind.Approach); // back on its feet first
                     break;
             }
         }
@@ -389,6 +431,8 @@ public sealed partial class Warlord : Foe
         }
         else if (mindTime > 6f) Enter(Mind.Approach); // nobody is left, and its blow is long over
 
+        if (Chilled && mind is Mind.Approach or Mind.Circle) velocity *= Elements.Slow;
+        if (Rooted) velocity = pace = pacePush = shove = Vector3.Zero; // it still strikes at whoever comes near
         if (reel > 0f && mind is (Mind.Approach or Mind.Circle)) velocity = Vector3.Zero;
         if (flying) return;
         fall = IsOnFloor() ? -2f : fall - 25f * dt;
@@ -408,7 +452,7 @@ public sealed partial class Warlord : Foe
         else
         {
             prey = ChoosePrey();
-            circleFor = Chance.Range(1f, 2.2f) * (Enraged ? 0.6f : 1f);
+            circleFor = Chance.Range(1f, 2.2f) * (Enraged ? 0.6f : 1f) / (Chilled ? Elements.Slow : 1f);
             circleSide = Chance.Value < 0.5f ? -1f : 1f;
             Enter(Mind.Circle);
         }
@@ -440,12 +484,13 @@ public sealed partial class Warlord : Foe
         Beat now = row[beat];
         // Whoever has begun to roll will be on his feet again when a held blow comes down.
         if (prey.IsRolling && now.Timing != Timing.Late && Chance.Value < (Enraged ? 0.7f : 0.45f)) now = new Beat(now.Move, Timing.Held);
-        current = WarlordMoves.Get(Genome, now.Move, Enraged, now.Timing, linked);
+        bool chilled = Chilled;
+        current = BlowOf(now.Move, Enraged, now.Timing, linked, chilled);
         // In the middle of a row it goes after whoever backs away.
         if (beat > 0) current = current.Stepping(current.Lunge + 2f);
         current = current.Stepping(WarlordMoves.Step(current, distance, Rig.Reach));
         Enter(Mind.Attack);
-        Rpc(MethodName.AttackRpc, (int)now.Move, (int)now.Timing, linked, Enraged, current.Lunge);
+        Rpc(MethodName.AttackRpc, (int)now.Move, (int)now.Timing, linked, Enraged, chilled, current.Lunge);
     }
 
     /// Its prey has just reached for a flask: mostly it does not let that pass.
@@ -476,7 +521,7 @@ public sealed partial class Warlord : Foe
         row = System.Array.Empty<Beat>();
         Enter(Mind.Leap);
         Rpc(MethodName.LandingRpc, leapTo);
-        Rpc(MethodName.AttackRpc, WarlordMoves.LeapIndex, (int)Timing.Straight, false, Enraged, 0f);
+        Rpc(MethodName.AttackRpc, WarlordMoves.LeapIndex, (int)Timing.Straight, false, Enraged, false, 0f);
     }
 
     static bool Within(Player p) => (p.GlobalPosition - Arena.Current.GlobalPosition).Flat().Length() < Arena.Radius;
