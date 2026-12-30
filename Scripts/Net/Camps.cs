@@ -107,7 +107,8 @@ public sealed partial class Camps : Node
         float turn = say[10].AsSingle();
         if (say[1].AsBool())
         {
-            var soldier = new Soldier { Name = "Soldier" + say[0].AsInt32() };
+            var soldier = GD.Load<PackedScene>("res://Scenes/Actors/Soldier.tscn").Instantiate<Soldier>();
+            soldier.Name = "Soldier" + say[0].AsInt32();
             soldier.Prepare(seed, tier, players, number, fire, (WeaponKind)what, at, turn);
             return soldier;
         }
