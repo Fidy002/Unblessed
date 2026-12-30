@@ -73,6 +73,7 @@ public sealed partial class Player : CharacterBody3D
     bool Mine => Peer == Multiplayer.GetUniqueId();
 
     HeroRig rig;
+    Drenched blood;
     Aura aura;
     int ailing; // see Ailments.Mask
     readonly bool[] elements = new bool[Elements.Count]; // those he has taken from warlords
@@ -117,6 +118,7 @@ public sealed partial class Player : CharacterBody3D
     {
         rig = GetNode<HeroRig>("Rig");
         rig.Build(Class, Accent, GlobalPosition, Yaw, Mine ? Wardrobe.Dress(Stash.Mine.AllWorn) : default);
+        blood = rig.Bleeds();
         armour = rig.Voice(Mine);
         armour.Dress(Wardrobe.Worn(default));
         AddChild(aura = new Aura());
@@ -363,7 +365,7 @@ public sealed partial class Player : CharacterBody3D
         {
             Vector3 at = victim.Weak;
             victim.Flinch(GlobalPosition, at, true, Vector3.Up - Ahead);
-            Blood.Burst(at, (Vector3.Up - Ahead * 0.6f) * 2.4f, 1.5f);
+            Rpc(MethodName.GushRpc, at, (Vector3.Up - Ahead * 0.6f) * 2.4f);
             Sfx.Play(Sound.Gore, at, 0.8f);
             Auras.Burst(Blade, at, Vector3.Up - Ahead, 1.2f);
             victim.Struck.Freeze(0.12f);
@@ -1203,6 +1205,26 @@ public sealed partial class Player : CharacterBody3D
         Auras.Burst((Element)element, at, away, heavy ? 0.8f : 0.5f);
     }
 
+    /// He tears his blade out of a warlord.
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void GushRpc(Vector3 at, Vector3 push) => Blood.Burst(at, push, 1.5f);
+
+    const float GutFrom = 1.6f, GutChance = 0.5f; // times the size of a man: only what is larger has guts that long
+
+    /// Next to him something has been torn to pieces. size: how much larger than a man it was. Now and then a piece of its gut stays on
+    /// him, never two at once. His own machine rolls for it, the others are told.
+    public void Gutted(Vector3 at, float size)
+    {
+        if (!Mine || IsDown || blood.Hangs || size < GutFrom || (at - GlobalPosition).Flat().Length() > 1.5f * size + 1.5f || Chance.Value > GutChance) return;
+        Rpc(MethodName.GutRpc, Chance.Range(0, (int)BowelPlace.Neck + 1), Chance.Range(0, int.MaxValue));
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void GutRpc(int place, int seed) => blood.Hang((BowelPlace)place, seed);
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void WashRpc() => blood.Wash();
+
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void FellRpc(Vector3 push, bool cut) => rig.Fall(push, cut);
 
@@ -1256,6 +1278,7 @@ public sealed partial class Player : CharacterBody3D
         Place(at, yaw);
         Grasp(false);
         BeginRun(true);
+        Rpc(MethodName.WashRpc);
         Begin(PlayerAction.Free);
     }
 }

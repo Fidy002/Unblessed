@@ -28,6 +28,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     Footing footing;
     Cape cape;
     Corpse corpse;
+    Drenched blood; // only on players
 
     // What the body is doing. No clip means standing or moving.
     string actionClip, recoveryClip;
@@ -107,12 +108,22 @@ public sealed partial class HeroRig : Node3D, IHitStop
     string cutFor;
     static readonly Dictionary<string, CapeFit> fits = new(); // whoever wears the same pieces shares one
 
+    /// From now on blood stays on him.
+    public Drenched Bleeds()
+    {
+        AddChild(blood = new Drenched(figure, cape));
+        blood.Dress(wardrobe.Seen);
+        blood.Arm(held);
+        return blood;
+    }
+
     /// Another look, at any time. What he holds is not changed here.
     public void Wear(Look look)
     {
         if (cape == null) { wardrobe.Wear(look); return; }
         cape.Visible = Wardrobe.Worn(look).Any(p => p.Slot == Slot.Cape);
         if (wardrobe.Wear(look) || cape.Visible && cutFor != wardrobe.Outline) Fit();
+        blood?.Dress(wardrobe.Seen);
     }
 
     /// The cloak is cut and laid on him for what he has on, while he stands with his arms down.
@@ -296,6 +307,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
             Vector3 lies = chest.Position; // on a step, or beside it
             cape?.Swing(Mathf.Min(dt, 0.033f), Floor.Under(lies with { Y = at.Y }, 0.5f, 0.6f, out float under) ? under : at.Y);
             slash.Draw(dt);
+            blood?.Step(dt, at.Y);
             return;
         }
         bool still = freeze > 0f;
@@ -304,6 +316,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         wade.Step(dt);
         figure.Show();
         held.Show();
+        blood?.Step(dt, at.Y);
         Sweep(dt);
         slash.Draw(dt);
     }

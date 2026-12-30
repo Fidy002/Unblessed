@@ -53,6 +53,9 @@ public sealed partial class Cape : MeshInstance3D
     /// Metres from the middle of his chest to his back, with all he wears.
     public float Depth => fit?.Depth ?? 0.2f;
 
+    public CapeCloth Cloth => cloth;
+    public FurCollar Fur => fur ??= GetNode<FurCollar>("Fur");
+
     /// Where every point of the cloth and of the pelt is right now.
     public Vector3[] Places => System.Array.ConvertAll(cloth.Points.Concat(fur.Places).ToArray(), p => p + GlobalPosition);
 
@@ -72,8 +75,7 @@ public sealed partial class Cape : MeshInstance3D
         for (int i = 0; i < fit.Barrels.Length; i++) cloth.Bumps[i].Most = fit.Most[i];
         Weave();
         SetInstanceShaderParameter("dye", color);
-        fur = GetNode<FurCollar>("Fur");
-        fur.Grow(body, fit.Fur);
+        Fur.Grow(body, fit.Fur);
         Lay();
     }
 
