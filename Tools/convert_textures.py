@@ -1,12 +1,14 @@
 # Brings the Unity project's pictures over: stone masks become ORM pictures (occlusion, roughness, metal), and every picture
-# gets the import settings it needs. Needs Pillow and numpy.   convert_textures.py <unity Assets> <this project> [new]
+# gets the import settings it needs. Needs Pillow and numpy.   convert_textures.py <unity Assets> <this project> [new] [part of a path]
 # new: only what is not there yet.
 import sys, os, shutil, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
-unity, here, *new = sys.argv[1:]
+unity, here, *more = sys.argv[1:]
+new = 'new' in more
 A = unity + '/Art/'
+only = next((m for m in more if m != 'new'), '')  # part of a path: the rest stays as it is
 jobs = []
 
 
@@ -45,7 +47,7 @@ def copy(src, dst, **how):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(src, dst)
         settings(dst, **how)
-    jobs.append(run)
+    if only in dst: jobs.append(run)
 
 
 def orm(mask, dst, smooth=1., size=None):
@@ -61,7 +63,7 @@ def orm(mask, dst, smooth=1., size=None):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         Image.fromarray(out).save(dst)
         settings(dst)
-    jobs.append(run)
+    if only in dst: jobs.append(run)
 
 
 R, T = A + 'Ruins/Textures/', here + '/Art/Ruins/Textures/'
@@ -75,7 +77,7 @@ for n, s in dict(FortTrim=.6, Masonry=.6, Rock=.6, Statue=.6, Mud=.85, Paving=.8
                 return
             Image.fromarray(255 - np.asarray(Image.open(f'{R}{n}_Height.jpg').convert('L'))).save(f'{T}{n}_Depth.png')
             settings(f'{T}{n}_Depth.png')
-        jobs.append(deep)
+        if only in T: jobs.append(deep)
 copy(R + 'Bell_Glow.jpg', T + 'Bell_Glow.jpg')
 for n in ('Ash', 'Flame', 'Mist', 'Spark', 'Shaft'):
     copy(f'{R}{n}.png', f'{here}/Art/Effects/{n}.png', alpha=True)
@@ -96,11 +98,20 @@ for n in ('Arrow', 'Plate', 'Ring'):
     copy(f'{unity}/Resources/UI/Icons/{n}.png', f'{here}/Art/Interface/{n}.png', alpha=True)
 
 H = here + '/Art/Hero/Textures/'
-for n in ('Chest00', 'Arms00', 'Legs00', 'Hood00', 'Neck00', 'Head00', 'Hips04'):
-    src = 'C:/ComfyUI/teile/entwurf_waffenrock/' if n == 'Hips04' else A + 'Unblessed/Textures/'
+DRAFT = 'C:/ComfyUI/teile/entwurf_waffenrock/'
+for f in sorted(os.listdir(A + 'Unblessed/Textures/')) + ['Hips04_Color.jpg']:
+    if not f.endswith('_Color.jpg'):
+        continue
+    n = f[:-10]
+    src = DRAFT if n == 'Hips04' else A + 'Unblessed/Textures/'
     copy(f'{src}{n}_Color.jpg', f'{H}{n}_Color.jpg')
     copy(f'{src}{n}_Normal.jpg', f'{H}{n}_Normal.jpg', normal=True)
     orm(f'{src}{n}_Mask.png', f'{H}{n}_ORM.png')
+I = unity + '/Resources/'
+for f in sorted(os.listdir(I + 'UI/Icons/')):
+    if f.endswith('.png'):
+        copy(I + 'UI/Icons/' + f, f'{here}/Art/Interface/Icons/{f}', alpha=True, lossless=True)
+copy(I + 'Effects/BloodRim.png', here + '/Art/Interface/BloodRim.png', alpha=True, lossless=True, mips=False)
 copy(A + 'Hero/Cape_Color.png', H + 'Cape_Color.png', alpha=True)
 copy(A + 'Hero/Cape_Normal.png', H + 'Cape_Normal.png', normal=True)
 copy(A + 'Hero/Cape_Weave.png', H + 'Cape_Weave.png')
@@ -119,7 +130,7 @@ for n in ('Back', 'Body', 'BracerL', 'Cleaver', 'HeadBell', 'HeadComb', 'HeadDiv
         i = Image.open(s + 'Mask.png').getchannel('G')
         i.resize((i.width // 2, i.height // 2), Image.LANCZOS).save(f'{K}Textures/{n}_Shade.png')
         settings(f'{K}Textures/{n}_Shade.png')
-    jobs.append(shade)
+    if only in K: jobs.append(shade)
 for n in ('Bone', 'Brocade', 'Gold', 'Lattice', 'Leather', 'Skin', 'Steel', 'Wax'):
     copy(f'{A}Fiends/Stuffs/{n}.png', f'{K}Stuffs/{n}.png', fine=True)
     copy(f'{A}Fiends/Stuffs/{n}_Relief.png', f'{K}Stuffs/{n}_Relief.png', fine=True)

@@ -11,7 +11,8 @@ public sealed partial class Player : CharacterBody3D
     const float WalkTilt = 0.5f;
     const float DodgeTime = 0.55f, InvulnerableFrom = 0.03f, DodgeSafeTo = 0.38f;
     const float TapTime = 0.22f, ChargeMin = 0.2f, ChargeFull = 0.85f, GuardCounterWindow = 0.7f;
-    const float Gravity = 22f, JumpVelocity = 7.6f;
+    public const float Gravity = 22f;
+    const float JumpVelocity = 7.6f;
     const float FlaskTime = 1.1f, FlaskAt = 0.7f;
     const float SpeedUp = 55f, SlowDown = 45f, AirSteer = 10f; // metres per second, per second
     const float RollOut = 0.42f; // from here a roll flows into whatever comes next
@@ -24,7 +25,8 @@ public sealed partial class Player : CharacterBody3D
     const float HangBelow = 0.87f; // how far his feet hang under a ledge while his hands are on it, plus his chest: see ClimbUp_1m
     const float ClimbSpeed = 1.75f, ShimmySpeed = 1.5f, ClimbEase = 7f, ClimbDrain = 11f, HangDrain = 3f, GrabAfter = 0.12f;
     const float WallReach = 0.5f, WallGap = 0.08f, High = 1.9f; // how far he can grab, how close he then hangs, how tall he is
-    const float LockFrom = 45f, LockTo = 55f, StepUp = 0.45f, Wide = 0.35f;
+    const float LockFrom = 45f, LockTo = 55f, StepUp = 0.45f;
+    public const float Wide = 0.35f;
 
     static readonly Color[] accents = { Palette.WarPaints[2], Palette.WarPaints[1], Palette.WarPaints[4], Palette.WarPaints[0] };
 
@@ -109,14 +111,17 @@ public sealed partial class Player : CharacterBody3D
     public override void _Ready()
     {
         rig = GetNode<HeroRig>("Rig");
-        rig.Build(Class, Accent, GlobalPosition, Yaw);
+        rig.Build(Class, Accent, GlobalPosition, Yaw, Mine ? Wardrobe.Dress(Stash.Mine.AllWorn) : default);
+        armour = rig.Voice(Mine);
+        armour.Dress(Wardrobe.Worn(default));
         AddChild(aura = new Aura());
         Breath.Max = Class.Breath;
         daze.Limit = Class.Poise;
         Refresh();
         Blood.Prepare();
-        if (!Mine) return;
+        if (!Mine) { CallDeferred(MethodName.AskLook); return; }
         Local = this;
+        BeginRun(false);
         rig.Swept = Strike;
         AddChild(input = new PlayerInputs());
         // To try one out: --weapon=Bow
@@ -130,7 +135,9 @@ public sealed partial class Player : CharacterBody3D
     void Refresh()
     {
         Health = Class.Health;
-        Flasks = Class.Flasks;
+        Flasks = MostFlasks;
+        gifts.Rest();
+        System.Array.Fill(items, MostItems);
         NearDeath = 0f;
         downs = 0;
         skillLeft = defianceLeft = 0f;
@@ -151,6 +158,7 @@ public sealed partial class Player : CharacterBody3D
         else Follow(dt);
         if (shockIn > 0f && (shockIn -= dt) <= 0f) SendShock(MoveOf(Action)?.Shock ?? 0f);
         rig.Step(dt, GlobalPosition, Yaw);
+        armour.Step(dt, GlobalPosition);
         aura.Ailing = IsDown ? 0 : Mine ? Ails.Mask : ailing;
         aura.Step(dt, Flesh, rig.Blade, 1f, !IsDown);
         if (!IsDown) Meadow.Press(GlobalPosition, 0.45f, Velocity);
@@ -171,6 +179,7 @@ public sealed partial class Player : CharacterBody3D
     void Animate(PlayerAction now, in AttackDef def)
     {
         rig.SetDown(now == PlayerAction.Down);
+        armour.Begin(now, def.Heavy);
         shockIn = 0f;
         Vector3 at = GlobalPosition;
         float pitch = Type.Pitch;
@@ -198,6 +207,7 @@ public sealed partial class Player : CharacterBody3D
             case PlayerAction.Fall: rig.Fall(); break;
             case PlayerAction.Dodge: rig.Dodge(DodgeTime); Sfx.Play(Sound.Dodge, at, 0.5f); break;
             case PlayerAction.Flask: rig.Drink(FlaskTime); Sfx.Play(Sound.Heal, at, 0.6f); break;
+            case PlayerAction.Item: rig.Drink(ItemTime); Sfx.Play(Sound.Item, at, 0.6f); break;
             case PlayerAction.Stagger:
                 rig.Stagger(blownAway.LengthSquared() > 0.01f ? blownAway : -Ahead, blownAway.Length() > 5f, 0.5f);
                 Sfx.Play(Sound.Hurt, at);
@@ -230,10 +240,12 @@ public sealed partial class Player : CharacterBody3D
         defianceLeft -= dt;
         if (Type.Shot != null) quiver = Mathf.Min(Type.Shot.Most, quiver + dt / Type.Shot.Back);
         if (!IsDown) Mana = Mathf.Min(Class.Mana, Mana + Class.ManaBack * dt);
+        OilLeft = Mathf.Max(0f, OilLeft - dt);
         daze.Tick(dt);
+        gifts.Tick(dt);
         Ail(dt);
         if (Target != null && (!IsInstanceValid(Target) || !Target.IsAlive || Target.GlobalPosition.DistanceTo(GlobalPosition) > LockTo)) Target = null;
-        if (Target == null && locking) Target = Foe.Nearest(GlobalPosition, LockFrom);
+        if (Target == null && locking) Target = Foe.Nearest(GlobalPosition, LockFrom, true);
         if (Target == null || !Target.Exposes(Aimed)) Aimed = Spot.Body;
         rig.Goal = Focus != null && Aimed != Spot.Body ? HurtBody.Nearest(Target.Part(Aimed), GlobalPosition) : null;
         if (grazed != null && (grazedLeft -= dt) <= 0f) SettleGraze();
@@ -242,7 +254,7 @@ public sealed partial class Player : CharacterBody3D
         Vector3 velocity = Act(wish, stick, dt);
         if (PlayerMoves.IsAttack(Action)) rig.Keep(actionTime);
         // His own steps gather and lose speed; moves that carry him set it outright.
-        if (Action is PlayerAction.Free or PlayerAction.Flask or PlayerAction.Draw or PlayerAction.Loose or PlayerAction.Reload || velocity == Vector3.Zero)
+        if (Action is PlayerAction.Free or PlayerAction.Flask or PlayerAction.Item or PlayerAction.Draw or PlayerAction.Loose or PlayerAction.Reload || velocity == Vector3.Zero)
             velocity = pace = pace.MoveToward(velocity, (velocity.LengthSquared() > pace.LengthSquared() ? SpeedUp : SlowDown) * dt);
         else pace = PlayerMoves.IsAttack(Action) ? Vector3.Zero : velocity;
         if (Rooted && IsOnFloor() && Action is not (PlayerAction.Dodge or PlayerAction.Finisher or PlayerAction.Jump)) velocity = pace = Vector3.Zero;
@@ -261,7 +273,7 @@ public sealed partial class Player : CharacterBody3D
     bool Rooted => Ails.Has(Element.Thorn);
 
     void SpendMana(float amount) => Mana = Mathf.Max(0f, Mana - amount);
-    void Charge(float damage) => UltimateCharge = Mathf.Min(1f, UltimateCharge + damage / Class.UltimateAfter);
+    void Charge(float damage) => Fill(damage / Class.UltimateAfter);
 
     void Ail(float dt)
     {
@@ -269,8 +281,8 @@ public sealed partial class Player : CharacterBody3D
         if (IsDown) Ails.Clear();
         if (Mana <= 0f) drained = true;
         else if (Mana >= HeavyMana * 2f) drained = false; // not on and off with every drop
-        Imbue(drained ? Element.None : chosen);
-        if (Ails.Has(Element.Fire) && Health > 1f) Health = Mathf.Max(1f, Health - Elements.BurnPlayer * dt);
+        Imbue(OilLeft > 0f ? Element.Fire : drained ? Element.None : chosen);
+        if (Ails.Has(Element.Fire) && Health > 1f && !Unhurt) Health = Mathf.Max(1f, Health - Elements.BurnPlayer * dt);
     }
 
     void Imbue(Element now)
@@ -281,7 +293,7 @@ public sealed partial class Player : CharacterBody3D
     }
 
     /// It fills him, by so much. Returns the health it takes at once, if this was the blow with which blood breaks out.
-    float Soak(Element e, float amount) => Ails.Add(e, amount * Elements.Soaks(e, Blade)) && e == Element.Blood ? Elements.BleedPlayer : 0f;
+    float Soak(Element e, float amount) => Ails.Add(e, amount * Elements.Soaks(e, Blade) * Firm) && e == Element.Blood ? Elements.BleedPlayer : 0f;
 
     /// The next one he has taken from a warlord, and after the last of them plain steel.
     void SwitchBlade()
@@ -342,7 +354,8 @@ public sealed partial class Player : CharacterBody3D
             Auras.Burst(Blade, at, Vector3.Up - Ahead, 1.2f);
             victim.Struck.Freeze(0.12f);
             Jar(0.12f, 1f);
-            victim.TakeHit(attack.Damage * Class.Strength, true, Spot.Body, GlobalPosition, at, Blade, 0.5f, Type.Force);
+            victim.TakeHit(BlowOn(victim, attack.Damage * Class.Strength, true, Spot.Body), true, Spot.Body, GlobalPosition, at, Blade, 0.5f * gifts.Feeds(Blade), Type.Force);
+            MendAll(Gains.Value(BoonKind.FinishMends), true);
         }
         if (actionTime >= attack.Duration) { Begin(PlayerAction.Free); return Vector3.Zero; }
         if (!lives || actionTime > attack.Windup) return Vector3.Zero;
@@ -413,7 +426,7 @@ public sealed partial class Player : CharacterBody3D
     /// Holding jump only holds on. The left stick alone says where he climbs: up is up, down is down, sideways is sideways.
     void ClingStep(Vector2 stick, float dt)
     {
-        Breath.Take((stick.LengthSquared() > 0.04f ? ClimbDrain : HangDrain) * dt, 0.6f);
+        Breath.Take((stick.LengthSquared() > 0.04f ? ClimbDrain : HangDrain) * (1f - Gains.Share(BoonKind.Climber)) * dt, 0.6f);
         winded = Breath.Spent;
         Vector3 at = GlobalPosition;
         if (!input.Held("jump") || winded || !(Grip(at + Vector3.Up, Ahead, WallReach + 0.2f, out Vector3 wall, out Vector3 normal) || Grip(at + Vector3.Up * 0.4f, Ahead, WallReach + 0.2f, out wall, out normal)))
@@ -520,6 +533,8 @@ public sealed partial class Player : CharacterBody3D
         if (input.Pressed("jump")) Buffer(PlayerAction.Jump);
         if (input.Pressed("flask")) { wantsMana = false; Buffer(PlayerAction.Flask); }
         if (input.Pressed("mana_flask")) { wantsMana = true; Buffer(PlayerAction.Flask); }
+        if (input.Pressed("item_left")) { wantedItem = PlayerItem.EmberOil; Buffer(PlayerAction.Item); }
+        if (input.Pressed("item_right")) { wantedItem = PlayerItem.GraveSalt; Buffer(PlayerAction.Item); }
         if (input.Pressed("surge") && wish.LengthSquared() > 0.04f) surging = true;
         if (!input.Pressed("lock_on")) return;
         if (Target != null) { locking = false; Target = null; return; } // and the view stays where it is
@@ -607,6 +622,7 @@ public sealed partial class Player : CharacterBody3D
                 return travel;
 
             case PlayerAction.Dodge:
+                if (Breakable.Underfoot(GlobalPosition, Wide + 0.35f) is Breakable crate) Director.Instance.Smash(crate, GlobalPosition - travel, false);
                 if (actionTime >= RollOut && TryBuffered(wish)) return Started();
                 if (actionTime >= DodgeTime || actionTime >= RollOut && wish.LengthSquared() > 0.1f) Begin(PlayerAction.Free);
                 return travel * (Class.Roll * Mathx.Clamp01(1.25f - actionTime / DodgeTime));
@@ -616,9 +632,14 @@ public sealed partial class Player : CharacterBody3D
                 {
                     applied = true;
                     if (drinksMana) { ManaFlasks--; Mana = Mathf.Min(Class.Mana, Mana + Class.ManaFlaskGives); }
-                    else { Flasks--; Health = Mathf.Min(Class.Health, Health + Class.FlaskHeals); }
+                    else { Flasks--; Mend(Class.FlaskHeals * (Gains.Has(BoonKind.SmallSips) ? Boons.SipShare : 1f)); MendAll(Gains.Value(BoonKind.SharedFlask), false); }
                 }
                 if (actionTime >= FlaskTime) Begin(PlayerAction.Free);
+                return wish * (Gains.Has(BoonKind.RunningSips) && !Rooted ? Class.Run : 1.4f);
+
+            case PlayerAction.Item:
+                if (!applied && actionTime >= ItemAt) UseItem();
+                if (actionTime >= ItemTime) Begin(PlayerAction.Free);
                 return wish * 1.4f;
 
             case PlayerAction.Stagger:
@@ -652,7 +673,8 @@ public sealed partial class Player : CharacterBody3D
     {
         float tilt = wish.Length();
         float haste = Ails.Has(Element.Frost) ? Elements.Slow : 1f;
-        guarding = Type.Shot == null && input.Held("guard") && !input.Held("event") && Breath.Ready;
+        bool guards = Type.Shot == null && input.Held("guard") && !input.Held("event") && Breath.Ready;
+        if (guards != guarding) gifts.Guards(guarding = guards);
         rig.SetBlocking(guarding);
         bool canRun = tilt > 0.2f && Breath.Ready && !guarding && !Sighting;
         surging &= canRun;
@@ -680,12 +702,13 @@ public sealed partial class Player : CharacterBody3D
     {
         if (bufferLeft <= 0f) return false;
         PlayerAction next = buffered;
-        if (PlayerMoves.IsAirborne(Action) && next is not (PlayerAction.JumpAttack or PlayerAction.Draw)) return false;
+        if (PlayerMoves.IsAirborne(Action) && next is not (PlayerAction.JumpAttack or PlayerAction.Item or PlayerAction.Draw)) return false;
         bool possible = next switch
         {
             PlayerAction.Flask => wantsMana ? ManaFlasks > 0 && Mana < Class.Mana : Flasks > 0 && Health < Class.Health,
             PlayerAction.Defiance => Class.Defiance != null && defianceLeft <= 0f && Mana >= Class.Defiance.Mana,
             PlayerAction.Ultimate => Class.Ultimate != null && UltimateCharge >= 1f && Mana >= Class.Ultimate.Mana,
+            PlayerAction.Item => Count(wantedItem) > 0,
             PlayerAction.Finisher => Finishable != null && IsOnFloor(),
             PlayerAction.Jump => !Rooted,
             PlayerAction.Skill => Class.Skill != null && skillLeft <= 0f && Mana >= Class.Skill.Mana && (Type.Shot == null || Arrows > 0),
@@ -693,9 +716,14 @@ public sealed partial class Player : CharacterBody3D
             PlayerAction.Charge => true,
             _ => !PlayerMoves.IsAttack(next) || MoveOf(next) != null
         };
-        if (!possible) { bufferLeft = 0f; return false; }
+        if (!possible)
+        {
+            bufferLeft = 0f;
+            if (Class.Of(next) is Ability art && Mana < art.Mana) DryAt = Clock.Now;
+            return false;
+        }
         if (next is PlayerAction.Draw or PlayerAction.Skill && Type.Shot is { Reload: > 0f } && !loaded) next = PlayerAction.Reload;
-        if (!Breath.Pay(Cost(next))) return false;
+        if (!Breath.Pay(gifts.Cost(next, Cost(next)))) { RefusedAt = Clock.Now; return false; }
         bufferLeft = 0f;
         switch (next)
         {
@@ -711,9 +739,10 @@ public sealed partial class Player : CharacterBody3D
             case PlayerAction.Charge when Action == PlayerAction.Heavy: next = PlayerAction.Heavy2; break;
             case PlayerAction.GuardCounter: counterLeft = 0f; break;
             case PlayerAction.Skill: skillLeft = Class.Skill.Cooldown; SpendMana(Class.Skill.Mana); break;
-            case PlayerAction.Defiance: defianceLeft = Class.Defiance.Cooldown; SpendMana(Class.Defiance.Mana); break;
+            case PlayerAction.Defiance: defianceLeft = Class.Defiance.Cooldown - Gains.Value(BoonKind.QuickDefiance); SpendMana(Class.Defiance.Mana); break;
             case PlayerAction.Ultimate: UltimateCharge = 0f; SpendMana(Class.Ultimate.Mana); break;
             case PlayerAction.Finisher: victim = Finishable; break;
+            case PlayerAction.Item: usedItem = wantedItem; break;
             case PlayerAction.Flask: drinksMana = wantsMana; break;
             case PlayerAction.Jump:
                 travel = wish * (surging || dashing ? Class.Sprint : Class.Run);
@@ -724,6 +753,7 @@ public sealed partial class Player : CharacterBody3D
                 Yaw = Mathx.YawOf(travel);
                 if (Rooted) { Ails.End(Element.Thorn); travel *= Elements.TornRoll; } // it costs him most of the way
                 Ails.Shorten(Element.Fire, Elements.RollQuenches);
+                if (Gains.Has(BoonKind.Shed)) Ails.Clear();
                 break;
         }
         Begin(next);
@@ -735,16 +765,20 @@ public sealed partial class Player : CharacterBody3D
         SettleGraze();
         if (PlayerMoves.IsAttack(Action)) { lastBlow = Action; blowOver = Clock.Now; }
         if (next is PlayerAction.Stagger or PlayerAction.Stunned or PlayerAction.Down) lastBlow = PlayerAction.Free; // thrown out of the row
+        if (Action == PlayerAction.Dodge) gifts.Rolled();
+        if (next == PlayerAction.Dodge) gifts.Rolls();
+        if (Action is PlayerAction.Cling or PlayerAction.Climb) gifts.Climbed();
+        if (PlayerMoves.IsAttack(next) || next == PlayerAction.Finisher) gifts.Strikes(next, false);
         actionTime = 0f;
         applied = false;
         struck.Clear();
-        attack = BlowOf(next);
+        attack = Empowered(next);
         if (PlayerMoves.IsAttack(next))
         {
             carried = Mathx.Clamp(pace.Flat(), 5f) * 0.6f;
             if (attack.Lunge > 0f) attack = attack.Stepping(StepFor(attack.Lunge));
         }
-        if (next != PlayerAction.Free) { guarding = false; rig.SetBlocking(false); }
+        if (next != PlayerAction.Free && guarding) { gifts.Guards(guarding = false); rig.SetBlocking(false); }
         if (next == PlayerAction.Finisher) victim?.Seize(attack.Duration + 0.2f);
         Action = next;
         Animate(next, attack);
@@ -813,12 +847,19 @@ public sealed partial class Player : CharacterBody3D
             if (blade.Touches(foe.Flesh, thick, out Vector3 at)) Wound(foe, at, foe.SpotAt(at));
         }
 
-        Bell bell = Arena.Current?.Bell;
+        // Things that break: several may be in the way.
+        while (Breakable.Struck(blade, thick, GlobalPosition) is Breakable thing)
+        {
+            Director.Instance.Smash(thing, GlobalPosition, attack.Heavy);
+            if (thing.Hard) Jar(0.07f, 0.4f);
+        }
+
+        Bell bell = Arena.Nearest(GlobalPosition)?.Bell;
         if (bell != null && !struck.Contains(bell) && Meets(blade, bell.Bronze, out Vector3 dent))
         {
             struck.Add(bell);
             Jar(attack.Heavy ? 0.2f : 0.11f, attack.Heavy ? 1.1f : 0.55f);
-            Director.Instance.StrikeBell(GlobalPosition, dent, attack.Heavy);
+            Director.Instance.StrikeBell(bell, GlobalPosition, dent, attack.Heavy);
         }
 
         // Fallen allies are raised the hard way.
@@ -835,7 +876,7 @@ public sealed partial class Player : CharacterBody3D
     void Rouse(Player ally)
     {
         struck.Add(ally);
-        ally.RpcId(ally.Peer, MethodName.BeatAwakeRpc, attack.Damage);
+        ally.RpcId(ally.Peer, MethodName.BeatAwakeRpc, attack.Damage * (1f + Gains.Share(BoonKind.Rouser)));
         Impact(ally.GlobalPosition, ally.rig);
     }
 
@@ -873,6 +914,7 @@ public sealed partial class Player : CharacterBody3D
         if (Action == PlayerAction.JumpAttack) damage *= 1f + Mathf.Clamp(0.3f * (apex - foe.GlobalPosition.Y - 1.5f), 0f, 1f);
         Deal(foe, at, spot, damage, attack.Heavy, Blade, Type.ForceOf(Action), Ahead);
         if (Action == PlayerAction.Bash && Type.Shot != null) quiver = Mathf.Min(Type.Shot.Most, quiver + Type.Shot.PerBash);
+        Mend(3f * Power(Strength.Bloodthirsty) + (Action == PlayerAction.GuardCounter ? Gains.Value(BoonKind.CounterMends) : 0f));
         if (Action != PlayerAction.Ultimate) Charge(attack.Damage);
         Impact(at, foe.Struck);
     }
@@ -881,9 +923,9 @@ public sealed partial class Player : CharacterBody3D
     void Deal(Foe foe, Vector3 at, Spot spot, float damage, bool heavy, Element element, Force force, Vector3 way)
     {
         foe.Flinch(GlobalPosition, at, heavy, way);
-        foe.TakeHit(damage, heavy, spot, GlobalPosition, at, element, 1f, force);
+        foe.TakeHit(BlowOn(foe, damage, heavy, spot), heavy, spot, GlobalPosition, at, element, (OilLeft > 0f ? Elements.ByOil : 1f) * gifts.Feeds(element), force);
         Auras.Burst(element, at, way, heavy ? 0.8f : 0.45f);
-        if (element < Element.None) SpendMana(heavy ? HeavyMana : LightMana);
+        if (element < Element.None && OilLeft <= 0f) SpendMana(heavy ? HeavyMana : LightMana); // the oil burns by itself
     }
 
     void Impact(Vector3 at, IHitStop other)
@@ -909,13 +951,21 @@ public sealed partial class Player : CharacterBody3D
     /// element: what it carries. soak: how much of its damage fills him with it.
     public bool TakeBlow(in AttackDef blow, bool cuts, Vector3 from, Vector3 at, Element element, float soak)
     {
-        if (!Mine || IsDown || Invulnerable) return false;
+        if (!Mine || IsDown) return false;
+        if (Invulnerable)
+        {
+            if (!IsRolling || !gifts.Evades()) return false;
+            Breath.Give(Gains.Value(BoonKind.NarrowBreath));
+            Fill(Gains.Share(BoonKind.NarrowArt));
+            return false;
+        }
         Vector3 toAttacker = (from - GlobalPosition).Flat();
-        float damage = blow.Damage * Elements.Hurts(element, Blade);
+        float damage = Unhurt ? 0f : blow.Damage * Mathf.Pow(0.85f, Power(Strength.Ironhide)) * Elements.Hurts(element, Blade) * Sheltered();
         bool stunned = Action == PlayerAction.Stunned, broken = false;
         if (guarding && Mathx.Angle(Ahead, toAttacker) < 75f)
         {
-            Breath.Take(damage * (Both || Type.Hands == Hands.One ? Type.GuardBoth : Type.Guard) * (blow.Heavy ? 1.5f : 1f), 0.8f);
+            if (!gifts.Blocks(damage)) Breath.Take(damage * (Both || Type.Hands == Hands.One ? Type.GuardBoth : Type.Guard) * (blow.Heavy ? 1.5f : 1f) * Firm, 0.8f);
+            Fill(Gains.Share(BoonKind.GuardArt));
             counterLeft = GuardCounterWindow;
             Rpc(MethodName.BlockedRpc, at, toAttacker, blow.Heavy);
             PlayerCamera.Instance?.Kick(0.25f);
@@ -934,6 +984,7 @@ public sealed partial class Player : CharacterBody3D
         Vector3 away = -toAttacker.Normalized();
         Rpc(MethodName.BledRpc, at, away, blow.Heavy, (int)element);
         held = 0f;
+        if (Health <= 0f && gifts.Withstands()) Health = 1f;
         if (Health <= 0f)
         {
             NearDeath = NearDeathFirst + NearDeathStep * downs++;
@@ -943,7 +994,7 @@ public sealed partial class Player : CharacterBody3D
             return true;
         }
         if (stunned) { rig.Flinch(away, 18f); return true; } // it neither wakes him nor starts anew
-        bool full = daze.Add(damage * (blow.Heavy ? DazeHeavy : DazeLight));
+        bool full = daze.Add(damage * (blow.Heavy ? DazeHeavy : DazeLight) * Firm);
         if (full || broken)
         {
             daze.Clear();
@@ -1014,6 +1065,7 @@ public sealed partial class Player : CharacterBody3D
         Action = (PlayerAction)action;
         actionTime = 0f;
         Animate(Action, BlowOf(Action));
+        if (IsDown) Local?.gifts.AllyFell();
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -1045,24 +1097,30 @@ public sealed partial class Player : CharacterBody3D
         Begin(PlayerAction.Free);
     }
 
-    /// The host sets everybody back to the start.
-    [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    public void StartOverRpc()
+    /// Something throws him into the air. velocity: metres per second. False: he cannot be thrown just now.
+    public bool Launch(Vector3 velocity)
     {
-        int by = Multiplayer.GetRemoteSenderId();
-        if (!Mine || by > 1) return;
-        (Vector3 at, float yaw) = Arena.Current.StartOf(Number);
+        if (!Mine || fall > 5f || Action is PlayerAction.Down or PlayerAction.Stunned or PlayerAction.Finisher or PlayerAction.Climb or PlayerAction.Cling) return false;
+        travel = pace = velocity.Flat();
+        Begin(PlayerAction.Jump);
+        fall = velocity.Y;
+        bufferLeft = 0f;
+        if (travel.LengthSquared() > 0.01f) Yaw = Mathx.YawOf(travel);
+        return true;
+    }
+
+    /// A new run: to the fire where every one of them begins, with nothing gained yet. On his own machine.
+    public void StartOver()
+    {
+        (Vector3 at, float yaw) = World.Instance.StartOf(Number);
         GlobalPosition = at;
         Yaw = yaw;
         fall = 0f;
         pace = travel = blownAway = Vector3.Zero;
         Target = null;
         locking = true;
-        chosen = Element.None;
-        System.Array.Clear(elements);
-        UltimateCharge = 0f;
         Grasp(false);
-        Refresh();
+        BeginRun(true);
         Begin(PlayerAction.Free);
         PlayerCamera.Instance?.Face(yaw);
     }

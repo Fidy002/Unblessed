@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Arenas/Chapel/Soil.glb" id="1"]
+
+[node name="Soil" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]

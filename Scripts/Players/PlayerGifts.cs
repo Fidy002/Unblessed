@@ -1,0 +1,163 @@
+using System;
+using Godot;
+
+namespace Unblessed;
+
+/// What he brings along and what he takes on the way: the boons of all he wears, the powers of slain warlords, oil and salt.
+/// What a boon does stands in PlayerBoons, its numbers in Boons.
+public sealed partial class Player
+{
+    const float ItemTime = 0.7f, ItemAt = 0.4f, OilTime = 25f;
+    public const int MostItems = 2;
+
+    /// For trying things out: blows are felt, but cost nothing.
+    public static bool Unhurt { get; set; }
+
+    /// What he wears, and what all of it gives him, on every machine: some of it helps those beside him.
+    public Look Worn { get; private set; }
+    public BoonSet Gains { get; private set; }
+
+    // Only true on his own machine.
+    readonly PlayerBoons gifts = new();
+    readonly int[] powers = new int[TraitText.StrengthCount], items = new int[Enum.GetValues<PlayerItem>().Length];
+    PlayerItem wantedItem, usedItem;
+    ArmourVoice armour;
+
+    public int Power(Strength s) => powers[(int)s];
+    public int Count(PlayerItem item) => items[(int)item];
+    public float OilLeft { get; private set; }
+    public float DefianceLeft => Mathf.Max(0f, defianceLeft);
+    /// When he last wanted to do something and had no breath for it, or no mana.
+    public float RefusedAt { get; private set; } = -10f;
+    public float DryAt { get; private set; } = -10f;
+    /// How close he is to being stunned, 0 to 1.
+    public float Dazed => daze.Share;
+    int MostFlasks => Class.Flasks + (Gains.Has(BoonKind.SmallSips) ? 1 : 0);
+
+    // ---------- the start of a hunt ----------
+
+    /// Fresh body, no powers, and whatever he has put on. tell: the others already have him before them.
+    void BeginRun(bool tell)
+    {
+        Array.Clear(powers);
+        Array.Clear(elements);
+        chosen = Element.None;
+        Breath.Max = Class.Breath;
+        UltimateCharge = OilLeft = 0f;
+        Gains = gifts.Set = Stash.Mine.Gained;
+        gifts.Begin();
+        GainElement(gifts.Birthmark());
+        if (Gains.Has(BoonKind.OldPower)) GainPower((Strength)Chance.Range(0, TraitText.StrengthCount));
+        PutOn(Wardrobe.Dress(Stash.Mine.AllWorn));
+        if (tell) Rpc(MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second);
+        Refresh();
+    }
+
+    void PutOn(Look look)
+    {
+        Worn = look;
+        rig.Wear(look);
+        armour.Dress(Wardrobe.Worn(look));
+    }
+
+    /// Whoever has just made him asks what he looks like.
+    void AskLook() => RpcId(Peer, MethodName.AskLookRpc);
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void AskLookRpc()
+    {
+        if (Mine) RpcId(Multiplayer.GetRemoteSenderId(), MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void LookRpc(long[] look, long first, long second)
+    {
+        Gains = new BoonSet(first, second);
+        PutOn(Unblessed.Look.From(look));
+    }
+
+    // ---------- powers ----------
+
+    /// From a slain warlord. Some items take it twice.
+    public void TakePower(Strength power)
+    {
+        GainPower(power);
+        if (Chance.Value < Gains.Share(BoonKind.TwicePower)) GainPower(power);
+    }
+
+    void GainPower(Strength power)
+    {
+        powers[(int)power]++;
+        Breath.Max = Class.Breath + 20f * Power(Strength.Relentless);
+    }
+
+    /// Times what unsettles him.
+    float Firm => Mathf.Pow(0.67f, Power(Strength.Unshakable));
+
+    /// The blow of this move, with what his powers make of it.
+    AttackDef Empowered(PlayerAction a)
+    {
+        AttackDef d = BlowOf(a);
+        float tempo = 1f / (1f + 0.12f * Power(Strength.Frenzied)), thunder = d.Heavy ? Power(Strength.Thunderous) : 0f;
+        return PlayerMoves.IsAttack(a)
+            ? new AttackDef(d.Swing, d.Windup * tempo, d.Active, d.Recovery * tempo, d.Damage * (1f + 0.2f * thunder), d.Lunge, d.Heavy, d.Shock * (1f + 0.15f * thunder), 0.2f * thunder)
+            : d;
+    }
+
+    // ---------- his blows and those he takes ----------
+
+    /// The damage of a blow, with everything his items add to it against this foe.
+    float BlowOn(Foe foe, float damage, bool heavy, Spot spot)
+    {
+        int carries = 0;
+        foreach (int count in powers) carries += count;
+        return gifts.Hits(damage, heavy, foe, spot, gifts.Move, Health / Class.Health, Ails.Mask != 0, carries, All.Exists(Beside));
+    }
+
+    /// On his feet, and near him.
+    bool Beside(Player other) => other != this && !other.IsDown && other.GlobalPosition.DistanceTo(GlobalPosition) < Boons.Beside;
+
+    /// Times the damage he takes: his own bargains, and the best shelter one of the others gives him.
+    float Sheltered()
+    {
+        float shelter = 0f;
+        foreach (Player p in All) if (Beside(p)) shelter = Mathf.Max(shelter, p.Gains.Share(BoonKind.Shelter));
+        return gifts.Hurts * (1f - shelter);
+    }
+
+    void Fill(float share) => UltimateCharge = Mathf.Min(1f, UltimateCharge + share);
+
+    void Mend(float amount) { if (amount > 0f && !IsDown) Health = Mathf.Min(Class.Health, Health + amount); }
+
+    /// The others beside him, and he himself if he is meant as well.
+    void MendAll(float amount, bool himself)
+    {
+        if (amount <= 0f) return;
+        if (himself) Mend(amount);
+        foreach (Player p in All) if (Beside(p)) p.RpcId(p.Peer, MethodName.MendRpc, amount);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void MendRpc(float amount) { if (Mine) Mend(amount); }
+
+    /// The bells of this hunt are heard by everybody.
+    public void BellCalled()
+    {
+        gifts.BellCalled();
+        Fill(Gains.Share(BoonKind.TollArt));
+    }
+
+    // ---------- oil and salt ----------
+
+    void UseItem()
+    {
+        applied = true;
+        items[(int)usedItem]--;
+        if (usedItem == PlayerItem.EmberOil) { OilLeft = OilTime + Gains.Value(BoonKind.LongOil); return; }
+        Breath.Fill();
+        defianceLeft = 0f;
+        if (!Gains.Has(BoonKind.SaltMends)) return;
+        Mend(Gains.Value(BoonKind.SaltMends));
+        Ails.Clear();
+    }
+}

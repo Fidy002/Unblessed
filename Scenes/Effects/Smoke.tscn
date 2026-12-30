@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://Art/Effects/Mist.png" id="1"]
+
+[sub_resource type="Gradient" id="Gradient_1"]
+offsets = PackedFloat32Array(0, 0.12, 0.6, 1)
+colors = PackedColorArray(1, 0.72, 0.5, 0, 1, 0.76, 0.56, 1, 1, 1, 1, 0.88, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_2"]
+gradient = SubResource("Gradient_1")
+
+[sub_resource type="Curve" id="Curve_3"]
+_limits = [0.0, 3.0, 0.0, 1.0]
+_data = [Vector2(0, 0.5), 0.0, 1.9, 0, 1, Vector2(1, 2.4), 1.9, 0.0, 1, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_4"]
+curve = SubResource("Curve_3")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_5"]
+emission_shape = 1
+emission_sphere_radius = 0.4
+direction = Vector3(0, 1, 0)
+spread = 7
+initial_velocity_min = 1.1
+initial_velocity_max = 1.7
+gravity = Vector3(-0.16, 0, 0)
+angle_min = 0
+angle_max = 360
+scale_min = 2
+scale_max = 3.2
+scale_curve = SubResource("CurveTexture_4")
+color = Color(0.11, 0.09, 0.085, 0.55)
+color_ramp = SubResource("GradientTexture1D_2")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+billboard_mode = 3
+billboard_keep_scale = true
+proximity_fade_enabled = true
+proximity_fade_distance = 1.5
+
+[sub_resource type="QuadMesh" id="QuadMesh_7"]
+material = SubResource("StandardMaterial3D_6")
+
+[node name="Smoke" type="GPUParticles3D"]
+cast_shadow = 0
+amount = 29
+lifetime = 9
+randomness = 0.3
+preprocess = 9
+visibility_aabb = AABB(-18, -4, -8, 26, 30, 16)
+process_material = SubResource("ParticleProcessMaterial_5")
+draw_pass_1 = SubResource("QuadMesh_7")
