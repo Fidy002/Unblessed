@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://Art/Effects/Ash.png" id="1"]
+
+[sub_resource type="Gradient" id="Colours"]
+offsets = PackedFloat32Array(0, 0.2, 0.75, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.8, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="Fade"]
+gradient = SubResource("Colours")
+
+[sub_resource type="ParticleProcessMaterial" id="Way"]
+emission_shape = 3
+emission_box_extents = Vector3(15, 5, 15)
+direction = Vector3(0, -1, 0)
+spread = 30.0
+initial_velocity_min = 0.15
+initial_velocity_max = 0.3
+gravity = Vector3(0, -0.03, 0)
+angle_min = -180.0
+angle_max = 180.0
+scale_min = 0.012
+scale_max = 0.03
+color = Color(0.28, 0.27, 0.12, 0.8)
+color_ramp = SubResource("Fade")
+turbulence_enabled = true
+turbulence_noise_strength = 0.7
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.08
+
+[sub_resource type="StandardMaterial3D" id="Look"]
+transparency = 1
+shading_mode = 1
+diffuse_mode = 2
+specular_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Flake"]
+material = SubResource("Look")
+
+[node name="DriftForest" type="GPUParticles3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+cast_shadow = 0
+emitting = false
+amount = 90
+lifetime = 12.0
+randomness = 0.3
+visibility_aabb = AABB(-24, -14, -24, 48, 28, 48)
+process_material = SubResource("Way")
+draw_pass_1 = SubResource("Flake")
