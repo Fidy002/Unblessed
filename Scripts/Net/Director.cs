@@ -178,7 +178,7 @@ public sealed partial class Director : Node
     {
         Godot.Collections.Array say = told.AsGodotArray();
         var warlord = new Warlord { Name = "Warlord" + say[0].AsInt32() };
-        warlord.Prepare(say[0].AsInt32(), say[1].AsInt32(), say[2].AsInt32(), say[3].AsVector3(), say[4].AsSingle(), say[5].AsInt32(), say[6].AsBool());
+        warlord.Prepare(say[0].AsInt32(), say[1].AsInt32(), say[2].AsInt32(), say[3].AsVector3(), say[4].AsSingle(), say[5].AsInt32(), say[6].AsBool(), say.Count > 7 ? say[7].AsInt32() : 0);
         return warlord;
     }
 
@@ -234,7 +234,19 @@ public sealed partial class Director : Node
     }
 
     /// For practice: this one, there, whoever else is about.
-    public void Call(int seed, int tier, Vector3 at, float yaw) => foes.Spawn(new Godot.Collections.Array { seed, tier, 1, at, yaw, Arena.Nearest(at) is Arena near && near.Holds(at) ? near.Number : -1, false });
+    public void Call(int seed, int tier, Vector3 at, float yaw) => Put(seed, tier, at, yaw, Arena.Nearest(at) is Arena near && near.Holds(at) ? near.Number : -1, false);
+
+    /// Host. This one, and what it rides, if it does.
+    void Put(int seed, int tier, Vector3 at, float yaw, int arena, bool waits)
+    {
+        int mount = 0;
+        if (WarlordGenome.Create(seed, tier).Breed.Type is { Mount: not "" } rider && BodyType.Called(rider.Mount) is BodyType beast)
+        {
+            mount = WarlordGenome.Find(NewSeed(), tier, beast.Kind, null);
+            foes.Spawn(new Godot.Collections.Array { mount, tier, 1, at, yaw, arena, waits });
+        }
+        foes.Spawn(new Godot.Collections.Array { seed, tier, 1, at, yaw, arena, waits, mount });
+    }
 
     /// Host, for the training ground: the sandbag, there.
     public void Hang(Vector3 at, float yaw) => foes.Spawn(new Vector4(at.X, at.Y, at.Z, yaw));
@@ -294,10 +306,10 @@ public sealed partial class Director : Node
         {
             int second = WarlordGenome.Find(NewSeed(), tier, with, null);
             Vector3 aside = Mathx.Way(yaw + 90f) * (0.5f * (first.Breed.Radius(first) + Breed.Of(with).Radius(WarlordGenome.Create(second, tier))) + 1.5f);
-            foes.Spawn(new Godot.Collections.Array { second, tier, 1, at - aside, yaw, arena.Number, true });
+            Put(second, tier, at - aside, yaw, arena.Number, true);
             at += aside;
         }
-        foes.Spawn(new Godot.Collections.Array { tried, tier, 1, at, yaw, arena.Number, true });
+        Put(tried, tier, at, yaw, arena.Number, true);
         tried = 0;
         searched = 0f;
     }

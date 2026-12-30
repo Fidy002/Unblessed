@@ -1,0 +1,169 @@
+[gd_resource type="Resource" script_class="BodyType" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/BodyPart.cs" id="1_khrwr"]
+[ext_resource type="Script" path="res://Scripts/Data/BodyGrip.cs" id="2_5sadr"]
+[ext_resource type="Script" path="res://Scripts/Data/BodyLeg.cs" id="3_h68m5"]
+[ext_resource type="PackedScene" path="res://Art/Trials/TrialWinged.tscn" id="4_vd8cw"]
+[ext_resource type="Resource" path="res://Data/Movesets/TrialWinged.tres" id="5_8vs4m"]
+[ext_resource type="Script" path="res://Scripts/Data/BodyType.cs" id="6_g84xi"]
+
+[sub_resource type="Resource" id="Resource_laftp"]
+script = ExtResource("1_khrwr")
+From = "thigh_l"
+To = "Head"
+Radius = 0.16
+Beyond = 0.8
+Core = true
+
+[sub_resource type="Resource" id="Resource_3x1qa"]
+script = ExtResource("1_khrwr")
+From = "thigh_r"
+To = "Head"
+Radius = 0.16
+Beyond = 0.8
+Core = true
+
+[sub_resource type="Resource" id="Resource_kvhdp"]
+script = ExtResource("1_khrwr")
+From = "neck_01"
+To = "Head"
+Radius = 0.13
+Beyond = 2.1
+Spot = 1
+
+[sub_resource type="Resource" id="Resource_m665x"]
+script = ExtResource("1_khrwr")
+From = "thigh_l"
+To = "calf_l"
+Radius = 0.1
+
+[sub_resource type="Resource" id="Resource_mta2i"]
+script = ExtResource("1_khrwr")
+From = "thigh_r"
+To = "calf_r"
+Radius = 0.1
+
+[sub_resource type="Resource" id="Resource_78j8u"]
+script = ExtResource("1_khrwr")
+From = "calf_l"
+To = "foot_l"
+Radius = 0.08
+Spot = 2
+
+[sub_resource type="Resource" id="Resource_i6dqx"]
+script = ExtResource("1_khrwr")
+From = "calf_r"
+To = "foot_r"
+Radius = 0.08
+Spot = 2
+
+[sub_resource type="Resource" id="Resource_nebfl"]
+script = ExtResource("1_khrwr")
+From = "upperarm_l"
+To = "lowerarm_l"
+Radius = 0.08
+
+[sub_resource type="Resource" id="Resource_c86xo"]
+script = ExtResource("1_khrwr")
+From = "upperarm_r"
+To = "lowerarm_r"
+Radius = 0.08
+
+[sub_resource type="Resource" id="Resource_mg86o"]
+script = ExtResource("2_5sadr")
+Name = "right"
+Bone = "hand_r"
+
+[sub_resource type="Resource" id="Resource_gge54"]
+script = ExtResource("2_5sadr")
+Name = "left"
+Bone = "hand_l"
+Pair = true
+
+[sub_resource type="Resource" id="Resource_6ehpv"]
+script = ExtResource("2_5sadr")
+Name = "talon_r"
+Bone = "ball_r"
+Kind = 2
+Heel = Vector3(0, 0.05, -0.05)
+Tip = Vector3(0, -0.06, 0.12)
+Thick = 0.12
+
+[sub_resource type="Resource" id="Resource_k8f8a"]
+script = ExtResource("2_5sadr")
+Name = "talon_l"
+Bone = "ball_l"
+Kind = 2
+Heel = Vector3(0, 0.05, -0.05)
+Tip = Vector3(0, -0.06, 0.12)
+Thick = 0.12
+
+[sub_resource type="Resource" id="Resource_v2l08"]
+script = ExtResource("2_5sadr")
+Name = "arm_r"
+Bone = "wing_r_2"
+Kind = 2
+Heel = Vector3(0, 0, -0.1)
+Tip = Vector3(-0.7, 0, -0.1)
+Thick = 0.12
+
+[sub_resource type="Resource" id="Resource_vllhv"]
+script = ExtResource("2_5sadr")
+Name = "arm_l"
+Bone = "wing_l_2"
+Kind = 2
+Heel = Vector3(0, 0, -0.1)
+Tip = Vector3(0.7, 0, -0.1)
+Thick = 0.12
+
+[sub_resource type="Resource" id="Resource_opc2a"]
+script = ExtResource("2_5sadr")
+Name = "wing_r"
+Bone = "wing_r_3"
+Kind = 2
+Heel = Vector3(0, 0, -0.1)
+Tip = Vector3(-0.72, 0, -0.15)
+Thick = 0.12
+
+[sub_resource type="Resource" id="Resource_eps4j"]
+script = ExtResource("2_5sadr")
+Name = "wing_l"
+Bone = "wing_l_3"
+Kind = 2
+Heel = Vector3(0, 0, -0.1)
+Tip = Vector3(0.72, 0, -0.15)
+Thick = 0.12
+
+[sub_resource type="Resource" id="Resource_5txuh"]
+script = ExtResource("3_h68m5")
+Upper = "thigh_r"
+Lower = "calf_r"
+Foot = "foot_r"
+Thick = 0.12
+
+[sub_resource type="Resource" id="Resource_70h04"]
+script = ExtResource("3_h68m5")
+Upper = "thigh_l"
+Lower = "calf_l"
+Foot = "foot_l"
+Thick = 0.12
+
+[resource]
+script = ExtResource("6_g84xi")
+Title = "Trial: wings"
+Trial = true
+Model = ExtResource("4_vd8cw")
+Size = 3.6
+Wide = 0.28
+Bulk = 1.15
+Pace = 4.4
+Front = 0.85
+Reach = 1.25
+Spine = PackedStringArray("spine_01", "spine_02", "spine_03")
+Legs = [SubResource("Resource_5txuh"), SubResource("Resource_70h04")]
+Grips = [SubResource("Resource_mg86o"), SubResource("Resource_gge54"), SubResource("Resource_6ehpv"), SubResource("Resource_k8f8a"), SubResource("Resource_v2l08"), SubResource("Resource_vllhv"), SubResource("Resource_opc2a"), SubResource("Resource_eps4j")]
+Flesh = [SubResource("Resource_laftp"), SubResource("Resource_3x1qa"), SubResource("Resource_kvhdp"), SubResource("Resource_m665x"), SubResource("Resource_mta2i"), SubResource("Resource_78j8u"), SubResource("Resource_i6dqx"), SubResource("Resource_nebfl"), SubResource("Resource_c86xo")]
+WeakBone = "spine_01"
+Weak = Vector3(0, 0.05, 0.2)
+Own = ExtResource("5_8vs4m")
+Flies = true

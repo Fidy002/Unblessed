@@ -25,6 +25,8 @@ public abstract partial class Foe : CharacterBody3D
     public abstract float Radius { get; }
     /// What men are pushed out of, if one circle around its middle is not what stands there.
     public virtual IReadOnlyList<(Vector3 at, float radius)> Posts => System.Array.Empty<(Vector3, float)>();
+    /// Nobody walks through it where it is now.
+    public virtual bool Blocks => true;
     /// Where it can be hit right now.
     public abstract IReadOnlyList<Capsule> Flesh { get; }
     public abstract IHitStop Struck { get; }

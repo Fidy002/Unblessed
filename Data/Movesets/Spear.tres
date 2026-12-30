@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="Moveset" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/MovesetMove.cs" id="1_ripda"]
+[ext_resource type="Script" path="res://Scripts/Data/Moveset.cs" id="2_lm332"]
+
+[sub_resource type="Resource" id="Resource_car5o"]
+script = ExtResource("1_ripda")
+Name = "Thrust"
+Swing = 2
+Recovery = 0.6
+Damage = 24.0
+Lunge = 1.8
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_rrp7w"]
+script = ExtResource("1_ripda")
+Name = "Lunge"
+Swing = 2
+Recovery = 1.0
+Damage = 34.0
+Lunge = 6.0
+Heavy = true
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_01i40"]
+script = ExtResource("1_ripda")
+Name = "Side"
+Recovery = 0.75
+Damage = 20.0
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_ppdsl"]
+script = ExtResource("1_ripda")
+Name = "Back"
+Swing = 4
+Recovery = 0.7
+Damage = 18.0
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_3yjcs"]
+script = ExtResource("1_ripda")
+Name = "Spin"
+Swing = 3
+Recovery = 0.95
+Damage = 22.0
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_57kkq"]
+script = ExtResource("1_ripda")
+Name = "Javelin"
+Swing = 2
+Recovery = 0.7
+Damage = 24.0
+Lunge = 0.0
+Art = 5
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_g1ck6"]
+script = ExtResource("1_ripda")
+Name = "Hail"
+Swing = 5
+Recovery = 0.9
+Damage = 28.0
+Lunge = 0.0
+Heavy = true
+Art = 6
+Cuts = PackedStringArray("right")
+
+[resource]
+script = ExtResource("2_lm332")
+Moves = [SubResource("Resource_car5o"), SubResource("Resource_rrp7w"), SubResource("Resource_01i40"), SubResource("Resource_ppdsl"), SubResource("Resource_3yjcs"), SubResource("Resource_57kkq"), SubResource("Resource_g1ck6")]
+Calm = PackedStringArray("Thrust Thrust:q Thrust:h", "Thrust Thrust:q Lunge:l", "Side Back:q Lunge:h", "Lunge Side:q Back:q", "Javelin Javelin:q Javelin:h", "Hail Lunge", "Back Thrust:q Spin:h", "Thrust:l Lunge:q", "Javelin Lunge", "Javelin:h Javelin:q Side")
+Furious = PackedStringArray("Thrust Thrust:q Thrust:q Lunge:l", "Javelin Javelin:q Javelin:q Lunge:h", "Lunge Spin:q Thrust:q Thrust:h", "Hail Lunge Side:q Thrust:l")

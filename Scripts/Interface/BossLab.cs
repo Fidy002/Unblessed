@@ -22,7 +22,7 @@ public sealed partial class BossLab : Control
     }
 
     static readonly Color rest = new(0.16f, 0.15f, 0.16f, 0.9f), picked = new(0.42f, 0.2f, 0.1f), pressed = new(0.7f, 0.32f, 0.12f);
-    static readonly Kind[] kinds = Enum.GetValues<Kind>();
+    static readonly Kind[] real = Enum.GetValues<Kind>(), kinds = real.Concat(BodyType.All.Select(b => b.Kind)).ToArray();
 
     readonly List<Row> rows = new();
     Control panel;
@@ -51,7 +51,7 @@ public sealed partial class BossLab : Control
         void Add(Func<string> words, Action<int> does, bool choice = false) => rows.Add(new Row { Words = words, Does = does, Choice = choice });
         Add(() => "Random warlord".Told(), _ => CallAhead(Next()));
         Add(() => "The same once more".Told(), _ => CallAhead(seed == 0 ? Next() : seed));
-        Add(() => Choice("Kind", kind?.ToString() ?? "any"), by => kind = Step(kinds, kind, by), true);
+        Add(() => Choice("Kind", kind is Kind some ? Breed.Of(some).Title(some) : "any"), by => kind = Step(kinds, kind, by), true);
         Add(() => Choice("Weapon", weapon?.ToString() ?? "any") + (kind == Kind.Koloss && weapon == Weapon.TwinBlades ? "  " + "(no Koloss)".Told() : ""), by => weapon = Step(Enum.GetValues<Weapon>(), weapon, by), true);
         Add(() => Choice("Skin", SkinCoat.Wanted is CoatKind worn ? worn == CoatKind.None ? "bare" : worn.ToString() : "any"), by => SkinCoat.Wanted = Step(Enum.GetValues<CoatKind>(), SkinCoat.Wanted, by), true);
         Add(() => Choice("Place in the run", (tier + 1).ToString()), by => tier = (tier + by + Director.WarlordsPerRun) % Director.WarlordsPerRun, true);
@@ -125,7 +125,7 @@ public sealed partial class BossLab : Control
 
     int Next()
     {
-        Kind some = kind ?? kinds[Chance.Range(0, kinds.Length)];
+        Kind some = kind ?? real[Chance.Range(0, real.Length)];
         return seed = WarlordGenome.Find(Chance.Range(1, int.MaxValue / 2), tier, some, weapon);
     }
 
@@ -235,7 +235,7 @@ public sealed partial class BossLab : Control
         }
         if (Last is not { } last) return;
         WarlordGenome g = last.Genome;
-        panel.Words("{0}\n{1} with {2}, skin: {3}, seed {4}\nRite: {5}\n{6} of {7}".Told(g.FullName, g.Kind.ToString().Told(), g.Weapon.ToString().Told(), (last.Rig?.Coat?.Kind.ToString() ?? "bare").Told(), g.Seed, g.Rite.Name,
+        panel.Words("{0}\n{1} with {2}, skin: {3}, seed {4}\nRite: {5}\n{6} of {7}".Told(g.FullName, g.Breed.Title(g.Kind).Told(), g.Weapon.ToString().Told(), (last.Rig?.Coat?.Kind.ToString() ?? "bare").Told(), g.Seed, g.Rite.Name,
             string.Join(", ", g.Rite.Verses.Select(v => v.Figure.ToString().Told())), g.Element.ToString().Told()), new Rect2(16f, 96f + rows.Count * Line, Wide - 32f, 140f), 18, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Top);
     }
 }

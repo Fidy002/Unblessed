@@ -1087,3 +1087,15 @@ msgstr "Blut"
 
 msgid "None"
 msgstr "nichts"
+
+msgid "Trial: four legs"
+msgstr "Platzhalter: vier Beine"
+
+msgid "Trial: wings"
+msgstr "Platzhalter: Flügel"
+
+msgid "Trial: rider"
+msgstr "Platzhalter: Reiter"
+
+msgid "Trial: four arms"
+msgstr "Platzhalter: vier Arme"
