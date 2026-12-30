@@ -91,7 +91,7 @@ public sealed partial class Hud : Control
 
         LandPicture.Tick();
         land.Follow(Me != null && Clear);
-        map.Visible = Me != null && Clear && !WorldMap.Open;
+        map.Visible = World.Instance != null && Me != null && Clear && !WorldMap.Open;
         if (map.Visible) map.Follow();
         if (Me != null)
         {

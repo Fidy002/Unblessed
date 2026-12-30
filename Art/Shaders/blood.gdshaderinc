@@ -3,8 +3,12 @@
 uniform bool blood_on = false;
 uniform float blood_since = 0.0; // seconds since the net was written
 uniform sampler3D blood_pattern : hint_default_white, filter_linear_mipmap, repeat_enable;
-uniform vec3 blood_fresh : source_color = vec3(0.60, 0.012, 0.014);
-uniform vec3 blood_thick : source_color = vec3(0.30, 0.004, 0.008);
+// These come from Data/Blood.tres, see BloodLook.
+uniform vec3 blood_fresh : source_color = vec3(0.19, 0.03, 0.021);
+uniform vec3 blood_thick : source_color = vec3(0.08, 0.015, 0.012);
+uniform float blood_dull = 0.52;
+uniform float blood_shine = 0.35;
+uniform float blood_through = 0.6;
 uniform float blood_stays = 10.0; // seconds
 uniform float blood_gone = 18.0;
 
@@ -30,6 +34,7 @@ float blood_high(vec3 pattern, float deep) {
 struct Blood {
 	float cover; // 0 to 1
 	float thick;
+	float film; // 0 at its edge, 1 where nothing shows through any more
 	vec2 slope; // how much it rises over one pixel to the side, and over one pixel along the other way
 };
 
@@ -45,6 +50,7 @@ Blood blood_at(vec3 p, vec3 px, vec3 py, float much, float above) {
 	float soft = clamp(pixel * 14.0, 0.025, 0.3);
 	b.cover = smoothstep(-soft * 0.5, soft * 0.5, deep);
 	b.thick = clamp(deep * 2.2, 0.0, 1.0) * (0.35 + 0.65 * here.g);
+	b.film = smoothstep(0.0, 0.32, deep);
 	b.slope = vec2(0.0);
 	if (b.cover > 0.0) {
 		float high = blood_high(here, deep);
@@ -63,10 +69,11 @@ vec3 blood_bend(vec3 px, vec3 py, vec3 normal, vec2 slope) {
 
 // Little is left of the pattern below it, but metal stays a little metal and cloth keeps its folds.
 vec3 blood_colour(vec3 below, Blood b) {
-	vec3 thin = mix(below * vec3(0.75, 0.05, 0.05), blood_fresh, 0.8);
-	return mix(below, mix(thin, blood_thick, b.thick), b.cover);
+	vec3 stained = below * mix(vec3(1.0), blood_fresh / max(blood_fresh.r, 0.001), 0.85) * 0.6;
+	vec3 lies = mix(blood_fresh, blood_thick, b.thick);
+	return mix(below, mix(lies, stained, blood_through * (1.0 - b.film)), b.cover);
 }
 
 float blood_rough(float below, Blood b) {
-	return mix(below, mix(0.2, 0.3, b.thick) + below * 0.08, b.cover);
+	return mix(below, mix(mix(below, blood_dull, 0.6), blood_dull, b.film), b.cover);
 }

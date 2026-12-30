@@ -36,6 +36,12 @@ msgstr "Übungsplatz"
 msgid "Host the training ground"
 msgstr "Zum Übungsplatz rufen"
 
+msgid "Test area"
+msgstr "Testbereich"
+
+msgid "A small place to try things out. It is there within seconds."
+msgstr "Ein kleiner Ort zum Ausprobieren. In Sekunden geladen."
+
 msgid "Controls"
 msgstr "Steuerung"
 
@@ -997,6 +1003,45 @@ msgstr "X  Rufen     B  Spielen"
 
 msgid "Y + View  Lab"
 msgstr "Y + Ansicht  Labor"
+
+msgid "TEST AREA"
+msgstr "TESTBEREICH"
+
+msgid "Small enemy"
+msgstr "Kleiner Gegner"
+
+msgid "Call the small enemy"
+msgstr "Ruf den kleinen Gegner"
+
+msgid "Put everything back"
+msgstr "Alles zurücksetzen"
+
+msgid "Y + View  Lab     View  Put back"
+msgstr "Y + Ansicht  Labor     Ansicht  Zurücksetzen"
+
+msgid "△ + Share  Lab     Share  Put back"
+msgstr "△ + Share  Labor     Share  Zurücksetzen"
+
+msgid "Tab  Lab     M  Put back"
+msgstr "Tab  Labor     M  Zurücksetzen"
+
+msgid "Soldier"
+msgstr "Soldat"
+
+msgid "Croucher"
+msgstr "Hocker"
+
+msgid "Wolf"
+msgstr "Wolf"
+
+msgid "Pilgrim"
+msgstr "Pilger"
+
+msgid "Sexton"
+msgstr "Küster"
+
+msgid "SwordAndShield"
+msgstr "Schwert und Schild"
 
 msgid "{0}\n{1} with {2}, skin: {3}, seed {4}\nRite: {5}\n{6} of {7}"
 msgstr "{0}\n{1}, {2}, Haut: {3}, Saat {4}\nRitus: {5}\n{6} aus {7}"

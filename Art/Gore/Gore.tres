@@ -1,16 +1,13 @@
-[gd_resource type="ORMMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
+[ext_resource type="Shader" path="res://Art/Shaders/gore.gdshader" id="look"]
 [ext_resource type="Texture2D" path="res://Art/Gore/Gore_Color.jpg" id="1"]
 [ext_resource type="Texture2D" path="res://Art/Gore/Gore_ORM.png" id="2"]
 [ext_resource type="Texture2D" path="res://Art/Gore/Gore_Normal.jpg" id="3"]
 
 [resource]
 resource_name = "Gore"
-albedo_color = Color(1, 1, 1, 1)
-albedo_texture = ExtResource("1")
-orm_texture = ExtResource("2")
-ao_enabled = true
-normal_enabled = true
-normal_scale = 1
-normal_texture = ExtResource("3")
-texture_filter = 5
+shader = ExtResource("look")
+shader_parameter/colour_map = ExtResource("1")
+shader_parameter/orm_map = ExtResource("2")
+shader_parameter/normal_map = ExtResource("3")

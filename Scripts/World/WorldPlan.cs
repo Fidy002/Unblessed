@@ -42,6 +42,8 @@ public sealed class WorldPlan
     public readonly Biome[] Biomes;
     /// Where small enemies sit around a fire.
     public readonly Place[] Camps;
+    /// The snowed-in fort beside a path in the snow. Its turn is the way out through the gate, to that path.
+    public readonly Place Keep;
     /// Cliffs, pits and jump pads.
     public readonly Wilderness Wilds;
 
@@ -116,6 +118,7 @@ public sealed class WorldPlan
             camps.Add(new Place(at, Hills(at), rng.Range(0f, 360f)));
         }
         Camps = camps.ToArray();
+        Keep = Fortified(new Rng(seed ^ 0x6a09e667));
 
         Wilds = new Wilderness(this); // asks for everything above
     }
@@ -135,6 +138,37 @@ public sealed class WorldPlan
         }
         System.Array.Resize(ref all, ArenaCount);
         return all;
+    }
+
+    /// A place for the fort in the snow: near a path, away from its arena and from camps, on ground that is not too steep. There is always one:
+    /// if none has everything, it is the one that lacks least.
+    Place Fortified(Rng dice)
+    {
+        Vector2 home = spots[System.Array.IndexOf(Biomes, Biome.Snow)], best = home;
+        float least = float.MaxValue, turn = 0f;
+        for (int tries = 0; tries < 4000 && least > 0f; tries++)
+        {
+            Vector2 at = home + Way(dice.Range(0f, 360f)) * dice.Range(Arena.Radius + 50f, 185f);
+            const float near = 30f, far = 42f, step = 2f; // metres from its middle to the path
+            float path = ToPath(at), lacks = Mathf.Max(near - path, 0f) * 3f + Mathf.Max(path - far, 0f);
+            lacks += Mathf.Max(Arena.Radius + 10f + Fort.Foot - ToArena(at), 0f) * 3f + Mathf.Max(Fort.Foot + 17f - ToCamp(at), 0f) * 2f;
+            if (!Coast.Dry(at, Fort.Foot + 4f)) lacks += 60f;
+            if (lacks >= least) continue;
+            for (int i = 0; i < 12; i++) if (BiomeAt(at + Way(i * 30f) * 40f) != Biome.Snow) lacks += 5f;
+            lacks += Mathf.Max(Uneven(at, 34f) - 6f, 0f) * 3f;
+            if (lacks >= least) continue;
+            var away = new Vector2(ToPath(at + new Vector2(step, 0f)) - ToPath(at - new Vector2(step, 0f)), ToPath(at + new Vector2(0f, step)) - ToPath(at - new Vector2(0f, step)));
+            if (away.LengthSquared() < 0.01f) continue; // in the middle between two
+            var place = new Place(at, 0f, Mathx.YawOf(new Vector3(-away.X, 0f, -away.Y)));
+            // Neither its cliff nor its tower on any path.
+            foreach (Vector2 corner in Fort.Rim) lacks += Mathf.Max(9f - ToPath(Fort.Out(place, corner)), 0f);
+            for (int i = 0; i < 6; i++) lacks += Mathf.Max(9f - ToPath(Fort.Out(place, new Vector2(17f, 4.7f) + Way(i * 60f) * 8f)), 0f) * 3f;
+            if (lacks >= least) continue;
+            least = lacks;
+            best = at;
+            turn = place.Turn;
+        }
+        return new Place(best, Hills(best), turn);
     }
 
     static Vector2 Way(float degrees) => new(-Mathf.Sin(degrees * Mathx.Rad), Mathf.Cos(degrees * Mathx.Rad));
@@ -217,6 +251,7 @@ public sealed class WorldPlan
         if (sheer > 0.02f) sheer *= Step(16f, 42f, -Coast.Out(at));
         if (sheer > 0.02f) sheer *= Step(6f, 17f, ToPath(at));
         if (sheer > 0.02f && Camps != null) sheer *= Step(17f, 28f, ToCamp(at));
+        if (sheer > 0.02f && Keep.At != default) sheer *= Step(Fort.Foot, Fort.Foot + 14f, at.DistanceTo(Keep.Flat));
         // The arenas lie level anyhow, the hill has its own slopes.
         if (sheer > 0.02f) sheer *= Step(Level + 2f, Level + 20f, NearRing(at));
         if (sheer <= 0.02f) return new Lay(height, 0f, 99f, much, Vector2.Zero, 0);
@@ -376,6 +411,7 @@ public sealed class WorldPlan
         }
         foreach (Place c in Camps) height = Settle(c, at, height);
         height = Settle(Start, at, height);
+        height = Settle(Keep, at, height, Fort.Level, Fort.Foot);
         return height;
     }
 
@@ -402,9 +438,9 @@ public sealed class WorldPlan
         return away > Arena.Radius + 40f ? 0f : 1f - Step(-3f, 9f, away - Arena.Radius - 1f - (Noise(at, 14f, 2050f) - 0.5f) * 24f - (Noise(at, 4.7f, 2110f) - 0.5f) * 8f);
     }
 
-    static float Settle(in Place place, Vector2 at, float height)
+    static float Settle(in Place place, Vector2 at, float height, float level = 7f, float foot = 17f)
     {
         float away = (place.Flat - at).Length();
-        return away >= 17f ? height : Mathx.Lerp(place.At.Y, height, Step(7f, 17f, away));
+        return away >= foot ? height : Mathx.Lerp(place.At.Y, height, Step(level, foot, away));
     }
 }

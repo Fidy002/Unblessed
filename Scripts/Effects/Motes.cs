@@ -40,6 +40,9 @@ public sealed partial class Motes : MultiMeshInstance3D
     }
     public Motes() : this(1, false, null) { }
 
+    /// None of them flies any more.
+    public void Clear() => count = 0;
+
     public void Throw(Vector3 at, Vector3 speed, float size, float life) => Throw(at, speed, size, life, Colors.White);
 
     /// dye: a colour of its own, no brighter than white; how it glows is up to Look.

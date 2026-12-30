@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/World/FortGround.cs" id="1"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/Gate.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/DoorFrame.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/DoorLeft.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/DoorRight.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/WallMerlons.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/WallLoopholes.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/Stairs.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/Tower.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/RockFaceA.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/RockFaceB.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/BoulderA.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/BoulderD.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/BoulderB.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/BoulderE.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://Scenes/Fort/BoulderC.tscn" id="16"]
+
+[node name="SnowFort" type="Node3D"]
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+script = ExtResource("1")
+
+[node name="Walls" type="Node3D" parent="."]
+
+[node name="Cliffs" type="Node3D" parent="."]
+
+[node name="Boulders" type="Node3D" parent="."]
+
+[node name="Gate" parent="Walls" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 6)
+
+[node name="DoorFrame" parent="Walls" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.26, 5.1)
+
+[node name="DoorLeft" parent="Walls" instance=ExtResource("4")]
+transform = Transform3D(0.276, 0, 0.961, 0, 1, 0, -0.961, 0, 0.276, -9.688, 2.46, 5.14)
+
+[node name="DoorRight" parent="Walls" instance=ExtResource("5")]
+transform = Transform3D(0.07, 0, -0.998, 0, 1, 0, 0.998, 0, 0.07, -6.317, 2.46, 5.14)
+
+[node name="WallToCliff" parent="Walls" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.41, 0, 6)
+
+[node name="WallToTower" parent="Walls" instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.115, 0, 6)
+
+[node name="Stairs" parent="Walls" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.115, 0, 3.451)
+
+[node name="Tower" parent="Walls" instance=ExtResource("9")]
+transform = Transform3D(0.982, 0, 0.191, 0, 1, 0, -0.191, 0, 0.982, 17, 0, 4.7)
+
+[node name="Back1" parent="Cliffs" instance=ExtResource("10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, -11.2)
+
+[node name="Back2" parent="Cliffs" instance=ExtResource("11")]
+transform = Transform3D(0.995, 0, -0.105, 0, 1, 0, 0.105, 0, 0.995, 13.2, 0, -11.2)
+
+[node name="Back3" parent="Cliffs" instance=ExtResource("11")]
+transform = Transform3D(0.998, 0, 0.07, 0, 1, 0, -0.07, 0, 0.998, -9.6, 0, -11)
+
+[node name="Side" parent="Cliffs" instance=ExtResource("10")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15.7, 0, -3.8)
+
+[node name="Front" parent="Cliffs" instance=ExtResource("10")]
+transform = Transform3D(0.998, 0, -0.07, 0, 1, 0, 0.07, 0, 0.998, -24.5, 0, 13.8)
+
+[node name="Boulder1" parent="Boulders" instance=ExtResource("12")]
+transform = Transform3D(1.081, 0.034, 0.392, 0, 1.146, -0.1, -0.393, 0.094, 1.077, 9.4, -0.3, 8.6)
+
+[node name="Boulder2" parent="Boulders" instance=ExtResource("13")]
+transform = Transform3D(-0.613, 0.045, 0.512, 0, 0.797, -0.07, -0.514, -0.053, -0.611, 7.2, -0.3, 8.9)
+
+[node name="Boulder3" parent="Boulders" instance=ExtResource("14")]
+transform = Transform3D(-0.41, -0.098, -1.123, 0, 1.195, -0.105, 1.128, -0.036, -0.409, 25.6, -0.35, 9.4)
+
+[node name="Boulder4" parent="Boulders" instance=ExtResource("15")]
+transform = Transform3D(0.233, 0.076, 0.866, 0, 0.897, -0.078, -0.869, 0.02, 0.232, 23.6, -0.3, 12.6)
+
+[node name="Boulder5" parent="Boulders" instance=ExtResource("16")]
+transform = Transform3D(1.083, 0.017, 0.19, 0, 1.096, -0.096, -0.191, 0.094, 1.079, -15.8, -0.35, 12.2)
+
+[node name="Boulder6" parent="Boulders" instance=ExtResource("15")]
+transform = Transform3D(-0.705, -0.022, -0.256, 0, 0.747, -0.065, 0.257, -0.061, -0.702, -13.6, -0.3, 13.8)
+
+[node name="Boulder7" parent="Boulders" instance=ExtResource("12")]
+transform = Transform3D(-0.226, 0.112, 1.275, 0, 1.295, -0.113, -1.28, -0.02, -0.225, 20.6, -0.35, -9.2)
+
+[node name="Boulder8" parent="Boulders" instance=ExtResource("13")]
+transform = Transform3D(0.579, -0.06, -0.687, 0, 0.897, -0.078, 0.689, 0.05, 0.576, 17.9, -0.3, -7.6)
+
+[node name="Boulder9" parent="Boulders" instance=ExtResource("14")]
+transform = Transform3D(-0.893, 0.028, 0.324, 0, 0.946, -0.083, -0.325, -0.078, -0.889, -4.3, -0.3, -8.9)
+
+[node name="Boulder10" parent="Boulders" instance=ExtResource("15")]
+transform = Transform3D(0.778, 0.068, 0.775, 0, 1.096, -0.096, -0.778, 0.068, 0.775, -13.2, -0.3, -8.6)
