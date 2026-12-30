@@ -41,6 +41,8 @@ This opens `Scenes/Animation/Hero.tscn` with that movement in the animation pane
 
 The game only lays on top what it cannot know beforehand: where somebody aims, how far away the wall or the ground is, how long the limbs of this one have grown, where a blow has to land. How far a step or a grip carries is measured from the movement, so feet and hands stay where they are however it is changed. The moments at which a blow is drawn back and strikes are fixed: `Strike` in the code says which seconds of the clip they are.
 
+Movements with too many poses to work on can be thinned out, `Bake.tscn -- Few Hero Roll`. What they were lies in `Animations/Originals`, and the button "Original" next to the eye puts back the one that is open.
+
 `addons/animation_desk/Bake.tscn` writes what is missing there from the animation library, makes the scenes to work in, and never touches a movement that exists: `Godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Sword_Regular_A`
 
 Each machine decides about its own player, the host about the warlord and the hunt.
