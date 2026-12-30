@@ -55,7 +55,7 @@ public sealed partial class LookStage : TextureRect
     /// His body without the player in it.
     public static HeroRig Hero(Node room, float facing)
     {
-        var player = Director.Instance.PlayerScene.Instantiate<Player>();
+        var player = GD.Load<PackedScene>("res://Scenes/Actors/Player.tscn").Instantiate<Player>();
         var rig = player.GetNode<HeroRig>("Rig");
         rig.Owner = null;
         player.RemoveChild(rig);

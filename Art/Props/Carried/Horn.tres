@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Art/Shaders/carried.gdshader" id="shader"]
+
+[resource]
+shader = ExtResource("shader")
+shader_parameter/white = Color(0.769, 0.682, 0.541, 1)
+shader_parameter/strike = Color(0.69, 0.541, 0.282, 1)
+shader_parameter/edge = Color(0.69, 0.541, 0.282, 1)
+shader_parameter/grip = Color(0.29, 0.2, 0.133, 1)
+shader_parameter/dark = Color(0.227, 0.047, 0.063, 1)
+shader_parameter/rough = Vector4(0.45, 0.35, 0.35, 0.8)
+shader_parameter/metal = Vector4(0, 1, 1, 0)
+shader_parameter/grain = 18.0
+shader_parameter/worn = 0.75

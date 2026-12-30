@@ -68,7 +68,7 @@ public sealed partial class Title : Control
 
         Entry(Page.Controls, 0, "Back", "", Back);
         // Its place is under Appearance, as long as there is that.
-        if (Classes.On) pages[Page.Controls].AddChild(new MenuEntry { Words = "Admin mode", Value = () => (Stash.Mine.Admin ? "yes" : "no").Told(), Does = () => Stash.Mine.SetAdmin(!Stash.Mine.Admin), Position = new Vector2(Left, RowTop(Page.Controls, 1)), Size = new Vector2(560f, 66f) });
+        if (Classes.On) pages[Page.Controls].AddChild(new MenuEntry { Words = "Admin mode", Value = () => (Stash.Mine.Admin ? "yes" : "no").Told(), Does = () => { Stash.Mine.SetAdmin(!Stash.Mine.Admin); Player.Local?.Redress(); }, Position = new Vector2(Left, RowTop(Page.Controls, 1)), Size = new Vector2(560f, 66f) });
         pages[Page.Controls].Draw += Table;
 
         status = Why;

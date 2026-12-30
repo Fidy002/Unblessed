@@ -171,7 +171,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     void Fit()
     {
         string outline = wardrobe.Outline;
-        if (cutFor == outline || wardrobe.Hangs != null) return; // the classes wear no cloak
+        if (cutFor == outline) return;
         cutFor = outline;
         if (!fits.TryGetValue(outline, out CapeFit fit))
         {
@@ -371,7 +371,6 @@ public sealed partial class HeroRig : Node3D, IHitStop
             lastPosition = at;
             velocity = Vector3.Zero;
             corpse.Follow();
-            wardrobe.Hangs?.Swing(Mathf.Min(dt, 0.033f), at.Y);
             Vector3 lies = chest.Position; // on a step, or beside it
             cape?.Swing(Mathf.Min(dt, 0.033f), Floor.Under(lies with { Y = at.Y }, 0.5f, 0.6f, out float under) ? under : at.Y);
             slash.Draw(dt);
@@ -389,6 +388,20 @@ public sealed partial class HeroRig : Node3D, IHitStop
         slash.Draw(dt);
     }
 
+    /// Stands as this skeleton does, whose joints have the same names and order, with nothing in his hands. For a picture of him.
+    /// dt: seconds for his cloak. 0: it waits.
+    public void Mimic(Skeleton3D other, float dt)
+    {
+        Transform3D stands = other.GlobalTransform;
+        figure.Stand(stands.Origin, stands.Basis.GetRotationQuaternion(), stands.Basis.Scale.X);
+        for (int i = 0; i < figure.Joints.Length; i++) (figure.Joints[i].LocalPosition, figure.Joints[i].LocalRotation) = (other.GetBonePosePosition(i), other.GetBonePoseRotation(i));
+        foreach (Node3D piece in held.Pieces) piece.Visible = false;
+        if ((stands.Origin - at).LengthSquared() > 4f) cape?.Lay();
+        at = stands.Origin;
+        cape?.Swing(Mathf.Min(dt, 0.033f), stands.Origin.Y);
+        figure.Show();
+    }
+
     void Animate(float dt)
     {
         Vector3 moved = at - lastPosition;
@@ -400,7 +413,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         if (clinging) holds = Mathx.Repeat(holds + climbRate * dt / HoldStride(), 1f);
         if (climbed.Length() / dt > 0.3f) reach = reach.Lerp(climbed.Normalized(), Mathx.Fade(6f, dt));
         moved = moved.Flat();
-        if (moved.LengthSquared() > 4f) { moved = Vector3.Zero; cape?.Lay(); wardrobe.Hangs?.Lay(); } // placed, not walked
+        if (moved.LengthSquared() > 4f) { moved = Vector3.Zero; cape?.Lay(); } // placed, not walked
         velocity = Mathx.Lerp(velocity, moved / dt, Mathx.Fade(14f, dt));
         if (freeze > 0f) { freeze -= dt; return; }
 
@@ -526,7 +539,6 @@ public sealed partial class HeroRig : Node3D, IHitStop
             momentum.Remember();
         }
         cape?.Swing(Mathf.Min(dt, 0.033f), ground, onWall);
-        if (!still) wardrobe.Hangs?.Swing(Mathf.Min(dt, 0.033f), ground);
     }
 
     // ---------- the end of a warlord on its knees ----------

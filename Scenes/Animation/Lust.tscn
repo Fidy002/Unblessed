@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://Art/Mannequin/Lust.glb" id="body"]
 [ext_resource type="Script" path="res://Scripts/Bodies/ClassFigure.cs" id="figure"]
 [ext_resource type="Animation" path="res://Animations/Lust/Choice.tres" id="choice"]
+[ext_resource type="Animation" path="res://Animations/Lust/Chosen.tres" id="chosen"]
 [ext_resource type="PackedScene" path="res://Art/Mannequin/Weapons/DaggerSheathed.glb" id="DaggerSheathed"]
 
 [sub_resource type="Animation" id="RESET"]
@@ -921,6 +922,7 @@ tracks/129/keys = PackedFloat32Array(0, 1, -3.260686e-08, 1.110042e-07, 1.427764
 [sub_resource type="AnimationLibrary" id="All"]
 _data = {
 &"Choice": ExtResource("choice"),
+&"Chosen": ExtResource("chosen"),
 &"RESET": SubResource("RESET")
 }
 

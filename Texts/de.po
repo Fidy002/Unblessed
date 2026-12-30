@@ -330,6 +330,21 @@ msgstr "Beine"
 msgid "Weapon"
 msgstr "Waffe"
 
+msgid "Perks"
+msgstr "Perks"
+
+msgid "Stats"
+msgstr "Stats"
+
+msgid "DEX"
+msgstr "DEX"
+
+msgid "STR"
+msgstr "STR"
+
+msgid "MAG"
+msgstr "MAG"
+
 msgid "Shield"
 msgstr "Schild"
 
@@ -350,9 +365,6 @@ msgstr "Figur"
 
 msgid "Mannequin"
 msgstr "Gliederpuppe"
-
-msgid "Greed"
-msgstr "Habgier"
 
 msgid "Mannequin Greed"
 msgstr "Gliederpuppe Habgier"

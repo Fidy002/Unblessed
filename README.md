@@ -52,7 +52,7 @@ This opens `Scenes/Animation/Hero.tscn` with that movement in the animation pane
 | `Loading` | how the loading screen comes (`In`) and goes (`Out`). Open `Scenes/Loading.tscn` for them; its node `Picture` takes a background picture. Loading begins when `In` has ended |
 | `Arm` | the arms that grow on warlords: five blows and what they do for themselves, on a right arm. A left one is its mirror image |
 | `Croucher` `Wolf` `Pilgrim` `Sexton` | everything they do |
-| `Greed` `Wrath` `Envy` `Pride` `Gluttony` `Lust` `Sloth` | `Choice`: how each class stands in the class choice |
+| `Greed` `Wrath` `Envy` `Pride` `Gluttony` `Lust` `Sloth` | `Choice`: how each class passes its time in the class choice. `Chosen`: with its arms crossed, once it is taken |
 | `Lever` `Portcullis` | how a lever falls and the grille of a gate goes up. To change those, open `Scenes/Modules/Lever.tscn` or `Portcullis.tscn` |
 
 The game only lays on top what it cannot know beforehand: where somebody aims, how far away the wall or the ground is, how long the limbs of this one have grown, where a blow has to land. How far a step or a grip carries is measured from the movement, so feet and hands stay where they are however it is changed.
@@ -67,28 +67,11 @@ Movements with too many poses to work on can be thinned out, `Bake.tscn -- Few H
 
 ## Classes
 
-A class is a whole body in `Art/Classes/<Name>`: `<Name>.glb` on the skeleton of the hero, and for each of its meshes a material `<Name>_<mesh>.tres`. It moves like the hero, with the same movements and weapons. One line in `Wardrobe.classes` puts it under `Figure` in admin mode.
-
-Joints called `hang_<what>_<thread>_<joint>` swing by themselves (`Hangings.cs`): `coat`, `vest` and `scarf` have a weight of their own, anything else swings like a pouch. Joints called `hold_<what>` are where he holds or wears something that is a model of its own.
-
-`Tools/classes` makes one out of a painted figure that stands straight with its arms lowered; ComfyUI with Pixal3D has to run on this machine. `greed.json` says for Greed what lies where in the picture:
-
-1. `greed_pictures.py` takes the picture apart into coat, legs, head and hand, `sculpt.py` makes a dense model of each.
-2. `camera.py` finds out where each was seen from, `place.py` puts them together.
-3. `bake.py` (Blender) makes a light mesh of them, `dress.py` lays the picture itself on it, sharp.
-4. `bind.py` hangs it on the skeleton and writes model and materials.
-
-In the import settings of the model `generate_lods` stays off: thinned out, skirts that swing are torn.
-
-### Class choice
-
-`Scenes/ClassChoice.tscn` shows all seven side by side, posed like Fidy's picture of them. It is in the title menu, and on the training ground in the menu there as well, where a change shows at once. Left and right go through the seven, A takes one: that doll is then played, with embers at its feet in the choice. Up and down change the weapon, among all in `Data/Weapons`. By itself it starts with F6 or `-- --classes`.
+`Scenes/ClassChoice.tscn` shows all seven side by side, as in Fidy's picture of them, and below them perks, weapon and stats (`ClassPage.cs`). It is in the title menu, and on the training ground in the menu there as well, where a change shows at once. Left and right go through the seven, A takes one: it crosses its arms, has embers at its feet and is played from then on. Every class comes with a weapon of its own, the list `Usual` in `Scripts/Items/Classes.cs`; up and down change it for the class looked at, among all in `Data/Weapons`, and it keeps that one. The stats are in the inspector of each class scene and do nothing yet, the places for perks are empty. By itself it starts with F6 or `-- --classes`.
 
 It stands in for Appearance for now. `Classes.On` in `Scripts/Items/Classes.cs` is the one switch that brings Appearance back; found items and boons are the same either way. The admin mode is under Controls meanwhile. Where each one stands and how large it is there are the nodes under `Classes`, how it is seen is `Camera`.
 
-Each is a scene of its own, `Scenes/Animation/<Class>.tscn`: the white doll in its stature, and what it holds or wears. Its pose is one movement, `Animations/<Class>/Choice.tres`, changed like any other: `Godot --editor --path . -- --animation=Greed/Choice`. What it holds hangs on its bones, each thing a node named after it with `Held` below; Wrath's hammer and Sloth's katanas stand on the ground.
-
-Once a class has its finished body in `Art/Classes`, tick `Finished` on its scene: that body takes the pose in place of the doll. What it brings along itself goes into the list `Lent`, by the names of the nodes, and is then hidden.
+Each is a scene of its own, `Scenes/Animation/<Class>.tscn`: the white doll in its stature, and what it holds or wears. Its two movements, `Choice` and `Chosen` in `Animations/<Class>`, are changed like any other: `Godot --editor --path . -- --animation=Greed/Choice`. All `Choice` are 6 seconds long and run together, because some of them touch each other. The dolls are only seen in admin mode; otherwise the hero follows their bones, dressed as the player is, and their things are in colour (`Art/Props/Carried`, one material each). What it holds hangs on its bones, each thing a node named after it with `Held` below; Wrath's hammer and Sloth's katanas stand on the ground.
 
 The white things are made by `Tools/build_dummy_weapons.py`.
 

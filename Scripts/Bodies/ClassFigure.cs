@@ -1,63 +1,70 @@
-using System;
 using System.Linq;
 using Godot;
 
 namespace Unblessed;
 
-/// One of the seven as they stand in the class choice. Its scene in Scenes/Animation is the white doll in its stature, its pose the movement
-/// Animations/<Class>/Choice. Once the class has a body of its own, Finished shows that one instead: it follows the skeleton of the doll, so the
-/// pose stays the one file it is.
+/// One of the seven as they stand in the class choice. Its scene in Scenes/Animation is the white doll in its stature, with two movements of its
+/// own in Animations/<Class>: Choice, while it passes the time, and Chosen, with its arms crossed. In admin mode it is seen like that. Otherwise the
+/// hero follows its bones, dressed as the player is, and what it has with it is in colour.
 public sealed partial class ClassFigure : Node3D
 {
-    /// As in Art/Classes and Data/Statures.
-    [Export] public string Class = "";
-    /// The body from Art/Classes in place of the doll.
-    [Export] public bool Finished;
-    /// What the doll was only lent, and the finished body brings along itself: names of nodes in this scene.
-    [Export] public string[] Lent = Array.Empty<string>();
+    const string Real = "res://Art/Weapons/", Painted = "res://Art/Props/Carried/";
+    const float Turns = 0.55f; // seconds from one movement into the other
 
-    Skeleton3D follows;
-    Figure figure;
-    Wardrobe wardrobe;
+    /// As in Data/Statures.
+    [Export] public string Class = "";
+
+    /// Shown in the class choice. They do nothing in the game yet.
+    [ExportGroup("Stats")]
+    [Export] public int Dexterity = 5, Strength = 8, Magic = 8;
+
+    AnimationPlayer moves;
+    Skeleton3D bones;
+    HeroRig hero;
 
     public override void _Ready()
     {
-        if (!Finished) return;
-        Wardrobe.Part body = Wardrobe.Parts.FirstOrDefault(p => p.Whole && p.Title == Class);
-        if (body == null)
-        {
-            GD.PushWarning($"{Class} has no finished body yet, the doll stays");
-            return;
-        }
-        follows = GetNode<Skeleton3D>("Model/MannequinRig/Skeleton3D");
-        foreach (Node child in follows.GetChildren()) if (child is MeshInstance3D doll) doll.Visible = false;
-        foreach (string name in Lent) if (FindChild(name, true, false) is Node3D thing) thing.Visible = false;
-
-        var bones = new Skeleton3D();
-        AddChild(bones);
-        for (int i = 0; i < follows.GetBoneCount(); i++) bones.AddBone(follows.GetBoneName(i));
-        for (int i = 0; i < follows.GetBoneCount(); i++)
-        {
-            bones.SetBoneParent(i, follows.GetBoneParent(i));
-            bones.SetBoneRest(i, follows.GetBoneRest(i));
-        }
-        figure = new Figure(bones);
-        wardrobe = new Wardrobe(figure, Array.Empty<MeshInstance3D>());
-        wardrobe.Wear(Wardrobe.Dress(new[] { new Item(body.Slot, body.Title, Array.Empty<Boon>()) }));
-        ProcessPriority = 1000; // once the movement has posed the doll
+        bones = GetNode<Skeleton3D>("Model/MannequinRig/Skeleton3D");
+        moves = GetNode<AnimationPlayer>("Animations");
+        moves.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual; // the menu may have stopped the time
+        if (Classes.Dolls) return;
+        foreach (Node child in bones.GetChildren()) if (child is MeshInstance3D doll) doll.Visible = false;
+        foreach (Node3D held in FindChildren("*", "Node3D", true, false).Cast<Node3D>().Where(n => n.SceneFilePath.StartsWith("res://Art/Mannequin/Weapons/")).ToArray()) Paint(held);
+        hero = LookStage.Hero(this, 0f);
+        hero.Wear(Classes.Look());
+        hero.Mimic(bones, 1f / 60f);
     }
 
-    public override void _Process(double delta)
+    /// The thing itself, if there is one of these measures. Otherwise the white one gets its colours.
+    static void Paint(Node3D held)
     {
-        if (figure == null) return;
-        Transform3D stands = follows.GlobalTransform;
-        figure.Stand(stands.Origin, stands.Basis.GetRotationQuaternion(), stands.Basis.Scale.X);
-        for (int i = 0; i < figure.Own; i++)
+        string name = held.SceneFilePath.GetFile().GetBaseName();
+        var white = (MeshInstance3D)held.FindChildren("*", "MeshInstance3D", true, false)[0];
+        if (ResourceLoader.Exists($"{Real}{name}.glb"))
         {
-            figure.Joints[i].LocalPosition = follows.GetBonePosePosition(i);
-            figure.Joints[i].LocalRotation = follows.GetBonePoseRotation(i);
+            white.Mesh = null;
+            white.AddChild(GD.Load<PackedScene>($"{Real}{name}.glb").Instantiate());
         }
-        wardrobe.Hangs?.Swing(Mathf.Min((float)delta, 0.05f), GlobalPosition.Y);
-        figure.Show();
+        else white.MaterialOverride = GD.Load<Material>($"{Painted}{name}.tres");
+    }
+
+    /// crossed: he is the one that is played. now: seconds that all seven go by, for what they do to each other. at once: without a way from one to the other.
+    public void Do(bool crossed, double now, bool atOnce = false)
+    {
+        string wanted = crossed ? "Chosen" : "Choice";
+        if (moves.CurrentAnimation == wanted && !atOnce) return;
+        moves.Play(wanted, atOnce ? 0f : Turns);
+        moves.Seek(crossed ? 0.0 : now % moves.CurrentAnimationLength, atOnce);
+    }
+
+    float waited;
+
+    /// One picture. cloak: it swings as well, which is most of the work.
+    public void Step(float dt, bool cloak)
+    {
+        moves.Advance(dt);
+        waited += dt;
+        hero?.Mimic(bones, cloak ? waited : 0f);
+        if (cloak) waited = 0f;
     }
 }

@@ -99,7 +99,7 @@ public static class ClipLibrary
     /// One that was made on this very body: nothing has to be fitted. Bones it does not move stay as they were made.
     public static Clip Read(string name, Animation movement, Figure body, int pictures = 0)
     {
-        int own = body.Own, hips = body[Bone.Hips]?.Index ?? -1, place = -1;
+        int own = body.Joints.Length, hips = body[Bone.Hips]?.Index ?? -1, place = -1;
         var turning = new int[own];
         Array.Fill(turning, -1);
         for (int t = 0; t < movement.GetTrackCount(); t++)
@@ -174,7 +174,7 @@ public static class ClipLibrary
     /// finely: so many times as many pictures as usual.
     public static Clip Fit(string name, Animation movement, Skeleton3D model, Figure body, float finely = 1f)
     {
-        int theirs = model.GetBoneCount(), own = body.Own;
+        int theirs = model.GetBoneCount(), own = body.Joints.Length;
         var rest = new Transform3D[theirs];
         var turning = new int[theirs];
         var moving = new int[theirs];
@@ -267,7 +267,7 @@ public sealed class Mixer
         wanted = new float[clips.Length];
         weights = new float[clips.Length];
         strides = new float[clips.Length];
-        sum = new Vector4[body.Own];
+        sum = new Vector4[body.Joints.Length];
         hips = body.IndexOf(Bone.Hips);
     }
 

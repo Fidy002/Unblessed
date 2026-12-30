@@ -95,7 +95,7 @@ public static class Shares
         Turned it = null;
         On(maw, model => it = new Turned(movement, model, left, finely));
 
-        int own = body.Own, hips = body.IndexOf(Bone.Hips);
+        int own = body.Joints.Length, hips = body.IndexOf(Bone.Hips);
         // How it stands, seen from its feet.
         var stands = new Quaternion[own];
         for (int i = 0; i < own; i++) stands[i] = Above(i, stands) * still.Turns[i];

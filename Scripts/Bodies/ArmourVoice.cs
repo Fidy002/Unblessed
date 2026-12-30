@@ -27,7 +27,6 @@ public sealed class ArmourVoice
     /// How much of what is heard comes from there. What he holds has sounds of its own.
     static float Weight(Slot slot) => slot switch
     {
-        Slot.Figure => 5f, // all he has on
         Slot.Chest => 3f,
         Slot.Hips or Slot.Legs => 2f,
         Slot.Arms or Slot.Shoulders => 1.5f,

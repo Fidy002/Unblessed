@@ -42,6 +42,14 @@ albedo_texture = SubResource("Round")
 material = SubResource("Shade")
 size = Vector2(1, 1)
 
+[sub_resource type="StandardMaterial3D" id="Bare"]
+shading_mode = 0
+albedo_color = Color(0.7, 0.69, 0.725, 1)
+
+[sub_resource type="PlaneMesh" id="Floor"]
+material = SubResource("Bare")
+size = Vector2(60, 25)
+
 [node name="ClassChoice" type="Node3D"]
 script = ExtResource("choice")
 
@@ -62,6 +70,11 @@ directional_shadow_max_distance = 24.0
 [node name="Rim" type="DirectionalLight3D" parent="."]
 transform = Transform3D(-0.4856429, -0.3818774, 0.7863337, 0, 0.8995334, 0.436852, -0.8741573, 0.2121541, -0.436852, 3, 3, -3)
 light_energy = 0.18
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.012, 0)
+cast_shadow = 0
+mesh = SubResource("Floor")
 
 [node name="Shadows" type="Node3D" parent="."]
 

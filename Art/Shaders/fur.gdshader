@@ -15,6 +15,7 @@ uniform float lock_strength : hint_range(0.0, 0.1) = 0.045;
 uniform float stand : hint_range(0.2, 2.0) = 0.85;
 uniform float sheen : hint_range(0.0, 1.0) = 0.22;
 uniform float through : hint_range(0.0, 2.0) = 0.6;
+instance uniform vec4 veil : source_color = vec4(0.0); // lies over it, as solid as its alpha
 
 varying vec3 along;
 varying float height;
@@ -59,6 +60,8 @@ void fragment() {
 	AO = mix(0.22, 1.0, clamp(h * 1.25, 0.0, 1.0)); // between the hairs it is dark
 	AO_LIGHT_AFFECT = 1.0;
 	ROUGHNESS = 1.0;
+	ALBEDO *= 1.0 - veil.a;
+	EMISSION = veil.rgb * veil.a;
 }
 
 void light() {
