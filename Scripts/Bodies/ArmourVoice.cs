@@ -74,6 +74,12 @@ public sealed class ArmourVoice
         if (now is PlayerAction.Cling or PlayerAction.Climb or PlayerAction.Down) airborne = false;
         if (PlayerMoves.IsAttack(now) || now == PlayerAction.Finisher) Say(Cue.Move, heavy ? HeavyBlow : Blow);
         else if (now == PlayerAction.Jump) Say(Cue.Move, Jumps);
+        else if (now == PlayerAction.WallKick)
+        {
+            falling = false; // he rises again
+            Sfx.Play(Sound.StoneStep, before + Vector3.Up * 0.7f, Boots * share * Sprint * Chance.Range(1f - Softer, 1f));
+            Say(Cue.Move, Jumps);
+        }
         else if (now == PlayerAction.Dodge) Say(Cue.Move, Rolls);
         else if (now is PlayerAction.Cling or PlayerAction.Climb) { climbed = 0f; Say(Cue.Move, Climbs); }
     }
@@ -119,7 +125,7 @@ public sealed class ArmourVoice
         if (!airborne) return false;
         top = Mathf.Max(top, height);
         falling |= rate < -1.5f;
-        return action is not (PlayerAction.Jump or PlayerAction.Fall or PlayerAction.JumpAttack or PlayerAction.Item) || falling && rate > -0.5f;
+        return action is not (PlayerAction.Jump or PlayerAction.Fall or PlayerAction.WallKick or PlayerAction.JumpAttack or PlayerAction.Item) || falling && rate > -0.5f;
     }
 
     /// Hears the steps in how far one foot is ahead of the other: when a leg has swung all the way out, it comes down.
