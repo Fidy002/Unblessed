@@ -13,7 +13,7 @@ namespace Unblessed;
 /// a good place to pause.
 public sealed partial class Loading : CanvasLayer
 {
-    const string Game = "res://Scenes/Main.tscn", Small = "res://Scenes/TestArea.tscn";
+    const string Game = "res://Scenes/Main.tscn", Small = "res://Scenes/TestArea.tscn", Seven = "res://Scenes/ClassChoice.tscn";
     const ulong Most = 24000;    // microseconds of work in one picture. A single step may take longer
     const int Calm = 20;         // pictures in a row without anything new, until it goes
     const float Quick = 0.045f;  // seconds a picture may take for that
@@ -91,6 +91,9 @@ public sealed partial class Loading : CanvasLayer
 
     /// The test area, without the land and without the title.
     public static void Test() => Behind(OpenSmall);
+
+    /// The seven classes side by side, without the land and without the title.
+    public static void Classes() => Behind(OpenClasses);
 
     /// This work is so much of the bar.
     public static IEnumerable<Task> Part(float from, float to, IEnumerable<Task> work)
@@ -237,5 +240,11 @@ public sealed partial class Loading : CanvasLayer
     {
         foreach (Task step in Swap(Small, 0.8f)) yield return step;
         foreach (Task step in TestArea.Begin()) yield return step;
+    }
+
+    static IEnumerable<Task> OpenClasses()
+    {
+        foreach (Task step in Swap(Seven, 0.9f)) yield return step;
+        Still(false);
     }
 }
