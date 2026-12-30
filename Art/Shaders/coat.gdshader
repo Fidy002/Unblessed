@@ -107,7 +107,9 @@ void vertex() {
 	rest = vec3(UV2, CUSTOM0.x);
 	rest_normal = CUSTOM0.yzw;
 	if (shell > 0.0 && IN_SHADOW_PASS) {
-		POSITION = vec4(2.0, 2.0, 2.0, 1.0); // the skin alone throws the shadow
+		// The skin alone throws the shadow: this layer shrinks to nothing. Never write POSITION here, not even in one branch:
+		// the engine then takes it for every pass, and the body is gone.
+		VERTEX = vec3(0.0);
 	} else {
 		// The picture is left out: it is far finer than the points are. Hair is drawn down by its weight.
 		vec2 here = shape(rest, 0.5, coat_seed, TIME);
