@@ -187,6 +187,9 @@ public sealed partial class HeroRig : Node3D, IHitStop
         down = value;
     }
 
+    /// He dies of this blow. A blade takes limbs with it. SetDown(false) puts him together again.
+    public void Fall(Vector3 push, bool cut) => SetDown(true);
+
     void Begin(string clip, float from, float to, float seconds, float settle, bool holdLast = false)
     {
         actionClip = clip;
