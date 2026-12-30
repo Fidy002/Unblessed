@@ -190,7 +190,7 @@ public sealed partial class World : Node3D
 
     void Wilds()
     {
-        for (int i = 0; i < 1100; i++)
+        for (int i = 0; i < 2200; i++)
         {
             var at = new Vector2(rng.Range(-1f, 1f), rng.Range(-1f, 1f)) * (WorldPlan.Edge + 8f);
             if (at.Length() > WorldPlan.Edge + 8f || Plan.ToArena(at) < Arena.Radius + 15f || Plan.ToCamp(at) < 13f) continue;

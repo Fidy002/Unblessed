@@ -78,9 +78,9 @@ public sealed class StrayGenome
                     break;
             }
         }
-        g.MaxHealth = health * g.Size * g.Bulk * (1f + 0.3f * tier);
+        g.MaxHealth = health * g.Size * g.Bulk * (1f + 0.3f * WarlordGenome.Climb(tier));
         g.Speed = speed / g.Size * own;
-        g.DamageScale = g.Size * (1f + 0.15f * tier);
+        g.DamageScale = g.Size * (1f + 0.15f * WarlordGenome.Climb(tier));
         return g;
     }
 
