@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
 
@@ -45,8 +46,8 @@ public sealed partial class Snow : Node3D
 
     // ---------- the land ----------
 
-    /// Lets it snow on a new land, or not.
-    public void Fall(WorldPlan plan, Ground ground)
+    /// Lets it snow on a new land, or not. Step by step, see Loading.
+    public IEnumerable<Task> Fall(WorldPlan plan, Ground ground)
     {
         bool any = false;
         foreach (Biome biome in plan.Biomes) any |= Deep(biome) > 0f;
@@ -56,9 +57,33 @@ public sealed partial class Snow : Node3D
         if (!any)
         {
             RenderingServer.GlobalShaderParameterSet("snow_land", ImageTexture.CreateFromImage(Image.CreateEmpty(1, 1, false, Image.Format.Rgf)));
-            return;
+            yield break;
         }
 
+        const int row = Ground.Cells + 1;
+        Task<float[]> fallen = Task.Run(() => Lay(plan, ground));
+        yield return fallen;
+        float[] made = fallen.Result;
+        land = made;
+        picture = ImageTexture.CreateFromImage(Image.CreateFromData(row, row, false, Image.Format.Rgf, System.Runtime.InteropServices.MemoryMarshal.AsBytes(made.AsSpan()).ToArray()));
+        RenderingServer.GlobalShaderParameterSet("snow_land", picture);
+
+        patches = Mathf.CeilToInt(row / (float)Patch);
+        white = new bool[patches * patches];
+        for (int z = 0; z < row; z++)
+            for (int x = 0; x < row; x++)
+                if (made[(z * row + x) * 2 + 1] > 0.01f) white[z / Patch * patches + x / Patch] = true;
+
+        yield return null;
+        tracks ??= SnowTracks.Create();
+        tracks?.Begin(picture);
+        if (sheet == null) AddChild(sheet = new SnowSheet(tracks?.Picture));
+        if (spray == null) AddChild(spray = new SnowSpray());
+    }
+
+    /// Only numbers, away from the main thread.
+    static float[] Lay(WorldPlan plan, Ground ground)
+    {
         const int row = Ground.Cells + 1;
         var made = new float[row * row * 2];
         Parallel.For(0, row, z =>
@@ -84,20 +109,7 @@ public sealed partial class Snow : Node3D
                 made[i + 1] = deep * Lies(plan, ground, at, deep, inside);
             }
         });
-        land = made;
-        picture = ImageTexture.CreateFromImage(Image.CreateFromData(row, row, false, Image.Format.Rgf, System.Runtime.InteropServices.MemoryMarshal.AsBytes(made.AsSpan()).ToArray()));
-        RenderingServer.GlobalShaderParameterSet("snow_land", picture);
-
-        patches = Mathf.CeilToInt(row / (float)Patch);
-        white = new bool[patches * patches];
-        for (int z = 0; z < row; z++)
-            for (int x = 0; x < row; x++)
-                if (made[(z * row + x) * 2 + 1] > 0.01f) white[z / Patch * patches + x / Patch] = true;
-
-        tracks ??= SnowTracks.Create();
-        tracks?.Begin(picture);
-        if (sheet == null) AddChild(sheet = new SnowSheet(tracks?.Picture));
-        if (spray == null) AddChild(spray = new SnowSpray());
+        return made;
     }
 
     /// The share of its full depth that lies there.

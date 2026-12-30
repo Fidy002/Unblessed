@@ -20,8 +20,8 @@ public sealed partial class PlayerInputs : Node
     static bool Taken(StringName action) => Spoils.Choosing && (action == "flask" || action == "mana_flask") || WorldMap.Open && (action == "strong" || action == "aim") || Lent && (action == "jump" || action == "dodge" || action == "skill" || action == "flask" || action == "mana_flask" || action == "item_left" || action == "item_right"
         || Glyphs.Now == Glyphs.Device.Keyboard && (action == "light" || action == "guard"));
 
-    /// False while a menu is open, a warlord makes its entrance or another window is in front.
-    public bool Listens => focused && !Title.Open && !Entrance.Runs;
+    /// False while something loads, a menu is open, a warlord makes its entrance or another window is in front.
+    public bool Listens => focused && !Loading.Runs && !Title.Open && !Entrance.Runs;
 
     public override void _Ready() => focused = GetWindow().HasFocus();
 

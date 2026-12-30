@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Interface/Loading.cs" id="loading"]
+[ext_resource type="Script" path="res://Scripts/Interface/WaxTitle.cs" id="wax"]
+[ext_resource type="Animation" path="res://Animations/Loading/In.tres" id="in"]
+[ext_resource type="Animation" path="res://Animations/Loading/Out.tres" id="out"]
+
+[sub_resource type="AnimationLibrary" id="Moves"]
+_data = {
+&"In": ExtResource("in"),
+&"Out": ExtResource("out")
+}
+
+[node name="Loading" type="CanvasLayer"]
+layer = 100
+script = ExtResource("loading")
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dark" type="ColorRect" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.024, 0.022, 0.03, 1)
+
+[node name="Picture" type="TextureRect" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Title" type="TextureRect" parent="Screen"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -440.0
+offset_top = -270.0
+offset_right = 440.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("wax")
+OnItsOwn = true
+
+[node name="Bar" type="ColorRect" parent="Screen"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -210.0
+offset_top = -152.0
+offset_right = 210.0
+offset_bottom = -150.0
+grow_horizontal = 2
+grow_vertical = 0
+color = Color(0.902, 0.863, 0.765, 0.12)
+
+[node name="Fill" type="ColorRect" parent="Screen/Bar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(1, 0.478, 0.18, 0.85)
+
+[node name="Animations" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("Moves")

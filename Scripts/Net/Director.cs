@@ -82,22 +82,32 @@ public sealed partial class Director : Node
         Session.Instance.Changed += Begin;
         Multiplayer.PeerConnected += Welcome;
         Multiplayer.PeerDisconnected += Farewell;
-        Rehearse();
+        if (!Loading.Runs) Loading.Now(Rehearse());
         Sfx.Music("Camp");
     }
 
-    /// Everything a giant needs is read now and not in the middle of the game.
-    void Rehearse()
+    /// Everything a giant needs is read now and not in the middle of the game. Step by step, see Loading.
+    public IEnumerable<Task> Rehearse()
     {
         Hazards.Prepare();
-        foreach (Kind kind in System.Enum.GetValues<Kind>()) Kept.Folder("res://Art/" + kind + "/Models/", ".glb");
-        Kept.Folder("res://Art/Arms/Models/", ".glb");
-        Kept.Folder("res://Art/Growths/Models/", ".glb");
-        Kept.Folder("res://Art/Growths/Materials/", ".tres");
-        Kept.Folder("res://Data/Bodies/", ".json");
-        Kept.Folder("res://Art/Effects/", ".png", ".tres");
-        Kept.Folder("res://Art/Shaders/", ".gdshader");
-        Kept.Folder("res://Art/Koloss/Materials/", ".tres");
+        yield return null;
+        var files = new List<IEnumerable<Task>>();
+        foreach (Kind kind in System.Enum.GetValues<Kind>()) files.Add(Kept.Folder("res://Art/" + kind + "/Models/", ".glb"));
+        files.Add(Kept.Folder("res://Art/Arms/Models/", ".glb"));
+        files.Add(Kept.Folder("res://Art/Growths/Models/", ".glb"));
+        files.Add(Kept.Folder("res://Art/Growths/Materials/", ".tres"));
+        files.Add(Kept.Folder("res://Data/Bodies/", ".json"));
+        files.Add(Kept.Folder("res://Art/Effects/", ".png", ".tres"));
+        files.Add(Kept.Folder("res://Art/Shaders/", ".gdshader"));
+        files.Add(Kept.Folder("res://Art/Koloss/Materials/", ".tres"));
+        for (int i = 0; i < files.Count; i++)
+        {
+            foreach (Task step in files[i]) yield return step;
+            Loading.Tell(0.5f * i / files.Count);
+        }
+        // The hero as well: fitting his movements takes most of a second.
+        LookStage.Hero(this, 0f).QueueFree();
+        yield return null;
         // Each kind once, for its clips have to be fitted to its bones, and with another weapon each, so that those are there as well.
         int next = (int)Weapon.Maul;
         foreach (Kind kind in System.Enum.GetValues<Kind>())
@@ -106,8 +116,58 @@ public sealed partial class Director : Node
             AddChild(rig);
             rig.Build(WarlordGenome.Create(WarlordGenome.Find(1, 0, kind, (Weapon)next++), 0), Vector3.Down * 60f, 0f);
             rig.QueueFree();
+            Loading.Tell(0.5f + 0.02f * next);
+            yield return null;
         }
-        Camps.Instance?.Rehearse();
+        if (Camps.Instance != null) foreach (Task step in Camps.Instance.Rehearse()) yield return step;
+    }
+
+    // ---------- while the land is not there yet ----------
+
+    bool unsettled; // this machine waits for a new land, or builds it
+    readonly Queue<Action> later = new(); // what has happened on the new one in the meantime
+    Func<IEnumerable<Task>> told; // the land the host has told a guest about
+
+    /// Host: some guardians or coats are still missing.
+    public bool Busy => Hunts && Multiplayer.IsServer() && (posted < WorldPlan.ArenaCount || Camps.Instance is { Dresses: true });
+    /// 0 to 1, how many of the guardians stand at their bells.
+    public float Prepared => Hunts && Multiplayer.IsServer() ? posted / (float)WorldPlan.ArenaCount : 0f;
+
+    /// True: the land this is about is still missing, and it will be done as soon as it is there.
+    bool Later(Action what)
+    {
+        if (unsettled) later.Enqueue(what);
+        return unsettled;
+    }
+
+    void Settled()
+    {
+        unsettled = false;
+        while (!unsettled && later.TryDequeue(out Action next)) next();
+    }
+
+    /// Guest: from now on the host tells what happens, but nothing of it holds for the land behind the title.
+    public void Await()
+    {
+        unsettled = true;
+        Loading.Behind(Arrive);
+    }
+
+    IEnumerable<Task> Arrive()
+    {
+        Session.Instance.Enter();
+        while (told == null && !Loading.Called) yield return Loading.Beat;
+        if (told == null) yield break; // the host is gone
+        foreach (Task step in Loading.Part(0f, 0.8f, told())) yield return step;
+        while (Player.Local == null && !Loading.Called) yield return Loading.Beat;
+    }
+
+    /// Another land, with everything standing still until it is there.
+    static IEnumerable<Task> Raise(int seed)
+    {
+        Loading.Still(true);
+        foreach (Task step in World.Instance.Rise(seed)) yield return step;
+        Loading.Still(false);
     }
 
     // ---------- who is there ----------
@@ -123,15 +183,18 @@ public sealed partial class Director : Node
     /// Whoever comes in hears first which land this is and what has happened to it.
     void Welcome(long peer)
     {
-        if (!Multiplayer.IsServer() || !Runs) return;
+        if (!Multiplayer.IsServer() || !Runs || Later(() => Welcome(peer))) return;
         RpcId(peer, MethodName.LandRpc, World.Instance.Plan.Seed, (int)Phase, Felled, Array.ConvertAll(watches, w => (int)w), dented.ToArray(), dents.ToArray(), smashed.ToArray(), raised.ToArray(), TrainingGround.Open);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void LandRpc(int seed, int phase, int felled, int[] stand, int[] bells, Vector4[] blows, int[] broken, int[] open, bool training)
+    void LandRpc(int seed, int phase, int felled, int[] stand, int[] bells, Vector4[] blows, int[] broken, int[] open, bool training) =>
+        told = () => Land(seed, phase, felled, stand, bells, blows, broken, open, training);
+
+    IEnumerable<Task> Land(int seed, int phase, int felled, int[] stand, int[] bells, Vector4[] blows, int[] broken, int[] open, bool training)
     {
         if (training) AddSibling(new TrainingGround());
-        World.Instance.Raise(seed);
+        foreach (Task step in Raise(seed)) yield return step;
         foreach (int thing in broken) World.Instance.Thing(thing)?.Break(default, false, false);
         foreach (int arena in open) World.Instance.Arenas[arena].Gate?.Raise(false);
         for (int i = 0; i < bells.Length; i++) World.Instance.Arenas[bells[i]].Bell.Batter(blows[i]);
@@ -141,6 +204,7 @@ public sealed partial class Director : Node
         Phase = (RunPhase)phase;
         Sfx.Music(Phase == RunPhase.Hunt ? "Hunt" : "Camp");
         PhaseChanged?.Invoke(Phase);
+        Settled();
         RpcId(1, MethodName.HereRpc);
     }
 
@@ -148,7 +212,13 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void HereRpc()
     {
-        long peer = Multiplayer.GetRemoteSenderId();
+        Here(Multiplayer.GetRemoteSenderId());
+    }
+
+    void Here(long peer)
+    {
+        if (Later(() => Here(peer))) return;
+        if (!System.Array.Exists(Multiplayer.GetPeers(), p => p == peer)) return; // gone again while the host was loading
         if (Multiplayer.IsServer()) foreach (Node foe in GetNode("../Foes").GetChildren()) (foe as Warlord)?.Greet(peer);
         Admit(peer);
     }
@@ -212,6 +282,7 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void PhaseRpc(int next, int felled)
     {
+        if (Later(() => PhaseRpc(next, felled))) return;
         bool heavier = felled > Felled;
         Phase = (RunPhase)next;
         Felled = felled;
@@ -226,12 +297,8 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void RiseAgainRpc()
     {
-        if (!Multiplayer.IsServer() || Phase is not (RunPhase.Won or RunPhase.Lost)) return;
-        Clear();
-        int seed = NewSeed();
-        Rpc(MethodName.BeginRunRpc, seed);
-        Forget();
-        SetPhase(RunPhase.Camp);
+        if (!Multiplayer.IsServer() || Phase is not (RunPhase.Won or RunPhase.Lost) || unsettled) return;
+        Rpc(MethodName.BeginRunRpc, NewSeed());
     }
 
     /// For practice: this one, there, whoever else is about.
@@ -255,12 +322,27 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void BeginRunRpc(int seed)
     {
+        if (Later(() => BeginRunRpc(seed))) return;
+        unsettled = true;
+        Loading.Behind(() => Renew(seed));
+    }
+
+    IEnumerable<Task> Renew(int seed)
+    {
+        if (Multiplayer.IsServer()) Clear();
         Spoils.Instance.Gather();
         Array.Clear(watches);
         WayOpen = false;
         Felled = 0;
-        World.Instance.Raise(seed);
+        foreach (Task step in Loading.Part(0f, 0.8f, Raise(seed))) yield return step;
         Player.Local?.StartOver();
+        unsettled = false;
+        if (Multiplayer.IsServer())
+        {
+            Forget();
+            SetPhase(RunPhase.Camp);
+        }
+        Settled();
     }
 
     /// Host. Whatever hunts them, alive or dead, is gone.
@@ -271,7 +353,7 @@ public sealed partial class Director : Node
 
     public override void _Process(double delta)
     {
-        if (CanRiseAgain && !Title.Open && Input.IsActionJustPressed("event")) RiseAgain();
+        if (CanRiseAgain && !Title.Open && !Loading.Runs && Input.IsActionJustPressed("event")) RiseAgain();
         if (!Runs || !Multiplayer.IsServer()) return;
         phaseTime += Clock.Delta;
         if (!Practice && Phase is not (RunPhase.Won or RunPhase.Lost) && phaseTime > 1f && Player.All.Count > 0 && Player.All.TrueForAll(p => p.IsDown)) SetPhase(RunPhase.Lost);
@@ -288,7 +370,7 @@ public sealed partial class Director : Node
         int tier = TierOf(posted);
         (Kind kind, Weapon weapon) = cast[posted];
         ulong begun = Time.GetTicksUsec();
-        while (Time.GetTicksUsec() < begun + 2000)
+        while (Time.GetTicksUsec() < begun + (Loading.Runs ? 9000ul : 2000ul))
         {
             tried = WarlordGenome.Find(tried > 0 ? unchecked(tried + 1) & int.MaxValue : NewSeed(), tier, kind, weapon);
             if (posted == WorldPlan.Last || SkinCoat.Of(WarlordGenome.Create(tried, tier)) == Camps.Instance.Around(posted)) return true;
@@ -325,6 +407,7 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void StrikeBellRpc(int arena, Vector3 from, Vector3 at, bool heavy)
     {
+        if (Later(() => StrikeBellRpc(arena, from, at, heavy))) return;
         if (!Multiplayer.IsServer() || arena < 0 || arena >= World.Instance.Arenas.Length || Hunts && watches[arena] == Watch.Guarded) return;
         bool sounds = Hunts && watches[arena] == Watch.Freed && Phase is not (RunPhase.Won or RunPhase.Lost);
         bool marks = (sounds || watches[arena] == Watch.Rung) && dents.Count < MostBlows;
@@ -338,6 +421,7 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void RingRpc(int arena, Vector3 from, Vector3 at, bool heavy, bool sounds, bool marks)
     {
+        if (Later(() => RingRpc(arena, from, at, heavy, sounds, marks))) return;
         if (sounds) Player.Local?.BellCalled();
         Bell bell = World.Instance.Arenas[arena].Bell;
         float force = heavy ? 1f : 0.55f;
@@ -348,6 +432,7 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void WatchRpc(int arena, int next)
     {
+        if (Later(() => WatchRpc(arena, next))) return;
         watches[arena] = (Watch)next;
         bool opens = Opened && !WayOpen;
         WayOpen = Opened;
@@ -378,13 +463,17 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void SmashRpc(int thing, Vector3 from, bool heavy)
     {
+        if (Later(() => SmashRpc(thing, from, heavy))) return;
         if (!Multiplayer.IsServer() || smashed.Contains(thing)) return;
         smashed.Add(thing);
         Rpc(MethodName.SmashedRpc, thing, from, heavy);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void SmashedRpc(int thing, Vector3 from, bool heavy) => World.Instance.Thing(thing)?.Break(from, heavy);
+    void SmashedRpc(int thing, Vector3 from, bool heavy)
+    {
+        if (!Later(() => SmashedRpc(thing, from, heavy))) World.Instance.Thing(thing)?.Break(from, heavy);
+    }
 
     // ---------- gates ----------
 
@@ -394,13 +483,17 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void RaiseRpc(int arena)
     {
+        if (Later(() => RaiseRpc(arena))) return;
         if (!Multiplayer.IsServer() || arena < 0 || arena >= World.Instance.Arenas.Length || World.Instance.Arenas[arena].Gate == null || raised.Contains(arena)) return;
         raised.Add(arena);
         Rpc(MethodName.RaisedRpc, arena);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void RaisedRpc(int arena) => World.Instance.Arenas[arena].Gate?.Raise();
+    void RaisedRpc(int arena)
+    {
+        if (!Later(() => RaisedRpc(arena))) World.Instance.Arenas[arena].Gate?.Raise();
+    }
 
     // ---------- warlords ----------
 

@@ -70,6 +70,10 @@ public sealed partial class Meadow : Node3D
     int sowing; // pieces that other threads are at
     Vector2 looked = Vector2.Inf;
 
+    static Meadow here;
+    /// Grass is still missing around the camera.
+    public static bool Sows => here != null && (here.looked == Vector2.Inf || here.sowing > 0 || !here.sownNow.IsEmpty);
+
     static float PieceOf(int kind) => sown[kind].Far ? FarPiece : NearPiece;
     static float ReachOf(int kind) => sown[kind].Far ? FarReach : NearReach;
 
@@ -91,11 +95,13 @@ public sealed partial class Meadow : Node3D
                 tufts[kind, level].SurfaceSetMaterial(0, sown[kind].Far ? Far : Near);
             }
         Lattice();
+        here = this;
         World.Instance.Raised += Mow;
     }
 
     public override void _ExitTree()
     {
+        if (here == this) here = null;
         if (World.Instance != null) World.Instance.Raised -= Mow;
         // They ask the noise, which is the engine's: it must not be gone before they are done.
         land++;

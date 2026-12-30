@@ -297,7 +297,7 @@ public sealed partial class Player : CharacterBody3D
         if (Mana <= 0f) drained = true;
         else if (Mana >= HeavyMana * 2f) drained = false; // not on and off with every drop
         Imbue(OilLeft > 0f ? Element.Fire : drained ? Element.None : chosen);
-        if (Ails.Has(Element.Fire) && Health > 1f && !Unhurt) Health = Mathf.Max(1f, Health - Elements.BurnPlayer * dt);
+        if (Ails.Has(Element.Fire) && Health > 1f && !Unhurt && !Loading.Runs) Health = Mathf.Max(1f, Health - Elements.BurnPlayer * dt);
     }
 
     void Imbue(Element now)
@@ -1091,7 +1091,7 @@ public sealed partial class Player : CharacterBody3D
     /// element: what it carries. soak: how much of its damage fills him with it.
     public bool TakeBlow(in AttackDef blow, bool cuts, Vector3 from, Vector3 at, Element element, float soak)
     {
-        if (!Mine || IsDown) return false;
+        if (!Mine || IsDown || Loading.Runs) return false; // nobody is hurt by what he cannot see yet
         if (Invulnerable)
         {
             if (!IsRolling || !gifts.Evades()) return false;

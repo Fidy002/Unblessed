@@ -59,7 +59,7 @@ public sealed partial class Daylight : Node3D
     public override void _Process(double delta)
     {
         if (gone >= 1f) return;
-        gone = Mathf.Min(gone + (float)delta / Takes, 1f);
+        gone = Loading.Runs ? 1f : Mathf.Min(gone + (float)delta / Takes, 1f); // nobody sees it
         now.Mix(before, here ?? Mood, Mathf.SmoothStep(0f, 1f, gone));
         Apply();
     }

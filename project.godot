@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="The Unblessed"
-run/main_scene="res://Scenes/Main.tscn"
+run/main_scene="res://Scenes/Start.tscn"
 config/project_settings_override="user://trial.cfg"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 
@@ -23,6 +23,7 @@ buses/default_bus_layout="res://Sounds/Buses.tres"
 
 Sfx="*res://Scripts/Effects/Sfx.cs"
 Session="*res://Scripts/Net/Session.cs"
+Loading="*res://Scenes/Loading.tscn"
 
 [display]
 
