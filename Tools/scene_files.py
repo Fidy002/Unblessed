@@ -1,5 +1,5 @@
 """Writes .tres and .tscn files."""
-import os
+import json, os, re
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace('\\', '/')
 
 
@@ -22,6 +22,31 @@ def show(v):
 
 def color(*c):
     return 'Color(' + ', '.join(num(x) for x in (*c, *([1] if len(c) == 3 else []))) + ')'
+
+
+RUINS = json.load(open(here + '/Tools/ruin_shapes.json', encoding='utf-8'))
+
+
+def fitted(path, text):
+    """What bodies touch of some ruins has been measured on their models: convex pieces, corner by corner, in ruin_shapes.json.
+    They take the place of the plain shapes, but for those named in "keep"."""
+    if path not in RUINS: return text
+    blocks, kept, gone, at = re.split(r'\n(?=\[)', text.rstrip('\n')), [], set(), None
+    for block in blocks:
+        if 'type="CollisionShape3D"' in block and re.search(r'name="([^"]+)"', block)[1] not in RUINS[path]['keep']:
+            gone.add(re.search(r'SubResource\("([^"]+)"\)', block)[1])
+            if at is None: at = len(kept)
+        else: kept.append(block)
+    shapes, nodes, names = [], [], (f'Shape{k if k > 1 else ""}' for k in range(1, 999))
+    names = (n for n in names if not any(f'name="{n}"' in block for block in kept))
+    for k, points in enumerate(RUINS[path]['bodies'], 1):
+        shapes.append(f'[sub_resource type="ConvexPolygonShape3D" id="Hull_{k}"]\npoints = PackedVector3Array({", ".join(map(str, points))})')
+        nodes.append(f'[node name="{next(names)}" type="CollisionShape3D" parent="."]\nshape = SubResource("Hull_{k}")')
+    kept[at:at] = nodes
+    first = next(i for i, block in enumerate(kept) if block.startswith('[node'))
+    kept[first:first] = shapes
+    kept = [b for b in kept if not (b.startswith('[sub_resource') and re.search(r' id="([^"]+)"', b)[1] in gone)]
+    return '\n'.join(b.rstrip('\n') + '\n' for b in kept)
 
 
 class File:
@@ -49,7 +74,7 @@ class File:
             out += f'[sub_resource type="{kind}" id="{name}"]\n' + ''.join(f'{k} = {show(v)}\n' for k, v in props.items()) + '\n'
         return out
 
-    def scene(self, path): write(path, '[gd_scene format=3]\n\n' + self.body() + '\n'.join(self.nodes))
+    def scene(self, path): write(path, fitted(path, '[gd_scene format=3]\n\n' + self.body() + '\n'.join(self.nodes)))
 
     def resource(self, path, kind, **props):
         write(path, f'[gd_resource type="{kind}" format=3]\n\n' + self.body() + '[resource]\n' + ''.join(f'{k} = {show(v)}\n' for k, v in props.items()))
