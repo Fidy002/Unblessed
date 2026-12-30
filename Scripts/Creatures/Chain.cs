@@ -53,14 +53,14 @@ public sealed partial class Chain : Node3D
     {
         Vector3 first = from ?? at[0];
         if (!there || (first - at[0]).Length() > 8f) Lay(first, to ?? first + Vector3.Down * Length);
-        if (dt <= 0f) { Show(); return; }
+        if (dt <= 0f) { Draw(); return; }
         for (int i = 0; i < at.Length; i++) ground[i] = Floor.Under(at[i], 1.2f, 2.5f, out float high) ? high + thick : float.MinValue;
         int steps = Mathf.Clamp(Mathf.CeilToInt((left + dt) / Tick), 1, 8);
         left = 0f;
         float each = dt / steps;
         Vector3 begins = at[0], ends = at[^1];
         for (int s = 1; s <= steps; s++) Move(each, from is Vector3 a ? begins.Lerp(a, (float)s / steps) : null, to is Vector3 b ? ends.Lerp(b, (float)s / steps) : null, way, swing);
-        Show();
+        Draw();
     }
 
     void Move(float dt, Vector3? from, Vector3? to, Vector3 way, float swing)
@@ -102,7 +102,7 @@ public sealed partial class Chain : Node3D
         for (int i = 0; i < at.Length; i++) at[i] = was[i] = from.Lerp(to, i / (at.Length - 1f));
     }
 
-    void Show()
+    void Draw()
     {
         int count = links.InstanceCount;
         Vector3 side = Vector3.Right;

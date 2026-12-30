@@ -81,7 +81,7 @@ public sealed partial class Warlord
 
             case Wing.Wheel:
                 Circle(dt);
-                if (mindTime < wheels) return;
+                if (HeedsAloft() || Obeys || mindTime < wheels) return;
                 if (prey == null) { if (mindTime > wheels + 4f) Plunge(); return; }
                 if (Yields) return;
                 if (passes-- <= 0) { Plunge(); return; }

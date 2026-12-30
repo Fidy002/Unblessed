@@ -1040,8 +1040,278 @@ msgstr "TESTBEREICH"
 msgid "Small enemy"
 msgstr "Kleiner Gegner"
 
-msgid "Call the small enemy"
-msgstr "Ruf den kleinen Gegner"
+msgid "Boss"
+msgstr "Boss"
+
+msgid "The boss"
+msgstr "Der Boss"
+
+msgid "Attack"
+msgstr "Angriff"
+
+msgid "waits for orders"
+msgstr "wartet auf Befehl"
+
+msgid "fights by itself"
+msgstr "kämpft von selbst"
+
+msgid "its own body"
+msgstr "der eigene Körper"
+
+msgid "nobody there"
+msgstr "niemand da"
+
+msgid "Start the same fight again"
+msgstr "Denselben Kampf neu starten"
+
+msgid "Cross  Choose     ✕  Do it"
+msgstr "Kreuz  Wählen     ✕  Ausführen"
+
+msgid "Arrows  Choose     Enter  Do it"
+msgstr "Pfeile  Wählen     Enter  Ausführen"
+
+msgid "Cross  Choose     A  Do it"
+msgstr "Kreuz  Wählen     A  Ausführen"
+
+msgid "△ + cross:  ← → Boss    ↑ Again    ↓ Attack"
+msgstr "△ + Kreuz:  ← → Boss    ↑ Neu    ↓ Angriff"
+
+msgid "E + arrows:  ← → Boss    ↑ Again    ↓ Attack"
+msgstr "E + Pfeile:  ← → Boss    ↑ Neu    ↓ Angriff"
+
+msgid "Y + cross:  ← → Boss    ↑ Again    ↓ Attack"
+msgstr "Y + Kreuz:  ← → Boss    ↑ Neu    ↓ Angriff"
+
+msgid "Blow: Aftershock"
+msgstr "Nachbeben"
+
+msgid "Blow: Back"
+msgstr "Rückhand"
+
+msgid "Blow: Bash"
+msgstr "Rammstoß"
+
+msgid "Blow: BashBack"
+msgstr "Rammstoß zurück"
+
+msgid "Blow: Behind"
+msgstr "Tritt nach hinten"
+
+msgid "Blow: Bite"
+msgstr "Biss"
+
+msgid "Blow: Boulder"
+msgstr "Felswurf"
+
+msgid "Blow: Butt"
+msgstr "Kopfstoß"
+
+msgid "Blow: Cage"
+msgstr "Käfig"
+
+msgid "Blow: Cascade"
+msgstr "Kaskade"
+
+msgid "Blow: Chop"
+msgstr "Hacken"
+
+msgid "Blow: Crescent"
+msgstr "Sichelwelle"
+
+msgid "Blow: CrescentBack"
+msgstr "Sichelwelle zurück"
+
+msgid "Blow: Embrace"
+msgstr "Umarmung"
+
+msgid "Blow: Fan"
+msgstr "Fächer"
+
+msgid "Blow: Furrow"
+msgstr "Furche"
+
+msgid "Blow: Gale"
+msgstr "Sturmbö"
+
+msgid "Blow: Hail"
+msgstr "Hagel"
+
+msgid "Blow: Hammer"
+msgstr "Hammerschlag"
+
+msgid "Blow: HeelSpin"
+msgstr "Fersendrehung"
+
+msgid "Blow: Hurl"
+msgstr "Wurf"
+
+msgid "Blow: Javelin"
+msgstr "Speerwurf"
+
+msgid "Blow: Kick"
+msgstr "Tritt"
+
+msgid "Blow: Lances"
+msgstr "Lanzenstiche"
+
+msgid "Blow: Lash"
+msgstr "Peitsche"
+
+msgid "Blow: LashDown"
+msgstr "Peitsche von oben"
+
+msgid "Blow: Lunge"
+msgstr "Ausfall"
+
+msgid "Blow: Mill"
+msgstr "Mühle"
+
+msgid "Blow: Overhead"
+msgstr "Schlag von oben"
+
+msgid "Blow: Pounce"
+msgstr "Sprung"
+
+msgid "Blow: Quake"
+msgstr "Beben"
+
+msgid "Blow: Rain"
+msgstr "Regen"
+
+msgid "Blow: Ram"
+msgstr "Rammen"
+
+msgid "Blow: Rear"
+msgstr "Aufbäumen"
+
+msgid "Blow: Reel"
+msgstr "Kette einholen"
+
+msgid "Blow: RideLeft"
+msgstr "Vom Rücken nach links"
+
+msgid "Blow: RideRight"
+msgstr "Vom Rücken nach rechts"
+
+msgid "Blow: Rush"
+msgstr "Ansturm"
+
+msgid "Blow: Scythe"
+msgstr "Sense"
+
+msgid "Blow: Shot"
+msgstr "Schuss"
+
+msgid "Blow: Shoulder"
+msgstr "Schulterstoß"
+
+msgid "Blow: Side"
+msgstr "Seitenhieb"
+
+msgid "Blow: Sling"
+msgstr "Bestie schleudern"
+
+msgid "Blow: Smash"
+msgstr "Zerschmettern"
+
+msgid "Blow: Sown"
+msgstr "Saat"
+
+msgid "Blow: Spin"
+msgstr "Drehhieb"
+
+msgid "Blow: Stamp"
+msgstr "Stampfen"
+
+msgid "Blow: Stomp"
+msgstr "Huftritt"
+
+msgid "Blow: Sweep"
+msgstr "Feger"
+
+msgid "Blow: Swipe"
+msgstr "Prankenhieb"
+
+msgid "Blow: SwipeBack"
+msgstr "Prankenhieb zurück"
+
+msgid "Blow: Swoop"
+msgstr "Sturzflug"
+
+msgid "Blow: TakeOff"
+msgstr "Abheben"
+
+msgid "Blow: Thrust"
+msgstr "Stich"
+
+msgid "Blow: Topple"
+msgstr "Umfallen"
+
+msgid "Blow: Toss"
+msgstr "Hochschleudern"
+
+msgid "Blow: Whirl"
+msgstr "Wirbel"
+
+msgid "Blow: WingSlap"
+msgstr "Flügelschlag"
+
+msgid "Blow: WingSlapBack"
+msgstr "Flügelschlag zurück"
+
+msgid "Blow: Backhand"
+msgstr "Rückhand"
+
+msgid "Blow: Bowl"
+msgstr "Rollen"
+
+msgid "Blow: Drum"
+msgstr "Trommeln"
+
+msgid "Blow: Haymaker"
+msgstr "Schwinger"
+
+msgid "Blow: HindKick"
+msgstr "Hinterhand-Tritt"
+
+msgid "Blow: Hooves"
+msgstr "Hufschlag"
+
+msgid "Blow: RideDown"
+msgstr "Vom Rücken nach unten"
+
+msgid "Blow: SkullSwing"
+msgstr "Schädelhieb"
+
+msgid "Blow: Slam"
+msgstr "Niederschmettern"
+
+msgid "Blow: Spur"
+msgstr "Sporen"
+
+msgid "Blow: Sting"
+msgstr "Stachelstich"
+
+msgid "Blow: Swat"
+msgstr "Schwanzhieb"
+
+msgid "Blow: Tower"
+msgstr "Aufrichten"
+
+msgid "Blow: Trample"
+msgstr "Niedertrampeln"
+
+msgid "Blow: Unwind"
+msgstr "Entrollen"
+
+msgid "Blow: Vault"
+msgstr "Übersprung"
+
+msgid "Blow: Leap"
+msgstr "Sprungangriff"
+
+msgid "Blow: Rite"
+msgstr "Ritus"
 
 msgid "Put everything back"
 msgstr "Alles zurücksetzen"
@@ -1194,7 +1464,16 @@ msgid "Trial: beast on a chain"
 msgstr "Gliederpuppe: Bestie an der Kette"
 
 msgid "Trial: rider"
-msgstr "Platzhalter: Reiter"
+msgstr "Gliederpuppe: Reiter"
+
+msgid "Trial: mount"
+msgstr "Gliederpuppe: Reittier"
+
+msgid "Trial: serpent"
+msgstr "Gliederpuppe: Schlangenleib"
+
+msgid "Trial: knuckle walker"
+msgstr "Gliederpuppe: Knöchelgänger"
 
 msgid "Trial: many arms"
 msgstr "Gliederpuppe: Vielarmiger"

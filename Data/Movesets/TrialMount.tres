@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="Moveset" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/MovesetMove.cs" id="1_4hrou"]
+[ext_resource type="Script" path="res://Scripts/Data/Moveset.cs" id="2_2icuv"]
+
+[sub_resource type="Resource" id="Resource_47607"]
+script = ExtResource("1_4hrou")
+Name = "Swipe"
+Damage = 18.0
+Lunge = 1.4
+Cuts = PackedStringArray("paw_r")
+
+[sub_resource type="Resource" id="Resource_yhxom"]
+script = ExtResource("1_4hrou")
+Name = "SwipeBack"
+Swing = 4
+Recovery = 0.75
+Damage = 18.0
+Lunge = 1.4
+Cuts = PackedStringArray("paw_l")
+
+[sub_resource type="Resource" id="Resource_2v2hj"]
+script = ExtResource("1_4hrou")
+Name = "Hooves"
+Swing = 1
+Recovery = 1.2
+Damage = 32.0
+Lunge = 1.4
+Heavy = true
+Shock = 3.2
+Cuts = PackedStringArray("paw_r+paw_l")
+
+[sub_resource type="Resource" id="Resource_52y7l"]
+script = ExtResource("1_4hrou")
+Name = "HindKick"
+Swing = 2
+Recovery = 0.9
+Damage = 30.0
+Lunge = 0.0
+Heavy = true
+Bearing = 180.0
+Cuts = PackedStringArray("hoof_r+hoof_l")
+
+[sub_resource type="Resource" id="Resource_oxq52"]
+script = ExtResource("1_4hrou")
+Name = "Trample"
+Swing = 2
+Recovery = 1.1
+Damage = 32.0
+Lunge = 0.0
+Heavy = true
+Art = 9
+Cuts = PackedStringArray("breast+paw_r+paw_l")
+
+[sub_resource type="Resource" id="Resource_3c3v7"]
+script = ExtResource("1_4hrou")
+Name = "SkullSwing"
+Damage = 20.0
+Lunge = 1.2
+Cuts = PackedStringArray("skull")
+
+[resource]
+script = ExtResource("2_2icuv")
+Moves = [SubResource("Resource_47607"), SubResource("Resource_yhxom"), SubResource("Resource_2v2hj"), SubResource("Resource_52y7l"), SubResource("Resource_oxq52"), SubResource("Resource_3c3v7")]
+Calm = PackedStringArray("Hooves:h", "Trample", "SkullSwing", "HindKick SkullSwing:q", "Trample Hooves:h")
+Furious = PackedStringArray("Trample HindKick:q Trample", "SkullSwing Hooves", "Hooves Hooves:q")

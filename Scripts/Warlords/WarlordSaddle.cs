@@ -73,7 +73,8 @@ public sealed partial class Warlord
             float To(Beat[] some) => bears - School.Bearings[some[0].Move];
             aside = Mathf.Clamp(mind == Mind.Attack ? To(row[beat..]) : bears * 0.6f, -Twists, Twists);
             if (mind == Mind.Attack) SwingWeapon(toward, 0f, dt);
-            else if (mindTime > (mind == Mind.Intro ? IntroTime : eager) && School.Saddle.Length > 0 && !Yields
+            else if (mind != Mind.Intro && Heeds()) { }
+            else if (!Obeys && mindTime > (mind == Mind.Intro ? IntroTime : eager) && School.Saddle.Length > 0 && !Yields
                 && System.Array.FindAll(School.Saddle, r => Mathf.Abs(To(r)) < Twists + 8f && Mathf.Abs(distance - Rig.Best(r[0].Move)) < 1.6f) is { Length: > 0 } fit)
             {
                 List<Beat[]> rows = new(fit);

@@ -17,7 +17,7 @@ public static class Cast
 
     static BodyType[] bosses;
     /// Every doll of a boss there is. A new one needs nothing here: it is a trial in Data/Bodies whose model comes from Tools/build_dolls.py.
-    /// Those that only come on somebody's chain are left out here. Those that are still put together out of boxes are scenes, and stay in the boss lab.
+    /// Those that only come on somebody's chain or under somebody's saddle are left out here. Those that are still put together out of boxes are scenes, and stay in the boss lab.
     static BodyType[] Bosses => bosses ??= BodyType.All.Where(b => b.Trial && !b.Led && b.Model.ResourcePath.EndsWith(".glb")).ToArray();
 
     /// All that may be met.

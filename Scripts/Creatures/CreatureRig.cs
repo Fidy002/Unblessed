@@ -39,6 +39,8 @@ public sealed partial class CreatureRig : WarlordBody
     Mixer mixer;
     Momentum momentum;
     Treads treads;
+    Coils coils; // null: it stands on legs
+    float winds = 1f, windsPace;
     Joint[] spine;
     Joint weak, seat;
     School school;
@@ -99,6 +101,7 @@ public sealed partial class CreatureRig : WarlordBody
         {
             posts.Clear();
             if (type.Legs.Length > 2) for (int i = 0; i < treads.Count; i++) posts.Add((treads.At(i), type.Legs[i].Thick * Size));
+            for (int i = 2; i < type.Tail.Length; i += 2) posts.Add((figure.Find(type.Tail[i]).Position, 0.13f * Size));
             return posts;
         }
     }
@@ -124,7 +127,8 @@ public sealed partial class CreatureRig : WarlordBody
         treads = new Treads(figure, type.Legs) { Landed = Tread };
         int[] soles = type.Legs.Select(l => figure.Find(l.Foot).Index).ToArray();
         float Stride(string clip) => Mathf.Max(ClipLibrary.StrideOf(mixer.Clip(clip), figure, Vector3.Up, Mathx.Ahead, soles), 0.3f);
-        (walkStride, runStride) = (Stride("Walk"), Stride("Run"));
+        (walkStride, runStride) = soles.Length > 0 ? (Stride("Walk"), Stride("Run")) : (1.5f, 2.6f);
+        if (type.Tail.Length > 0) coils = new Coils(figure, type.Tail);
         spine = Array.ConvertAll(type.Spine, figure.Find);
         weak = figure.Find(type.WeakBone);
         seat = type.SeatBone == "" ? null : figure.Find(type.SeatBone);
@@ -379,6 +383,12 @@ public sealed partial class CreatureRig : WarlordBody
         lies = Mathx.Damp(lies, doing == Doing.Dead ? 1f : 0f, ref liesPace, 0.2f, dt);
         float loose = sits ? 1f : Mathf.Max(Mathf.Max(air, lies), Mathx.Smooth(0f, 1f, Mathx.Inverse(0.03f * Size, 0.16f * Size, at.Y - Ground)));
         treads.Apply(dt, velocity, Mathx.Yaw(going), reach, doing == Doing.Nothing ? moving : 0f, loose);
+        if (coils != null)
+        {
+            bool strikes = doing == Doing.Attack && Array.Exists(stroke.Cuts, c => Array.Exists(c.What, w => w.StartsWith("tail_")));
+            winds = Mathx.Damp(winds, strikes || at.Y - Ground > 0.5f * Size ? 0f : 1f, ref windsPace, strikes ? 0.16f : 0.3f, dt);
+            coils.Apply(winds);
+        }
         bool down = doing == Doing.Stunned && time > 0.4f && time < length - 0.3f;
         limp = Mathx.Damp(limp, down ? 1f : 0f, ref limpPace, 0.2f, dt);
         momentum.Remember();

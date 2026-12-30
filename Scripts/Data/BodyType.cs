@@ -36,6 +36,8 @@ public sealed partial class BodyType : Resource
     /// From the hips to the neck: what gives when it is struck.
     [Export] public string[] Spine = Array.Empty<string>();
     [Export] public BodyLeg[] Legs = Array.Empty<BodyLeg>();
+    /// From the hips to the tip: what it winds over the ground with instead of legs, see Coils. Blows that cut with something called tail_ move it themselves.
+    [Export] public string[] Tail = Array.Empty<string>();
     /// Times as large as itself is what it holds.
     [Export] public float Arms = 1f;
     [Export] public BodyGrip[] Grips = Array.Empty<BodyGrip>();
@@ -66,7 +68,7 @@ public sealed partial class BodyType : Resource
     [ExportGroup("Chain")]
     [Export] public string Leads = "";
     [Export] public float Leash = 4.6f;
-    /// It is always on somebody's chain and never comes by itself.
+    /// It is always on somebody's chain or under somebody's saddle and never comes by itself.
     [Export] public bool Led;
     /// Where the chain is held, or where it hangs from the one that is led.
     [Export] public string ChainBone = "";
