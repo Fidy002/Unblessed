@@ -40,6 +40,7 @@ public sealed class Arbalest : Stance
         if (weight > 0.002f)
         {
             if (loading) Play(dt, Loads, work * mixer.Length(Loads), 0.15f);
+            else if (on && PlayOwn(dt)) { }
             else if (on && loosed) Play(dt, Looses, Mathf.Min(since, mixer.Length(Looses)), 0.03f);
             else if (on) Play(dt, Aims, Mathx.Repeat(time, mixer.Length(Aims)), 0.15f);
             Lay(dt, on ? aim : aim.Flat().Normalized());

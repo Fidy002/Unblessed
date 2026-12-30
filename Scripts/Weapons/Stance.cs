@@ -69,6 +69,25 @@ public abstract class Stance
         time = 0f;
         nock = Mathf.Max(nockTime, 0.05f);
         draw = Mathf.Max(drawTime, 0.05f);
+        own = null;
+    }
+
+    string own; // a shot with a movement of its own, instead of the usual ones
+    float ownPace, ownHit;
+
+    /// One that is not shot like all others. windup: seconds until it flies. The arrow lies on the string where the clip has him drawn back.
+    public void Draw(in Strike special, float windup)
+    {
+        float pace = special.Hit / Mathf.Max(windup, 0.05f);
+        Draw(special.Draw / pace, (special.Hit - special.Draw) * 0.85f / pace);
+        (own, ownPace, ownHit) = (special.Clip, pace, special.Hit);
+    }
+
+    protected bool PlayOwn(float dt)
+    {
+        if (own == null) return false;
+        Play(dt, own, loosed ? Mathf.Min(ownHit + since * ownPace, mixer.Length(own)) : Mathf.Min(time * ownPace, ownHit), 0.12f);
+        return true;
     }
 
     /// The next arrow, for something that has to be loaded.
