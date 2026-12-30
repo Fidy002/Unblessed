@@ -36,6 +36,9 @@ public sealed partial class Player
     public float DryAt { get; private set; } = -10f;
     /// How close he is to being stunned, 0 to 1.
     public float Dazed => daze.Share;
+    /// With what his items add. On every machine.
+    public float MostHealth => Class.Health + Gains.Value(BoonKind.Life);
+    public float MostMana => Class.Mana + Gains.Value(BoonKind.Mana);
     int MostFlasks => Class.Flasks + (Gains.Has(BoonKind.SmallSips) ? 1 : 0);
 
     // ---------- the start of a hunt ----------
@@ -46,14 +49,14 @@ public sealed partial class Player
         Array.Clear(powers);
         Array.Clear(elements);
         chosen = Element.None;
-        Breath.Max = Class.Breath;
         UltimateCharge = OilLeft = 0f;
         Gains = gifts.Set = Stash.Mine.Gained;
+        Deepen();
         gifts.Begin();
         GainElement(gifts.Birthmark());
         if (Gains.Has(BoonKind.OldPower)) GainPower((Strength)Chance.Range(0, TraitText.StrengthCount));
         PutOn(Wardrobe.Dress(Stash.Mine.AllWorn));
-        if (tell) Rpc(MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second);
+        if (tell) Rpc(MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second, Gains.Third);
         Refresh();
     }
 
@@ -61,8 +64,11 @@ public sealed partial class Player
     public void Redress()
     {
         Gains = gifts.Set = Stash.Mine.Gained;
+        Deepen();
+        Health = Mathf.Min(Health, MostHealth);
+        Mana = Mathf.Min(Mana, MostMana);
         PutOn(Wardrobe.Dress(Stash.Mine.AllWorn));
-        Rpc(MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second);
+        Rpc(MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second, Gains.Third);
     }
 
     void PutOn(Look look)
@@ -79,13 +85,13 @@ public sealed partial class Player
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void AskLookRpc()
     {
-        if (Mine) RpcId(Multiplayer.GetRemoteSenderId(), MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second);
+        if (Mine) RpcId(Multiplayer.GetRemoteSenderId(), MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second, Gains.Third);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void LookRpc(long[] look, long first, long second)
+    void LookRpc(long[] look, long first, long second, long third)
     {
-        Gains = new BoonSet(first, second);
+        Gains = new BoonSet(first, second, third);
         PutOn(Unblessed.Look.From(look));
     }
 
@@ -95,8 +101,10 @@ public sealed partial class Player
     void GainPower(Strength power)
     {
         powers[(int)power]++;
-        Breath.Max = Class.Breath + 20f * Power(Strength.Relentless);
+        Deepen();
     }
+
+    void Deepen() => Breath.Max = Class.Breath + Gains.Value(BoonKind.Stamina) + 20f * Power(Strength.Relentless);
 
     /// Times what unsettles him.
     float Firm => Mathf.Pow(0.67f, Power(Strength.Unshakable));
@@ -119,7 +127,7 @@ public sealed partial class Player
     /// The damage of a blow, with everything his items add to it against this foe.
     float BlowOn(Foe foe, float damage, bool heavy, Spot spot, float gained)
     {
-        return gifts.Hits(damage, heavy, foe, spot, gained, Health / Class.Health, Ails.Mask != 0, Director.Instance.Felled, All.Exists(Beside));
+        return gifts.Hits(damage, heavy, foe, spot, gained, Health / MostHealth, Ails.Mask != 0, Director.Instance.Felled, All.Exists(Beside));
     }
 
     /// On his feet, and near him.
@@ -135,7 +143,7 @@ public sealed partial class Player
 
     void Fill(float share) => UltimateCharge = Mathf.Min(1f, UltimateCharge + share);
 
-    void Mend(float amount) { if (amount > 0f && !IsDown) Health = Mathf.Min(Class.Health, Health + amount); }
+    void Mend(float amount) { if (amount > 0f && !IsDown) Health = Mathf.Min(MostHealth, Health + amount); }
 
     /// The others beside him, and he himself if he is meant as well.
     void MendAll(float amount, bool himself)

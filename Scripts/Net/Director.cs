@@ -404,7 +404,7 @@ public sealed partial class Director : Node
     {
         if (Practice || Phase is RunPhase.Won or RunPhase.Lost) return; // a last blow cannot undo a lost run
         if (fallen.Partner != null) return; // of two the last one frees the bell
-        Rpc(MethodName.SpoilsRpc, (int)fallen.Genome.Element, fallen.GlobalPosition, fallen.Radius, fallen.Guards == WorldPlan.Last);
+        Rpc(MethodName.SpoilsRpc, (int)fallen.Genome.Element, fallen.GlobalPosition, fallen.Radius, Spoils.Instance.Roll(fallen.GlobalPosition, fallen.Guards == WorldPlan.Last));
         Rpc(MethodName.WatchRpc, fallen.Guards, (int)Watch.Freed);
         Felled++;
         Rpc(MethodName.PhaseRpc, (int)Phase, Felled);
@@ -412,13 +412,14 @@ public sealed partial class Director : Node
     }
 
     /// What it was made of passes into their blades, and they are whole again. What else it leaves behind they have to pick up.
+    /// left: see Spoils.Roll.
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void SpoilsRpc(int element, Vector3 at, float girth, bool last)
+    void SpoilsRpc(int element, Vector3 at, float girth, Godot.Collections.Array left)
     {
         if (Player.Local is not Player me) return;
         me.GainElement((Element)element);
         me.Rest();
-        Spoils.Instance.Drop(at, girth, last);
+        Spoils.Instance.Drop(at, girth, left);
     }
 
     /// Host, from the last of a pack or a patrol. They leave nothing behind, only the time to breathe.

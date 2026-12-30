@@ -16,7 +16,8 @@ public enum BoonKind : byte
     Climber, OffTheWall,
     Toll, TollArt,
     OldPower, Hoard, TwicePower, NotYet,
-    Shelter, Rouser, Wrath, Kinship
+    Shelter, Rouser, Wrath, Kinship,
+    Life, Mana, Stamina, Damage
 }
 
 /// One boon on one item.
@@ -29,16 +30,26 @@ public readonly struct Boon
     public Boon(BoonKind kind, int rank) : this(kind.ToString(), rank) { }
     public Boon(string kind, int rank) { Kind = kind; this.rank = rank; }
 
-    /// False: from a newer version of the game. It is kept, but does nothing.
-    public bool Known(out BoonKind which) => Enum.TryParse(Kind, out which) && Enum.IsDefined(which);
+    /// What it does now. False: from a newer version of the game. It is kept, but does nothing.
+    public bool Known(out BoonKind which)
+    {
+        if (!Enum.TryParse(Kind, out which) || !Enum.IsDefined(which)) return false;
+        which = Boons.Instead(which);
+        return true;
+    }
     public int Rank => Mathf.Max(1, rank);
+    /// How much it is worth. One that cannot get any stronger counts as two.
+    public int Weight => Enum.TryParse(Kind, out BoonKind own) && Enum.IsDefined(own) && Boons.Of(own).Most == 1 ? 2 : Rank;
 }
 
 /// Every boon there is, and every number behind them. Tune them here. What they do in a fight: PlayerBoons.
-/// The same boon on several items adds up, to rank 3 at most.
+/// The same boon on several items adds up, to rank 3 at most; the plain ones add up without end.
 public static class Boons
 {
     public const int MostRank = 3;
+    const int NoEnd = 999;
+    /// For now items only give life, mana, stamina and damage. False brings all the others back, also on what was found before.
+    static readonly bool onlyPlain = true;
     /// However well everything fits together: this much more damage at most, as a share.
     public const float MostDamage = 0.6f;
 
@@ -56,7 +67,11 @@ public static class Boons
         public readonly int Most; // rank
         public readonly bool Together; // only does anything with others in the hunt
         public readonly string Says; // {0}: the number
-        public readonly Slot[] On;
+        public readonly Slot[] On; // none: anywhere
+        /// More life, mana, stamina or damage, whatever happens.
+        public bool Plain => Kind >= BoonKind.Life;
+        /// The rank that several items reach together.
+        public int MostTogether => Plain ? NoEnd : Most;
 
         public Def(BoonKind kind, float per, string says, params Slot[] on) : this(kind, per, MostRank, false, says, on) { }
         public Def(BoonKind kind, float per, int most, bool together, string says, params Slot[] on)
@@ -121,14 +136,32 @@ public static class Boons
         new(BoonKind.Shelter, 5f, MostRank, true, "Blows hurt allies beside you {0}% less", Slot.Shoulders, Slot.Chest, Slot.Cape),
         new(BoonKind.Rouser, 25f, MostRank, true, "You raise the fallen {0}% faster", Slot.Arms, Slot.Hood),
         new(BoonKind.Wrath, 10f, MostRank, true, "+{0}% damage for 15 s after an ally falls", Slot.Head, Slot.Chest),
-        new(BoonKind.Kinship, 5f, MostRank, true, "+{0}% damage beside an ally", Slot.Neck, Slot.Shoulders)
+        new(BoonKind.Kinship, 5f, MostRank, true, "+{0}% damage beside an ally", Slot.Neck, Slot.Shoulders),
+        // Plain, on everything
+        new(BoonKind.Life, 5f, "+{0} health"),
+        new(BoonKind.Mana, 5f, "+{0} mana"),
+        new(BoonKind.Stamina, 5f, "+{0} stamina"),
+        new(BoonKind.Damage, 3f, "+{0}% damage")
+    };
+
+    /// What new finds can carry.
+    public static IEnumerable<Def> Rolled => onlyPlain ? All.Where(d => d.Plain) : All;
+
+    /// As long as only the plain ones count, an older boon does what comes closest to it, at the same rank. Its own name stays in the saved game.
+    public static BoonKind Instead(BoonKind kind) => !onlyPlain || Of(kind).Plain ? kind : kind switch
+    {
+        BoonKind.SaltMends or BoonKind.CounterMends or BoonKind.FinishMends or BoonKind.Anvil or BoonKind.NotYet or BoonKind.SharedFlask or BoonKind.SmallSips
+            or BoonKind.Shelter or BoonKind.Rouser => BoonKind.Life,
+        BoonKind.NarrowArt or BoonKind.GuardArt or BoonKind.TollArt or BoonKind.QuickDefiance or BoonKind.OldPower or BoonKind.TwicePower => BoonKind.Mana,
+        BoonKind.Shed or BoonKind.NarrowBreath or BoonKind.JustInTime or BoonKind.LightSkill or BoonKind.RunningSips or BoonKind.Climber => BoonKind.Stamina,
+        _ => BoonKind.Damage
     };
 
     static readonly Dictionary<BoonKind, Def> byKind = All.ToDictionary(d => d.Kind);
     public static Def Of(BoonKind kind) => byKind[kind];
 
     /// The number a player reads.
-    public static float Value(BoonKind kind, int rank) => Of(kind).Per * Mathf.Min(rank, Of(kind).Most);
+    public static float Value(BoonKind kind, int rank) => Of(kind).Per * Mathf.Min(rank, Of(kind).MostTogether);
 
     public static string Text(BoonKind kind, int rank) =>
         Of(kind).Says.Told(Value(kind, rank));
@@ -138,17 +171,25 @@ public static class Boons
 public struct BoonSet : IEquatable<BoonSet>
 {
     ulong a, b; // two bits each
+    ulong plain; // sixteen bits each
 
-    public BoonSet(long first, long second) { a = (ulong)first; b = (ulong)second; }
+    public BoonSet(long first, long second, long third) { a = (ulong)first; b = (ulong)second; plain = (ulong)third; }
     /// For the way over the network.
     public readonly long First => (long)a;
     public readonly long Second => (long)b;
+    public readonly long Third => (long)plain;
 
     public int this[BoonKind kind]
     {
-        readonly get => (int)(((int)kind < 32 ? a : b) >> ((int)kind % 32 * 2) & 3);
+        readonly get => kind >= BoonKind.Life ? (int)(plain >> (kind - BoonKind.Life) * 16 & 0xFFFF) : (int)(((int)kind < 32 ? a : b) >> ((int)kind % 32 * 2) & 3);
         private set
         {
+            if (kind >= BoonKind.Life)
+            {
+                int at = (kind - BoonKind.Life) * 16;
+                plain = plain & ~(0xFFFFUL << at) | (ulong)value << at;
+                return;
+            }
             int shift = (int)kind % 32 * 2;
             ulong mask = 3UL << shift, bits = (ulong)value << shift;
             if ((int)kind < 32) a = a & ~mask | bits; else b = b & ~mask | bits;
@@ -157,7 +198,7 @@ public struct BoonSet : IEquatable<BoonSet>
 
     public void Add(in Boon boon)
     {
-        if (boon.Known(out BoonKind kind)) this[kind] = Mathf.Min(this[kind] + boon.Rank, Boons.Of(kind).Most);
+        if (boon.Known(out BoonKind kind)) this[kind] = Mathf.Min(this[kind] + boon.Rank, Boons.Of(kind).MostTogether);
     }
 
     public readonly bool Has(BoonKind kind) => this[kind] > 0;
@@ -176,7 +217,7 @@ public struct BoonSet : IEquatable<BoonSet>
         }
     }
 
-    public readonly bool Equals(BoonSet other) => a == other.a && b == other.b;
+    public readonly bool Equals(BoonSet other) => a == other.a && b == other.b && plain == other.plain;
     public override readonly bool Equals(object other) => other is BoonSet set && Equals(set);
-    public override readonly int GetHashCode() => HashCode.Combine(a, b);
+    public override readonly int GetHashCode() => HashCode.Combine(a, b, plain);
 }

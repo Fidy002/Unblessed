@@ -90,7 +90,7 @@ public sealed class PlayerBoons
     /// Damage of a blow that has met this foe. gained: see Move. felled: how many warlords lie dead.
     public float Hits(float damage, bool heavy, Foe foe, Spot spot, float gained, float health, bool ailing, int felled, bool besideAlly)
     {
-        float more = gained + felled * Set.Share(BoonKind.Hoard) + Set.Share(BoonKind.Reckless);
+        float more = gained + Set.Share(BoonKind.Damage) + felled * Set.Share(BoonKind.Hoard) + Set.Share(BoonKind.Reckless);
         if (Set.Has(BoonKind.Cruel)) for (Element e = 0; e < Element.None; e++) if (Ailments.In(foe.Ailing, e)) more += Set.Share(BoonKind.Cruel);
         if (ailing) more += Set.Share(BoonKind.Suffering);
         if (spot != Spot.Body) more += Set.Share(BoonKind.Spots);

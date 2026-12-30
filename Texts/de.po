@@ -675,6 +675,18 @@ msgstr "+{0} % Schaden für 15 s, wenn ein Gefährte fällt"
 msgid "+{0}% damage beside an ally"
 msgstr "+{0} % Schaden neben einem Gefährten"
 
+msgid "+{0} health"
+msgstr "+{0} Leben"
+
+msgid "+{0} mana"
+msgstr "+{0} Mana"
+
+msgid "+{0} stamina"
+msgstr "+{0} Ausdauer"
+
+msgid "+{0}% damage"
+msgstr "+{0} % Schaden"
+
 # ---------- Warlords: epithets ----------
 
 msgid "the Unpierced"

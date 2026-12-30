@@ -25,6 +25,7 @@ public sealed partial class Hud : Control
     Minimap map;
     WorldMap land;
     Entrance entrance;
+    LootCard card;
     Texture2D rim;
 
     static Player Me => Player.Local;
@@ -41,6 +42,7 @@ public sealed partial class Hud : Control
         (map.OffsetLeft, map.OffsetTop, map.OffsetRight, map.OffsetBottom) = (-290f, 40f, -40f, 290f);
         AddChild(land = new WorldMap { MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true }); // the bars stay in sight
         land.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(card = new LootCard { MouseFilter = MouseFilterEnum.Ignore });
         AddChild(entrance = new Entrance { MouseFilter = MouseFilterEnum.Ignore });
         entrance.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Director.Instance.PhaseChanged += Turned;
@@ -88,15 +90,16 @@ public sealed partial class Hud : Control
         if (map.Visible) map.Follow();
         if (Me != null)
         {
-            health.Follow(Me.Health / Me.Class.Health, dt);
-            mana.Follow(Me.Mana / Me.Class.Mana, dt);
+            health.Follow(Me.Health / Me.MostHealth, dt);
+            mana.Follow(Me.Mana / Me.MostMana, dt);
             breath.Follow(Me.Breath.Left / Me.Breath.Max, dt);
             TickIcons(Me);
         }
         TickBars(dt);
         foreach ((Warlord who, _) in bars) if (who.Chants) Chants(who.Genome.Rite.Name);
-        dying = Mathx.Damp(dying, Me != null && Clear ? Rim(Me.Health / Me.Class.Health) : 0f, ref dyingPace, 0.25f, real);
+        dying = Mathx.Damp(dying, Me != null && Clear ? Rim(Me.Health / Me.MostHealth) : 0f, ref dyingPace, 0.25f, real);
         dark = Mathf.MoveToward(dark, Me is { IsDown: true } ? 0.45f : 0f, real * 0.6f);
+        card.Follow(Clear && !WorldMap.Open && Me is { IsDown: false } ? Spoils.Instance?.Near : null, real);
         TickMark(dt);
         TickSight(real);
         TickBanner(dt);
@@ -132,8 +135,8 @@ public sealed partial class Hud : Control
     {
         float now = Clock.Now;
         static float Flash(float since) => Mathx.Clamp01(1f - (Clock.Now - since) / 0.3f);
-        Bar(new Vector2(40f, 40f), 420f, 20f, me.Health / me.Class.Health, Palette.Blood, health.Share);
-        Bar(new Vector2(40f, 68f), 340f, 12f, me.Mana / me.Class.Mana, Mathx.Lerp(Palette.Mana, Colors.White, Flash(me.DryAt)), mana.Share);
+        Bar(new Vector2(40f, 40f), 420f, 20f, me.Health / me.MostHealth, Palette.Blood, health.Share);
+        Bar(new Vector2(40f, 68f), 340f, 12f, me.Mana / me.MostMana, Mathx.Lerp(Palette.Mana, Colors.White, Flash(me.DryAt)), mana.Share);
         // Red and restless while he is out of breath, white for a moment when he wants what he has no breath for.
         Color green = me.Breath.Spent ? Mathx.Lerp(Palette.Blood, Palette.Breath, 0.25f + 0.25f * Mathf.Sin(now * 14f)) : Palette.Breath;
         Bar(new Vector2(40f, 88f), 340f, 12f, me.Breath.Left / me.Breath.Max, Mathx.Lerp(green, Colors.White, Flash(me.RefusedAt)), breath.Share);
@@ -289,16 +292,11 @@ public sealed partial class Hud : Control
     /// What the event button does now. In English, see Tongue.
     void Hint(string does) => this.Words($"[{Glyphs.Event}]  " + does.Told(), new Rect2(0f, Size.Y - 241f, Size.X, 50f), 26, Palette.Bone, HorizontalAlignment.Center);
 
-    /// What lies before him and what the event button does with it, or with what he has just taken.
+    /// What the event button does with what he has just taken. What still lies before him has a card of its own, see LootCard.
     void DrawLoot()
     {
-        if (Spoils.Instance is not { Wanted: true } spoils || Me is not { IsDown: false }) return;
-        float low = Size.Y - 241f;
-        Hint(spoils.Near != null ? "Take" : "Wear");
-        if (spoils.Near?.Item is not Item item) return;
-        float high = Paint.Regular.GetHeight(24) * item.Lines.Count;
-        this.Words(string.Join('\n', item.Lines), new Rect2(0f, low - high - 4f, Size.X, high), 24, Palette.Bone, HorizontalAlignment.Center);
-        this.Words(item.Title.Told(), new Rect2(0f, low - high - 56f, Size.X, 48f), 36, Palette.Ember, HorizontalAlignment.Center, VerticalAlignment.Center, Paint.Italic);
+        if (Spoils.Instance is not { Wanted: true } spoils || spoils.Near != null || Me is not { IsDown: false }) return;
+        Hint("Wear");
     }
 
     /// Comes out of the dark glowing, settles, and cools down to bone.
