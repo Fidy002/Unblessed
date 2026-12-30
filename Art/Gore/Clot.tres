@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Art/Shaders/clot.gdshader" id="look"]
+[ext_resource type="Texture3D" path="res://Art/Effects/BloodPattern.png" id="1"]
+
+[resource]
+resource_name = "Clot"
+shader = ExtResource("look")
+shader_parameter/blood_pattern = ExtResource("1")

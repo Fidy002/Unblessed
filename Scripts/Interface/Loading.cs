@@ -13,7 +13,7 @@ namespace Unblessed;
 /// a good place to pause.
 public sealed partial class Loading : CanvasLayer
 {
-    const string Game = "res://Scenes/Main.tscn";
+    const string Game = "res://Scenes/Main.tscn", Small = "res://Scenes/TestArea.tscn";
     const ulong Most = 24000;    // microseconds of work in one picture. A single step may take longer
     const int Calm = 20;         // pictures in a row without anything new, until it goes
     const float Quick = 0.045f;  // seconds a picture may take for that
@@ -22,7 +22,7 @@ public sealed partial class Loading : CanvasLayer
 
     static Loading here;
     static readonly Queue<Func<IEnumerable<Task>>> jobs = new();
-    static PackedScene game; // held, so that the way back to the title is short
+    static readonly Dictionary<string, PackedScene> scenes = new(); // held, so that the way back is short
     static float low, high = 1f, goal; // the part of the bar that belongs to this piece of work, and how far it shall be
 
     /// From the moment something is to be loaded until all of the game can be seen again. Until then nobody can do or suffer anything.
@@ -89,6 +89,9 @@ public sealed partial class Loading : CanvasLayer
     /// The title, with a land of its own behind it.
     public static void Title() => Behind(Open);
 
+    /// The test area, without the land and without the title.
+    public static void Test() => Behind(OpenSmall);
+
     /// This work is so much of the bar.
     public static IEnumerable<Task> Part(float from, float to, IEnumerable<Task> work)
     {
@@ -140,6 +143,7 @@ public sealed partial class Loading : CanvasLayer
             Visible = false;
         }
         Runs = false;
+        if (Trial.Runs) GD.Print($"to be played after {Time.GetTicksMsec() * 0.001f:0.0} s");
     }
 
     async Task Move(string movement)
@@ -191,7 +195,8 @@ public sealed partial class Loading : CanvasLayer
         + Performance.GetMonitor(Performance.Monitor.PipelineCompilationsSurface) + Performance.GetMonitor(Performance.Monitor.PipelineCompilationsDraw)
         + Performance.GetMonitor(Performance.Monitor.PipelineCompilationsSpecialization);
 
-    static IEnumerable<Task> Open()
+    /// Another scene in place of this one, standing still. share: of the bar.
+    static IEnumerable<Task> Swap(string path, float share)
     {
         SceneTree tree = here.GetTree();
         if (tree.CurrentScene is Node old)
@@ -200,26 +205,37 @@ public sealed partial class Loading : CanvasLayer
             old.QueueFree();
             yield return Beat;
         }
-        if (game == null)
+        if (!scenes.TryGetValue(path, out PackedScene scene))
         {
-            ResourceLoader.LoadThreadedRequest(Game);
-            var share = new Godot.Collections.Array();
-            while (ResourceLoader.LoadThreadedGetStatus(Game, share) == ResourceLoader.ThreadLoadStatus.InProgress)
+            ResourceLoader.LoadThreadedRequest(path);
+            var done = new Godot.Collections.Array();
+            while (ResourceLoader.LoadThreadedGetStatus(path, done) == ResourceLoader.ThreadLoadStatus.InProgress)
             {
-                Tell(0.25f * share[0].AsSingle());
+                Tell(share * done[0].AsSingle());
                 yield return Beat;
             }
-            game = (PackedScene)ResourceLoader.LoadThreadedGet(Game);
+            scenes[path] = scene = (PackedScene)ResourceLoader.LoadThreadedGet(path);
         }
-        Tell(0.25f);
+        Tell(share);
         yield return Beat;
-        Node made = game.Instantiate();
+        Node made = scene.Instantiate();
         Still(made, true);
         tree.Root.AddChild(made);
         tree.CurrentScene = made;
         yield return Beat;
+    }
+
+    static IEnumerable<Task> Open()
+    {
+        foreach (Task step in Swap(Game, 0.25f)) yield return step;
         foreach (Task step in Part(0.25f, 0.65f, World.Instance.Rise(Chance.Range(1, int.MaxValue)))) yield return step;
         foreach (Task step in Part(0.65f, 0.92f, Director.Instance.Rehearse())) yield return step;
-        Still(made, false);
+        Still(false);
+    }
+
+    static IEnumerable<Task> OpenSmall()
+    {
+        foreach (Task step in Swap(Small, 0.8f)) yield return step;
+        foreach (Task step in TestArea.Begin()) yield return step;
     }
 }

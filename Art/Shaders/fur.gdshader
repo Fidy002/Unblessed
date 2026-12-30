@@ -65,10 +65,10 @@ void light() {
 	float front = clamp((dot(NORMAL, LIGHT) + 0.4) / 1.4, 0.0, 1.0);
 	float behind = pow(clamp(dot(-VIEW, LIGHT), 0.0, 1.0), 3.0) * through * height; // its outline glows before a fire
 	float across = dot(normalize(along), normalize(LIGHT + VIEW));
-	float gloss = pow(clamp(1.0 - across * across, 0.0, 1.0), 24.0) * sheen * height * front;
+	float gloss = pow(clamp(1.0 - across * across, 0.0, 1.0), 24.0) * sheen * height * front * (1.0 - 0.85 * wet); // soaked hair sticks together and no longer shimmers
 	if (wet > 0.0) {
 		float shine = pow(clamp(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0, 1.0), 40.0) + pow(clamp(1.0 - across * across, 0.0, 1.0), 60.0) * 0.5;
-		SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * (shine * wet * height * front * 0.22);
+		SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * (shine * wet * height * front * 0.12 * blood_shine) * vec3(1.0, 0.55, 0.5);
 	}
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (front + behind + gloss) / PI;
 }
