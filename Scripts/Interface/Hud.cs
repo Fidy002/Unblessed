@@ -36,9 +36,9 @@ public sealed partial class Hud : Control
         map.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
         (map.OffsetLeft, map.OffsetTop, map.OffsetRight, map.OffsetBottom) = (-290f, 40f, -40f, 290f);
         AddChild(land = new WorldMap { MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true }); // the bars stay in sight
-        land.SetAnchorsPreset(LayoutPreset.FullRect);
+        land.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(entrance = new Entrance { MouseFilter = MouseFilterEnum.Ignore });
-        entrance.SetAnchorsPreset(LayoutPreset.FullRect);
+        entrance.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Director.Instance.PhaseChanged += Turned;
         MakeIcons();
     }

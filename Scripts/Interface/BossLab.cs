@@ -46,7 +46,7 @@ public sealed partial class BossLab : Control
 
     public override void _Ready()
     {
-        SetAnchorsPreset(LayoutPreset.FullRect);
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         void Add(Func<string> words, Action<int> does, bool choice = false) => rows.Add(new Row { Words = words, Does = does, Choice = choice });
         Add(() => "Random warlord", _ => CallAhead(Next()));
@@ -63,7 +63,7 @@ public sealed partial class BossLab : Control
 
         float high = 96f + rows.Count * Line + 150f;
         AddChild(panel = new Control { Visible = false });
-        panel.SetAnchorsPreset(LayoutPreset.CenterRight);
+        panel.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight);
         panel.OffsetLeft = -20f - Wide;
         panel.OffsetRight = -20f;
         panel.OffsetTop = 90f - high * 0.5f;

@@ -37,10 +37,10 @@ public sealed partial class Title : Control
         {
             var sheet = new Control { MouseFilter = MouseFilterEnum.Ignore };
             AddChild(pages[one] = sheet);
-            sheet.SetAnchorsPreset(LayoutPreset.FullRect);
+            sheet.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         }
         AddChild(words = new Control { MouseFilter = MouseFilterEnum.Ignore });
-        words.SetAnchorsPreset(LayoutPreset.FullRect);
+        words.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         words.Draw += Headings;
 
         Entry(Page.Title, 0, "Hunt alone", "Seven warlords, and no one to raise you.", Session.Instance.Alone);
