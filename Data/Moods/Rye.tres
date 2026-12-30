@@ -4,11 +4,15 @@
 
 [resource]
 script = ExtResource("mood")
-Sun = Color(1, 0.91, 0.74, 1)
-Strength = 2.15
-Horizon = Color(0.7, 0.72, 0.72, 1)
-Haze = Color(0.72, 0.69, 0.6, 1)
+Sun = Color(1, 0.92, 0.76, 1)
+Strength = 2.25
 FromBelow = Color(0.48, 0.41, 0.29, 1)
-Cover = 0.38
-Saturation = 1.08
-HazeFrom = 80.0
+Zenith = Color(0.17, 0.36, 0.66, 1)
+Horizon = Color(0.62, 0.73, 0.84, 1)
+Cover = 0.3
+Haze = Color(0.66, 0.7, 0.72, 1)
+HazeFrom = 110.0
+HazeFull = 800.0
+HazeMost = 0.75
+Mist = 0.15
+Saturation = 1.1
