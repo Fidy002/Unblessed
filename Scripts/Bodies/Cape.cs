@@ -18,17 +18,22 @@ public sealed partial class Cape : MeshInstance3D
     /// Pull towards the ground, metres per second, per second.
     [Export] public float Weight = 15f;
     /// How hard the wind takes hold of it, per second.
-    [Export] public float Air = 3.2f;
+    [Export] public float Air = 2f;
     /// Share of his running that the cloth feels.
-    [Export(PropertyHint.Range, "0,1")] public float Drag = 0.24f;
-    /// Share of the bobbing and leaning of his body that it feels.
-    [Export(PropertyHint.Range, "0,1")] public float Sway = 0.55f;
+    [Export(PropertyHint.Range, "0,1")] public float Drag = 0.3f;
+    /// Share of the leaning and swaying of his body, not of its bobbing, that it feels.
+    [Export(PropertyHint.Range, "0,1")] public float Sway = 0.4f;
     /// How unevenly the wind blows while he runs.
-    [Export(PropertyHint.Range, "0,1")] public float Gust = 0.35f;
+    [Export(PropertyHint.Range, "0,1")] public float Gust = 0.6f;
     /// How soon it stops rippling, per second.
-    [Export] public float Stiff = 30f;
+    [Export] public float Stiff = 200f;
     /// How soon it hangs still again after a swing, per second.
-    [Export] public float Calm = 1.6f;
+    [Export] public float Calm = 0.9f;
+    /// How much the air under it slows it when it sinks back onto him, per second. This is what makes it heavy at a run:
+    /// it rides on his heels instead of slapping against them with every step.
+    [Export] public float Fall = 8f;
+    /// How much it straightens itself from top to bottom: thick cloth bends in wide curves.
+    [Export(PropertyHint.Range, "0,1")] public float Bend = 0.1f;
 
     const int Stitches = CapeFit.Stitches;
 
@@ -127,7 +132,7 @@ public sealed partial class Cape : MeshInstance3D
 
         var feel = new CapeCloth.Feel
         {
-            Weight = Weight, Catch = Air, Rub = Stiff, Calm = Calm, Gust = Gust,
+            Weight = Weight, Catch = Air, Rub = Stiff, Calm = Calm, Fall = Fall, Bend = Bend, Gust = Gust,
             Chest = chest.Position, ChestBack = back, ChestUp = up,
             Hip = hip.TransformPoint(fit.HipMiddle), HipBack = hip.TransformDirection(fit.HipBack), HipUp = hip.TransformDirection(fit.HipUp),
             Away = -body.Root.Forward, Outside = Mathx.Lerp(fit.Depth + 0.6f, fit.Depth, loaded),
@@ -154,7 +159,8 @@ public sealed partial class Cape : MeshInstance3D
             float pace = (angle > 180f ? 360f - angle : angle) * Mathx.Rad / dt, share = Mathx.Lerp(0.9f, 0.35f, Mathf.Abs(axis.Y));
             Quaternion along = Mathx.Part(spin, share * Mathx.Smooth(0f, 1f, Mathx.Inverse(3f, 11f, pace)));
             var felt = new Vector3(way.X * Drag, way.Y * Drag * 0.8f, way.Z * Drag);
-            cloth.Carry(lastCollar, along, way - felt + bob * (1f - Sway));
+            // Up and down it goes with him whole: his steps would otherwise throw it up and snap it down like a sheet of rubber.
+            cloth.Carry(lastCollar, along, way - felt + new Vector3(bob.X * (1f - Sway), bob.Y, bob.Z * (1f - Sway)));
             wind = Mathx.Lerp(wind, -felt / dt, 1f - Mathf.Exp(-6f * dt));
             feel.Wind = Mathx.Clamp(wind, 4f);
             cloth.Move(feel, dt);

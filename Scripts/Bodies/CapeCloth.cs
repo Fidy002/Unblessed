@@ -20,7 +20,7 @@ public sealed class CapeCloth
     /// How finely a barrel is measured: rings along it, and directions around it, the first one to his back.
     public const int Rings = 16, Ways = 32;
     const float Beat = 1f / 240f; // seconds: the longest step it is reckoned in
-    public const float Thickness = 0.012f;
+    public const float Thickness = 0.018f;
     const float Loose = Thickness * 0.5f + 0.01f; // from its middle to his skin
 
     /// Everything that may change from picture to picture. Places in the world, speeds in metres per second.
@@ -30,6 +30,8 @@ public sealed class CapeCloth
         public float Catch;       // how hard the air takes hold of the flat of it, per second
         public float Rub;         // how soon the threads stop moving against each other, per second
         public float Calm;        // how soon it stops swinging, per second
+        public float Bend;        // how much it straightens itself from top to bottom, 0 to 1
+        public float Fall;        // how much the air under it slows it when it sinks back onto him, per second
         public float Gust;        // how unevenly the wind blows, 0 to 1
         public Vector3 Wind;      // the headwind he feels
         public Vector3 Chest, ChestBack, ChestUp, Hip, HipBack, HipUp;
@@ -169,7 +171,7 @@ public sealed class CapeCloth
             int a0 = (int)a % Ways, a1 = (a0 + 1) % Ways, h0 = Mathf.Min((int)h, Rings - 2), at = (barrel * Rings + h0) * Ways;
             float sa = a - (int)a, thick = Mathx.Lerp(Mathx.Lerp(radii[at + a0], radii[at + a1], sa), Mathx.Lerp(radii[at + Ways + a0], radii[at + Ways + a1], sa), h - h0);
             float beyond = Mathf.Max(b.Low - along, along - b.High); // round at its ends
-            return beyond > 0f ? thick * Mathf.Sqrt(1f - beyond / rim) : thick;
+            return beyond > 0f ? thick * Mathf.Sqrt(Mathf.Max(1f - beyond / rim, 0f)) : thick;
         }
     }
 
@@ -187,11 +189,11 @@ public sealed class CapeCloth
         public float H;
 
         const float Fastest = 7f, Shoves = 4f; // metres per second. The clips kick faster than cloth can follow.
-        const int First = Columns * Held, Rounds = 3;
+        const int First = Columns * Held, Rounds = 4;
 
         public void Execute()
         {
-            float rub = 1f - Mathf.Exp(-Feel.Rub * H), calm = 1f - Mathf.Exp(-Feel.Calm * H);
+            float rub = 1f - Mathf.Exp(-Feel.Rub * H), calm = 1f - Mathf.Exp(-Feel.Calm * H), fall = 1f - Mathf.Exp(-Feel.Fall * H);
             for (int i = First; i < At.Length; i++)
             {
                 int close = 0;
@@ -230,7 +232,10 @@ public sealed class CapeCloth
                     if (c > 0) { around += Speed[i - 1]; count++; }
                     if (c < Columns - 1) { around += Speed[i + 1]; count++; }
                     Vector3 speed = Speed[i] + (around / count - Speed[i]) * rub;
-                    Speed[i] = Mathx.Clamp(speed + (-Feel.Wind - speed) * calm, Fastest); // calm is what goes with him
+                    speed += (-Feel.Wind - speed) * calm; // calm is what goes with him
+                    float home = Mathx.Dot(speed + Feel.Wind, Feel.HipBack);
+                    if (home < 0f) speed -= Feel.HipBack * (home * fall);
+                    Speed[i] = Mathx.Clamp(speed, Fastest);
                 }
             }
         }
@@ -254,9 +259,9 @@ public sealed class CapeCloth
                     Vector3 n = Mathx.Cross(across, down).Normalized();
                     float t = r / (Rows - 1f), u = c / (Columns - 1f);
                     // Waves that run down the cloth, never the same twice, and stronger the faster he goes.
-                    float wave = 0.6f * Mathf.Sin(time * 7.3f - t * 6f + u * 2.6f) + 0.4f * Mathf.Sin(time * 4.1f - t * 4f - u * 4.7f + 1.3f);
+                    float wave = 0.6f * Mathf.Sin(time * 3.7f - t * 4f + u * 2.6f) + 0.4f * Mathf.Sin(time * 2.3f - t * 2.5f - u * 4.7f + 1.3f);
                     Vector3 air = Feel.Wind * (Feel.Gust * wave) - Speed[i];
-                    air += n * (0.12f * wind * Mathf.Sin(time * 3.1f + u * 5f - t * 3f));
+                    air += n * (0.12f * wind * Mathf.Sin(time * 1.9f + u * 5f - t * 3f));
                     Vector3 flat = n * Mathx.Dot(air, n), push = flat * Feel.Catch + (air - flat) * (Feel.Catch * 0.12f);
                     push.Y = Mathf.Min(push.Y, Feel.Weight * 0.45f); // nothing lifts it like a flag
                     Speed[i] += (push + Vector3.Down * Feel.Weight) * H;
@@ -282,7 +287,7 @@ public sealed class CapeCloth
                     float least = 0.3f * (Cut[row + c + 1].X - Cut[row + c].X) - Mathx.Dot(At[row + c + 1] - At[row + c], side);
                     if (least > 0f) Shift(row + c, row + c + 1, side * (-0.5f * least));
                 }
-                if (r >= 2) for (int c = 0; c < Columns; c++) Bend(row + c - 2 * Columns, row + c, 0.88f, 0.01f);
+                if (r >= 2) for (int c = 0; c < Columns; c++) Bend(row + c - 2 * Columns, row + c, 0.94f, Feel.Bend);
             }
             // No point hangs lower than its whole thread is long.
             for (int i = First; i < At.Length; i++)
@@ -416,7 +421,7 @@ public sealed class CapeCloth
                 int r = i / Wide, c = i % Wide;
                 // The collar is rolled over, the other edges have a seam.
                 float roll = r < 4 ? Mathf.Sin((r + 1) * 0.2f * Mathf.Pi) * 0.016f : 0f, seam = c < 2 || c > Wide - 3 ? 0.003f : 0f;
-                float half = Thickness * 0.5f * Mathf.Clamp((High - 1 - r) * 0.25f, 0.15f, 1f); // worn thin where it is frayed
+                float half = Thickness * 0.5f * Mathf.Clamp((High - 1 - r) * 0.25f, 0.45f, 1f); // worn thinner where it is frayed
                 Vector3 n = Normals[i], p = Out[i] - From;
                 Out[i] = p + n * (half + roll + seam);
                 Out[Side + i] = p - n * half;

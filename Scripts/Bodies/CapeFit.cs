@@ -301,7 +301,7 @@ public sealed class CapeFit
                 Lift[i] = Mathf.Max(beyond[i], even);
                 Depth = Mathf.Max(Depth, (held[i] - chest.Position).Dot(back) + Lift[i]);
             }
-        Depth += 0.035f;
+        Depth += 0.042f;
     }
 
     /// How far behind the held points this triangle reaches, where it is behind them at all.
