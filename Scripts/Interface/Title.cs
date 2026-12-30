@@ -112,7 +112,7 @@ public sealed partial class Title : Control
     {
         wanted = open;
         MouseFilter = open ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
-        Input.MouseMode = open ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+        Trial.Mouse(open ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured);
         if (open) { Open = true; Turn(Home); }
         else GetViewport().GuiReleaseFocus();
     }
@@ -238,7 +238,7 @@ public sealed partial class Title : Control
         new[] { "Element of the blade", "Y + LB", "\u25B3 + L1", "E + Right mouse" },
         new[] { "Roll, hold to sprint", "B", "\u25CB", "Left Shift" },
         new[] { "Sprint", "Left stick", "L3", "Left Ctrl" },
-        new[] { "Jump", "A", "\u2715", "Space" },
+        new[] { "Jump, again on a wall", "A", "\u2715", "Space" },
         new[] { "Climb a wall", "Hold A + left stick", "Hold \u2715 + left stick", "Hold Space + WASD" },
         new[] { "Health / mana flask", "D-pad up / down", "D-pad up / down", "R / V" },
         new[] { "Interact", "Y", "\u25B3", "E" },

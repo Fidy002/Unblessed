@@ -97,11 +97,7 @@ public sealed partial class BossLab : Control
         else steps = default;
         // Given back once they are let go, or the press that closed the panel would also be a roll.
         PlayerInputs.Lent = free || PlayerInputs.Lent && (Pads.Cross(false) != Vector2.Zero || Pads.Down(JoyButton.A) || Pads.Down(JoyButton.B) || Pads.Down(JoyButton.X));
-        if (!menu)
-        {
-            Input.MouseModeEnum wanted = free ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
-            if (Input.MouseMode != wanted) Input.MouseMode = wanted;
-        }
+        if (!menu) Trial.Mouse(free ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured);
         fallen = me.IsDown ? fallen + Clock.Delta : 0f;
         if (fallen > 2f) me.Raise();
 

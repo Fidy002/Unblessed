@@ -10,15 +10,12 @@ namespace Unblessed;
 /// however long the original animation was.
 public sealed partial class HeroRig : Node3D, IHitStop
 {
-    // Metres one full cycle covers in the original animation. Keeps the feet from sliding.
-    const float WalkStride = 1.26f, JogStride = 4.75f, SprintStride = 4.9f;
-    /// How much of the jog there is in his normal run; the rest is walk. All of it would be leaps of two and a half metres.
-    const float JogShare = 0.6f;
-    const float WalkPace = 0.95f, JogPace = 5.1f, SprintPace = 7f;
+    // Metres per second: from here on he walks, up to here he only walks, here he runs, up to here he only runs, here he sprints.
+    const float Stands = 0.95f, Walks = 1.8f, Runs = 4.2f, StillRuns = 5.6f, Sprints = 7.5f;
 
     static readonly string[] own =
     {
-        "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01", "ClimbUp_1m",
+        "Idle_Loop", "Walk", "Run", "Sprint", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01", "ClimbUp_1m",
         "Sword_Idle", "Sword_Block", "Sword_Attack"
     };
 
@@ -48,6 +45,13 @@ public sealed partial class HeroRig : Node3D, IHitStop
     public HurtBody Flesh { get; private set; }
     public Figure Body => figure;
 
+    /// Everything he can play. Each lies in Animations/Hero, to be changed there by hand.
+    public static string[] Clips(PlayerClass kind)
+    {
+        IEnumerable<WeaponMove> moves = WeaponType.All.SelectMany(w => w.Moves).Concat(new[] { kind.Skill, kind.Defiance, kind.Ultimate }.Where(a => a != null).Select(a => a.Move));
+        return own.Concat(moves.SelectMany(m => new[] { m.Clip, m.Rest })).Concat(WeaponType.All.Select(w => w.ChargeClip)).Where(c => c != "").Distinct().ToArray();
+    }
+
     // ---------- setup ----------
 
     public void Build(PlayerClass kind, Color accent, Vector3 where, float yawNow, Look look = default)
@@ -62,10 +66,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         wardrobe.Wear(look);
         dye = accent * 0.95f;
 
-        var clips = own.ToList();
-        IEnumerable<WeaponMove> moves = WeaponType.All.SelectMany(w => w.Moves).Concat(new[] { kind.Skill, kind.Defiance, kind.Ultimate }.Where(a => a != null).Select(a => a.Move));
-        foreach (string clip in moves.SelectMany(m => new[] { m.Clip, m.Rest }).Concat(WeaponType.All.Select(w => w.ChargeClip))) if (clip != "" && !clips.Contains(clip)) clips.Add(clip);
-        mixer = new Mixer("Hero", figure, clips.ToArray());
+        mixer = new Mixer("Hero", figure, Clips(kind));
 
         Joint[] spine = new[] { figure[Bone.Spine], figure[Bone.Chest], figure[Bone.UpperChest] }.Where(j => j != null).ToArray();
         chest = figure[Bone.UpperChest];
@@ -206,6 +207,15 @@ public sealed partial class HeroRig : Node3D, IHitStop
     /// On a wall this far in front of him. Hands and feet find their own holds, see Reach().
     public void Cling(float distance) { Rest(); clinging = true; wallDistance = distance; }
     public void Jump(float seconds) => Begin("Jump_Start", 0.14f, 1f, seconds, 0.2f, true);
+    /// One foot against a wall this far in front of him, the other one the next time, and up.
+    public void Kick(float distance, float seconds)
+    {
+        Jump(seconds);
+        kicking = true;
+        kickLeg = 5 - kickLeg;
+        kickHold = at + Mathx.Way(facing) * (distance - 0.12f) + Mathx.Yaw(facing) * Mathx.Right * (kickLeg == 2 ? -0.12f : 0.12f) + Vector3.Up * 0.75f;
+        Dust.Burst(kickHold, 0.2f);
+    }
     public void Fall() => Begin("Jump_Start", 0.5f, 1f, 0.35f, 0.4f, true);
     public void Dodge(float seconds) => Begin("Roll", 0.08f, 1.02f, seconds, 0.16f);
     public void Drink(float seconds) => Begin("Consume", 0f, 1.33f, seconds, 0.35f);
@@ -220,7 +230,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     public void Flinch(Vector3 away, float degrees) => recoil.Hit(away, degrees);
     /// On his knees until the next cue.
     public void Stun() { Rest(); kneel.Set(true); }
-    public void Rest() { kneel.Set(false); stance?.Rest(); clinging = reeling = charging = finishing = pounding = false; climbOver = 0f; actionClip = recoveryClip = null; striking = false; kept = -1f; cut = 0.42f; }
+    public void Rest() { kneel.Set(false); stance?.Rest(); clinging = kicking = reeling = charging = finishing = pounding = false; climbOver = 0f; actionClip = recoveryClip = null; striking = false; kept = -1f; cut = 0.42f; }
     public void SetBlocking(bool value) => blocking = value;
     /// Hit-stop on this body only, so one player's hit never pauses another's game.
     public void Freeze(float seconds) => freeze = Mathf.Max(freeze, seconds);
@@ -252,7 +262,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     {
         actionClip = clip;
         recoveryClip = null;
-        clinging = reeling = charging = striking = finishing = pounding = false;
+        clinging = kicking = reeling = charging = striking = finishing = pounding = false;
         stance?.Rest();
         climbOver = 0f;
         kept = -1f;
@@ -369,14 +379,13 @@ public sealed partial class HeroRig : Node3D, IHitStop
         }
         yaw = Mathx.Damp(yaw, Mathf.Clamp(turn, -85f, 85f), ref yawPace, 0.09f, dt);
 
-        float moving = Mathx.Clamp01(speed / WalkPace), sprint = Mathx.Inverse(JogPace * 1.1f, SprintPace, speed);
-        float jog = Mathx.Inverse(WalkPace, JogPace * 0.8f, speed) * Mathx.Lerp(JogShare, 1f, sprint);
-        float stride = Mathx.Lerp(Mathx.Lerp(WalkStride, JogStride, jog), SprintStride, sprint);
+        float moving = Mathx.Clamp01(speed / Stands), run = Mathx.Inverse(Walks, Runs, speed), sprint = Mathx.Inverse(StillRuns, Sprints, speed);
+        float stride = Mathx.Lerp(Mathx.Lerp(mixer.Stride("Walk"), mixer.Stride("Run"), run), mixer.Stride("Sprint"), sprint);
         phase = Mathx.Repeat(phase + direction * speed / stride * dt, 1f);
         mixer.Loop(twoHanded ? "Sword_Idle" : "Idle_Loop", Clock.Now, 1f - moving);
-        Cycle("Walk_Loop", moving * (1f - jog));
-        Cycle("Jog_Fwd_Loop", moving * jog * (1f - sprint));
-        Cycle("Sprint_Loop", moving * jog * sprint);
+        Cycle("Walk", moving * (1f - run));
+        Cycle("Run", moving * run * (1f - sprint));
+        Cycle("Sprint", moving * sprint);
     }
 
     void Cycle(string clip, float weight) => mixer.Show(clip, phase * mixer.Length(clip), weight);
@@ -397,6 +406,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
             recoil.Apply(dt);
             kneel.Apply(dt, ground);
             footing.Apply(dt, 1f, !clinging && wallBlend < 0.1f && kneel.Share < 0.1f);
+            PushOff(dt);
             Reach(dt);
             held.Flail?.Swing(dt, Drag(), charging, at, Mathx.Yaw(facing));
             momentum.Remember();
@@ -534,6 +544,27 @@ public sealed partial class HeroRig : Node3D, IHitStop
         chest.Rotation = Mathx.Turn(-9f * swing * onWall, Vector3.Up) * Mathx.Turn(5f * swing * onWall, ahead) * chest.Rotation;
         // He looks where he is going.
         head.Rotation = Mathx.Turn(-(14f + 12f * reach.Y * effort) * onWall, right) * Mathx.Turn(22f * reach.X * effort * onWall, Vector3.Up) * head.Rotation;
+    }
+
+    const float KickTime = 0.1f; // seconds his foot stays on the stone
+    bool kicking;
+    int kickLeg = 2; // which of the limbs: 2 left, 3 right
+    Vector3 kickHold;
+    float push, pushPace;
+
+    /// The foot stays where it met the wall while he rises from it, so the leg stretches; then it lets go.
+    void PushOff(float dt)
+    {
+        bool on = kicking && actionTime < KickTime;
+        push = Mathx.Damp(push, on ? 1f : 0f, ref pushPace, on ? 0.025f : 0.08f, dt);
+        if (push < 0.002f) return;
+        Vector3 ahead = Mathx.Way(facing), right = Mathx.Yaw(facing) * Mathx.Right;
+        chest.Rotation = Mathx.Turn(-6f * push, right) * chest.Rotation;
+        head.Rotation = Mathx.Turn(-16f * push, right) * head.Rotation; // up, where he wants to go
+        Limb leg = limbs[kickLeg];
+        Quaternion sole = Mathx.Turn(-50f * push, right) * leg.End.Rotation;
+        TwoBone.Bend(leg.Upper, leg.Lower, leg.End, kickHold, ahead + Vector3.Up * 0.5f, push);
+        leg.End.Rotation = sole.Normalized();
     }
 
     /// Both hands free: sword and shield hang on his back.
