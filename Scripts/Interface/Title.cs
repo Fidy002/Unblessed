@@ -110,7 +110,7 @@ public sealed partial class Title : Control
     {
         wanted = open;
         MouseFilter = open ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
-        Input.MouseMode = open ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+        Trial.Mouse(open ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured);
         if (open) { Open = true; Turn(Home); }
         else GetViewport().GuiReleaseFocus();
     }
