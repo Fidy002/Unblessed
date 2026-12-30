@@ -94,6 +94,24 @@ Thick = 0.12
 
 [sub_resource type="Resource" id="Resource_k8f8a"]
 script = ExtResource("2_5sadr")
+Name = "arm_r"
+Bone = "wing_r_2"
+Kind = 2
+Heel = Vector3(0, 0, -0.1)
+Tip = Vector3(-0.7, 0, -0.1)
+Thick = 0.12
+
+[sub_resource type="Resource" id="Resource_v2l08"]
+script = ExtResource("2_5sadr")
+Name = "arm_l"
+Bone = "wing_l_2"
+Kind = 2
+Heel = Vector3(0, 0, -0.1)
+Tip = Vector3(0.7, 0, -0.1)
+Thick = 0.12
+
+[sub_resource type="Resource" id="Resource_vllhv"]
+script = ExtResource("2_5sadr")
 Name = "wing_r"
 Bone = "wing_r_3"
 Kind = 2
@@ -101,7 +119,7 @@ Heel = Vector3(0, 0, -0.1)
 Tip = Vector3(-0.72, 0, -0.15)
 Thick = 0.12
 
-[sub_resource type="Resource" id="Resource_v2l08"]
+[sub_resource type="Resource" id="Resource_opc2a"]
 script = ExtResource("2_5sadr")
 Name = "wing_l"
 Bone = "wing_l_3"
@@ -110,14 +128,14 @@ Heel = Vector3(0, 0, -0.1)
 Tip = Vector3(0.72, 0, -0.15)
 Thick = 0.12
 
-[sub_resource type="Resource" id="Resource_vllhv"]
+[sub_resource type="Resource" id="Resource_eps4j"]
 script = ExtResource("3_h68m5")
 Upper = "thigh_r"
 Lower = "calf_r"
 Foot = "foot_r"
 Thick = 0.12
 
-[sub_resource type="Resource" id="Resource_opc2a"]
+[sub_resource type="Resource" id="Resource_5txuh"]
 script = ExtResource("3_h68m5")
 Upper = "thigh_l"
 Lower = "calf_l"
@@ -136,8 +154,8 @@ Pace = 4.4
 Front = 0.85
 Reach = 1.25
 Spine = PackedStringArray("spine_01", "spine_02", "spine_03")
-Legs = [SubResource("Resource_vllhv"), SubResource("Resource_opc2a")]
-Grips = [SubResource("Resource_mg86o"), SubResource("Resource_gge54"), SubResource("Resource_6ehpv"), SubResource("Resource_k8f8a"), SubResource("Resource_v2l08")]
+Legs = [SubResource("Resource_eps4j"), SubResource("Resource_5txuh")]
+Grips = [SubResource("Resource_mg86o"), SubResource("Resource_gge54"), SubResource("Resource_6ehpv"), SubResource("Resource_k8f8a"), SubResource("Resource_v2l08"), SubResource("Resource_vllhv"), SubResource("Resource_opc2a")]
 Flesh = [SubResource("Resource_laftp"), SubResource("Resource_3x1qa"), SubResource("Resource_kvhdp"), SubResource("Resource_m665x"), SubResource("Resource_mta2i"), SubResource("Resource_78j8u"), SubResource("Resource_i6dqx"), SubResource("Resource_nebfl"), SubResource("Resource_c86xo")]
 WeakBone = "spine_01"
 Weak = Vector3(0, 0.05, 0.2)

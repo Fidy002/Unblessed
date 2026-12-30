@@ -8,7 +8,7 @@ namespace Unblessed;
 /// thrown and fights on on foot; if it falls itself, its mount goes on alone.
 public sealed partial class Warlord
 {
-    const float Thrown = 2.4f, Afoot = 9f, Mounts = 16f; // seconds on its knees when its mount has died under it, on foot before it wants up again, and metres it leaps for that
+    const float Thrown = 2.4f, Afoot = 9f, Mounts = 16f, Twists = 40f; // seconds on its knees when its mount has died under it, on foot before it wants up again, metres it leaps for that, and degrees it turns in the saddle
 
     int mountSeed; // of the one it came on. 0: it walks
     Warlord mount;
@@ -69,11 +69,14 @@ public sealed partial class Warlord
             Vector3 to = (prey.GlobalPosition - GlobalPosition).Flat();
             float distance = to.Length();
             Vector3 toward = distance > 0.01f ? to / distance : Ahead;
-            aside = Mathf.Clamp(Mathx.DeltaAngle(mount.Yaw, Mathx.YawOf(toward)), -50f, 50f);
+            float bears = Mathx.DeltaAngle(mount.Yaw, Mathx.YawOf(toward));
+            float To(Beat[] some) => bears - School.Bearings[some[0].Move];
+            aside = Mathf.Clamp(mind == Mind.Attack ? To(row[beat..]) : bears * 0.6f, -Twists, Twists);
             if (mind == Mind.Attack) SwingWeapon(toward, 0f, dt);
-            else if (mindTime > (mind == Mind.Intro ? IntroTime : eager) && distance < Rig.Reach + 2f && School.Saddle.Length > 0 && !Yields)
+            else if (mindTime > (mind == Mind.Intro ? IntroTime : eager) && School.Saddle.Length > 0 && !Yields
+                && System.Array.FindAll(School.Saddle, r => Mathf.Abs(To(r)) < Twists + 8f && Mathf.Abs(distance - Rig.Best(r[0].Move)) < 1.6f) is { Length: > 0 } fit)
             {
-                List<Beat[]> rows = new(School.Saddle);
+                List<Beat[]> rows = new(fit);
                 if (rows.Count > 1) rows.Remove(rowBefore);
                 row = rowBefore = rows[Chance.Range(0, rows.Count)];
                 beat = 0;

@@ -748,7 +748,7 @@ public sealed partial class Warlord : Foe
         if (prey.IsRolling && now.Timing != Timing.Late && Chance.Value < (Enraged ? 0.7f : 0.45f)) now = new Beat(now.Move, Timing.Held);
         bool chilled = Chilled;
         current = BlowOf(now.Move, Enraged, now.Timing, linked, chilled);
-        float reach = ArmMoves.Is(now.Move) ? Rig.ArmBlows[now.Move - ArmMoves.First].Reach : Rig.Reach;
+        float reach = ArmMoves.Is(now.Move) ? Rig.ArmBlows[now.Move - ArmMoves.First].Reach : Rig.Best(now.Move) / WarlordMoves.Close;
         bool charges = WarlordMoves.ArtOf(Genome, now.Move) == Art.Charge;
         // In the middle of a row it goes after whoever backs away.
         if (beat > 0 && !WarlordMoves.Flies(WarlordMoves.ArtOf(Genome, now.Move))) current = current.Stepping(current.Lunge + 2f);

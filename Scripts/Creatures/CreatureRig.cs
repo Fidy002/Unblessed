@@ -43,8 +43,13 @@ public sealed partial class CreatureRig : WarlordBody
     Stroke stroke;
     Doing doing;
     float time, length, freeze, sweptAt, cycle, beat, cut;
-    float moving, movingPace, run, runPace, going, goingPace, air, airPace, soar, soarPace, limp, limpPace, yawRate;
+    float moving, movingPace, run, runPace, going, goingPace, air, airPace, soar, soarPace, lies, liesPace, limp, limpPace, yawRate;
     float facing, lastYaw, falls;
+    PackedScene steel; // null: it carries nothing
+    readonly List<MeshInstance3D> blades = new();
+    Joint hand;
+    float tip;
+    bool bare; // it has thrown it
     int cuts; // which of its cuts it is at
     Vector3 at, last, velocity, lean, leanPace, bend, bendPace;
     float walkStride, runStride;
@@ -59,6 +64,12 @@ public sealed partial class CreatureRig : WarlordBody
     public override Edge Blade => claws.Count > 0 ? claws[0].Trace.Now : new Edge(at, at + Vector3.Up);
     public override float Limp => limp;
     public override Vector3 Weak => weak.TransformPoint(type.Weak);
+    public override Vector3 Hand => hand?.Position ?? Blade.Heel;
+    public override void Disarm(bool gone)
+    {
+        bare = gone;
+        foreach (MeshInstance3D blade in blades) blade.Visible = !gone;
+    }
     /// It is off the ground, 0 to 1.
     public float Air => air;
 
@@ -105,12 +116,35 @@ public sealed partial class CreatureRig : WarlordBody
         seat = type.SeatBone == "" ? null : figure.Find(type.SeatBone);
         FleshParts = new HurtBody(figure, Size, type.Flesh);
         foreach (BodyGrip grip in type.Grips)
-            if (grip.Kind == GripKind.Own) Add(new Claw { Name = grip.Name, On = figure.Find(grip.Bone), Heel = grip.Heel, Tip = grip.Tip, Thick = grip.Thick });
+            if (grip.Kind == GripKind.Hand) Hold((Weapon)(((int)g.Weapon + grip.Next) % 4), grip);
+            else if (grip.Kind == GripKind.Own) Add(new Claw { Name = grip.Name, On = figure.Find(grip.Bone), Heel = grip.Heel, Tip = grip.Tip, Thick = grip.Thick });
         Reach = type.Reach * Size;
-        Length = claws.Count > 0 ? claws.Max(c => c.Heel.DistanceTo(c.Tip)) * Size : Size;
+        Length = steel != null ? tip * type.Arms * Size : claws.Count > 0 ? claws.Max(c => c.Heel.DistanceTo(c.Tip)) * Size : Size;
         beat = (uint)g.Seed % 100 * 0.1f;
         figure.Stand(where, Mathx.Yaw(facing), Size);
         Step(1e-3f, where, yawNow);
+    }
+
+    /// What it carries in this hand. A pair needs two of them.
+    void Hold(Weapon weapon, BodyGrip grip)
+    {
+        var made = GD.Load<PackedScene>($"res://Art/Arms/Models/{(weapon == Weapon.TwinBlades ? "Blade" : weapon)}.glb");
+        steel ??= made;
+        // A hand without fingers holds it across, like the others.
+        Joint held = grip.Bone.StartsWith("hand_") ? FiendRig.Grip(figure, grip.Bone[^1]) : new Joint("weapon", figure.Find(grip.Bone)) { LocalPosition = new Vector3(0f, -0.1f, 0f), LocalRotation = Mathx.Look(Vector3.Up, Mathx.Ahead) };
+        held.LocalScale = Vector3.One * type.Arms;
+        Node3D it = made.Instantiate<Node3D>();
+        AddChild(it);
+        figure.Carry(held, it);
+        var metal = it.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToArray();
+        float most = Mathf.Max(shine.Rim.R, Mathf.Max(shine.Rim.G, shine.Rim.B));
+        foreach (MeshInstance3D part in metal) { part.ExtraCullMargin = 6f; part.SetInstanceShaderParameter("glow_colour", shine.Rim / most); }
+        blades.AddRange(metal);
+        float end = metal.Max(m => m.GetAabb().End.Y);
+        if (hand == null) tip = end;
+        (float heel, float thick) = weapon switch { Weapon.Cleaver => (0.15f, 0.1f), Weapon.Maul => (0.25f, 0.17f), Weapon.Spear => (0.2f, 0.07f), _ => (0.12f, 0.07f) };
+        Add(new Claw { Name = grip.Name, On = held, Heel = Vector3.Up * heel, Tip = Vector3.Up * end, Thick = thick * type.Arms });
+        hand ??= held;
     }
 
     void Add(Claw claw)
@@ -122,6 +156,43 @@ public sealed partial class CreatureRig : WarlordBody
     public override void _ExitTree()
     {
         foreach (Claw c in claws) if (IsInstanceValid(c.Trail)) c.Trail.QueueFree();
+    }
+
+    readonly Dictionary<int, float> best = new();
+    /// Looked up in the movement itself, so that it is right for whatever it holds and however long its arms are.
+    public override float Best(int move)
+    {
+        if (move < 0 || move >= school.Strokes.Length) return base.Best(move);
+        if (best.TryGetValue(move, out float known)) return known;
+        const int Looks = 10, Points = 6;
+        const float Bin = 0.25f, Man = 1.5f; // of his height, so much is surely in the way
+        var met = new int[48];
+        Stroke blow = school.Strokes[move];
+        float bearing = school.Bearings[move];
+        figure.Stand(Vector3.Up * (On != null ? at.Y - Ground : 0f), Quaternion.Identity, Size);
+        foreach ((float from, float to, string[] what) in blow.Cuts)
+            for (int look = 0; look <= Looks; look++)
+            {
+                mixer.Clear();
+                mixer.Show(blow.Way.Clip, Mathx.Lerp(from, to, look / (float)Looks), 1f);
+                mixer.Pose(1f);
+                foreach (Claw c in claws)
+                {
+                    if (what.Length > 0 && Array.IndexOf(what, c.Name) < 0) continue;
+                    Edge edge = c.Now(1f);
+                    for (int p = 0; p <= Points; p++)
+                    {
+                        Vector3 there = edge.Heel.Lerp(edge.Tip, p / (float)Points);
+                        if (there.Y > Man || there.Y < -0.6f || Mathf.Abs(Mathx.DeltaAngle(bearing, Mathx.YawOf(there.Flat()))) > 35f) continue;
+                        // A man is not a point.
+                        int bin = (int)(there.Flat().Length() / Bin);
+                        for (int b = Mathf.Max(0, bin - 1); b <= bin + 1 && b < met.Length; b++) met[b]++;
+                    }
+                }
+            }
+        figure.Stand(at, Mathx.Yaw(facing), Size);
+        int most = met.Max();
+        return best[move] = most == 0 ? base.Best(move) : (Array.IndexOf(met, most) + Array.LastIndexOf(met, most) + 1) * 0.5f * Bin;
     }
 
     // ---------- cues from gameplay ----------
@@ -277,8 +348,9 @@ public sealed partial class CreatureRig : WarlordBody
         mixer.Pose(1f);
         momentum.Apply(dt);
         Strive(dt);
-        // Dead, or in the saddle, its feet are where the animation has them.
-        float loose = sits ? 1f : air;
+        // Dead, in the saddle or off the ground, its feet are where the animation has them.
+        lies = Mathx.Damp(lies, doing == Doing.Dead ? 1f : 0f, ref liesPace, 0.2f, dt);
+        float loose = sits ? 1f : Mathf.Max(Mathf.Max(air, lies), Mathx.Smooth(0f, 1f, Mathx.Inverse(0.03f * Size, 0.16f * Size, at.Y - Ground)));
         treads.Apply(dt, velocity, Mathx.Yaw(going), reach, doing == Doing.Nothing ? moving : 0f, loose);
         bool down = doing == Doing.Stunned && time > 0.4f && time < length - 0.3f;
         limp = Mathx.Damp(limp, down ? 1f : 0f, ref limpPace, 0.2f, dt);
@@ -310,7 +382,7 @@ public sealed partial class CreatureRig : WarlordBody
                 for (int i = 0; i < stroke.Cuts.Length; i++)
                 {
                     (float from, float to, string[] what) = stroke.Cuts[i];
-                    if (shown < from || before > to || what.Length > 0 && Array.IndexOf(what, c.Name) < 0) continue;
+                    if (bare && blades.Count > 0 && c.On.Name == "weapon" || shown < from || before > to || what.Length > 0 && Array.IndexOf(what, c.Name) < 0) continue;
                     live = true;
                     if (i > cuts) { cuts = i; Again?.Invoke(); }
                 }
@@ -324,6 +396,15 @@ public sealed partial class CreatureRig : WarlordBody
     public override Node3D Copy(float share = 1f)
     {
         var root = new Node3D();
+        if (steel != null)
+        {
+            float scale = Size * type.Arms * share;
+            Node3D it = steel.Instantiate<Node3D>();
+            root.AddChild(it);
+            it.Transform = new Transform3D(new Basis(Mathx.FromTo(Vector3.Up, Mathx.Ahead)).Scaled(Vector3.One * scale), -Mathx.Ahead * (tip * 0.5f * scale));
+            foreach (GeometryInstance3D part in it.FindChildren("*", "MeshInstance3D", true, false).Cast<GeometryInstance3D>()) part.SetInstanceShaderParameter("heat", 0.75f);
+            return root;
+        }
         var mesh = new CylinderMesh { TopRadius = 0.01f * Length, BottomRadius = 0.05f * Length, Height = Length * share, RadialSegments = 8 };
         root.AddChild(new MeshInstance3D { Mesh = mesh, Quaternion = Mathx.FromTo(Vector3.Up, Mathx.Ahead) });
         return root;

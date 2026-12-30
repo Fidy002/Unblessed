@@ -173,9 +173,12 @@ public static class WarlordMoves
 
     // ---------- blows ----------
 
+    /// So much of its reach is a warlord away from whom it strikes at.
+    public const float Close = 0.64f;
+
     /// The step that brings the weapon to where its prey stands: forward if it is far, back if it is too close to swing at.
     public static float Step(in AttackDef blow, float distance, float reach) =>
-        Mathf.Clamp(distance - reach * 0.64f, -Mathf.Max(1.4f, reach * 0.25f), blow.Lunge * 1.2f);
+        Mathf.Clamp(distance - reach * Close, -Mathf.Max(1.4f, reach * 0.25f), blow.Lunge * 1.2f);
 
     /// How far a charge carries it: past its prey, but no further than there is room.
     public static float Run(float distance, float room) => Mathf.Clamp(distance + 11f, 18f, Mathf.Max(18f, Mathf.Min(room, 44f)));

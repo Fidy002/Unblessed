@@ -8,6 +8,7 @@ script = ExtResource("1_s011v")
 Name = "RideRight"
 Damage = 26.0
 Lunge = 0.0
+Bearing = 45.0
 Cuts = PackedStringArray("right")
 
 [sub_resource type="Resource" id="Resource_ti7in"]
@@ -16,6 +17,7 @@ Name = "RideLeft"
 Swing = 4
 Damage = 26.0
 Lunge = 0.0
+Bearing = -40.0
 Cuts = PackedStringArray("right")
 
 [sub_resource type="Resource" id="Resource_2altg"]

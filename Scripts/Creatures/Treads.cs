@@ -139,7 +139,7 @@ public sealed class Treads
             Vector3 knee = Mathx.OnPlane(l.Lower.Position - hip, line.Normalized()) + facing * l.Knee * (0.06f * size);
             Vector3 end = l.Foot.Position.Lerp(l.At, still);
             // The bend turns with the leg, or a knee that goes ahead would fold sideways on a leg that goes back.
-            TwoBone.Bend(l.Upper, l.Lower, l.Foot, end, Mathx.FromTo(line, end - hip) * knee, 1f);
+            TwoBone.Bend(l.Upper, l.Lower, l.Foot, end, Mathx.FromTo(line.Normalized(), (end - hip).Normalized()).Normalized() * knee, 1f);
             l.Foot.Rotation = Mathx.Yaw(Mathx.DeltaAngle(yaw, l.Turn) * still) * l.Sole;
             l.At = l.Foot.Position;
         }

@@ -39,7 +39,7 @@ Name = "WingSlap"
 Recovery = 0.7
 Damage = 22.0
 Lunge = 1.4
-Cuts = PackedStringArray("wing_r")
+Cuts = PackedStringArray("wing_r+arm_r")
 
 [sub_resource type="Resource" id="Resource_57wle"]
 script = ExtResource("1_u0drc")
@@ -48,7 +48,7 @@ Swing = 4
 Recovery = 0.7
 Damage = 22.0
 Lunge = 1.4
-Cuts = PackedStringArray("wing_l")
+Cuts = PackedStringArray("wing_l+arm_l")
 
 [sub_resource type="Resource" id="Resource_lssth"]
 script = ExtResource("1_u0drc")
@@ -59,7 +59,7 @@ Damage = 32.0
 Lunge = 0.6
 Heavy = true
 Shock = 4.0
-Cuts = PackedStringArray("wing_r+wing_l")
+Cuts = PackedStringArray("wing_r+wing_l+arm_r+arm_l")
 
 [sub_resource type="Resource" id="Resource_8rx26"]
 script = ExtResource("1_u0drc")

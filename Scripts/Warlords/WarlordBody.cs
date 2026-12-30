@@ -29,6 +29,8 @@ public abstract partial class WarlordBody : Node3D, IHitStop
 
     /// Metres from its middle to the furthest point of what it strikes with.
     public float Reach { get; protected set; }
+    /// Metres from its middle to a man whom this blow meets best.
+    public virtual float Best(int move) => Reach * WarlordMoves.Close;
     /// Metres from where it holds that to its end.
     public float Length { get; protected set; }
     /// Metres from its middle to where a blow from above meets the ground.

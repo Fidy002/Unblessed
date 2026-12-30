@@ -24,7 +24,7 @@ public sealed class CreatureBreed : Breed
         var sets = new List<(string, Moveset)>();
         if (body.Own != null) sets.Add(("", body.Own));
         string file = $"res://Data/Movesets/{weapon}.tres";
-        if (Armed && ResourceLoader.Exists(file)) sets.Add((weapon + "/", GD.Load<Moveset>(file)));
+        if (Armed && ResourceLoader.Exists(file) && GD.Load<Moveset>(file) is Moveset set && System.Array.TrueForAll(set.Moves, m => ClipLibrary.Path(body.Name, weapon + "/" + m.Name) != null)) sets.Add((weapon + "/", set));
         return schools[weapon] = new School(body.Name, sets.ToArray());
     }
 

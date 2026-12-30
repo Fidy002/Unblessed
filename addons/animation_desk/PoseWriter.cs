@@ -15,6 +15,7 @@ namespace Unblessed;
 ///   pelvis @ 0 -.1 0       moved from where it was made
 ///   foot_r @ 0 .3 .4       the end of a leg, moved from where it stands
 ///   hand_r = .3 1 .5 > 0 0 1    the end of an arm: where, and where what it holds points
+///   arms 90    all ends of arms, carried around it by so many degrees to the right
 /// With a * for the side it means both, mirrored. What is not named is as in Base.
 sealed class PoseWriter
 {
@@ -44,9 +45,11 @@ sealed class PoseWriter
         var turns = new Dictionary<string, (float p, float y, float r)>();
         var ends = new Dictionary<string, (Vector3 at, Vector3? points)>();
         Vector3 moved = Vector3.Zero;
+        Quaternion around = Quaternion.Identity;
         foreach (string part in (Base + ";" + words).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             string[] w = part.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (w[0] == "arms") { around = Mathx.Yaw(Number(w[1])); continue; }
             foreach (string side in w[0].Contains('*') ? new[] { "r", "l" } : new[] { "" })
             {
                 string bone = w[0].Replace("*", side);
@@ -65,8 +68,9 @@ sealed class PoseWriter
         {
             Joint end = body.Find(l.End);
             if (!ends.TryGetValue(l.End, out var goal)) continue;
+            if (l.End.Contains("hand")) goal = (around * goal.at, goal.points is Vector3 at ? around * at : null);
             float m = body.Rest[body.Find(l.Upper).Index].Origin.X > 0f ? -1f : 1f; // of the left, mirrored
-            TwoBone.Bend(body.Find(l.Upper), body.Find(l.Lower), end, goal.at, l.Bend * new Vector3(-m, 1f, 1f), 1f);
+            TwoBone.Bend(body.Find(l.Upper), body.Find(l.Lower), end, goal.at, (l.End.Contains("hand") ? around : Quaternion.Identity) * (l.Bend * new Vector3(-m, 1f, 1f)), 1f);
             end.Rotation = goal.points is Vector3 way ? Mathx.Look(way.Normalized(), Mathf.Abs(way.Normalized().Y) > 0.9f ? Mathx.Ahead : Vector3.Up) : Quaternion.Identity;
             if (turns.TryGetValue(l.End, out var t)) end.Rotation = Turned(t.p, t.y, t.r) * end.Rotation;
         }
