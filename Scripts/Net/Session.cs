@@ -23,6 +23,7 @@ public sealed partial class Session : Node
     {
         Instance = this;
         ProcessPriority = int.MinValue;
+        ProcessMode = ProcessModeEnum.Always;
         Multiplayer.ConnectedToServer += () => Set(true, "");
         Multiplayer.ConnectionFailed += () => Leave("Nobody answered.");
         Multiplayer.ServerDisconnected += () => Leave("The host has left.");

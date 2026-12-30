@@ -115,8 +115,11 @@ public sealed partial class PlayerCamera : Camera3D
         return GetWorld3D().DirectSpaceState.CastMotion(ask)[0];
     }
 
+    /// The way it looks, as everything else in the game counts it.
+    public Quaternion View => GlobalBasis.GetRotationQuaternion() * new Quaternion(Vector3.Up, Mathf.Pi);
+
     /// The engine's cameras look along -z.
-    void Place(Vector3 at, Quaternion view) => GlobalTransform = new Transform3D(new Basis(view * new Quaternion(Vector3.Up, Mathf.Pi)), at);
+    public void Place(Vector3 at, Quaternion view) => GlobalTransform = new Transform3D(new Basis(view * new Quaternion(Vector3.Up, Mathf.Pi)), at);
 
     /// A blow goes through the picture: a push that swings out, not a rattle.
     public void Kick(float force) => shakePace += Chance.OnSphere() * (force * 26f);

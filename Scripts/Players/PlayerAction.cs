@@ -5,7 +5,8 @@ public enum PlayerAction : byte
 {
     Free, Light1, Light2, Light3, Charge, Heavy, Heavy2, ChargedHeavy, GuardCounter, JumpAttack, DashAttack, Skill,
     Jump, Fall, Dodge, Flask, Stagger, Stunned, Down,
-    Defiance, Ultimate, Finisher, Cling, Climb, Item
+    Defiance, Ultimate, Finisher, Cling, Climb,
+    Item = 29 // 24 to 28 belong to the weapons
 }
 
 /// What he carries in his belt.

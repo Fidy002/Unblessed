@@ -12,8 +12,8 @@ public sealed partial class PlayerInputs : Node
     int wheel;
     bool flicked, focused = true;
 
-    /// False while a menu is open or another window is in front.
-    public bool Listens => focused && !Title.Open;
+    /// False while a menu is open, a warlord makes its entrance or another window is in front.
+    public bool Listens => focused && !Title.Open && !Entrance.Runs;
 
     public override void _Ready() => focused = GetWindow().HasFocus();
 

@@ -13,10 +13,13 @@ public sealed partial class Director : Node
 
     [Export] public PackedScene PlayerScene;
 
+    /// No hunt: warlords are called by hand and nobody stays dead. See BossLab.
+    public static bool Practice { get; set; }
+
     /// The bell has been struck, and its answer is on the way.
     public bool Called { get; private set; }
     /// A blow would call something.
-    public bool BellWaits => !Called && Warlord.Current is not { IsAlive: true };
+    public bool BellWaits => !Practice && !Called && Warlord.Current is not { IsAlive: true };
 
     MultiplayerSpawner players, foes;
     float omen, mourning;
@@ -127,8 +130,11 @@ public sealed partial class Director : Node
         foes.Spawn(new Godot.Collections.Array { seed, 0, Mathf.Max(1, Player.All.Count), gate, Mathx.YawOf((Arena.Current.GlobalPosition - gate).Flat()) });
     }
 
-    /// Host. The last one is carried away.
-    void Clear()
+    /// For practice: this one, there, whoever else is about.
+    public void Call(int seed, int tier, Vector3 at, float yaw) => foes.Spawn(new Godot.Collections.Array { seed, tier, 1, at, yaw });
+
+    /// Host. All of them are carried away.
+    public void Clear()
     {
         foreach (Node foe in GetNode("../Foes").GetChildren()) { foe.GetParent().RemoveChild(foe); foe.QueueFree(); }
     }
@@ -136,6 +142,7 @@ public sealed partial class Director : Node
     public void WarlordFell(Warlord warlord)
     {
         Rpc(MethodName.QuietRpc);
+        if (Practice) return;
         Strength[] strengths = warlord.Genome.Strengths;
         Rpc(MethodName.InheritRpc, warlord.Genome.Seed, warlord.Genome.Tier, Chance.Range(0, strengths.Length));
     }
@@ -174,6 +181,7 @@ public sealed partial class Director : Node
         if (!Session.Instance.Runs || !Multiplayer.IsServer()) return;
         float dt = Clock.Delta;
         if (omen > 0f && (omen -= dt) <= 0f) Appear();
+        if (Practice) return;
         bool lost = Player.All.Count > 0 && Player.All.TrueForAll(p => p.IsDown);
         mourning = lost ? mourning + dt : 0f;
         if (mourning < Mourning) return;

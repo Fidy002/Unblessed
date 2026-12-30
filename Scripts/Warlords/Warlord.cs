@@ -116,7 +116,6 @@ public sealed partial class Warlord : Foe
         sign = Stage.Add(new Omen());
         AddChild(aura = new Aura { Carries = Nature });
         AddChild(weak = new WeakSpot());
-        Sfx.Play(Sound.Roar, GlobalPosition + Vector3.Up * 4f, 1f, 0.85f);
     }
 
     public override void _Process(double delta)
