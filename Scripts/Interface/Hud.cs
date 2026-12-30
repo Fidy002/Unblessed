@@ -35,7 +35,7 @@ public sealed partial class Hud : Control
         map.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
         (map.OffsetLeft, map.OffsetTop, map.OffsetRight, map.OffsetBottom) = (-290f, 40f, -40f, 290f);
         AddChild(entrance = new Entrance { MouseFilter = MouseFilterEnum.Ignore });
-        entrance.SetAnchorsPreset(LayoutPreset.FullRect);
+        entrance.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Director.Instance.PowerTaken += Taken;
         Director.Instance.ItemFound += Found;
         Director.Instance.PhaseChanged += Turned;
