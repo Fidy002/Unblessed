@@ -24,6 +24,9 @@ public sealed class Wilderness
     /// The walls between the terraces of the land.
     public readonly List<Ledge> Ledges;
 
+    /// The one behind the fort.
+    public readonly Cliff Keep;
+
     readonly WorldPlan plan;
     readonly List<Cliff> feet = new(); // those that stand on the ground themselves
     Rng rng;
@@ -33,6 +36,8 @@ public sealed class Wilderness
         this.plan = plan;
         rng = new Rng(plan.Seed ^ 0x3c6ef35f);
         Ledges = Ledge.Find(plan);
+        Cliffs.Add(Keep = Fort.Cliff(plan.Keep));
+        feet.Add(Keep);
         // The largest first, while there is room.
         for (int i = 0; i < plan.Arenas.Length; i++) Terraces(Land(i).Terraces, i);
         for (int i = 0; i < plan.Arenas.Length; i++) Pits(Land(i).Pits, i);
@@ -83,7 +88,7 @@ public sealed class Wilderness
     bool Room(Vector2 at, float reach, float between)
     {
         if (!plan.Coast.Dry(at, reach + 8f)) return false;
-        if (plan.ToArena(at) < Arena.Radius + 20f + reach || plan.ToCamp(at) < 22f + reach) return false;
+        if (plan.ToArena(at) < Arena.Radius + 20f + reach || plan.ToCamp(at) < 22f + reach || plan.Keep.Flat.DistanceTo(at) < Fort.Foot + reach) return false;
         foreach (Cliff other in feet) if ((other.Middle - at).Length() < other.Reach + reach + between) return false;
         // The paths wind: what counts is how close they come to the edge.
         if (plan.ToPath(at) < 6f || plan.AtEdge(at, 2f)) return false;
@@ -234,6 +239,7 @@ public sealed class Wilderness
             int i = rng.Range(0, ledge.Rim.Length);
             Vector2 face = ledge.Out[i], at = ledge.Rim[i] + face * Gap, over = ledge.Rim[i] - face * (Cliff.Cap + 0.5f);
             if (ledge.Sheer[i] < 0.8f || plan.ToPath(at) is < 5f or > 45f || plan.ToCamp(at) < 9f || ToPad(at) < 60f || plan.AtEdge(at, 0f)) continue;
+            if (plan.Keep.Flat.DistanceTo(at) < Fort.Foot) continue;
             float edge = Ground(over);
             Vector3 from = On(at);
             if (edge - from.Y < 4.5f) continue;

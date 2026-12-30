@@ -54,9 +54,17 @@ public sealed partial class World : Node3D
     /// Whatever can be broken, by the number the host knows it by.
     public Breakable Thing(int number) => number >= 0 && number < things.Length && IsInstanceValid(things[number]) ? things[number] : null;
 
+    /// To look at the fort: with "-- --alone --fort" one begins before its gate.
+    static readonly bool atFort = Array.IndexOf(OS.GetCmdlineUserArgs(), "--fort") >= 0;
+
     /// Where the player with that number begins, and which way he looks.
     public (Vector3 at, float yaw) StartOf(int number)
     {
+        if (atFort)
+        {
+            Vector2 before = Fort.Out(Plan.Keep, Fort.Gate + new Vector2(number * 2f, 14f));
+            return (new Vector3(before.X, Ground.Height(before.X, before.Y) + 0.15f, before.Y), Plan.Keep.Turn + 180f);
+        }
         Vector3 at = Plan.Start.At + Mathx.Way(Plan.Start.Turn + number * 90f) * -4f;
         at.Y = Ground.Height(at.X, at.Z) + 0.15f;
         // The hill in the middle is in sight.
@@ -88,6 +96,7 @@ public sealed partial class World : Node3D
         Votives();
         Camp(Plan.Start, false);
         foreach (WorldPlan.Place camp in Plan.Camps) Camp(camp, true);
+        Put(GD.Load<PackedScene>(Fort.Scene), new Transform3D(new Basis(Mathx.Yaw(Plan.Keep.Turn)), Plan.Keep.At));
         Pillars.Forget();
         root.AddChild(grove = new Grove { Name = "Grove" });
         grove.Plant(Plan);
@@ -151,7 +160,7 @@ public sealed partial class World : Node3D
     /// The faces of the rock, and the bells at their feet that throw one up.
     void Cliffs()
     {
-        foreach (Cliff rockface in Plan.Wilds.Cliffs) Wall(rockface, Plan.Coast.Out(rockface.Middle) > 0f ? Wet : Biomes.Stone("Cliff", Plan.BiomeAt(rockface.Middle)));
+        foreach (Cliff rockface in Plan.Wilds.Cliffs) Wall(rockface, rockface == Plan.Wilds.Keep ? GD.Load<Material>("res://Art/Fort/Materials/Cliff.tres") : Plan.Coast.Out(rockface.Middle) > 0f ? Wet : Biomes.Stone("Cliff", Plan.BiomeAt(rockface.Middle)));
         Wall(new Cliff(Plan), Wet);
         foreach (Ledge ledge in Plan.Wilds.Ledges) Stand(CliffWall.Build(ledge, Plan, out Vector3[] faces), faces, Biomes.Stone("Cliff", Plan.BiomeAt(ledge.Rim[ledge.Rim.Length / 2])));
         void Wall(Cliff rockface, Material look) => Stand(CliffWall.Build(rockface, Plan, out Vector3[] faces), faces, look);
@@ -254,7 +263,7 @@ public sealed partial class World : Node3D
         for (int i = 0; i < 2200; i++)
         {
             var at = new Vector2(rng.Range(-1f, 1f), rng.Range(-1f, 1f)) * (WorldPlan.Edge + 8f);
-            if (!Plan.Coast.Dry(at, 4f) || Plan.ToArena(at) < Arena.Radius + 15f || Plan.ToCamp(at) < 13f || !grove.Free(at, 1.5f)) continue;
+            if (!Plan.Coast.Dry(at, 4f) || Plan.ToArena(at) < Arena.Radius + 15f || Plan.ToCamp(at) < 13f || Fort.Holds(Plan.Keep, at, 2f) || !grove.Free(at, 1.5f)) continue;
             float free = Plan.OffPath(at);
             var here = new Vector3(at.X, 0f, at.Y);
             float kind = rng.Value, turn = rng.Range(0f, 360f);

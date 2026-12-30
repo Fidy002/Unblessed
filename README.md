@@ -9,7 +9,7 @@ A co-op action game about hunting gigantic warlords. Made with Godot 4.8 (.NET) 
 3. Press F5. A controller is recommended.
 
 To test co-op on one PC, start two games: `-- --host` in one, `-- --join=127.0.0.1` in the other. Only the window in front listens to the controller. The game uses UDP port 7777.
-`-- --alone --hunt` goes straight into a fight, `-- --training` to the training ground, `-- --host-training` there with others. F3 shows the frame rate.
+`-- --alone --hunt` goes straight into a fight, `-- --alone --fort` to the fort in the snow, `-- --training` to the training ground, `-- --host-training` there with others. F3 shows the frame rate.
 
 ## Where things are
 
@@ -22,7 +22,7 @@ To test co-op on one PC, start two games: `-- --host` in one, `-- --join=127.0.0
 | `Scripts/Arena`, `Scripts/Effects` | Ground, bell, grass, fire; dust, blood, waves, sound |
 | `Scripts/World` | The open land: its plan, ground, cliffs, jump pads, camps, and what can be broken in it |
 | `Scripts/Net`, `Scripts/Interface` | Sessions and the course of a hunt; title and bars |
-| `Tools` | Scripts that converted the art. `carve_stones.py` gives walls and columns real stones; run it once on every new wall. `build_world.py` writes the chapel, the foundry and the land. `build_biomes.py` makes the ground, the plants and the buildings of the biomes. `build_lever.py` makes the lever and the step at the gates. `make_blood_pattern.py` makes the pattern by which blood lies on a hero. `build_steps.py` mixes boots, armour and the steps of strays |
+| `Tools` | Scripts that converted the art. `carve_stones.py` gives walls and columns real stones; run it once on every new wall. `build_world.py` writes the chapel, the foundry and the land. `build_biomes.py` makes the ground, the plants and the buildings of the biomes. `build_fort.py` makes the pieces of the fort in the snow; `Scenes/Fort/SnowFort.tscn`, how they stand together, is changed by hand. `build_lever.py` makes the lever and the step at the gates. `make_blood_pattern.py` makes the pattern by which blood lies on a hero. `build_steps.py` mixes boots, armour and the steps of strays |
 
 ## Changing a movement
 
@@ -65,4 +65,4 @@ Each machine decides about its own player, the host about the warlord and the hu
 
 The face on the sandbag and the Godot head (`Art/Training`) are the [Godot Engine logo](https://github.com/godotengine/godot/blob/master/misc/logo/LICENSE.txt), © 2017 Andrea Calabró, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: the tile behind it is left out, and `Tools/build_training.py` draws its outline out into a model. The Godot developers do not endorse this game.
 
-Animations: Universal Animation Library by [Quaternius](https://quaternius.com) (CC0). Textures and stones: [Poly Haven](https://polyhaven.com) (CC0). The crust and the scree of the ash land (`Art/Biomes/Textures/Ash*`) are made out of its earth and its slate by `Tools/build_biomes.py`. Some sounds: [OpenGameArt](https://opengameart.org) (CC0), see `Sounds/CREDITS.md` for the steps. Letters: IM Fell English by Igino Marini (SIL Open Font License, see `Fonts`).
+Animations: Universal Animation Library by [Quaternius](https://quaternius.com) (CC0). Textures and stones: [Poly Haven](https://polyhaven.com) (CC0). The crust and the scree of the ash land (`Art/Biomes/Textures/Ash*`) are made out of its earth and its slate by `Tools/build_biomes.py`. The fort in the snow: see `Art/Fort/CREDITS.md`. Some sounds: [OpenGameArt](https://opengameart.org) (CC0), see `Sounds/CREDITS.md` for the steps. Letters: IM Fell English by Igino Marini (SIL Open Font License, see `Fonts`).
