@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/animation_desk/ClipBaker.cs" id="baker"]
+
+[node name="Bake" type="Node3D"]
+script = ExtResource("baker")

@@ -10,15 +10,12 @@ namespace Unblessed;
 /// however long the original animation was.
 public sealed partial class HeroRig : Node3D, IHitStop
 {
-    // Metres one full cycle covers in the original animation. Keeps the feet from sliding.
-    const float WalkStride = 1.26f, JogStride = 4.75f, SprintStride = 4.9f;
-    /// How much of the jog there is in his normal run; the rest is walk. All of it would be leaps of two and a half metres.
-    const float JogShare = 0.6f;
-    const float WalkPace = 0.95f, JogPace = 5.1f, SprintPace = 7f;
+    // Metres per second: from here on he walks, up to here he only walks, here he runs, up to here he only runs, here he sprints.
+    const float Stands = 0.95f, Walks = 1.8f, Runs = 4.2f, StillRuns = 5.6f, Sprints = 7.5f;
 
     static readonly string[] own =
     {
-        "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01", "ClimbUp_1m",
+        "Idle_Loop", "Walk", "Run", "Sprint", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01", "ClimbUp_1m",
         "Sword_Idle", "Sword_Block", "Sword_Attack"
     };
 
@@ -48,6 +45,13 @@ public sealed partial class HeroRig : Node3D, IHitStop
     public HurtBody Flesh { get; private set; }
     public Figure Body => figure;
 
+    /// Everything he can play. Each lies in Animations/Hero, to be changed there by hand.
+    public static string[] Clips(PlayerClass kind)
+    {
+        IEnumerable<WeaponMove> moves = WeaponType.All.SelectMany(w => w.Moves).Concat(new[] { kind.Skill, kind.Defiance, kind.Ultimate }.Where(a => a != null).Select(a => a.Move));
+        return own.Concat(moves.SelectMany(m => new[] { m.Clip, m.Rest })).Concat(WeaponType.All.Select(w => w.ChargeClip)).Where(c => c != "").Distinct().ToArray();
+    }
+
     // ---------- setup ----------
 
     public void Build(PlayerClass kind, Color accent, Vector3 where, float yawNow, Look look = default)
@@ -62,10 +66,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         wardrobe.Wear(look);
         dye = accent * 0.95f;
 
-        var clips = own.ToList();
-        IEnumerable<WeaponMove> moves = WeaponType.All.SelectMany(w => w.Moves).Concat(new[] { kind.Skill, kind.Defiance, kind.Ultimate }.Where(a => a != null).Select(a => a.Move));
-        foreach (string clip in moves.SelectMany(m => new[] { m.Clip, m.Rest }).Concat(WeaponType.All.Select(w => w.ChargeClip))) if (clip != "" && !clips.Contains(clip)) clips.Add(clip);
-        mixer = new Mixer("Hero", figure, clips.ToArray());
+        mixer = new Mixer("Hero", figure, Clips(kind));
 
         Joint[] spine = new[] { figure[Bone.Spine], figure[Bone.Chest], figure[Bone.UpperChest] }.Where(j => j != null).ToArray();
         chest = figure[Bone.UpperChest];
@@ -378,14 +379,13 @@ public sealed partial class HeroRig : Node3D, IHitStop
         }
         yaw = Mathx.Damp(yaw, Mathf.Clamp(turn, -85f, 85f), ref yawPace, 0.09f, dt);
 
-        float moving = Mathx.Clamp01(speed / WalkPace), sprint = Mathx.Inverse(JogPace * 1.1f, SprintPace, speed);
-        float jog = Mathx.Inverse(WalkPace, JogPace * 0.8f, speed) * Mathx.Lerp(JogShare, 1f, sprint);
-        float stride = Mathx.Lerp(Mathx.Lerp(WalkStride, JogStride, jog), SprintStride, sprint);
+        float moving = Mathx.Clamp01(speed / Stands), run = Mathx.Inverse(Walks, Runs, speed), sprint = Mathx.Inverse(StillRuns, Sprints, speed);
+        float stride = Mathx.Lerp(Mathx.Lerp(mixer.Stride("Walk"), mixer.Stride("Run"), run), mixer.Stride("Sprint"), sprint);
         phase = Mathx.Repeat(phase + direction * speed / stride * dt, 1f);
         mixer.Loop(twoHanded ? "Sword_Idle" : "Idle_Loop", Clock.Now, 1f - moving);
-        Cycle("Walk_Loop", moving * (1f - jog));
-        Cycle("Jog_Fwd_Loop", moving * jog * (1f - sprint));
-        Cycle("Sprint_Loop", moving * jog * sprint);
+        Cycle("Walk", moving * (1f - run));
+        Cycle("Run", moving * run * (1f - sprint));
+        Cycle("Sprint", moving * sprint);
     }
 
     void Cycle(string clip, float weight) => mixer.Show(clip, phase * mixer.Length(clip), weight);
