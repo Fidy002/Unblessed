@@ -371,6 +371,7 @@ def arena(style):
     f.node('Beams', None, '.', scene='Scenes/Effects/Beams.tscn', transform=place(beams['at']))
     f.node('Mirror', 'ReflectionProbe', '.', transform=place((0, 6, 0)), intensity=.8, blend_distance=8., max_distance=200., size=(136, 60, 136), origin_offset=(0, -2.5, -20), enable_shadows=True, ambient_mode=0)
     count = {}
+    aside = 'Transform3D(-0.471, 0, -0.882, 0, 1, 0, 0.882, 0, -0.471, 30, -0.16, 16)' if style == 'Foundry' else None  # where its bell stands since it has a guardian
     for g in root['children']:
         if g['name'] in ('Warlord Gate', 'Beams'): continue
         assert g['at'] == [0, 0, 0] and g['size'] == [1, 1, 1], g['name']
@@ -380,6 +381,10 @@ def arena(style):
             count[kind] = count.get(kind, 0) + 1
             title, where_ = kind + (str(count[kind]) if count[kind] > 1 else ''), place(n['at'], n['turn'], n['size'])
             if kind == 'Floor': continue
+            if kind == 'Bell' and aside:
+                f.node('BellArch', None, g['name'], scene='Scenes/Modules/Foundry/BellArch.tscn', transform='Transform3D(-0.856364, 0, -1.603637, 0, 1.818182, 0, 1.603637, 0, -0.856364, 30, -0.16, 16)')
+                f.node(title, None, g['name'], scene='Scenes/Modules/Bell.tscn', transform=aside)
+                continue
             if kind == 'HangingChain':
                 s = next(p for k, p, _ in n['parts'] if k == 114)
                 f.node(title, 'MultiMeshInstance3D', g['name'], transform=where_, script=f.use('Scripts/World/HangingChain.cs', 'Script'), LinkSize=float(s['linkSize']), Slack=float(s['slack']), Link=f.use('Art/Props/ChainLink.glb', 'PackedScene'), Look=f.use('Art/Ruins/Materials/Iron.tres', 'Material'))
@@ -407,10 +412,11 @@ scenes = lambda folder, names: 'Array[PackedScene]([' + ', '.join(f.use(f'Scenes
 ruin, chapel, foundry = (f.use(f'Scenes/Arenas/{n}.tscn', 'PackedScene') for n in ('FortressRuin', 'Chapel', 'Foundry'))
 f.node('World', 'Node3D', script=f.use('Scripts/World/World.cs', 'Script'), Styles=f'Array[PackedScene]([{ruin}, {chapel}, null, {foundry}])',
        Rocks=scenes('Modules', [f'Rock{k}' for k in range(1, 7)]), Trees=scenes('Land', ['TreeA', 'TreeB', 'TreeC']), Walls=scenes('Land', ['WallRuinA', 'WallRuinB', 'WallRuinC']), Columns=scenes('Land', ['ColumnBrokenA', 'ColumnBrokenB']),
-       Clutter=scenes('Modules', ['Crate', 'Barrel', 'Urn']), Fire=f.use('Scenes/Land/CampFire.tscn', 'PackedScene'), Pedestal=f.use('Scenes/Land/Pedestal.tscn', 'PackedScene'), Statue=f.use('Scenes/Modules/Statue.tscn', 'PackedScene'), Pad=f.use('Scenes/Land/JumpPad.tscn', 'PackedScene'), Candle=f.use('Scenes/Biomes/Votive.tscn', 'PackedScene'))
+       Clutter=scenes('Modules', ['Crate', 'Barrel', 'Urn']), Fire=f.use('Scenes/Land/CampFire.tscn', 'PackedScene'), Pedestal=f.use('Scenes/Land/Pedestal.tscn', 'PackedScene'), Statue=f.use('Scenes/Modules/Statue.tscn', 'PackedScene'), Pad=f.use('Scenes/Land/JumpPad.tscn', 'PackedScene'), Candle=f.use('Scenes/Biomes/Votive.tscn', 'PackedScene'), Wet=f.use('Art/Biomes/CliffCoast.tres', 'Material'))
 f.node('Ground', 'Node3D', '.', script=f.use('Scripts/World/Ground.cs', 'Script'), Look=f.use('Art/Land/Ground.tres', 'Material'))
-lands = ('Rye', 'Forest', 'Heath', 'Salt', 'Ash')
+lands = ('Rye', 'Forest', 'Heath', 'Salt', 'Ash', 'Snow', 'Shore')
 f.node('Climate', 'Node3D', '.', script=f.use('Scripts/World/Climate.cs', 'Script'), process_priority=11, Moods='Array[Object]([' + ', '.join(f.use(f'Data/Moods/{n}.tres', 'Resource') for n in lands) + '])', Drifts=scenes('Biomes', [f'Drift{n}' for n in lands]))
+f.node('Sea', 'MeshInstance3D', '.', script=f.use('Scripts/World/Sea.cs', 'Script'), Look=f.use('Art/Land/Sea.tres', 'Material'), Spray=f.use('Scenes/Effects/Spray.tscn', 'PackedScene'), Surf=f.use('Music/Surf.wav', 'AudioStream'))
 f.node('Hollows', None, '.', scene='Scenes/Effects/Hollows.tscn')
 f.node('Vermin', 'MultiMeshInstance3D', '.', script=f.use('Scripts/World/Vermin.cs', 'Script'))
 f.scene('Scenes/World.tscn')

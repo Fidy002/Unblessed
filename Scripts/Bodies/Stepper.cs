@@ -2,12 +2,13 @@ using Godot;
 
 namespace Unblessed;
 
-/// Moves a body along the ground and up small steps, which the engine by itself takes for walls.
+/// Moves a body along the ground, through shallow water and up small steps, which the engine by itself takes for walls.
 public static class Stepper
 {
     /// step: metres it gets up without a jump.
     public static void Go(CharacterBody3D body, float step, float dt)
     {
+        body.Velocity = Sea.Wade(body.Velocity, body.GlobalPosition);
         Vector3 flat = body.Velocity.Flat();
         if (step > 0f && body.IsOnFloor() && body.Velocity.Y <= 0f && flat.LengthSquared() > 0.04f)
         {

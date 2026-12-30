@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Art/Shaders/sea.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Sea.png" id="2"]
+
+[resource]
+render_priority = -10
+shader = ExtResource("1")
+shader_parameter/foam = ExtResource("2")

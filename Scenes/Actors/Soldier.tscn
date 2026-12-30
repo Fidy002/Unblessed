@@ -10,7 +10,7 @@ height = 1.95
 
 [node name="Soldier" type="CharacterBody3D"]
 collision_layer = 0
-collision_mask = 1
+collision_mask = 17
 floor_snap_length = 0.3
 script = ExtResource("soldier")
 

@@ -132,7 +132,7 @@ public sealed partial class Warlord : Foe
         Measure(players);
         known = WarlordMoves.Known(Genome);
         CollisionLayer = 0; // men are pushed out of its way by hand, see Player
-        CollisionMask = Floor.Layer;
+        CollisionMask = Floor.Layer | Floor.Fence;
         FloorMaxAngle = Mathf.DegToRad(60f); // over steps
         FloorSnapLength = 0.4f;
         float height = Mathf.Max(3.2f, 2f * Radius); // only as high as a man can touch, so that no arch and no chain ever holds it up
@@ -599,7 +599,7 @@ public sealed partial class Warlord : Foe
         // So much weight neither starts nor stops at once. Only a lunge sets its own speed.
         if (mind == Mind.Attack && velocity != Vector3.Zero) { pace = velocity; pacePush = Vector3.Zero; }
         else pace = Mathx.Damp(pace, velocity, ref pacePush, velocity.LengthSquared() > pace.LengthSquared() ? Mathx.Lerp(0.4f, 0.65f, Genome.Heft) : 0.32f, dt);
-        Velocity = pace + shove + Vector3.Up * fall;
+        Velocity = Sea.Wade(pace + shove + Vector3.Up * fall, GlobalPosition, 3f);
         MoveAndSlide();
         if (Charges && mindTime > current.Windup && mindTime < current.Windup + current.Active * 0.85f && IsOnWall() && GetRealVelocity().Flat().Length() < 0.4f * pace.Length()) Crash();
     }
