@@ -250,7 +250,7 @@ public sealed partial class Soldier : Foe
             guards = false;
             foreach (Foe foe in All)
                 if (foe is Soldier other && other.patrol == patrol && other.IsAlive) return;
-            Camps.Instance?.PackFell();
+            Director.Instance.PackFell();
             return;
         }
         shove = away * (heavy ? 3f : 1.1f);
@@ -370,7 +370,7 @@ public sealed partial class Soldier : Foe
     }
 
     /// Around whatever stands in the way.
-    Vector3 Past(Vector3 straight, float distance) => Arena.Current == null ? straight : Arena.Current.Around(GlobalPosition, straight, distance, Radius);
+    Vector3 Past(Vector3 straight, float distance) => Pillars.Around(GlobalPosition, straight, distance, Radius);
 
     /// With sword, club or morning star: up to his prey if it is his turn, otherwise around it with the weapon ready.
     Vector3 Close(Vector3 toward, float distance, bool turn)

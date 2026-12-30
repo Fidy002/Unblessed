@@ -200,7 +200,7 @@ public sealed partial class Stray : Foe
             Enter(Mind.Dead);
             foreach (Foe foe in All)
                 if (foe is Stray other && other.pack == pack && other.IsAlive) return;
-            Camps.Instance?.PackFell();
+            Director.Instance.PackFell();
             return;
         }
         // It weighs little: every blow throws it back, and out of whatever it was about to do. Only in mid leap it flies on.
@@ -350,7 +350,7 @@ public sealed partial class Stray : Foe
     }
 
     /// Around whatever stands in the way.
-    Vector3 Past(Vector3 straight, float distance) => Arena.Current == null ? straight : Arena.Current.Around(GlobalPosition, straight, distance, Radius);
+    Vector3 Past(Vector3 straight, float distance) => Pillars.Around(GlobalPosition, straight, distance, Radius);
 
     /// Towards the prey, then around it at a jump's distance, away from the others.
     Vector3 Stalk(Vector3 toward, float distance)

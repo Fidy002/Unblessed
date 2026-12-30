@@ -5,18 +5,12 @@ using Godot;
 namespace Unblessed;
 
 /// Who sits at the fires in the wild: packs of strays, and at every third fire a patrol of soldiers. The host sends them once
-/// somebody comes near, or all of them would cost time from the beginning. What it needs to know about the land it is told in Lay.
+/// somebody comes near, or all of them would cost time from the beginning.
 public sealed partial class Camps : Node
 {
     const float Wakes = 78f; // metres
 
-    /// One fire: where it burns, and how what stands around it is turned.
-    public readonly record struct Fire(Vector3 At, float Turn);
-
     public static Camps Instance { get; private set; }
-
-    /// How many warlords lie dead. The more, the harder those who come from now on.
-    public int Tier { get; set; }
 
     static PackedScene guard;
     static PackedScene Guard => guard ??= GD.Load<PackedScene>("res://Scenes/Actors/Soldier.tscn");
@@ -24,11 +18,9 @@ public sealed partial class Camps : Node
 
     MultiplayerSpawner spawner;
     Node packs;
-    Fire[] fires = Array.Empty<Fire>();
-    Vector3[] arenas = Array.Empty<Vector3>();
+    WorldPlan plan; // null: nobody comes
     CoatKind[] regions = Array.Empty<CoatKind>(); // what grows on the strays around each arena
-    Func<float, float, float> height;
-    int land, sent;
+    int sent;
     readonly HashSet<int> emptied = new();
 
     public override void _EnterTree() => Instance = this;
@@ -41,13 +33,13 @@ public sealed partial class Camps : Node
         spawner.SpawnFunction = Callable.From<Variant, Node>(Make);
     }
 
-    /// Host. A land in which nobody has been at any fire yet. seed: that of the land. ground: how high it is at x and z.
-    public void Lay(int seed, Fire[] places, Vector3[] around, Func<float, float, float> ground)
+    /// Host. A land in which nobody has been at any fire yet.
+    public void Lay(WorldPlan land)
     {
         Clear();
-        (land, fires, arenas, height, Tier) = (seed, places, around, ground, 0);
-        var rng = new Rng(land ^ 0x51ab3e7);
-        regions = new CoatKind[arenas.Length];
+        plan = land;
+        var rng = new Rng(plan.Seed ^ 0x51ab3e7);
+        regions = new CoatKind[plan.Arenas.Length];
         for (int i = 0; i < regions.Length; i++)
         {
             CoatKind drawn = Coats.Pick(Element.None, ref rng);
@@ -55,33 +47,34 @@ public sealed partial class Camps : Node
         }
     }
 
-    /// Host. All of them are gone, and nobody comes until the next land is laid.
-    public void Clear()
+    /// Host. What has grown over everything around this arena, and over the warlord it belongs to.
+    public CoatKind Around(int arena) => arena >= 0 && arena < regions.Length ? regions[arena] : CoatKind.None;
+
+    void Clear()
     {
-        fires = Array.Empty<Fire>();
         emptied.Clear();
         foreach (Node foe in packs.GetChildren()) { packs.RemoveChild(foe); foe.QueueFree(); }
     }
 
     public override void _Process(double delta)
     {
-        if (fires.Length == 0 || !Session.Instance.Runs || !Multiplayer.IsServer()) return;
-        for (int i = 0; i < fires.Length; i++)
+        if (plan == null || !Session.Instance.Runs || !Multiplayer.IsServer() || Director.Instance.Phase is RunPhase.Won or RunPhase.Lost) return;
+        for (int i = 0; i < plan.Camps.Length; i++)
         {
             if (emptied.Contains(i)) continue;
             foreach (Player p in Player.All)
             {
-                if ((p.GlobalPosition - fires[i].At).LengthSquared() > Wakes * Wakes) continue;
+                if ((p.GlobalPosition - plan.Camps[i].At).LengthSquared() > Wakes * Wakes) continue;
                 emptied.Add(i);
-                Send(i, fires[i]);
+                Send(i, plan.Camps[i]);
                 return; // one fire in one picture is enough
             }
         }
     }
 
-    void Send(int fire, Fire at)
+    void Send(int fire, WorldPlan.Place at)
     {
-        if (Patrol.At(land, fire) is WeaponKind[] weapons)
+        if (Patrol.At(plan.Seed, fire) is WeaponKind[] weapons)
         {
             // Soldiers stand around their fire and look outwards.
             for (int i = 0; i < weapons.Length; i++) Place(true, i, fire, (int)weapons[i], 0, at, at.Turn + 60f + i * 360f / weapons.Length, 2.8f);
@@ -89,17 +82,17 @@ public sealed partial class Camps : Node
         }
         // The strays of a camp belong to the nearest arena.
         int nearest = 0;
-        for (int i = 1; i < arenas.Length; i++)
-            if ((arenas[i] - at.At).Flat().LengthSquared() < (arenas[nearest] - at.At).Flat().LengthSquared()) nearest = i;
-        StrayPack drawn = StrayPack.Draw(land, fire, regions.Length > 0 ? regions[nearest] : CoatKind.None);
+        for (int i = 1; i < plan.Arenas.Length; i++)
+            if ((plan.Arenas[i].At - at.At).Flat().LengthSquared() < (plan.Arenas[nearest].At - at.At).Flat().LengthSquared()) nearest = i;
+        StrayPack drawn = StrayPack.Draw(plan.Seed, fire, regions[nearest]);
         for (int i = 0; i < drawn.Kinds.Length; i++) Place(false, i, fire, (int)drawn.Kinds[i], (int)drawn.Coat, at, at.Turn + 120f + i * 40f, 2.6f);
     }
 
-    void Place(bool soldier, int number, int fire, int what, int coat, Fire around, float turn, float away)
+    void Place(bool soldier, int number, int fire, int what, int coat, WorldPlan.Place around, float turn, float away)
     {
         Vector3 at = around.At + Mathx.Way(turn) * away;
-        at.Y = height(at.X, at.Z) + 0.15f;
-        spawner.Spawn(new Godot.Collections.Array { sent++, soldier, Chance.Range(1, int.MaxValue / 2), Tier, Mathf.Max(1, Player.All.Count), number, fire, what, coat, at, turn });
+        at.Y = plan.Height(at.X, at.Z) + 0.15f;
+        spawner.Spawn(new Godot.Collections.Array { sent++, soldier, Chance.Range(1, int.MaxValue / 2), Director.Instance.Felled, Mathf.Max(1, Player.All.Count), number, fire, what, coat, at, turn });
     }
 
     /// The same on every machine.
@@ -121,12 +114,6 @@ public sealed partial class Camps : Node
         return stray;
     }
 
-    /// Host, from the last stray of a pack or the last soldier of a patrol. They leave no power behind, only the time to breathe.
-    public void PackFell() => Rpc(MethodName.RestRpc);
-
-    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void RestRpc() => Player.Local?.Rest();
-
     /// Everything they need is read now and not in the moment somebody comes near.
     public void Rehearse()
     {
@@ -139,7 +126,7 @@ public sealed partial class Camps : Node
             rig.QueueFree();
         }
         foreach (string piece in Soldier.Wears) armour.Add(Wardrobe.Cloth(piece));
-        foreach (WeaponKind weapon in System.Enum.GetValues<WeaponKind>())
+        foreach (WeaponKind weapon in Enum.GetValues<WeaponKind>())
         {
             var soldier = Guard.Instantiate<Soldier>();
             soldier.Prepare(1, 0, 1, 0, -1, weapon, Vector3.Down * 60f, 0f);

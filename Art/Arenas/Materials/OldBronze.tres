@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://Art/Arenas/Textures/Rust_Color.png" id="1"]
+[ext_resource type="Texture2D" path="res://Art/Arenas/Textures/Rust_Normal.png" id="2"]
+
+[resource]
+resource_name = "OldBronze"
+albedo_color = Color(0.75, 1.1, 0.9, 1)
+albedo_texture = ExtResource("1")
+metallic = 0.55
+roughness = 0.58
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2")
+texture_filter = 5
+uv1_scale = Vector3(1, 1, 1)

@@ -1,15 +1,19 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 
 namespace Unblessed;
 
-/// Grows grass: in patches between the stones of the arena, and as a closed meadow around it. Every blade gives way to whoever walks through.
+/// The grass of the land. It grows wherever the ground is painted as heath, so paths, camps, rock and arenas stay free by themselves,
+/// and in patches between the stones of an overgrown arena. Every blade gives way to whoever walks through.
+/// Only the pieces around the camera are there; new ones are sown on other threads.
 public sealed partial class Meadow : Node3D
 {
     /// How a kind of tuft is made. Lengths in metres, angles in degrees.
     readonly record struct Recipe(string Name, int Blades, int Joints, float Spread, float Low, float High, float Half, float Lean, float Curl, bool Outward = false, bool Ripe = false);
-    /// Per square metre, share of the land, size of its patches, smallest and largest.
+    /// Per square metre where it grows best, how much of the heath it covers, size of its patches, smallest and largest.
     readonly record struct Sown(bool Far, float Dense, float Share, float Patch, float Small, float Large);
 
     static readonly Recipe[] recipes =
@@ -27,78 +31,160 @@ public sealed partial class Meadow : Node3D
     };
 
     [Export] public Material Near, Far;
-    /// Metres from the middle: where the first patches are, where the stones end, how far the meadow goes.
-    [Export] public float From = 17f, Stones = 63f, Reach = 150f;
-    /// 0 to 1: how much of the stone is overgrown.
-    [Export(PropertyHint.Range, "0,1")] public float Overgrown = 0.42f;
 
-    const float Piece = 12f; // metres
+    const float NearPiece = 12f, FarPiece = 24f, NearReach = 52f, FarReach = 172f; // metres
+    const int MostAtOnce = 6; // pieces that are brought to the graphics card in one picture
+
+    sealed class Piece
+    {
+        public MultiMeshInstance3D Shown; // null: nothing grows there, or it is not sown yet
+    }
 
     readonly Trample trample = new();
     readonly byte[] told = new byte[Trample.Cells * Trample.Cells * 4];
     readonly FastNoiseLite noise = new() { NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth, Frequency = 1f, FractalOctaves = 2, Seed = 4 };
+    readonly Dictionary<Vector3I, Piece> pieces = new(); // by place, and by kind in Y
+    readonly ConcurrentQueue<(int land, Vector3I key, float[] places, Aabb box)> sownNow = new();
+    readonly List<Vector3I> gone = new();
+    ArrayMesh[] tufts;
     Image picture;
     ImageTexture table;
+    int land; // counts them, so that what was sown for the last one is thrown away
+    Vector2 looked = Vector2.Inf;
+
+    static float PieceOf(int kind) => sown[kind].Far ? FarPiece : NearPiece;
+    static float ReachOf(int kind) => sown[kind].Far ? FarReach : NearReach;
 
     public override void _Ready()
     {
         picture = Image.CreateFromData(Trample.Cells, Trample.Cells, false, Image.Format.Rgh, told);
         table = ImageTexture.CreateFromImage(picture);
         foreach (ShaderMaterial m in new[] { (ShaderMaterial)Near, (ShaderMaterial)Far }) m.SetShaderParameter("trample", table);
-        int pieces = Mathf.CeilToInt(Reach / Piece);
+        tufts = new ArrayMesh[recipes.Length];
         for (int kind = 0; kind < recipes.Length; kind++)
         {
-            ArrayMesh tuft = Model(recipes[kind], kind);
-            tuft.SurfaceSetMaterial(0, sown[kind].Far ? Far : Near);
-            for (int x = -pieces; x < pieces; x++)
-                for (int z = -pieces; z < pieces; z++) Sow(kind, tuft, new Vector3((x + 0.5f) * Piece, 0f, (z + 0.5f) * Piece));
+            tufts[kind] = Model(recipes[kind], kind);
+            tufts[kind].SurfaceSetMaterial(0, sown[kind].Far ? Far : Near);
         }
+        World.Instance.Raised += Mow;
     }
 
-    /// 0 bare, 1 closed.
-    float Grows(float x, float z)
+    public override void _ExitTree() { if (World.Instance != null) World.Instance.Raised -= Mow; }
+
+    /// Another land: everything grows anew.
+    void Mow()
     {
-        float away = Mathf.Sqrt(x * x + z * z);
-        if (away > Reach) return 0f;
-        if (away > Stones + 2.5f) return 1f;
-        if (away < From || away > Stones - 3f) return 0f;
-        // Whoever fights there wants to see his feet: only patches, more of them towards the walls.
-        float patch = 0.5f + 0.5f * noise.GetNoise2D(x / 11f, z / 11f) + 0.14f * noise.GetNoise2D(x / 2.6f + 50f, z / 2.6f);
-        float need = 1f - Overgrown * Mathx.Lerp(0.72f, 1.12f, Mathx.Inverse(From, Stones - 6f, away));
-        return Mathx.Smooth(0f, 1f, (patch - need) / 0.14f) * Mathx.Smooth(0f, 1f, (away - From) / 4f);
+        land++;
+        foreach (Piece piece in pieces.Values) piece.Shown?.QueueFree();
+        pieces.Clear();
+        looked = Vector2.Inf;
     }
 
-    /// The land outside, see Scenes/Arenas: it rolls gently away from the walls.
-    public static float Height(float x, float z)
+    // ---------- sowing ----------
+
+    /// Which pieces the camera can see from here. Those that are missing are sown, those far behind are given up.
+    void Look(Vector2 eye)
     {
-        float away = Mathf.Sqrt(x * x + z * z), rise = Mathx.Smooth(0f, 1f, (away - 66f) / 70f);
-        return rise * (3.2f * Mathf.Sin(x * 0.031f + 1.3f) * Mathf.Cos(z * 0.027f) + 1.6f * Mathf.Sin(z * 0.061f + x * 0.02f)) - 0.05f;
+        if (eye.DistanceSquaredTo(looked) < 4f) return;
+        looked = eye;
+        for (int kind = 0; kind < sown.Length; kind++)
+        {
+            float wide = PieceOf(kind), reach = ReachOf(kind) + wide * 0.71f;
+            int around = Mathf.CeilToInt(reach / wide), cx = Mathf.FloorToInt(eye.X / wide), cz = Mathf.FloorToInt(eye.Y / wide);
+            for (int z = cz - around; z <= cz + around; z++)
+                for (int x = cx - around; x <= cx + around; x++)
+                {
+                    if (Middle(x, z, wide).DistanceSquaredTo(eye) > reach * reach) continue;
+                    var key = new Vector3I(x, kind, z);
+                    if (!pieces.TryAdd(key, new Piece())) continue;
+                    int now = land;
+                    WorldPlan plan = World.Instance.Plan;
+                    Ground ground = World.Instance.Ground;
+                    (Vector2 at, float level, float overgrown)[] arenas = System.Array.ConvertAll(World.Instance.Arenas, a => (new Vector2(a.GlobalPosition.X, a.GlobalPosition.Z), a.GlobalPosition.Y, a.Overgrown));
+                    Task.Run(() => Sow(now, key, plan, ground, arenas));
+                }
+        }
+        gone.Clear();
+        foreach ((Vector3I key, Piece piece) in pieces)
+        {
+            float wide = PieceOf(key.Y), reach = ReachOf(key.Y) + wide * 1.6f;
+            if (Middle(key.X, key.Z, wide).DistanceSquaredTo(eye) < reach * reach) continue;
+            piece.Shown?.QueueFree();
+            gone.Add(key);
+        }
+        foreach (Vector3I key in gone) pieces.Remove(key);
     }
 
-    void Sow(int kind, ArrayMesh tuft, Vector3 middle)
+    static Vector2 Middle(int x, int z, float wide) => new((x + 0.5f) * wide, (z + 0.5f) * wide);
+
+    /// Between the stones, 0 to 1. Whoever fights there wants to see his feet: only patches, more of them towards the walls.
+    float Between(Vector2 at, float away, float overgrown)
     {
+        const float from = 17f, stones = Arena.Radius;
+        if (away < from) return 0f;
+        float patch = 0.5f + 0.5f * noise.GetNoise2D(at.X / 11f, at.Y / 11f) + 0.14f * noise.GetNoise2D(at.X / 2.6f + 50f, at.Y / 2.6f);
+        float need = 1f - overgrown * Mathx.Lerp(0.72f, 1.12f, Mathx.Inverse(from, stones - 3f, away));
+        return Mathx.Smooth(0f, 1f, (patch - need) / 0.14f) * Mathx.Smooth(0f, 1f, (away - from) / 4f);
+    }
+
+    /// On another thread.
+    void Sow(int now, Vector3I key, WorldPlan plan, Ground ground, (Vector2 at, float level, float overgrown)[] arenas)
+    {
+        int kind = key.Y;
         Sown s = sown[kind];
-        float away = middle.Length();
-        if (away - Piece > Reach || away + Piece < From) return;
-        var rng = new Rng(unchecked((int)(middle.X * 7f) * 7919 + (int)(middle.Z * 7f) * 104729 + kind * 131));
-        var places = new List<Transform3D>();
-        for (int i = Mathf.RoundToInt(s.Dense * Piece * Piece); i > 0; i--)
+        float wide = PieceOf(kind), shift = 500f + kind * 137f;
+        Vector2 middle = Middle(key.X, key.Z, wide);
+        var rng = new Rng(unchecked(plan.Seed ^ (key.X * 7919 + key.Z * 104729 + kind * 131)));
+        // The share is spread over the part of the noise that is really used.
+        float line = Mathx.Lerp(0.85f, 0.05f, s.Share);
+        var places = new List<float>();
+        float low = float.MaxValue, high = float.MinValue;
+        for (int i = Mathf.RoundToInt(s.Dense * wide * wide); i > 0; i--)
         {
-            float x = middle.X + rng.Range(-0.5f, 0.5f) * Piece, z = middle.Z + rng.Range(-0.5f, 0.5f) * Piece, dice = rng.Value, size = rng.Range(s.Small, s.Large), turn = rng.Range(0f, Mathf.Tau);
-            float much = Grows(x, z);
+            Vector2 at = middle + new Vector2(rng.Range(-0.5f, 0.5f), rng.Range(-0.5f, 0.5f)) * wide;
+            float dice = rng.Value, size = rng.Range(s.Small, s.Large), turn = rng.Range(0f, Mathf.Tau), much = -1f, height = 0f;
+            Vector2 rise = Vector2.Zero;
+            foreach ((Vector2 arena, float level, float overgrown) in arenas)
+            {
+                float away = arena.DistanceTo(at);
+                if (away > Arena.Radius || overgrown <= 0f) continue;
+                much = Between(at - arena, away, overgrown);
+                size *= 0.55f + 0.35f * much;
+                height = level;
+            }
+            if (much < 0f) { much = Mathx.Clamp01(ground.Heath(at.X, at.Y) * 1.8f); if (much < 0.1f) much = 0f; else height = ground.Height(at.X, at.Y, out rise); }
+            if (s.Share < 1f) much *= Mathx.Smooth(0f, 1f, Mathx.Inverse(line - 0.12f, line + 0.12f, Perlin.Noise(at.X / s.Patch + shift, at.Y / s.Patch + shift)));
             if (dice >= much) continue;
-            if (s.Share < 1f && 0.5f + 0.5f * noise.GetNoise2D(x / s.Patch + kind * 31f, z / s.Patch) > s.Share) continue;
-            bool outside = x * x + z * z > Stones * Stones;
-            places.Add(new Transform3D(new Basis(Vector3.Up, turn).Scaled(Vector3.One * (size * (outside ? 1f : 0.55f + 0.35f * much))), new Vector3(x - middle.X, outside ? Height(x, z) : 0f, z - middle.Z)));
+            // Upright, but its feet follow the slope.
+            float cos = Mathf.Cos(turn) * size, sin = Mathf.Sin(turn) * size;
+            places.AddRange(new[]
+            {
+                cos, 0f, sin, at.X - middle.X,
+                cos * rise.X - sin * rise.Y, size, sin * rise.X + cos * rise.Y, height,
+                -sin, 0f, cos, at.Y - middle.Y
+            });
+            low = Mathf.Min(low, height);
+            high = Mathf.Max(high, height);
         }
-        if (places.Count == 0) return;
-        var all = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = tuft, InstanceCount = places.Count };
-        for (int i = 0; i < places.Count; i++) all.SetInstanceTransform(i, places[i]);
-        AddChild(new MultiMeshInstance3D
+        sownNow.Enqueue((now, key, places.ToArray(), new Aabb(new Vector3(-wide * 0.5f - 1f, low - 1f, -wide * 0.5f - 1f), new Vector3(wide + 2f, high - low + 3f, wide + 2f))));
+    }
+
+    /// What the other threads have finished is shown, a little in every picture.
+    void Plant()
+    {
+        for (int i = 0; i < MostAtOnce && sownNow.TryDequeue(out (int land, Vector3I key, float[] places, Aabb box) one);)
         {
-            Multimesh = all, Position = middle, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled,
-            VisibilityRangeEnd = (s.Far ? 160f : 50f) + Piece, VisibilityRangeBegin = s.Far ? 8f : 0f
-        });
+            if (one.land != land || one.places.Length == 0 || !pieces.TryGetValue(one.key, out Piece piece) || piece.Shown != null) continue;
+            i++;
+            Sown s = sown[one.key.Y];
+            Vector2 middle = Middle(one.key.X, one.key.Z, PieceOf(one.key.Y));
+            var all = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = tufts[one.key.Y], CustomAabb = one.box, InstanceCount = one.places.Length / 12 };
+            all.Buffer = one.places;
+            AddChild(piece.Shown = new MultiMeshInstance3D
+            {
+                Multimesh = all, Position = new Vector3(middle.X, 0f, middle.Y), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled
+            });
+        }
     }
 
     /// Only the middle line of every blade; the shader gives it its width. Each knows its foot, so it bends as a whole.
@@ -176,11 +262,21 @@ public sealed partial class Meadow : Node3D
     public override void _Process(double delta)
     {
         Camera3D eye = GetViewport().GetCamera3D();
-        if (eye == null) return;
-        Vector3 here = ToLocal(eye.GlobalPosition);
+        World world = World.Instance;
+        if (eye == null || world == null) return;
+        Vector3 here = eye.GlobalPosition;
+        Look(new Vector2(here.X, here.Z));
+        Plant();
+        here -= eye.GlobalBasis.Z.Flat().Normalized() * 9f; // most of what one sees of it lies ahead
         trample.Follow(new Vector2(here.X, here.Z));
         foreach ((Vector3 at, float radius, Vector3 speed) in feet)
-            if (at.Y < 0.6f) trample.Press(new Vector2(at.X, at.Z), radius, Mathx.Clamp(new Vector2(speed.X, speed.Z) / 5f, 1f), 1f);
+        {
+            // Whoever is in the air leaves the grass alone.
+            float ground = world.Ground.Height(at.X, at.Z);
+            foreach (Arena arena in world.Arenas) if (arena.Holds(at)) ground = arena.GlobalPosition.Y;
+            float strength = 1f - Mathx.Inverse(0.2f, 0.8f, at.Y - ground);
+            if (strength > 0f) trample.Press(new Vector2(at.X, at.Z), radius, Mathx.Clamp(new Vector2(speed.X, speed.Z) / 5f, 1f), strength);
+        }
         feet.Clear();
         trample.Step(Mathf.Max(Clock.Delta, 1e-4f));
         if (trample.Changed.Count > 0)

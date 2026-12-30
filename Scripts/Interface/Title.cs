@@ -57,7 +57,7 @@ public sealed partial class Title : Control
             if (order == "--alone") Session.Instance.Alone();
             else if (order == "--host") Session.Instance.Host();
             else if (order.StartsWith("--join")) { if (order.Contains('=')) address.Text = order[(order.IndexOf('=') + 1)..]; Join(); }
-            else if (order == "--hunt") Director.Instance.StrikeBell(Vector3.Zero, Arena.Current.Bell.Bronze.A, true);
+            else if (order == "--hunt") Director.Instance.HuntAtOnce();
         }
     }
 

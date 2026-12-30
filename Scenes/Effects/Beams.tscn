@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://Art/Effects/Shaft.png" id="1"]
+
+[sub_resource type="Gradient" id="Gradient_1"]
+offsets = PackedFloat32Array(0, 0.35, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.65, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_2"]
+gradient = SubResource("Gradient_1")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_3"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.1
+emission_ring_radius = 47.27
+emission_ring_inner_radius = 9.45
+direction = Vector3(0.9239, -0.2924, -0.2475)
+spread = 0
+initial_velocity_min = 0.05
+initial_velocity_max = 0.05
+gravity = Vector3(0, 0, 0)
+scale_min = 3.08
+scale_max = 5.88
+color = Color(1, 0.6, 0.36, 0.07)
+color_ramp = SubResource("GradientTexture1D_2")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+disable_fog = true
+albedo_texture = ExtResource("1")
+proximity_fade_enabled = true
+proximity_fade_distance = 1.5
+
+[sub_resource type="QuadMesh" id="QuadMesh_5"]
+size = Vector2(1, 5.5)
+material = SubResource("StandardMaterial3D_4")
+
+[node name="Beams" type="GPUParticles3D"]
+cast_shadow = 0
+amount = 36
+lifetime = 12
+randomness = 0.25
+preprocess = 12
+visibility_aabb = AABB(-60, -25, -60, 120, 50, 120)
+transform_align = 3
+process_material = SubResource("ParticleProcessMaterial_3")
+draw_pass_1 = SubResource("QuadMesh_5")
