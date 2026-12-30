@@ -13,9 +13,10 @@ public sealed partial class Hud : Control
 
     public static Hud Instance { get; private set; }
 
-    float health = 1f, dying, dyingPace, dark, rite; // health: the pale part of the bar, that follows
+    float dying, dyingPace, dark, rite;
+    readonly LossTrail health = new(), mana = new(), breath = new();
     Warlord boss;
-    readonly List<(Warlord who, float pale)> bars = new(); // his bar, and those of whoever fights beside him
+    readonly List<(Warlord who, LossTrail lost)> bars = new(); // his bar, and those of whoever fights beside him
     Foe marked;
     Spot markedSpot;
     float markAge;
@@ -87,7 +88,9 @@ public sealed partial class Hud : Control
         if (map.Visible) map.Follow();
         if (Me != null)
         {
-            health = Behind(health, Me.Health / Me.Class.Health, dt);
+            health.Follow(Me.Health / Me.Class.Health, dt);
+            mana.Follow(Me.Mana / Me.Class.Mana, dt);
+            breath.Follow(Me.Breath.Left / Me.Breath.Max, dt);
             TickIcons(Me);
         }
         TickBars(dt);
@@ -102,8 +105,6 @@ public sealed partial class Hud : Control
 
     /// How much blood is on the edge of the view at this share of health: none above a third, all of it shortly before the end.
     static float Rim(float share) => Mathx.Smooth(0f, 1f, Mathx.Inverse(0.36f, 0.1f, share));
-
-    static float Behind(float lag, float now, float dt) => lag < now ? now : Mathf.MoveToward(lag, now, dt * 0.35f);
 
     public override void _Draw()
     {
@@ -131,11 +132,11 @@ public sealed partial class Hud : Control
     {
         float now = Clock.Now;
         static float Flash(float since) => Mathx.Clamp01(1f - (Clock.Now - since) / 0.3f);
-        Bar(new Vector2(40f, 40f), 420f, 20f, me.Health / me.Class.Health, Palette.Blood, health);
-        Bar(new Vector2(40f, 68f), 340f, 12f, me.Mana / me.Class.Mana, Mathx.Lerp(Palette.Mana, Colors.White, Flash(me.DryAt)));
+        Bar(new Vector2(40f, 40f), 420f, 20f, me.Health / me.Class.Health, Palette.Blood, health.Share);
+        Bar(new Vector2(40f, 68f), 340f, 12f, me.Mana / me.Class.Mana, Mathx.Lerp(Palette.Mana, Colors.White, Flash(me.DryAt)), mana.Share);
         // Red and restless while he is out of breath, white for a moment when he wants what he has no breath for.
-        Color breath = me.Breath.Spent ? Mathx.Lerp(Palette.Blood, Palette.Breath, 0.25f + 0.25f * Mathf.Sin(now * 14f)) : Palette.Breath;
-        Bar(new Vector2(40f, 88f), 340f, 12f, me.Breath.Left / me.Breath.Max, Mathx.Lerp(breath, Colors.White, Flash(me.RefusedAt)));
+        Color green = me.Breath.Spent ? Mathx.Lerp(Palette.Blood, Palette.Breath, 0.25f + 0.25f * Mathf.Sin(now * 14f)) : Palette.Breath;
+        Bar(new Vector2(40f, 88f), 340f, 12f, me.Breath.Left / me.Breath.Max, Mathx.Lerp(green, Colors.White, Flash(me.RefusedAt)), breath.Share);
         Bar(new Vector2(40f, 108f), 240f, 6f, me.UltimateCharge, Palette.Ember);
         Stun(new Vector2(40f, 122f), 240f, me.Dazed, me.Action == PlayerAction.Stunned);
         DrawIcons();
@@ -151,13 +152,13 @@ public sealed partial class Hud : Control
         Bar(at, wide, 6f, stunned ? 1f : share, stunned ? Mathx.Lerp(Palette.Daze, Colors.White, 0.5f + 0.5f * Mathf.Sin(Clock.Now * 12f)) : Palette.Daze);
     }
 
-    /// at: the corner of its frame.
+    /// at: the corner of its frame. behind: how far it reached before the last loss.
     void Bar(Vector2 at, float wide, float high, float share, Color color, float behind = 0f)
     {
         DrawRect(new Rect2(at, wide + 6f, high + 6f), Palette.Shadow.Dim(0.85f));
         at += Vector2.One * 3f;
         share = Mathx.Clamp01(share);
-        if (behind > share) DrawRect(new Rect2(at, wide * Mathx.Clamp01(behind), high), Palette.Bone);
+        if (behind > share) DrawRect(new Rect2(at, wide * Mathx.Clamp01(behind), high), Palette.Lost);
         DrawRect(new Rect2(at, wide * share, high), color);
     }
 
@@ -228,8 +229,8 @@ public sealed partial class Hud : Control
         bars.RemoveAll(b => boss == null || !IsInstanceValid(b.who) || !b.who.IsAlive || b.who != boss && !b.who.With(boss));
         if (boss != null)
             foreach (Foe foe in Foe.All)
-                if (foe is Warlord { IsAlive: true, Awake: true } w && (w == boss || w.With(boss)) && bars.Count < 3 && !bars.Exists(b => b.who == w)) bars.Add((w, 1f));
-        for (int i = 0; i < bars.Count; i++) bars[i] = (bars[i].who, Behind(bars[i].pale, bars[i].who.Health / bars[i].who.MaxHealth, dt));
+                if (foe is Warlord { IsAlive: true, Awake: true } w && (w == boss || w.With(boss)) && bars.Count < 3 && !bars.Exists(b => b.who == w)) bars.Add((w, new LossTrail()));
+        foreach ((Warlord who, LossTrail lost) in bars) lost.Follow(who.Health / who.MaxHealth, dt);
     }
 
     void DrawBosses()
@@ -239,10 +240,10 @@ public sealed partial class Hud : Control
         float left = (Size.X - wide) * 0.5f;
         for (int i = 0; i < bars.Count; i++)
         {
-            (Warlord who, float pale) = bars[i];
+            (Warlord who, LossTrail lost) = bars[i];
             float low = Size.Y - i * each;
             this.Words(who.Genome.FullName, new Rect2(left, low - 162f, wide, 40f), 30, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Bottom);
-            Bar(new Vector2(left - 3f, low - 122f), wide, 16f, who.Health / who.MaxHealth, Palette.Blood, pale);
+            Bar(new Vector2(left - 3f, low - 122f), wide, 16f, who.Health / who.MaxHealth, Palette.Blood, lost.Share);
             Stun(new Vector2(left - 3f, low - 96f), wide, who.Dazed, who.IsStunned);
         }
         rite = Mathf.MoveToward(rite, 0f, Clock.Delta * 2.5f);

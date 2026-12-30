@@ -539,7 +539,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         {
             pace.pelvis.Y -= 3.6f * stance.still.pelvis.Y; // it lands on all of them and sinks in
             Dust.Burst(here, 0.4f * size);
-            Sfx.Play(Sound.PawLand, here, 0.5f, Deep);
+            Sfx.Play(Sound.PawLand, here, 0.3f, Deep);
         }
         wasUp = up;
     }
@@ -581,7 +581,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
     }
 
     /// How loudly it treads, and how deep that sounds. Pilgrims creep: one hears them late.
-    float Tread => g.Kind switch { StrayKind.Sexton => 0.36f, StrayKind.Pilgrim => 0.12f, _ => 0.2f };
+    float Tread => g.Kind switch { StrayKind.Sexton => 0.14f, StrayKind.Pilgrim => 0.05f, _ => 0.07f };
     float Deep => (g.Kind switch { StrayKind.Sexton => 0.8f, StrayKind.Wolf => 1.1f, _ => 1f }) / Mathf.Sqrt(size);
 
     Vector3 Home(Limb l) => here + facing * (l.home * size);

@@ -13,8 +13,9 @@ public sealed class ArmourVoice
 
     const int Stuffs = 4;
     const float Volume = 0.45f, Others = 0.85f; // everything together; the other players, compared to oneself
-    const float Boots = 0.62f, Worn = 0.4f; // with a step or a landing the boots lead, and the armour only goes along
-    const float Walk = 0.3f, Run = 0.5f, Sprint = 0.85f, Jumps = 0.6f, Rolls = 0.8f, Climbs = 0.45f, Blow = 0.4f, HeavyBlow = 0.6f;
+    // Steps stay far in the background, landings may be heard a little. The boots lead, and the armour only goes along.
+    const float Boots = 0.13f, Worn = 0.12f, LandBoots = 0.28f, LandWorn = 0.2f;
+    const float Walk = 0.3f, Run = 0.5f, Sprint = 0.7f, Jumps = 0.6f, Rolls = 0.8f, Climbs = 0.45f, Blow = 0.4f, HeavyBlow = 0.6f;
     const float LandSoft = 0.75f, LandHard = 1.4f, OwnJump = 1.3f, HardFall = 6f; // the last two in metres
     const float Enough = 5f; // from this much on, a material is heard in full
     const float Faintest = 0.35f; // what makes less of the whole than this is not heard with a step
@@ -77,7 +78,7 @@ public sealed class ArmourVoice
         else if (now == PlayerAction.WallKick)
         {
             falling = false; // he rises again
-            Sfx.Play(Sound.StoneStep, before + Vector3.Up * 0.7f, Boots * share * Sprint * Chance.Range(1f - Softer, 1f));
+            Sfx.Play(Sound.StoneStep, before + Vector3.Up * 0.7f, LandBoots * share * Sprint * Chance.Range(1f - Softer, 1f));
             Say(Cue.Move, Jumps);
         }
         else if (now == PlayerAction.Dodge) Say(Cue.Move, Rolls);
@@ -145,8 +146,8 @@ public sealed class ArmourVoice
     void Tread(Cue cue, Vector3 there, float loud)
     {
         bool snow = Snow.At(there), soft = snow || Floor.Soft(there), step = cue == Cue.Step;
-        Sfx.Play(step ? snow ? Sound.SnowStep : soft ? Sound.SoftStep : Sound.StoneStep : snow ? Sound.SnowLand : soft ? Sound.SoftLand : Sound.StoneLand, there, Boots * share * loud * Chance.Range(1f - Softer, 1f));
-        Say(cue, loud * Worn);
+        Sfx.Play(step ? snow ? Sound.SnowStep : soft ? Sound.SoftStep : Sound.StoneStep : snow ? Sound.SnowLand : soft ? Sound.SoftLand : Sound.StoneLand, there, (step ? Boots : LandBoots) * share * loud * Chance.Range(1f - Softer, 1f));
+        Say(cue, loud * (step ? Worn : LandWorn));
     }
 
     void Say(Cue cue, float loud)
@@ -155,7 +156,7 @@ public sealed class ArmourVoice
         {
             if (cue == Cue.Step && amounts[i] < Faintest) continue;
             float volume = Volume * share * loud * amounts[i] * tones[i] * Chance.Range(1f - Softer, 1f);
-            if (volume >= 0.01f) Sfx.Play(sounds[i * 3 + (int)cue], before + Vector3.Up, volume);
+            if (volume >= 0.003f) Sfx.Play(sounds[i * 3 + (int)cue], before + Vector3.Up, volume);
         }
     }
 }

@@ -10,7 +10,7 @@ public static class Palette
     /// Of a bell on the maps.
     public static Color Of(Watch bell) => bell switch { Watch.Guarded => Ban, Watch.Freed => Ember, _ => Iron };
     /// Of the bars.
-    public static readonly Color Blood = new(0xA3202AFF), Breath = new(0x6E9B5EFF), Mana = new(0x4A6FA8FF), Daze = new(0xE8C860FF);
+    public static readonly Color Blood = new(0xA3202AFF), Breath = new(0x6E9B5EFF), Mana = new(0x4A6FA8FF), Daze = new(0xE8C860FF), Lost = new(0xFBEA9CFF); // Lost: what a blow or a move has just taken
 
     public static readonly Color[] WarPaints = { new(0xC23B2EFF), new(0xE0B040FF), new(0x3E8FB0FF), new(0xD8D2C4FF), new(0x8C4BB0FF) };
 }

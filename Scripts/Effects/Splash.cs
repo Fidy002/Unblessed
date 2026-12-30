@@ -19,7 +19,8 @@ public static class Splash
 
     /// at: anywhere above or below it, the water lies where it lies. way: where whoever does it is going, in metres per second.
     /// force: about 0.3 for a step, 1 for a leap or a giant's step, 2 for a giant's blow.
-    public static void Burst(Vector3 at, Vector3 way, float force)
+    /// step: of somebody no larger than a man. It is heard far in the background, deep and quiet like his steps on land.
+    public static void Burst(Vector3 at, Vector3 way, float force, bool step = false)
     {
         Prepare();
         at.Y = Coast.Sea + 0.05f;
@@ -36,6 +37,6 @@ public static class Splash
             mist.Throw(at + away * wide, away * (0.8f * force) + way * 0.2f + Vector3.Up * (Chance.Range(0.6f, 2.4f) * force), Chance.Range(0.4f, 0.9f) * (0.6f + force), Chance.Range(0.5f, 1.1f));
         }
         Sea.Stir(at, Mathf.Clamp(force * 1.3f, 0.25f, 1.6f));
-        Sfx.Play(Sound.Splash, at, Mathf.Clamp(0.22f + force * 0.4f, 0f, 0.9f), Mathx.Lerp(1.15f, 0.7f, force * 0.5f));
+        Sfx.Play(Sound.Splash, at, Mathf.Clamp(0.22f + force * 0.4f, 0f, 0.9f) * (step ? 0.2f : 1f), Mathx.Lerp(1.15f, 0.7f, force * 0.5f) * (step ? 0.65f : 1f));
     }
 }
