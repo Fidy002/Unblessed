@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
 namespace Unblessed;
 
 /// One blow of a school. art: what it sends out besides itself. bearing: which way it goes, 180 for a kick at whoever stands behind.
@@ -7,6 +11,22 @@ public readonly struct Move
     public readonly Art Art;
     public readonly float Bearing;
     public Move(AttackDef blow, Art art = Art.None, float bearing = 0f) { Blow = blow; Art = art; Bearing = bearing; }
+}
+
+/// How a blow looks: its movement, and what of it cuts when.
+public sealed class Stroke
+{
+    public readonly Strike Way;
+    /// In seconds of the movement. What: the names of the grips, none for all.
+    public readonly (float From, float To, string[] What)[] Cuts;
+
+    public Stroke(string clip, Animation movement, string[] what)
+    {
+        (float drawn, (float from, float to)[] cuts, float end) = MovesetMove.Marks(movement);
+        Way = new Strike(clip, 0f, drawn, cuts[0].from, cuts[^1].to, end);
+        Cuts = new (float, float, string[])[cuts.Length];
+        for (int i = 0; i < cuts.Length; i++) Cuts[i] = (cuts[i].from, cuts[i].to, i < what.Length ? what[i].Split('+') : Array.Empty<string>());
+    }
 }
 
 /// Everything one can do with this weapon, or this body. calm and furious: rows of blows, one word each: the number of the move,
@@ -20,15 +40,75 @@ public sealed class School
     public readonly float[] Bearings;
     public readonly Beat[][] Rows;
     public readonly int Calm;
+    /// Only of those that come from files: what they are called, how they look, and the rows for the saddle and for the air.
+    public readonly string[] Names = Array.Empty<string>();
+    public readonly Stroke[] Strokes = Array.Empty<Stroke>();
+    public readonly Beat[][] Saddle = Array.Empty<Beat[]>(), Air = Array.Empty<Beat[]>();
 
     public School(Move[] moves, string[] calm, string[] furious)
     {
-        Blows = System.Array.ConvertAll(moves, m => m.Blow);
-        Arts = System.Array.ConvertAll(moves, m => m.Art);
-        Bearings = System.Array.ConvertAll(moves, m => m.Bearing);
+        Blows = Array.ConvertAll(moves, m => m.Blow);
+        Arts = Array.ConvertAll(moves, m => m.Art);
+        Bearings = Array.ConvertAll(moves, m => m.Bearing);
         Calm = calm.Length;
         Rows = new Beat[calm.Length + furious.Length][];
         for (int i = 0; i < Rows.Length; i++) Rows[i] = i < Calm ? Read(calm[i], LongestCalm) : Read(furious[i - Calm], LongestFurious);
+    }
+
+    /// Those of a body, and those of what it holds. Their movements say how long each blow takes, so they are read from there.
+    public School(string body, params (string folder, Moveset set)[] sets)
+    {
+        var moves = new List<Move>();
+        var names = new List<string>();
+        var strokes = new List<Stroke>();
+        var calm = new List<Beat[]>();
+        var furious = new List<Beat[]>();
+        var saddle = new List<Beat[]>();
+        var air = new List<Beat[]>();
+        foreach ((string folder, Moveset set) in sets)
+        {
+            int first = moves.Count;
+            foreach (MovesetMove m in set.Moves)
+            {
+                string clip = folder + m.Name;
+                var stroke = new Stroke(clip, GD.Load<Animation>(ClipLibrary.Path(body, clip) ?? throw new ArgumentException("There is no movement " + clip + " for " + body)), m.Cuts);
+                strokes.Add(stroke);
+                names.Add(m.Name);
+                moves.Add(new Move(new AttackDef(m.Swing, stroke.Way.Hit, stroke.Way.HitEnd - stroke.Way.Hit, m.Recovery, m.Damage, m.Lunge, m.Heavy, m.Shock), m.Art, m.Bearing));
+            }
+            Beat[] Words(string row, int longest) => Short(Array.ConvertAll(row.Split(' '), word =>
+            {
+                string[] halves = word.Split(':');
+                int at = Array.FindIndex(set.Moves, m => m.Name == halves[0]);
+                if (at < 0) throw new ArgumentException("There is no blow " + halves[0] + " in " + set.ResourcePath);
+                return new Beat(first + at, halves.Length == 1 ? Timing.Straight : TimingOf(halves[1][0]));
+            }), longest);
+            foreach (string row in set.Calm) calm.Add(Words(row, LongestCalm));
+            foreach (string row in set.Furious) furious.Add(Words(row, LongestFurious));
+            foreach (string row in set.Saddle) saddle.Add(Words(row, LongestCalm));
+            foreach (string row in set.Air) air.Add(Words(row, LongestCalm));
+        }
+        Blows = moves.ConvertAll(m => m.Blow).ToArray();
+        Arts = moves.ConvertAll(m => m.Art).ToArray();
+        Bearings = moves.ConvertAll(m => m.Bearing).ToArray();
+        Names = names.ToArray();
+        Strokes = strokes.ToArray();
+        Calm = calm.Count;
+        calm.AddRange(furious);
+        Rows = calm.ToArray();
+        (Saddle, Air) = (saddle.ToArray(), air.ToArray());
+    }
+
+    /// The number of the blow of that name. -1: there is none.
+    public int Named(string name) => Array.IndexOf(Names, name);
+
+    static Timing TimingOf(char letter) => letter switch { 'q' => Timing.Quick, 'h' => Timing.Held, _ => Timing.Late };
+
+    static Beat[] Short(Beat[] row, int longest)
+    {
+        if (row.Length <= longest) return row;
+        row[longest - 1] = row[^1];
+        return row[..longest];
     }
 
     /// Of a row that is too long for so much mass only the beginning and the last blow are left.
@@ -36,7 +116,7 @@ public sealed class School
     {
         string[] words = row.Split(' ');
         if (words.Length > longest) { words[longest - 1] = words[^1]; words = words[..longest]; }
-        return System.Array.ConvertAll(words, word => new Beat(word[0] - '0',
+        return Array.ConvertAll(words, word => new Beat(word[0] - '0',
             word.Length == 1 ? Timing.Straight : word[1] == 'q' ? Timing.Quick : word[1] == 'h' ? Timing.Held : Timing.Late));
     }
 }

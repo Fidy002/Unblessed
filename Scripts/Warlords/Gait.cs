@@ -2,8 +2,8 @@ using Godot;
 
 namespace Unblessed;
 
-/// Gives a walk its weight: the body sinks into every step and leans over the leg that carries it, while the feet
-/// stay where the clip put them. It also notices each foot that comes down.
+/// Notices each foot that comes down, and lets the knees give way when something heavy happens, while the feet stay where
+/// the movement put them. The weight of the walk itself lies in the clips.
 public sealed class Gait
 {
     const float Lifted = 0.26f, Planted = 0.19f; // ankle height in metres at human size, measured in the walk and jog clips
@@ -13,10 +13,7 @@ public sealed class Gait
 
     readonly Leg[] legs = new Leg[2];
     readonly Joint hips;
-    float dip, dipPace, shift, shiftPace;
-
-    /// Degrees the chest leans over the leg that carries the weight.
-    public float Roll { get; private set; }
+    float dip, dipPace;
 
     public Gait(Figure body)
     {
@@ -28,8 +25,8 @@ public sealed class Gait
     /// Something heavy happened: the knees give way by this many metres at human size, then push back up.
     public void Give(float depth) => dipPace -= depth * Spring * 2.72f;
 
-    /// Returns the foot that has just come down, or -1. moving goes from 0 at rest to 1 at a walk.
-    public int Step(float dt, float root, float size, float heft, float moving, Vector3 right)
+    /// Returns the foot that has just come down, or -1.
+    public int Step(float dt, float root, float size, Vector3 right)
     {
         int landed = -1;
         for (int i = 0; i < 2; i++)
@@ -38,22 +35,15 @@ public sealed class Gait
             if (height > Lifted) legs[i].up = true;
             else if (legs[i].up && height < Planted) { legs[i].up = false; landed = i; }
         }
-        if (landed >= 0) Give(Mathx.Lerp(0.012f, 0.05f, heft));
 
         // A damped spring, solved exactly.
-        float rest = -0.03f * heft * moving, off = dip - rest, push = dipPace + Spring * off, fall = Mathf.Exp(-Spring * dt);
-        dip = Mathf.Max(rest + (off + push * dt) * fall, -0.14f);
+        float push = dipPace + Spring * dip, fall = Mathf.Exp(-Spring * dt);
+        dip = Mathf.Max((dip + push * dt) * fall, -0.14f);
         dipPace = (dipPace - Spring * dt * push) * fall;
-
-        // Over whichever foot is lower.
-        float lower = Mathf.Clamp((legs[1].foot.Position.Y - legs[0].foot.Position.Y) / (0.2f * size), -1f, 1f);
-        Vector3 stance = Mathx.Lerp(legs[0].foot.Position, legs[1].foot.Position, 0.5f - lower * 0.5f);
-        float over = Mathf.Clamp(Mathx.Dot(stance - hips.Position, right) / size, -0.15f, 0.15f) * moving;
-        shift = Mathx.Damp(shift, over * Mathx.Lerp(0.15f, 0.45f, heft), ref shiftPace, 0.13f, dt);
-        Roll = -shift * Mathx.Lerp(40f, 90f, heft);
+        if (dip > -0.0005f && landed < 0) return -1;
 
         Vector3 footL = legs[0].foot.Position, footR = legs[1].foot.Position;
-        hips.Position += (Vector3.Up * dip + right * shift) * size;
+        hips.Position += Vector3.Up * (dip * size);
         Reach(legs[0], footL, right);
         Reach(legs[1], footR, right);
         return landed;

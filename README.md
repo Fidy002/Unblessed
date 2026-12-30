@@ -35,15 +35,18 @@ This opens `Scenes/Animation/Hero.tscn` with that movement in the animation pane
 | Folder | What is in there |
 | --- | --- |
 | `Hero` | everything he does, climbing, kicking off a wall, kneeling, bow and crossbow included |
-| `Bell` `Saint` `Root` `Wax` `Veil` `Koloss` | `Thrust`, `Kneel_Down`, `Kneel_Loop`, and `Extra_Arms` of the Veil. All else comes from the library until a file for it exists |
+| `Movesets` | every blow with a weapon, a folder for each: `Cleaver` `Maul` `Spear` `TwinBlades`. Made once on a mannequin and with the right hand, and fitted to whoever strikes it |
+| `Bell` `Saint` `Root` `Wax` `Veil` `Koloss` | how each of them stands, walks, runs, kneels, and goes down while arms that have grown on it strike (`Arms_`). Also blows of its own: `Koloss/Maul/Side.tres` goes before `Movesets/Maul/Side.tres` |
 | `Arm` | the arms that grow on warlords: five blows and what they do for themselves, on a right arm. A left one is its mirror image |
 | `Croucher` `Wolf` `Pilgrim` `Sexton` | everything they do |
 
-The game only lays on top what it cannot know beforehand: where somebody aims, how far away the wall or the ground is, how long the limbs of this one have grown, where a blow has to land. How far a step or a grip carries is measured from the movement, so feet and hands stay where they are however it is changed. The moments at which a blow is drawn back and strikes are fixed: `Strike` in the code says which seconds of the clip they are.
+The game only lays on top what it cannot know beforehand: where somebody aims, how far away the wall or the ground is, how long the limbs of this one have grown, where a blow has to land. How far a step or a grip carries is measured from the movement, so feet and hands stay where they are however it is changed.
+
+The markers above the keys of a blow say what happens when: `raised` drawn back as far as it goes, in a leap `jump` for the feet leaving the ground, `hit_from` and `hit_to` for when it cuts. Drag them along if you move those poses. The clips run as fast as a man would strike; the game stretches them for giants. For the hero these moments are fixed: `Strike` in the code says which seconds of the clip they are.
 
 Movements with too many poses to work on can be thinned out, `Bake.tscn -- Few Hero Roll`. What they were lies in `Animations/Originals`, and the button "Original" next to the eye puts back the one that is open.
 
-`addons/animation_desk/Bake.tscn` writes what is missing there from the animation library, makes the scenes to work in, and never touches a movement that exists: `Godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Sword_Regular_A`
+`addons/animation_desk/Bake.tscn` writes what is missing there from the animation library, makes the scenes to work in, and never touches a movement that exists: `Godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Sword_Regular_A`. With `-- Koloss Maul/Side` that body gets its own version of a blow all share, which starts out the same.
 
 Each machine decides about its own player, the host about the warlord and the hunt.
 

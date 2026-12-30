@@ -87,7 +87,7 @@ public static class Mathx
     public static float Fade(float rate, float dt) => 1f - Mathf.Exp(-rate * dt);
     public static float Repeat(float t, float length) => Mathf.PosMod(t, length);
 
-    public static Quaternion Part(Quaternion q, float share) => Quaternion.Identity.Slerp(q.W < 0f ? -q : q, Clamp01(share)).Normalized();
+    public static Quaternion Part(Quaternion q, float share) => Quaternion.Identity.Slerp((q.W < 0f ? -q : q).Normalized(), Clamp01(share)).Normalized();
 
     /// Swings an arrow around towards another, as an arc.
     /// The short way round. Neither has to be quite normal, as products of several never are.

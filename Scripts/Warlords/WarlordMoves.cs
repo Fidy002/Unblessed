@@ -105,6 +105,24 @@ public static class WarlordMoves
     public static AttackDef[] Base(WarlordGenome g) => Of(g).Blows;
     static bool Own(int move) => move is not (RiteIndex or LeapIndex) && !ArmMoves.Is(move);
     public static Art ArtOf(WarlordGenome g, int move) => move == RiteIndex ? Art.Rite : Own(move) ? Of(g).Arts[move] : Art.None;
+    /// What a blow is called, and so is the movement that shows it: Animations/Movesets/<weapon>/<name>.
+    public static string NameOf(WarlordGenome g, int move)
+    {
+        if (move == LeapIndex) return "Leap";
+        if (Own(move) && Of(g).Names.Length > 0) return Of(g).Names[move];
+        Art art = ArtOf(g, move);
+        Swing swing = move == RiteIndex ? Swing.Cast : Base(g)[move].Swing;
+        if (art == Art.Crescent && swing == Swing.Back) return "CrescentBack";
+        return art != Art.None ? art.ToString() : swing != Swing.Overhead && Leaps(g, move) ? "Lunge" : swing.ToString();
+    }
+    /// All that can be done with the weapon of this one.
+    public static IEnumerable<string> Names(WarlordGenome g)
+    {
+        for (int move = 0; move < Base(g).Length; move++) yield return NameOf(g, move);
+        yield return "Leap";
+        yield return "Rite";
+        yield return "Threaten";
+    }
     /// Which way it goes, seen from the way the warlord looks.
     public static float BearingOf(WarlordGenome g, int move) => Own(move) ? Of(g).Bearings[move] : 0f;
 

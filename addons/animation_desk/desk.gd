@@ -1,6 +1,6 @@
 @tool
 extends EditorPlugin
-## Opens one movement of one body, ready to be changed: godot --editor -- --animation=Hero/Walk
+## Opens one movement of one body, ready to be changed: godot --editor -- --animation=Hero/Walk, or Movesets/Cleaver/Side
 ## In GDScript, so that it also works where the game has not been built yet.
 
 const WORD := "--animation="
@@ -110,7 +110,7 @@ func _put_joints() -> void:
 
 func _open(what: String) -> void:
 	var kind := what.get_slice("/", 0)
-	var clip := what.get_slice("/", 1)
+	var clip := what.trim_prefix(kind + "/") # Side, or Cleaver/Side
 	var files := EditorInterface.get_resource_filesystem()
 	while files.is_scanning() or files.get_filesystem() == null:
 		await get_tree().process_frame

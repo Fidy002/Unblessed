@@ -1,12 +1,20 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://Art/Koloss/Models/Koloss.glb" id="1_ckiic"]
-[ext_resource type="PackedScene" path="res://Art/Koloss/Models/Cleaver.glb" id="2_x4wku"]
-[ext_resource type="Animation" path="res://Animations/Koloss/Kneel_Down.tres" id="3_yvqu6"]
-[ext_resource type="Animation" path="res://Animations/Koloss/Kneel_Loop.tres" id="4_51q76"]
-[ext_resource type="Animation" path="res://Animations/Koloss/Thrust.tres" id="5_wwjb0"]
+[ext_resource type="Script" path="res://addons/animation_desk/holds.gd" id="1_i4flv"]
+[ext_resource type="PackedScene" path="res://Art/Koloss/Models/Koloss.glb" id="2_c78hc"]
+[ext_resource type="PackedScene" path="res://Art/Koloss/Models/Cleaver.glb" id="3_drebf"]
+[ext_resource type="PackedScene" path="res://Art/Koloss/Models/Maul.glb" id="4_xd8ru"]
+[ext_resource type="PackedScene" path="res://Art/Koloss/Models/Spear.glb" id="5_u5m4h"]
+[ext_resource type="PackedScene" path="res://Art/Arms/Models/Blade.glb" id="6_anhk3"]
+[ext_resource type="Animation" path="res://Animations/Koloss/Arms_Ahead.tres" id="7_hk1sm"]
+[ext_resource type="Animation" path="res://Animations/Koloss/Arms_Behind.tres" id="8_1i03o"]
+[ext_resource type="Animation" path="res://Animations/Koloss/Idle.tres" id="9_av1g4"]
+[ext_resource type="Animation" path="res://Animations/Koloss/Kneel_Down.tres" id="10_gwor8"]
+[ext_resource type="Animation" path="res://Animations/Koloss/Kneel_Loop.tres" id="11_sin5m"]
+[ext_resource type="Animation" path="res://Animations/Koloss/Run.tres" id="12_qxsdl"]
+[ext_resource type="Animation" path="res://Animations/Koloss/Walk.tres" id="13_4ysd3"]
 
-[sub_resource type="Animation" id="Animation_0xbdl"]
+[sub_resource type="Animation" id="Animation_6xgrv"]
 length = 0.001
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -919,17 +927,22 @@ tracks/129/interp = 1
 tracks/129/loop_wrap = true
 tracks/129/keys = PackedFloat32Array(0, 1, 2.1168498e-09, 8.364471e-08, 9.9617466e-08, 1)
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_uwnti"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_b8trl"]
 _data = {
-&"Kneel_Down": ExtResource("3_yvqu6"),
-&"Kneel_Loop": ExtResource("4_51q76"),
-&"RESET": SubResource("Animation_0xbdl"),
-&"Thrust": ExtResource("5_wwjb0")
+&"Arms_Ahead": ExtResource("7_hk1sm"),
+&"Arms_Behind": ExtResource("8_1i03o"),
+&"Idle": ExtResource("9_av1g4"),
+&"Kneel_Down": ExtResource("10_gwor8"),
+&"Kneel_Loop": ExtResource("11_sin5m"),
+&"RESET": SubResource("Animation_6xgrv"),
+&"Run": ExtResource("12_qxsdl"),
+&"Walk": ExtResource("13_4ysd3")
 }
 
-[node name="Koloss" type="Node3D" unique_id=1695926477]
+[node name="Koloss" type="Node3D" unique_id=1414431031]
+script = ExtResource("1_i4flv")
 
-[node name="Model" parent="." unique_id=616834584 instance=ExtResource("1_ckiic")]
+[node name="Model" parent="." unique_id=616834584 instance=ExtResource("2_c78hc")]
 
 [node name="HeadComb" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(616834584, 1363170136) index="5" unique_id=2048813133]
 visible = false
@@ -946,13 +959,41 @@ visible = false
 [node name="HeadSun" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(616834584, 1363170136) index="9" unique_id=1648999415]
 visible = false
 
-[node name="Weapon" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(616834584, 1363170136) index="15" unique_id=317972777]
+[node name="Cleaver" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(616834584, 1363170136) index="15" unique_id=1758183199]
 bone_name = "hand_r"
 
-[node name="Held" parent="Model/Armature/Skeleton3D/Weapon" unique_id=2001920448 instance=ExtResource("2_x4wku")]
+[node name="Held" parent="Model/Armature/Skeleton3D/Cleaver" unique_id=2001920448 instance=ExtResource("3_drebf")]
 transform = Transform3D(-0.07201028, 0.0814679, 0.99407125, 0.749264, 0.6622714, 7.748604e-07, -0.65834486, 0.74482185, -0.10873127, -0.034480035, 0.15049616, 0.0048360676)
 
-[node name="Animations" type="AnimationPlayer" parent="." unique_id=2095802756]
-libraries/ = SubResource("AnimationLibrary_uwnti")
+[node name="Maul" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(616834584, 1363170136) index="16" unique_id=1713788601]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/Armature/Skeleton3D/Maul" unique_id=790046138 instance=ExtResource("4_xd8ru")]
+transform = Transform3D(-0.07201028, 0.0814679, 0.99407125, 0.749264, 0.6622714, 7.748604e-07, -0.65834486, 0.74482185, -0.10873127, -0.034480035, 0.15049616, 0.0048360676)
+
+[node name="Spear" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(616834584, 1363170136) index="17" unique_id=1441078037]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/Armature/Skeleton3D/Spear" unique_id=464001404 instance=ExtResource("5_u5m4h")]
+transform = Transform3D(-0.07201028, 0.0814679, 0.99407125, 0.749264, 0.6622714, 7.748604e-07, -0.65834486, 0.74482185, -0.10873127, -0.034480035, 0.15049616, 0.0048360676)
+
+[node name="TwinBlades" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(616834584, 1363170136) index="18" unique_id=245083775]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/Armature/Skeleton3D/TwinBlades" unique_id=1702987549 instance=ExtResource("6_anhk3")]
+transform = Transform3D(-0.07201028, 0.0814679, 0.99407125, 0.749264, 0.6622714, 7.748604e-07, -0.65834486, 0.74482185, -0.10873127, -0.034480035, 0.15049616, 0.0048360676)
+
+[node name="TwinBladesLeft" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(616834584, 1363170136) index="19" unique_id=740738119]
+visible = false
+bone_name = "hand_l"
+
+[node name="Held" parent="Model/Armature/Skeleton3D/TwinBladesLeft" unique_id=929066214 instance=ExtResource("6_anhk3")]
+transform = Transform3D(0.020355105, -0.04238823, 0.9988939, 0.9014509, 0.43288147, -1.4901161e-07, -0.43240267, 0.9004538, 0.047022223, 0.034332745, 0.14394036, 0.005287297)
+
+[node name="Animations" type="AnimationPlayer" parent="." unique_id=210238152]
+libraries/ = SubResource("AnimationLibrary_b8trl")
 
 [editable path="Model"]
