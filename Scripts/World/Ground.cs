@@ -9,13 +9,15 @@ public sealed partial class Ground : Node3D
 {
     public const int Cells = 1408; // along one side; one point more than that
     const int Pieces = 22, Side = Cells / Pieces;
+    const int Zones = Cells / 4;
     public const float Cell = WorldPlan.Size / Cells, Half = WorldPlan.Size * 0.5f; // metres
 
     [Export] public ShaderMaterial Look;
 
     float[] heights;
     byte[] paint; // heath, mud and rock, one after the other
-    ImageTexture picture;
+    byte[] zones; // forest, heath, salt and ash, one after the other; the rest is rye
+    ImageTexture picture, map;
     StaticBody3D body;
 
     // ---------- questions, also from other threads ----------
@@ -41,6 +43,14 @@ public sealed partial class Ground : Node3D
         return i < 0 || k < 0 || i >= Cells || k >= Cells ? 0f : paint[(k * Cells + i) * 3] / 255f;
     }
 
+    /// How much of each biome there is, together 1. Seen as coarsely as the ground is painted.
+    public void Shares(float x, float z, System.Span<float> shares)
+    {
+        int i = Mathf.Clamp((int)((x + Half) / (Cell * 4f)), 0, Zones - 1), k = Mathf.Clamp((int)((z + Half) / (Cell * 4f)), 0, Zones - 1);
+        shares[0] = 1f;
+        for (int b = 1; b < Biomes.Count; b++) shares[0] -= shares[b] = zones[(k * Zones + i) * 4 + b - 1] / 255f;
+    }
+
     /// Bare rock, not earth or grass.
     public bool Rocky(float x, float z)
     {
@@ -59,6 +69,21 @@ public sealed partial class Ground : Node3D
             for (int x = 0; x <= Cells; x++) heights[z * (Cells + 1) + x] = plan.Height(x * Cell - Half, z * Cell - Half);
         });
         Parallel.For(0, Cells, z => { for (int x = 0; x < Cells; x++) Paint(plan, x, z); });
+
+        zones = new byte[Zones * Zones * 4];
+        Parallel.For(0, Zones, z =>
+        {
+            System.Span<float> shares = stackalloc float[Biomes.Count];
+            for (int x = 0; x < Zones; x++)
+            {
+                plan.Shares(new Vector2((x + 0.5f) * Cell * 4f - Half, (z + 0.5f) * Cell * 4f - Half), 16f, shares);
+                for (int b = 1; b < Biomes.Count; b++) zones[(z * Zones + x) * 4 + b - 1] = (byte)(shares[b] * 255f);
+            }
+        });
+        map?.Dispose();
+        map = ImageTexture.CreateFromImage(Image.CreateFromData(Zones, Zones, false, Image.Format.Rgba8, zones));
+        RenderingServer.GlobalShaderParameterSet("biome_map", map);
+        RenderingServer.GlobalShaderParameterSet("biome_land", new Vector2(-Half, 1f / WorldPlan.Size));
 
         Image colours = Image.CreateFromData(Cells, Cells, false, Image.Format.Rgb8, paint);
         colours.GenerateMipmaps();

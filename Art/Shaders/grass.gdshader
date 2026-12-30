@@ -4,11 +4,15 @@
 shader_type spatial;
 render_mode cull_disabled, skip_vertex_transform;
 
-uniform vec4 root : source_color = vec4(0.16, 0.18, 0.09, 1.0);
-uniform vec4 lush : source_color = vec4(0.29, 0.37, 0.16, 1.0);
-uniform vec4 dry : source_color = vec4(0.47, 0.44, 0.23, 1.0);
-uniform vec4 dead : source_color = vec4(0.36, 0.29, 0.17, 1.0);
-uniform vec4 ground : source_color = vec4(0.302, 0.334, 0.157, 1.0);
+// By biome: rye, forest, heath, salt, ash. See Biomes.
+uniform vec3 root[5] : source_color;
+uniform vec3 lush[5] : source_color;
+uniform vec3 dry[5] : source_color;
+uniform vec3 dead[5] : source_color;
+uniform vec3 afar[5] : source_color;
+uniform vec3 bloom[5] : source_color;
+global uniform sampler2D biome_map : filter_linear, repeat_disable;
+global uniform vec2 biome_land;
 uniform float come_from = 0.0;
 uniform float thin_from = 28.0;
 uniform float gone_at = 42.0;
@@ -24,6 +28,8 @@ uniform sampler2D lattice : filter_linear, repeat_enable; // dice for the noise
 uniform vec4 trample_window; // its middle (xy), 1 / its size (z)
 
 varying vec3 body;
+varying vec3 rooted;
+varying vec3 blurred;
 varying float far;
 varying float high;
 
@@ -104,9 +110,20 @@ void vertex() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(vec3(0.0, 1.0, 0.0) + (face * 0.5 + side * (sign(UV.x) * 0.35)) * (1.0 - 0.6 * clamp(away / 45.0, 0.0, 1.0)), 0.0)).xyz);
 
 		far = smoothstep(60.0, 155.0, away); // the same for fine and coarse ones, so nobody sees them change
-		float dried = clamp(smoothstep(0.42, 0.86, patches + (own - 0.5) * 0.4) + CUSTOM0.w, 0.0, 1.0);
-		body = mix(lush.rgb, dry.rgb, dried);
-		body = mix(body, dead.rgb, step(0.94, fract(own * 7.31)) * 0.7);
+		vec4 zone = textureLod(biome_map, (at - biome_land.x) * biome_land.y, 0.0);
+		// Each plant belongs to one of them.
+		float pick = own;
+		int kind = 0;
+		for (int i = 0; i < 4; i++) {
+			if (pick < zone[i]) { kind = i + 1; break; }
+			pick -= zone[i];
+		}
+		float flower = step(1.5, CUSTOM0.w), dried = clamp(smoothstep(0.42, 0.86, patches + (own - 0.5) * 0.4) + CUSTOM0.w * (1.0 - flower), 0.0, 1.0);
+		body = mix(lush[kind], dry[kind], dried);
+		body = mix(body, dead[kind], step(0.94, fract(own * 7.31)) * 0.7);
+		body = mix(body, bloom[kind], flower);
+		rooted = root[kind];
+		blurred = afar[kind];
 		body *= 0.82 + 0.36 * fract(own * 13.7);
 		high = tall;
 	}
@@ -114,7 +131,7 @@ void vertex() {
 
 void fragment() {
 	NORMAL = normalize(NORMAL);
-	ALBEDO = mix(mix(root.rgb, body, smoothstep(0.0, 0.75, high)), ground.rgb, far * 0.85);
+	ALBEDO = mix(mix(rooted, body, smoothstep(0.0, 0.75, high)), blurred, far * 0.85);
 	AO = open(high, far);
 	SPECULAR = 0.0;
 	ROUGHNESS = 1.0;
