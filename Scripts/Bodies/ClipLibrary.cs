@@ -13,6 +13,7 @@ public sealed class Clip
     public readonly int Bones, Pictures;
     public readonly Quaternion[] Turns; // picture by picture, bone by bone, as the bone above sees it
     public readonly Vector3[] Hips;
+    public bool ByHand; // from a file of its own
 
     public Clip(string name, float length, int bones, int pictures = 0)
     {
@@ -91,7 +92,7 @@ public static class ClipLibrary
             if (movement.TrackGetType(t) == Animation.TrackType.Rotation3D) turning[i] = t;
             else if (movement.TrackGetType(t) == Animation.TrackType.Position3D && i == hips) place = t;
         }
-        var clip = new Clip(name, (float)movement.Length, own, pictures > 0 ? pictures : Mathf.CeilToInt(movement.Length * Clip.Rate * 2f) + 1);
+        var clip = new Clip(name, (float)movement.Length, own, pictures > 0 ? pictures : Mathf.CeilToInt(movement.Length * Clip.Rate * 2f) + 1) { ByHand = true };
         for (int p = 0; p < clip.Pictures; p++)
         {
             double time = movement.Length * p / (clip.Pictures - 1);
@@ -248,6 +249,8 @@ public sealed class Mixer
         if (strides[i] == 0f) strides[i] = Mathf.Max(ClipLibrary.StrideOf(clips[i], body), 1f);
         return strides[i];
     }
+    /// The same, but as was found out for the one from the library, as long as nobody has made another.
+    public float Stride(string clip, float usual) => clips[index[clip]].ByHand ? Stride(clip) : usual;
     public void Clear() => Array.Clear(wanted);
     public void Show(string clip, float time, float weight)
     {

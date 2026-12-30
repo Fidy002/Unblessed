@@ -237,6 +237,12 @@ public sealed partial class ClipBaker : Node3D
                     held.Free();
                 }
             }
+            else
+            {
+                string mask = parts.FirstOrDefault(p => p.Name.ToString().StartsWith("Head"))?.Name;
+                foreach (MeshInstance3D part in parts) part.Visible = !part.Name.ToString().StartsWith("Head") || part.Name == mask;
+                Hang(root, root.GetNode<Skeleton3D>(path), GD.Load<PackedScene>(kind == "Koloss" ? "res://Art/Koloss/Models/Cleaver.glb" : "res://Art/Arms/Models/Cleaver.glb"), FiendRig.Grip(body, 'r'), "Weapon", true);
+            }
             var player = new AnimationPlayer { Name = "Animations", RootNode = "..", ResetOnSave = true };
             root.AddChild(player);
             player.Owner = root;
