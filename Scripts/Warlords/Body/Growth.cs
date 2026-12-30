@@ -15,13 +15,13 @@ public abstract class Growth
         public Sort(float chance, Func<Growth> make, params Kind[] never) { Chance = chance; Make = make; Never = never; }
     }
 
-    // The same order on every machine.
+    // The same order on every machine. With a chance of 0 it is switched off.
     static readonly Sort[] All =
     {
         new(0.4f, () => new CandleGrowth(), Kind.Wax),
         new(0.3f, () => new ChainGrowth(new[] { "WristL", "WristR", "AnkleL", "AnkleR", "Neck" }, (1, 3), (1, 1), (0.35f, 0.8f), 1.35f)), // shackles
         new(0.35f, () => new ChainGrowth(new[] { "SlingL", "SlingR" }, (1, 2), (1, 2), (0.5f, 1f), 1.7f)), // slung around the trunk
-        new(0.35f, () => new MaggotGrowth()),
+        new(0f, () => new MaggotGrowth()), // off until there is a good model for Maggot.glb; they came with 0.35
         new(0.7f, () => new SkinCoat()),
         new(0.3f, () => new SpareArmGrowth(), Kind.Veil)
     };
@@ -54,7 +54,7 @@ public abstract class Growth
         foreach (Sort sort in All)
         {
             bool lucky = rng.Chance(sort.Chance);
-            if (Array.IndexOf(sort.Never, kind) >= 0) continue;
+            if (sort.Chance <= 0f || Array.IndexOf(sort.Never, kind) >= 0) continue;
             allowed.Add(sort);
             if (lucky) drawn.Add(sort);
         }
