@@ -549,7 +549,7 @@ public sealed partial class Player : CharacterBody3D
     {
         foreach (Foe foe in Foe.All)
         {
-            if (!foe.IsAlive) continue;
+            if (!foe.IsAlive || !foe.Blocks) continue;
             var posts = foe.Posts;
             if (posts.Count == 0) KeepOut(foe.GlobalPosition, foe.Radius);
             else foreach ((Vector3 at, float radius) in posts) KeepOut(at, radius);

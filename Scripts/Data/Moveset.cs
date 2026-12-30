@@ -19,8 +19,8 @@ public sealed partial class Moveset : Resource
 }
 
 /// One blow. How long it is drawn and how long it cuts is not said here: that is what the markers in its animation are for.
-///   Drawn: drawn back as far as it goes. Hit, HitEnd: from here to there it can hurt.
-///   Hit 2, HitEnd 2 and so on: the next cut of the same blow, with something else it strikes with.
+///   raised: drawn back as far as it goes (jump: its feet leave the ground). hit_from, hit_to: from here to there it can hurt.
+///   hit_from 2, hit_to 2 and so on: the next cut of the same blow, with something else it strikes with.
 [GlobalClass]
 public sealed partial class MovesetMove : Resource
 {
@@ -41,15 +41,15 @@ public sealed partial class MovesetMove : Resource
     /// What strikes, one entry for each cut, by the names of the grips. Several at once: with a + between them. None: all of them.
     [Export] public string[] Cuts = Array.Empty<string>();
 
-    public static readonly string Drawn = "Drawn", Hit = "Hit", HitEnd = "HitEnd";
+    public static readonly string Raised = "raised", HitFrom = "hit_from", HitTo = "hit_to";
 
     /// The moments of its animation. Without markers: about where they would be.
     public static (float drawn, (float from, float to)[] cuts, float end) Marks(Animation clip)
     {
         float length = (float)clip.Length;
         float At(string name, float otherwise) => clip.HasMarker(name) ? (float)clip.GetMarkerTime(name) : otherwise * length;
-        var cuts = new List<(float, float)> { (At(Hit, 0.4f), At(HitEnd, 0.55f)) };
-        for (int i = 2; clip.HasMarker($"{Hit} {i}") && clip.HasMarker($"{HitEnd} {i}"); i++) cuts.Add((At($"{Hit} {i}", 0f), At($"{HitEnd} {i}", 0f)));
-        return (At(Drawn, 0.25f), cuts.ToArray(), length);
+        var cuts = new List<(float, float)> { (At(HitFrom, 0.4f), At(HitTo, 0.55f)) };
+        for (int i = 2; clip.HasMarker($"{HitFrom} {i}") && clip.HasMarker($"{HitTo} {i}"); i++) cuts.Add((At($"{HitFrom} {i}", 0f), At($"{HitTo} {i}", 0f)));
+        return (At(clip.HasMarker("jump") ? "jump" : Raised, 0.25f), cuts.ToArray(), length);
     }
 }

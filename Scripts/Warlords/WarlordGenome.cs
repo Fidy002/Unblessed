@@ -39,6 +39,9 @@ public sealed class WarlordGenome
     public bool Exposes(Spot spot) => Breed.Exposes(this, spot);
     public bool Has(Strength s) => System.Array.IndexOf(Strengths, s) >= 0;
 
+    /// From this seed on it is one of those that are files in Data/Bodies, each in its turn.
+    const int Trials = 2_000_000_000;
+
     static readonly string[] Starts = { "Ald", "Ser", "Mor", "Cael", "Ith", "Vesp", "Ans", "Oth", "Lum", "Bene", "Cor", "Isen", "Sanc", "Hal" };
     static readonly string[] Middles = { "", "", "", "a", "e", "ri", "o", "ua" };
     static readonly string[] Ends = { "wyn", "ric", "thiel", "mund", "dras", "vane", "lis", "mar", "gast", "bert", "tus" };
@@ -62,9 +65,11 @@ public sealed class WarlordGenome
         var g = new WarlordGenome { Seed = seed, Tier = tier };
 
         g.Name = rng.Pick(Starts) + rng.Pick(Middles) + rng.Pick(Ends);
+        BodyType body = seed >= Trials && BodyType.All.Count > 0 ? BodyType.All[(seed - Trials) % BodyType.All.Count] : null;
         // The Koloss alone comes in more shapes than all the others together, so half of them are one.
         g.Kind = rng.Chance(0.5f) ? Kind.Koloss : (Kind)rng.Range(0, 5);
         g.Weapon = (Weapon)rng.Range(0, 4);
+        if (body != null) g.Kind = body.Kind;
         if (g.Kind == Kind.Koloss && g.Weapon == Weapon.TwinBlades) g.Weapon = (Weapon)rng.Range(0, 3); // blades made for a man look lost on him, and fall short
 
         g.Strengths = new Strength[tier >= 1 ? 2 : 1];
@@ -122,6 +127,12 @@ public sealed class WarlordGenome
     /// The next seed that grows one like this. Null: any will do. A Koloss never carries twin blades, and some carry nothing: then only the kind counts.
     public static int Find(int seed, int tier, Kind? kind, Weapon? weapon)
     {
+        if (kind is Kind made && BodyType.Of(made) != null)
+        {
+            int count = BodyType.All.Count, at = Trials + seed % (50_000_000 / count) * count + (made - BodyType.All[0].Kind);
+            if (Breed.Of(made).Armed) for (int i = 0; i < 500 && weapon != null && Create(at, tier).Weapon != weapon; i++) at += count;
+            return at;
+        }
         if (kind == Kind.Koloss && weapon == Weapon.TwinBlades || kind is Kind some && !Breed.Of(some).Armed) weapon = null;
         for (int i = 0; i < 5000; i++, seed = unchecked(seed + 1) & int.MaxValue)
         {

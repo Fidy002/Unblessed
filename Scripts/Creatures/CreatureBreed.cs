@@ -33,6 +33,7 @@ public sealed class CreatureBreed : Breed
         g.Height = body.Size * body.Tall / 1.8f;
         g.Bulk = body.Bulk;
         g.HeadScale = g.ArmLeft = g.ArmRight = 1f;
+        g.Mask = (Mask)rng.Range(0, 6); // it only decides what comes out of the ground when this one calls
         g.Skin = Colors.White;
         g.Paint = Colors.White;
         return true;
