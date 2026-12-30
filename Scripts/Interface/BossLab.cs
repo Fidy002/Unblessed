@@ -6,7 +6,7 @@ using Godot;
 namespace Unblessed;
 
 /// Warlords at the press of a button. No run, nobody stays dead. The title menu makes one and it goes when its game ends.
-/// Tab or View gives the mouse, the cross and A, B, X to this panel or back to the game. Sticks, shoulders and triggers play on all the while.
+/// Tab, or Y with View, gives the mouse, the cross and A, B, X to this panel or back to the game. Sticks, shoulders and triggers play on all the while.
 /// On a controller: the cross moves and changes, A confirms, X calls a warlord to where the view points, B goes back to the game.
 public sealed partial class BossLab : Control
 {
@@ -90,7 +90,7 @@ public sealed partial class BossLab : Control
             Enter(0);
         }
         bool menu = Title.Open;
-        if (!menu && Input.IsActionJustPressed("lab")) free = !free;
+        if (!menu && (Input.IsActionJustPressed("lab") || Input.IsActionPressed("event") && Input.IsActionJustPressed("map"))) free = !free;
         else if (!menu && free) Steer();
         else steps = default;
         // Given back once they are let go, or the press that closed the panel would also be a roll.
@@ -224,9 +224,9 @@ public sealed partial class BossLab : Control
         panel.Words("BOSS LAB", new Rect2(16f, 12f, Wide - 32f, 36f), 30, Palette.Ember);
         panel.Words(Glyphs.Now switch
         {
-            Glyphs.Device.PlayStation => free ? "\u25A1  Place     \u25CB  Play" : "Share  Lab",
+            Glyphs.Device.PlayStation => free ? "\u25A1  Place     \u25CB  Play" : "\u25B3 + Share  Lab",
             Glyphs.Device.Keyboard => free ? "Click  Place     Tab  Play" : "Tab  Lab",
-            _ => free ? "X  Place     B  Play" : "View  Lab"
+            _ => free ? "X  Place     B  Play" : "Y + View  Lab"
         }, new Rect2(16f, 50f, Wide - 32f, 26f), 19, Palette.Bone);
         for (int i = 0; i < rows.Count; i++)
         {

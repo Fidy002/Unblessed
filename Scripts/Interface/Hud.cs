@@ -19,6 +19,7 @@ public sealed partial class Hud : Control
     Vector2 mark;
     bool markSeen, counts; // counts: pictures per second, with F3
     Minimap map;
+    WorldMap land;
     Entrance entrance;
     Texture2D rim;
 
@@ -34,6 +35,8 @@ public sealed partial class Hud : Control
         AddChild(map = new Minimap { MouseFilter = MouseFilterEnum.Ignore, Visible = false });
         map.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
         (map.OffsetLeft, map.OffsetTop, map.OffsetRight, map.OffsetBottom) = (-290f, 40f, -40f, 290f);
+        AddChild(land = new WorldMap { MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true }); // the bars stay in sight
+        land.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(entrance = new Entrance { MouseFilter = MouseFilterEnum.Ignore });
         entrance.SetAnchorsPreset(LayoutPreset.FullRect);
         Director.Instance.PhaseChanged += Turned;
@@ -74,7 +77,9 @@ public sealed partial class Hud : Control
         entrance.Play();
         Hold(Title.Open && Session.Instance.IsAlone || Entrance.Still);
 
-        map.Visible = Me != null && Clear;
+        LandPicture.Tick();
+        land.Follow(Me != null && Clear);
+        map.Visible = Me != null && Clear && !WorldMap.Open;
         if (map.Visible) map.Follow();
         if (Me != null)
         {
@@ -236,7 +241,7 @@ public sealed partial class Hud : Control
         if (Director.Practice) return;
         if (phase == RunPhase.Camp) Banner("THE UNBLESSED", "", Palette.Bone, 5f);
         else if (phase == RunPhase.Lost) Banner("FORSAKEN", "No one is coming for you.", Palette.Blood, 9999f);
-        else if (phase == RunPhase.Won) Banner("STILL UNBLESSED", "Three crowns broken. The gods look away.", Palette.Ember, 9999f);
+        else if (phase == RunPhase.Won) Banner("STILL UNBLESSED", "Seven crowns broken. The gods look away.", Palette.Ember, 9999f);
         else if (phase == RunPhase.Hunt) bannerLeft = Mathf.Min(bannerLeft, 0.5f);
     }
 
