@@ -57,23 +57,52 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Shoulder_Idle.tres" id="41_7c41v"]
 [ext_resource type="Animation" path="res://Animations/Hero/WallKick_L.tres" id="51_dmdlk"]
 [ext_resource type="Animation" path="res://Animations/Hero/WallKick_R.tres" id="52_10unf"]
+[ext_resource type="Animation" path="res://Animations/Hero/Bow/Defiance.tres" id="58_3mah3"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Charge.tres" id="58_gr23u"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/ChargedHeavy.tres" id="59_avjoo"]
+[ext_resource type="Animation" path="res://Animations/Hero/Bow/Finisher.tres" id="59_jqt08"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/DashAttack.tres" id="60_nsu4m"]
+[ext_resource type="Animation" path="res://Animations/Hero/Bow/Idle.tres" id="60_ybeh5"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Defiance.tres" id="61_bo6dx"]
+[ext_resource type="Animation" path="res://Animations/Hero/Bow/Shove.tres" id="61_l6rb8"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Finisher.tres" id="62_5vxcv"]
+[ext_resource type="Animation" path="res://Animations/Hero/Bow/Skill.tres" id="62_jroc6"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Guard.tres" id="63_21oqd"]
+[ext_resource type="Animation" path="res://Animations/Hero/Bow/Ultimate.tres" id="63_hb0yq"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/GuardCounter.tres" id="64_h37f1"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/Charge.tres" id="64_smw73"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/ChargedHeavy.tres" id="65_0blpm"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Heavy.tres" id="65_vh3ny"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Heavy2.tres" id="66_anri2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/DashAttack.tres" id="66_xpv33"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Idle.tres" id="67_mqphp"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/Defiance.tres" id="67_o8l8x"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/JumpAttack.tres" id="68_jdtx5"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/Finisher.tres" id="68_w0m4j"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/Guard.tres" id="69_2ulhc"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Light1.tres" id="69_m3fvk"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Light2.tres" id="70_2b5lx"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/GuardCounter.tres" id="70_3wt2v"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/Heavy.tres" id="71_fqdpb"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Light3.tres" id="71_tsi0c"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/Heavy2.tres" id="72_glrex"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/RollAttack.tres" id="72_lofgy"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Skill.tres" id="73_2t86r"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/Idle.tres" id="73_ysdi2"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Ultimate.tres" id="74_5nf3f"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/JumpAttack.tres" id="74_qddym"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/Light1.tres" id="75_1o0jc"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/Light2.tres" id="76_17m7u"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/Light3.tres" id="77_eaax8"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/RollAttack.tres" id="78_eb64h"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/Skill.tres" id="79_stcj7"]
+[ext_resource type="Animation" path="res://Animations/Hero/Club/Ultimate.tres" id="80_0ccyk"]
+[ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Defiance.tres" id="81_12ffh"]
+[ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Finisher.tres" id="82_id7d4"]
+[ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Idle.tres" id="83_mssbx"]
+[ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Shove.tres" id="84_x8qwm"]
+[ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Skill.tres" id="85_fq0ya"]
+[ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Ultimate.tres" id="86_eglen"]
 
 [sub_resource type="Animation" id="Animation_jdf8p"]
 length = 0.001
@@ -1035,6 +1064,47 @@ _data = {
 &"WallKick_R": ExtResource("52_10unf")
 }
 
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_37fsp"]
+_data = {
+&"Defiance": ExtResource("58_3mah3"),
+&"Finisher": ExtResource("59_jqt08"),
+&"Idle": ExtResource("60_ybeh5"),
+&"Shove": ExtResource("61_l6rb8"),
+&"Skill": ExtResource("62_jroc6"),
+&"Ultimate": ExtResource("63_hb0yq")
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_0gvja"]
+_data = {
+&"Charge": ExtResource("64_smw73"),
+&"ChargedHeavy": ExtResource("65_0blpm"),
+&"DashAttack": ExtResource("66_xpv33"),
+&"Defiance": ExtResource("67_o8l8x"),
+&"Finisher": ExtResource("68_w0m4j"),
+&"Guard": ExtResource("69_2ulhc"),
+&"GuardCounter": ExtResource("70_3wt2v"),
+&"Heavy": ExtResource("71_fqdpb"),
+&"Heavy2": ExtResource("72_glrex"),
+&"Idle": ExtResource("73_ysdi2"),
+&"JumpAttack": ExtResource("74_qddym"),
+&"Light1": ExtResource("75_1o0jc"),
+&"Light2": ExtResource("76_17m7u"),
+&"Light3": ExtResource("77_eaax8"),
+&"RollAttack": ExtResource("78_eb64h"),
+&"Skill": ExtResource("79_stcj7"),
+&"Ultimate": ExtResource("80_0ccyk")
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_tmfrg"]
+_data = {
+&"Defiance": ExtResource("81_12ffh"),
+&"Finisher": ExtResource("82_id7d4"),
+&"Idle": ExtResource("83_mssbx"),
+&"Shove": ExtResource("84_x8qwm"),
+&"Skill": ExtResource("85_fq0ya"),
+&"Ultimate": ExtResource("86_eglen")
+}
+
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_jygys"]
 _data = {
 &"Charge": ExtResource("58_gr23u"),
@@ -1236,6 +1306,9 @@ transform = Transform3D(-0.03744018, -0.99919426, -0.014460266, 0.96919096, -0.0
 
 [node name="Animations" type="AnimationPlayer" parent="." unique_id=1288095563]
 libraries/ = SubResource("AnimationLibrary_kpnau")
+libraries/Bow = SubResource("AnimationLibrary_37fsp")
+libraries/Club = SubResource("AnimationLibrary_0gvja")
+libraries/Crossbow = SubResource("AnimationLibrary_tmfrg")
 libraries/Morningstar = SubResource("AnimationLibrary_jygys")
 
 [editable path="Model"]

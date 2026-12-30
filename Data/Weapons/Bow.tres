@@ -29,70 +29,60 @@ Rest = ""
 script = ExtResource("move")
 Action = 26
 Swing = 2
-Windup = 0.16
-Active = 0.14
-Recovery = 0.4
 Damage = 9.0
 Lunge = 1.0
 Heavy = false
 Breath = 14.0
-Clip = "Shield_OneShot"
-From = 0.0
-Draw = 0.02
-Hit = 0.04
-HitEnd = 0.17
-To = 0.83
-Rest = ""
+Clip = "Bow/Shove"
 
 [sub_resource type="Resource" id="Skill"]
 script = ExtResource("move")
 Action = 11
 Swing = 2
-Windup = 0.85
-Active = 0.05
-Recovery = 0.5
 Damage = 16.0
 Lunge = 0.0
 Heavy = false
 Breath = 28.0
-Clip = ""
-From = 0.0
-Draw = 0.0
-Hit = 0.0
-HitEnd = 0.0
-To = 0.0
-Rest = ""
 Arrows = 5
 Fan = 26
 Costless = false
 Pierces = false
+Clip = "Bow/Skill"
 
 [sub_resource type="Resource" id="Ultimate"]
 script = ExtResource("move")
 Action = 20
 Swing = 2
-Windup = 1.25
-Active = 0.05
-Recovery = 0.8
 Damage = 150.0
 Lunge = 0.0
 Heavy = true
 Breath = 0.0
-Clip = ""
-From = 0.0
-Draw = 0.0
-Hit = 0.0
-HitEnd = 0.0
-To = 0.0
-Rest = ""
 Arrows = 1
 Fan = 0
 Costless = true
 Pierces = true
+Clip = "Bow/Ultimate"
 
 [sub_resource type="Resource" id="Shot"]
 script = ExtResource("shot")
 Arrow = ExtResource("Arrow")
+
+[sub_resource type="Resource" id="Defiance"]
+script = ExtResource("move")
+Action = 19
+Swing = 1
+Damage = 40.0
+Heavy = true
+Shock = 4.0
+Clip = "Bow/Defiance"
+
+[sub_resource type="Resource" id="Finisher"]
+script = ExtResource("move")
+Action = 21
+Swing = 2
+Damage = 120.0
+Heavy = true
+Clip = "Bow/Finisher"
 
 [resource]
 script = ExtResource("type")
@@ -106,4 +96,5 @@ Blunt = true
 Top = Vector3(-0.0018, 0.7506, -0.284)
 Bottom = Vector3(-0.0005, -0.7502, -0.2578)
 Shot = SubResource("Shot")
-Moves = [SubResource("Draw"), SubResource("Bash"), SubResource("Skill"), SubResource("Ultimate")]
+Idle = "Bow/Idle"
+Moves = [SubResource("Draw"), SubResource("Bash"), SubResource("Skill"), SubResource("Ultimate"), SubResource("Defiance"), SubResource("Finisher")]

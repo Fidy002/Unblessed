@@ -48,66 +48,39 @@ Rest = ""
 script = ExtResource("move")
 Action = 26
 Swing = 0
-Windup = 0.24
-Active = 0.13
-Recovery = 0.42
 Damage = 13.0
 Lunge = 1.1
 Heavy = false
 Breath = 15.0
-Clip = "Sword_Regular_A"
-From = 0.0
-Draw = 0.15
-Hit = 0.2
-HitEnd = 0.305
-To = 0.8
-Rest = "Sword_Regular_A_Rec"
+Clip = "Crossbow/Shove"
 
 [sub_resource type="Resource" id="Skill"]
 script = ExtResource("move")
 Action = 11
 Swing = 2
-Windup = 0.7
-Active = 0.05
-Recovery = 0.6
 Damage = 88.0
 Lunge = 0.0
 Heavy = true
 Breath = 30.0
-Clip = ""
-From = 0.0
-Draw = 0.0
-Hit = 0.0
-HitEnd = 0.0
-To = 0.0
-Rest = ""
 Arrows = 1
 Fan = 0
 Costless = false
 Pierces = true
+Clip = "Crossbow/Skill"
 
 [sub_resource type="Resource" id="Ultimate"]
 script = ExtResource("move")
 Action = 20
 Swing = 2
-Windup = 1.2
-Active = 0.05
-Recovery = 0.8
 Damage = 60.0
 Lunge = 0.0
 Heavy = true
 Breath = 0.0
-Clip = ""
-From = 0.0
-Draw = 0.0
-Hit = 0.0
-HitEnd = 0.0
-To = 0.0
-Rest = ""
 Arrows = 9
 Fan = 46
 Costless = true
 Pierces = true
+Clip = "Crossbow/Ultimate"
 
 [sub_resource type="Resource" id="Shot"]
 script = ExtResource("shot")
@@ -130,6 +103,23 @@ PerBash = 1
 Reload = 1.45
 Jolt = 2.2
 
+[sub_resource type="Resource" id="Defiance"]
+script = ExtResource("move")
+Action = 19
+Swing = 1
+Damage = 40.0
+Heavy = true
+Shock = 4.0
+Clip = "Crossbow/Defiance"
+
+[sub_resource type="Resource" id="Finisher"]
+script = ExtResource("move")
+Action = 21
+Swing = 2
+Damage = 120.0
+Heavy = true
+Clip = "Crossbow/Finisher"
+
 [resource]
 script = ExtResource("type")
 Title = "Crossbow"
@@ -146,4 +136,5 @@ Bottom = Vector3(0.2581, 0.0876, 0.4682)
 Latch = Vector3(0, 0.0876, 0.254)
 Fore = Vector3(0, -0.0192, 0.294)
 Shot = SubResource("Shot")
-Moves = [SubResource("Draw"), SubResource("Reload"), SubResource("Bash"), SubResource("Skill"), SubResource("Ultimate")]
+Idle = "Crossbow/Idle"
+Moves = [SubResource("Draw"), SubResource("Reload"), SubResource("Bash"), SubResource("Skill"), SubResource("Ultimate"), SubResource("Defiance"), SubResource("Finisher")]

@@ -11,6 +11,7 @@ namespace Unblessed;
 /// What a pose does not say it has from the one before. All bones have their keys at the moments of the poses, the engine does the rest.
 /// Bake.tscn -- Poses Hero path/to/many.json [Club/Light1 ...] makes several: the file has one entry for each, by its name. In front of the
 /// slash stands the weapon that is in his hand (Data/Weapons), and "marks" are the markers of the movement.
+/// "haft": his other hand holds it so many metres behind the first one. "tip": its end lies so high above the ground. "around": all of him is turned.
 public sealed partial class ClipBaker
 {
     void Pose(string kind, string name, string from) => Pose(kind, name, Json.ParseString(FileAccess.GetFileAsString(from)).AsGodotDictionary());
@@ -113,6 +114,12 @@ public sealed partial class ClipBaker
                 // The hand is where the fist is, blade where the weapon points or shoots, knuckles where they do; of what shoots: where its upper
                 // side is. Without them the wrist is straight, and the knuckles go on from the forearm.
                 Vector3 points = trunk * Vector(blade);
+                if (pose.TryGetValue("tip", out Variant tip) && tip.AsSingle() >= 0f)
+                {
+                    // Its end lies so high above the ground: only which way it goes is said.
+                    float drop = Mathf.Clamp((goal.Y - tip.AsSingle()) / weapon.Type.Tip, -0.99f, 0.99f);
+                    points = points.Flat().Normalized() * Mathf.Sqrt(1f - drop * drop) + Vector3.Down * drop;
+                }
                 bool said = pose.TryGetValue("knuckles", out Variant knuckles), haft = weapon.Type.Hands is Hands.One or Hands.Both or Hands.Pair;
                 for (int again = said ? 1 : 4; again > 0; again--)
                 {
