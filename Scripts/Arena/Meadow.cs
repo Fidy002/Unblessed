@@ -66,7 +66,8 @@ public sealed partial class Meadow : Node3D
     ArrayMesh[,] tufts; // by kind and level
     Image picture;
     ImageTexture table;
-    int land; // counts them, so that what was sown for the last one is thrown away
+    volatile int land; // counts them, so that what was sown for the last one is thrown away
+    int sowing; // pieces that other threads are at
     Vector2 looked = Vector2.Inf;
 
     static float PieceOf(int kind) => sown[kind].Far ? FarPiece : NearPiece;
@@ -93,7 +94,13 @@ public sealed partial class Meadow : Node3D
         World.Instance.Raised += Mow;
     }
 
-    public override void _ExitTree() { if (World.Instance != null) World.Instance.Raised -= Mow; }
+    public override void _ExitTree()
+    {
+        if (World.Instance != null) World.Instance.Raised -= Mow;
+        // They ask the noise, which is the engine's: it must not be gone before they are done.
+        land++;
+        System.Threading.SpinWait.SpinUntil(() => System.Threading.Volatile.Read(ref sowing) == 0, 2000);
+    }
 
     /// Another land: everything grows anew.
     void Mow()
@@ -135,7 +142,12 @@ public sealed partial class Meadow : Node3D
                     WorldPlan plan = World.Instance.Plan;
                     Ground ground = World.Instance.Ground;
                     (Vector2 at, float level, float overgrown)[] arenas = System.Array.ConvertAll(World.Instance.Arenas, a => (new Vector2(a.GlobalPosition.X, a.GlobalPosition.Z), a.GlobalPosition.Y, a.Overgrown));
-                    Task.Run(() => Sow(now, key, plan, ground, arenas));
+                    System.Threading.Interlocked.Increment(ref sowing);
+                    Task.Run(() =>
+                    {
+                        try { if (now == land) Sow(now, key, plan, ground, arenas); }
+                        finally { System.Threading.Interlocked.Decrement(ref sowing); }
+                    });
                 }
         }
         gone.Clear();
