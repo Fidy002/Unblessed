@@ -262,6 +262,9 @@ msgstr "Steuerkreuz ← / →"
 msgid "Rise again"
 msgstr "Erneut erheben"
 
+msgid "Open"
+msgstr "Öffnen"
+
 msgid "Take"
 msgstr "Aufheben"
 
