@@ -56,8 +56,8 @@ public sealed partial class Minimap : Control
         foreach (Arena arena in World.Instance.Arenas)
         {
             Vector2 at = Place(arena.Bell.GlobalPosition - middle, turn, Range);
-            // A bell that has called its warlord is only a landmark, close by.
-            if (!arena.Bell.Broken || at.Length() < Rim) Shape(bellShape, at, 12.5f * Mathx.Lerp(1f, 0.8f, Mathx.Inverse(Rim, Rim + 0.3f, at.Length())), 0f, arena.Bell.Broken ? Palette.Iron : Palette.Ember);
+            // One that has called already is only shown where it hangs.
+            Shape(bellShape, at, 12.5f * Mathx.Lerp(1f, 0.8f, Mathx.Inverse(Rim, Rim + 0.3f, at.Length())), 0f, arena.Bell.Broken ? Palette.Iron.Dim(Mathx.Inverse(0.98f, Rim, at.Length())) : Palette.Ember);
         }
         foreach (Player p in Player.All)
             if (p != me) Shape(arrow, Place(p.GlobalPosition - middle, turn, Range), 9.5f, p.Yaw - turn, p.IsDown ? Palette.Blood : Palette.Cloth);
@@ -119,7 +119,7 @@ public sealed partial class Minimap : Control
     {
         DrawSetTransform((Vector2.One + Mathx.Clamp(at, Rim)) * Half, turn * Mathx.Rad);
         Vector2[] points = Array.ConvertAll(outline, p => p * half);
-        DrawPolyline([.. points, points[0]], Palette.Shadow.Dark(0.4f, 0.9f), 4f, true);
+        DrawPolyline([.. points, points[0]], Palette.Shadow.Dark(0.4f, 0.9f * color.A), 4f, true);
         DrawColoredPolygon(points, color);
         DrawSetTransform(Vector2.Zero);
     }
@@ -140,11 +140,13 @@ public sealed partial class Minimap : Control
                 int here = z * (Pixels + 1) + x, dot = (z * Pixels + x) * 3;
                 float east = (heights[here] - heights[here + 1]) / step, north = (heights[here + Pixels + 1] - heights[here]) / step; // east is at -x
                 Vector2 at = new((x + 0.5f) * step - WorldPlan.Size * 0.5f, (z + 0.5f) * step - WorldPlan.Size * 0.5f);
-                float arena = plan.ToArena(at), worn = 1f - Mathf.Min(plan.OffPath(at), Mathx.Inverse(Arena.Radius + 4f, Arena.Radius + 7f, arena)), light = Mathf.Clamp(1f + (east - north) * 0.7f, 0.55f, 1.5f);
+                float arena = plan.ToArena(at), worn = 1f - Mathf.Min(plan.OffPath(at), Mathx.Inverse(WorldPlan.Flat, WorldPlan.Flat + 3f, arena)), light = Mathf.Clamp(1f + (east - north) * 0.7f, 0.55f, 1.5f);
                 Color color = Mathx.Lerp(Palette.Stone, Palette.Floor, worn) * (0.8f * light);
                 color = Mathx.Lerp(color, Palette.Shadow * 0.5f, Mathx.Inverse(0.7f, 1.5f, Mathf.Sqrt(east * east + north * north)));
                 // How far its warlord goes.
                 color = Mathx.Lerp(color, Palette.Bone, 0.45f * Mathx.Inverse(1.4f, 0.4f, Mathf.Abs(arena - Arena.Radius)));
+                // Nobody gets over the mountains.
+                color = Mathx.Lerp(color, Palette.Shadow * 0.5f, Mathx.Inverse(WorldPlan.Edge, WorldPlan.Edge + 25f, at.Length()));
                 (dots[dot], dots[dot + 1], dots[dot + 2]) = ((byte)color.R8, (byte)color.G8, (byte)color.B8);
             }
         Image image = Image.CreateFromData(Pixels, Pixels, false, Image.Format.Rgb8, dots);

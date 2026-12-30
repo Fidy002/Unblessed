@@ -20,12 +20,16 @@ public abstract partial class Foe : CharacterBody3D
     public Vector3 Ahead => Mathx.Way(Yaw);
 
     public abstract bool IsAlive { get; }
+    /// It is after somebody. The view does not lock on to anything else by itself.
+    public virtual bool Hunts => true;
     public abstract float Radius { get; }
     /// Where it can be hit right now.
     public abstract IReadOnlyList<Capsule> Flesh { get; }
     public abstract IHitStop Struck { get; }
     /// Its bones: whatever sticks in it goes along with them. Null: none.
     public virtual Figure Body => null;
+    /// For those without one: the bone nearest to there, wherever it goes from now on.
+    public virtual System.Func<Transform3D> Grip(Vector3 at) => null;
     /// Whether that part of it can be singled out: to look at, and to strike with an effect of its own.
     public virtual bool Exposes(Spot spot) => false;
     /// That part of it, as it is right now. Only for what it exposes.
@@ -46,13 +50,14 @@ public abstract partial class Foe : CharacterBody3D
     public override void _EnterTree() => All.Add(this);
     public override void _ExitTree() => All.Remove(this);
 
-    public static Foe Nearest(Vector3 from, float within)
+    /// hunting: only what is after somebody.
+    public static Foe Nearest(Vector3 from, float within, bool hunting = false)
     {
         Foe best = null;
         foreach (Foe foe in All)
         {
             float distance = from.DistanceTo(foe.GlobalPosition);
-            if (!foe.IsAlive || distance > within) continue;
+            if (!foe.IsAlive || distance > within || hunting && !foe.Hunts) continue;
             within = distance;
             best = foe;
         }
@@ -88,6 +93,8 @@ public abstract partial class Foe : CharacterBody3D
     protected virtual bool Numb => false;
     protected abstract float Vigour { get; set; }
     protected abstract float Whole { get; }
+    /// Times the shares of its life that fire and blood take.
+    protected virtual float Frail => 1f;
     protected bool Rooted => ails.Has(Element.Thorn);
     protected bool Chilled => ails.Has(Element.Frost);
 
@@ -105,7 +112,7 @@ public abstract partial class Foe : CharacterBody3D
     float Bled()
     {
         ails.Limit *= 1.15f;
-        return Whole * Elements.BleedShare;
+        return Whole * Elements.BleedShare * Frail;
     }
 
     /// Host, with every picture.
@@ -113,7 +120,7 @@ public abstract partial class Foe : CharacterBody3D
     {
         ails.Tick(dt);
         Ailing = ails.Mask;
-        if (ails.Has(Element.Fire) && Vigour > 1f) Vigour = Mathf.Max(1f, Vigour - Whole * Elements.BurnShare * dt);
+        if (ails.Has(Element.Fire) && Vigour > 1f) Vigour = Mathf.Max(1f, Vigour - Whole * Elements.BurnShare * Frail * dt);
     }
 
     // ---------- blows ----------

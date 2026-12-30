@@ -86,6 +86,7 @@ public sealed partial class Director : Node
         AddChild(rig);
         rig.Build(WarlordGenome.Create(WarlordGenome.Find(1, 0, Kind.Koloss, Weapon.Maul), 0), Vector3.Down * 60f, 0f);
         rig.QueueFree();
+        Camps.Instance?.Rehearse();
     }
 
     // ---------- who is there ----------
@@ -168,6 +169,7 @@ public sealed partial class Director : Node
         omen = 0f;
         Felled = 0;
         cast = WarlordGenome.Deal(World.Instance.Plan.Seed, WarlordsPerRun);
+        Camps.Instance.Lay(World.Instance.Plan);
     }
 
     void SetPhase(RunPhase next)

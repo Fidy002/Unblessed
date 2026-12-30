@@ -99,11 +99,11 @@ public sealed class Wardrobe
         return look;
     }
 
-    /// These pieces, by the names of their materials, for whoever does not dress himself. Everything that may be bare and is not named, is.
+    /// These pieces, by the names of their materials, for whoever does not dress himself. What is not named he does not wear.
     public static Look Of(params string[] cloths)
     {
         var look = new Look();
-        foreach (Slot slot in Enum.GetValues<Slot>()) if (MayBeBare(slot)) look[slot] = Nothing;
+        foreach (Slot slot in Enum.GetValues<Slot>()) if (slot != Slot.Weapon) look[slot] = Nothing;
         foreach (string cloth in cloths)
             if (Parts.FirstOrDefault(p => p.Cloth == cloth && cloth != "") is { } part) look[part.Slot] = Of(part.Slot).IndexOf(part) + 1;
         return look;
@@ -113,7 +113,7 @@ public sealed class Wardrobe
     static Part In(in Look look, Slot slot)
     {
         int at = look[slot];
-        if (at == Nothing && MayBeBare(slot)) return null;
+        if (at == Nothing) return null;
         List<Part> there = Of(slot);
         if (at > 0 && at <= there.Count) return there[at - 1];
         return there.Find(p => !p.Earned) ?? (MayBeBare(slot) ? null : there.FirstOrDefault());
@@ -133,7 +133,8 @@ public sealed class Wardrobe
 
     static string PieceOf(Node mesh) => mesh.Name.ToString().Split('_')[0];
 
-    Material Cloth(string name) => loaded.TryGetValue(name, out Material known) ? known : loaded[name] = GD.Load<Material>(Materials + name + ".tres");
+    public static Material Cloth(string name) => GD.Load<Material>(Materials + name + ".tres");
+    Material Woven(string name) => loaded.TryGetValue(name, out Material known) ? known : loaded[name] = Cloth(name);
 
     /// Puts it on him. True if other meshes are to be seen than before, not only other textures.
     public bool Wear(Look look)
@@ -147,7 +148,7 @@ public sealed class Wardrobe
             bool shown = on.TryGetValue(piece, out Part part);
             changed |= mesh.Visible != shown;
             mesh.Visible = shown;
-            mesh.MaterialOverride = shown ? Cloth(part.Cloth) : null;
+            mesh.MaterialOverride = shown ? Woven(part.Cloth) : null;
         }
         return changed;
     }
@@ -162,7 +163,7 @@ public sealed class Wardrobe
         foreach (MeshInstance3D mesh in meshes)
         {
             mesh.Visible = part != null && part.Mesh != "" && PieceOf(mesh) == part.Mesh;
-            if (mesh.Visible) mesh.MaterialOverride = Cloth(part.Cloth);
+            if (mesh.Visible) mesh.MaterialOverride = Woven(part.Cloth);
         }
         return Seen;
     }

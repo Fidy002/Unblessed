@@ -1,16 +1,14 @@
 # Brings the Unity project's pictures over: stone masks become ORM pictures (occlusion, roughness, metal), and every picture
-# gets the import settings it needs. Needs Pillow and numpy.   convert_textures.py <unity Assets> <this project> [new | part of a path]
+# gets the import settings it needs. Needs Pillow and numpy.   convert_textures.py <unity Assets> <this project> [new] [part of a path]
 # new: only what is not there yet.
 import sys, os, shutil, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
-unity, here = sys.argv[1:3]
-only = sys.argv[3] if len(sys.argv) > 3 else ''  # part of a path: the rest stays as it is
-new = only == 'new'
-if new:
-    only = ''
+unity, here, *more = sys.argv[1:]
+new = 'new' in more
 A = unity + '/Art/'
+only = next((m for m in more if m != 'new'), '')  # part of a path: the rest stays as it is
 jobs = []
 
 

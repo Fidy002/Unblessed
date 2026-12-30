@@ -17,8 +17,8 @@ public static class Elements
     const float SoaksStrong = 1.8f, SoaksFeeble = 0.35f;
     /// How much of its damage a blow fills in: a warlord's weapon, what it throws or calls, and what gets past a shield.
     public const float ByWeapon = 1f, ByArt = 1.5f, ThroughShield = 0.35f;
-    /// How much a body takes before something takes hold: a player, a warlord of a man's build.
-    public const float PlayerHolds = 100f, WarlordHolds = 110f;
+    /// How much a body takes before something takes hold: a player, a warlord of a man's build, a stray.
+    public const float PlayerHolds = 100f, WarlordHolds = 110f, StrayHolds = 30f;
     /// Times what a blow fills in while there is oil on the blade.
     public const float ByOil = 1.5f;
 
@@ -26,6 +26,8 @@ public static class Elements
     public const float BurnShare = 0.012f, BurnPlayer = 2.4f, RollQuenches = 2f; // seconds a roll takes off it
     // Blood: all at once.
     public const float BleedShare = 0.07f, BleedPlayer = 16f;
+    /// Strays have so little life that shares of it would not be felt.
+    public const float StrayShare = 5f;
     // Light: times the next blow.
     public const float Branded = 1.5f;
     // Frost: times how fast a body walks; times how long a warlord's blow takes; times how fast breath comes back.

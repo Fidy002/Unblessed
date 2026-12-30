@@ -6,8 +6,7 @@ public enum PlayerAction : byte
     Free, Light1, Light2, Light3, Charge, Heavy, Heavy2, ChargedHeavy, GuardCounter, JumpAttack, DashAttack, Skill,
     Jump, Fall, Dodge, Flask, Stagger, Stunned, Down,
     Defiance, Ultimate, Finisher, Cling, Climb,
-    Draw, Loose, Bash, RollAttack, Reload,
-    Item
+    Draw, Loose, Bash, RollAttack, Reload, Item
 }
 
 /// What he carries in his belt.

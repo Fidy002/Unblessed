@@ -21,6 +21,7 @@ public sealed partial class Arrow : Node3D
 
     Foe host; // whom it sits in
     Joint bone;
+    Func<Transform3D> grip; // the same for those without a figure
     Transform3D seat;
     float grown;
 
@@ -112,7 +113,12 @@ public sealed partial class Arrow : Node3D
         sticks = true;
         age = 0f;
         host = into;
-        if (into?.Body is not Figure body) return;
+        if (into?.Body is not Figure body)
+        {
+            grip = into?.Grip(where);
+            if (grip != null) seat = grip().AffineInverse() * GlobalTransform;
+            return;
+        }
         float least = float.MaxValue;
         foreach (Joint joint in body.Joints)
         {
@@ -128,6 +134,7 @@ public sealed partial class Arrow : Node3D
     {
         if (host == null) return;
         if (!IsInstanceValid(host)) { QueueFree(); return; }
+        if (grip != null) GlobalTransform = grip() * seat;
         if (bone == null) return;
         GlobalTransform = bone.World * seat;
         Visible = bone.Scale > grown * 0.5f; // not if that limb is gone

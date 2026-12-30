@@ -48,6 +48,8 @@ public sealed partial class Hud : Control
         Hold(false);
     }
 
+    public override void _Input(InputEvent now) => Glyphs.Heard(now);
+
     public override void _UnhandledKeyInput(InputEvent now)
     {
         if (now is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F3 }) counts = !counts;
@@ -106,6 +108,8 @@ public sealed partial class Hud : Control
             if (markSeen) DrawMark();
             DrawSight();
             if (boss != null) DrawBoss();
+            // The only hint: without it nobody would know how to go on.
+            if (Director.Instance.CanRiseAgain) this.Words($"[{Glyphs.Event}]  Rise again", new Rect2(0f, Size.Y - 241f, Size.X, 50f), 26, Palette.Bone, HorizontalAlignment.Center);
             DrawBanner();
             DrawFound();
         }
@@ -238,8 +242,9 @@ public sealed partial class Hud : Control
     {
         if (Director.Practice) return;
         if (phase == RunPhase.Camp) Banner("THE UNBLESSED", "", Palette.Bone, 5f);
-        else if (phase == RunPhase.Lost) Banner("FORSAKEN", "", Palette.Blood, 9999f);
-        else if (phase == RunPhase.Won) Banner("STILL UNBLESSED", "", Palette.Ember, 9999f);
+        else if (phase == RunPhase.Lost) Banner("FORSAKEN", "No one is coming for you.", Palette.Blood, 9999f);
+        else if (phase == RunPhase.Won) Banner("STILL UNBLESSED", "Three crowns broken. The gods look away.", Palette.Ember, 9999f);
+        else if (phase == RunPhase.Hunt) bannerLeft = Mathf.Min(bannerLeft, 0.5f);
     }
 
     void Taken(string fallen, Strength power) => Banner("POWER TAKEN", "", Palette.Ember, 6f, power);

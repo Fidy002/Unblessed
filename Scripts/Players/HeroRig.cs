@@ -45,6 +45,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
 
     /// Where he can be hit.
     public HurtBody Flesh { get; private set; }
+    public Figure Body => figure;
 
     // ---------- setup ----------
 
@@ -81,9 +82,12 @@ public sealed partial class HeroRig : Node3D, IHitStop
         upperBody = figure.Joints.Where(j => Under(j, figure[Bone.Spine])).Select(j => j.Index).ToArray();
         leftArm = figure.Joints.Where(j => Under(j, figure[Bone.LeftShoulder])).Select(j => j.Index).ToArray();
 
-        cape = GetNode<Cape>("Cape");
-        Fit();
-        cape.Visible = Wardrobe.Worn(look).Any(p => p.Slot == Slot.Cape);
+        cape = GetNodeOrNull<Cape>("Cape"); // soldiers have none
+        if (cape != null)
+        {
+            Fit();
+            cape.Visible = Wardrobe.Worn(look).Any(p => p.Slot == Slot.Cape);
+        }
         steelLight = Mathx.Lerp(new Color(0.8f, 0.9f, 1f), accent * 2f, 0.3f) * 1.1f; // steel, tinted with his colour
         slash = Stage.Add(new BladeTrail(steelLight, 0.2f));
         Step(1f / 60f, where, yawNow);
@@ -99,6 +103,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     /// Another look, at any time. What he holds is not changed here.
     public void Wear(Look look)
     {
+        if (cape == null) { wardrobe.Wear(look); return; }
         cape.Visible = Wardrobe.Worn(look).Any(p => p.Slot == Slot.Cape);
         if (wardrobe.Wear(look) || cape.Visible && cutFor != wardrobe.Outline) Fit();
     }
@@ -272,7 +277,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         holds = Mathx.Repeat(holds + climbRate * dt / HoldStride, 1f);
         if (climbed.Length() / dt > 0.3f) reach = reach.Lerp(climbed.Normalized(), Mathx.Fade(6f, dt));
         moved = moved.Flat();
-        if (moved.LengthSquared() > 4f) { moved = Vector3.Zero; cape.Lay(); } // placed, not walked
+        if (moved.LengthSquared() > 4f) { moved = Vector3.Zero; cape?.Lay(); } // placed, not walked
         velocity = Mathx.Lerp(velocity, moved / dt, Mathx.Fade(14f, dt));
         if (freeze > 0f) { freeze -= dt; return; }
 
@@ -369,7 +374,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
             held.Flail?.Swing(dt, Drag(), charging, at, Mathx.Yaw(facing));
             momentum.Remember();
         }
-        cape.Swing(Mathf.Min(dt, 0.033f), ground, onWall);
+        cape?.Swing(Mathf.Min(dt, 0.033f), ground, onWall);
     }
 
     // ---------- the end of a warlord on its knees ----------
@@ -517,10 +522,10 @@ public sealed partial class HeroRig : Node3D, IHitStop
         stowed = true;
         Vector3 back = -Mathx.Way(facing), right = Mathx.Yaw(facing) * Mathx.Right, on = chest.Position;
         Sword.Rotation = Mathx.FromTo(Along, Vector3.Down - right * 0.5f) * Sword.Rotation;
-        Sword.Position = on + back * (cape.Depth + 0.03f) + Vector3.Up * 0.42f + right * 0.2f;
+        Sword.Position = on + back * ((cape?.Depth ?? 0f) + 0.03f) + Vector3.Up * 0.42f + right * 0.2f;
         if (Shield == null) return;
         Shield.Rotation = Mathx.FromTo(Shield.Up, back) * Shield.Rotation;
-        Shield.Position = on + back * (cape.Depth + 0.1f) + Vector3.Up * 0.08f;
+        Shield.Position = on + back * ((cape?.Depth ?? 0f) + 0.1f) + Vector3.Up * 0.08f;
     }
 
     // ---------- the blade ----------

@@ -25,7 +25,8 @@ public sealed partial class Player : CharacterBody3D
     const float HangBelow = 0.87f; // how far his feet hang under a ledge while his hands are on it, plus his chest: see ClimbUp_1m
     const float ClimbSpeed = 1.75f, ShimmySpeed = 1.5f, ClimbEase = 7f, ClimbDrain = 11f, HangDrain = 3f, GrabAfter = 0.12f;
     const float WallReach = 0.5f, WallGap = 0.08f, High = 1.9f; // how far he can grab, how close he then hangs, how tall he is
-    const float LockFrom = 45f, LockTo = 55f, StepUp = 0.45f, Wide = 0.35f;
+    const float LockFrom = 45f, LockTo = 55f, StepUp = 0.45f;
+    public const float Wide = 0.35f;
 
     static readonly Color[] accents = { Palette.WarPaints[2], Palette.WarPaints[1], Palette.WarPaints[4], Palette.WarPaints[0] };
 
@@ -244,7 +245,7 @@ public sealed partial class Player : CharacterBody3D
         gifts.Tick(dt);
         Ail(dt);
         if (Target != null && (!IsInstanceValid(Target) || !Target.IsAlive || Target.GlobalPosition.DistanceTo(GlobalPosition) > LockTo)) Target = null;
-        if (Target == null && locking) Target = Foe.Nearest(GlobalPosition, LockFrom);
+        if (Target == null && locking) Target = Foe.Nearest(GlobalPosition, LockFrom, true);
         if (Target == null || !Target.Exposes(Aimed)) Aimed = Spot.Body;
         rig.Goal = Focus != null && Aimed != Spot.Body ? HurtBody.Nearest(Target.Part(Aimed), GlobalPosition) : null;
         if (grazed != null && (grazedLeft -= dt) <= 0f) SettleGraze();
