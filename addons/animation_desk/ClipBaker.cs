@@ -273,7 +273,13 @@ public sealed partial class ClipBaker : Node3D
             else if (kind != "Arm" && kind != Everybody)
             {
                 string mask = parts.FirstOrDefault(p => p.Name.ToString().StartsWith("Head"))?.Name;
-                foreach (MeshInstance3D part in parts) part.Visible = !part.Name.ToString().StartsWith("Head") || part.Name == mask;
+                foreach (MeshInstance3D part in parts) part.Visible = part.Name.ToString() switch
+                {
+                    // Never worn together, see FiendRig.Wear and the genome.
+                    "Plate" => !parts.Any(p => p.Name == "Robe"),
+                    "PauldronL" or "PauldronR" => !parts.Any(p => p.Name == "Back" || p.Name == "CandlesL"),
+                    string name => !name.StartsWith("Head") || name == mask
+                };
             }
             if (kind is not ("Hero" or "Arm")) Scripted(root, "holds.gd");
         }

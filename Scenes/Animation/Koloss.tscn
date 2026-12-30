@@ -971,6 +971,15 @@ visible = false
 [node name="HeadSun" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(616834584, 1363170136) index="9" unique_id=1648999415]
 visible = false
 
+[node name="PauldronL" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(616834584, 1363170136) index="10"]
+visible = false
+
+[node name="PauldronR" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(616834584, 1363170136) index="11"]
+visible = false
+
+[node name="Plate" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(616834584, 1363170136) index="12"]
+visible = false
+
 [node name="Cleaver" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(616834584, 1363170136) index="15" unique_id=1758183199]
 bone_name = "hand_r"
 

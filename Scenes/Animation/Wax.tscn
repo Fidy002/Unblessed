@@ -944,6 +944,12 @@ script = ExtResource("1_be03b")
 
 [node name="Model" parent="." unique_id=47354372 instance=ExtResource("2_pkumu")]
 
+[node name="PauldronL" parent="Model/Wax/Skeleton3D" parent_id_path=PackedInt32Array(47354372, 2143841163) index="5"]
+visible = false
+
+[node name="PauldronR" parent="Model/Wax/Skeleton3D" parent_id_path=PackedInt32Array(47354372, 2143841163) index="6"]
+visible = false
+
 [node name="Cleaver" type="BoneAttachment3D" parent="Model/Wax/Skeleton3D" parent_id_path=PackedInt32Array(47354372, 2143841163) index="9" unique_id=1558436828]
 bone_name = "hand_r"
 

@@ -122,12 +122,20 @@ func handles_of(body: Skeleton3D) -> Array:
 		all.append({ kind = ALL, bone = hips })
 	for hold: BoneAttachment3D in body.find_children("*", "BoneAttachment3D", false, false):
 		var held := hold.get_node_or_null("Held") as Node3D
-		var limb := _limb_of(all, body.find_bone(hold.bone_name))
-		if held == null or limb.is_empty():
+		var bone := body.find_bone(hold.bone_name)
+		if held == null or bone < 0:
 			continue
 		var tip := held.transform * _tip_of(held)
-		if tip.length() > LONG:
-			all.append({ kind = TIP, bone = limb.end, limb = limb, tip = tip, hold = hold })
+		while helpers.search(body.get_bone_name(bone)) and body.get_bone_parent(bone) >= 0: # what holds it does not move by itself
+			tip = body.get_bone_rest(bone) * tip
+			bone = body.get_bone_parent(bone)
+		if tip.length() < LONG:
+			continue
+		var handle := { kind = TIP, bone = bone, tip = tip, hold = hold }
+		var limb := _limb_of(all, bone)
+		if limb:
+			handle.limb = limb
+		all.append(handle)
 	for handle: Dictionary in all:
 		var x := body.get_bone_global_rest(handle.bone).origin.x
 		handle.colour = WEAPON if handle.kind == TIP else GROUND if handle.kind == ALL else MIDDLE if absf(x) < 0.02 else LEFT if x > 0.0 else RIGHT
@@ -142,13 +150,22 @@ func _name_of(bone: String, handle: Dictionary, x: float) -> String:
 	if handle.kind == ALL:
 		return "Whole body"
 	var name := bone
-	for part: String in NAMES:
-		if part in bone.to_lower():
-			name = NAMES[part]
-			break
+	var small := bone.to_lower()
+	var leg := RegEx.create_from_string("bein|leg|foot|thigh|calf|^front|^hind").search(small) != null
+	if handle.kind == END:
+		name = "Foot" if leg else "Hand"
+	elif handle.kind == BEND:
+		name = "Knee" if leg else "Elbow"
+	elif "upper" in small:
+		name = "Thigh" if leg else "Upper arm"
+	else:
+		for part: String in NAMES:
+			if part in small:
+				name = NAMES[part]
+				break
 	if handle.kind == MOVE:
-		name += ": move"
-	return name if absf(x) < 0.02 else "%s, %s  (%s)" % [name, "left" if x > 0.0 else "right", bone]
+		return name + ": move"
+	return "%s%s  (%s)" % [name, "" if absf(x) < 0.02 else ", left" if x > 0.0 else ", right", bone]
 
 
 ## From this bone to the next, as the bone itself sees it.
@@ -221,7 +238,7 @@ func _shape(body: Skeleton3D, handle: Dictionary) -> Transform3D:
 	var size: float = tall[body.get_instance_id()]
 	var at := where(body, handle)
 	match handle.kind:
-		END: return at.scaled_local(Vector3.ONE * 0.05 * size)
+		END: return at.scaled_local(Vector3.ONE * minf(0.05 * size, 0.35 * body.get_bone_rest(handle.bone).origin.length())) # thin arms get small ones
 		MOVE: return at.scaled_local(Vector3.ONE * 0.045 * size)
 		BEND: return at.scaled_local(Vector3.ONE * 0.017 * size)
 		TIP: return at.scaled_local(Vector3.ONE * 0.02 * size)
@@ -439,6 +456,9 @@ func _pull(body: Skeleton3D) -> void:
 			busy[handle.limb.end] = true
 		match handle.kind:
 			TURN: turned[handle.bone] = by
+			TIP:
+				if not handle.has("limb"): # carried in the jaws
+					turned[handle.bone] = _arc(was.origin - before_global[handle.bone].origin, to.origin - before_global[handle.bone].origin) * by
 			MOVE: turned[handle.bone] = to
 			ALL:
 				turned[handle.bone] = to * was.affine_inverse() * before_global[handle.bone].orthonormalized()
