@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 
 namespace Unblessed;
@@ -52,8 +53,8 @@ public sealed partial class Cape : MeshInstance3D
     /// Metres from the middle of his chest to his back, with all he wears.
     public float Depth => fit?.Depth ?? 0.2f;
 
-    /// Where every point of the cloth is right now.
-    public Vector3[] Places => System.Array.ConvertAll(cloth.Points, p => p + GlobalPosition);
+    /// Where every point of the cloth and of the pelt is right now.
+    public Vector3[] Places => System.Array.ConvertAll(cloth.Points.Concat(fur.Places).ToArray(), p => p + GlobalPosition);
 
     public void Hang(Figure on, CapeFit measured, Color color)
     {
@@ -72,7 +73,7 @@ public sealed partial class Cape : MeshInstance3D
         Weave();
         SetInstanceShaderParameter("dye", color);
         fur = GetNode<FurCollar>("Fur");
-        fur.Grow(Length);
+        fur.Grow(body, fit.Fur);
         Lay();
     }
 
@@ -172,7 +173,7 @@ public sealed partial class Cape : MeshInstance3D
         cloth.Draw(middle);
         GlobalTransform = new Transform3D(Basis.Identity, middle);
         Draw();
-        fur.Follow(cloth, collarPace, dt, placed);
+        fur.Follow(cloth, middle, collarPace, dt, placed);
     }
 
     void Pin(Vector3 back, Vector3 up)
@@ -222,6 +223,6 @@ public sealed partial class Cape : MeshInstance3D
     Vector3 Stitch(int i)
     {
         float side = i % Stitches / (Stitches - 1f) * 2f - 1f;
-        return Mathx.Lerp(chest.TransformPoint(fit.Yoke[i]), (side < 0f ? shoulderL : shoulderR).TransformPoint(fit.YokeOnShoulder[i]), 0.7f * Mathx.Smooth(0f, 1f, Mathx.Inverse(0.3f, 1f, Mathf.Abs(side))));
+        return Mathx.Lerp(chest.TransformPoint(fit.Yoke[i]), (side < 0f ? shoulderL : shoulderR).TransformPoint(fit.YokeOnShoulder[i]), CapeFit.OnShoulder(side));
     }
 }
