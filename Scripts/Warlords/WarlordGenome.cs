@@ -26,6 +26,9 @@ public sealed class WarlordGenome
     /// What it strikes with: the colour of all its light, and what comes out of the ground when it calls.
     public Element Element => Rite.Element;
 
+    /// How much harder than the first one of its place in the run it is. The last of a run is at 3, however many there are.
+    public static float Climb(int tier) => 3f * tier / Mathf.Max(1, Director.WarlordsPerRun - 1);
+
     /// They tower over everything: so many times as tall as Shape draws them. All that is theirs grows with it.
     public const float Giant = 3f;
     /// How heavily it treads: 0 for the slightest of them, 1 for the heaviest.
@@ -85,9 +88,9 @@ public sealed class WarlordGenome
         g.Quirk = rng.Pick(Quirks);
         g.Taunt = rng.Pick(Taunts);
 
-        g.MaxHealth = 260f * g.Bulk * (1f + 0.35f * tier);
+        g.MaxHealth = 260f * g.Bulk * (1f + 0.35f * Climb(tier));
         g.MoveSpeed = 5f / Mathx.Lerp(1f, g.Bulk, 0.7f) * Mathx.Lerp(1f, 0.88f, g.Heft);
-        g.DamageScale = Mathx.Lerp(1f, g.Bulk, 0.5f) * (1f + 0.15f * tier);
+        g.DamageScale = Mathx.Lerp(1f, g.Bulk, 0.5f) * (1f + 0.15f * Climb(tier));
         g.Rite = new Rite(seed, Own(g));
         return g;
     }
@@ -103,7 +106,8 @@ public sealed class WarlordGenome
         _ => g.Mask switch { Mask.Furnace => Element.Fire, Mask.Skull => Element.Blood, Mask.Diver => Element.Frost, Mask.Comb => Element.Thorn, Mask.Bell => Element.Blood, _ => Element.Light }
     };
 
-    /// Who comes in a run: no kind and no weapon twice, and a Koloss is always among the first two.
+    /// Who comes in a run: every kind once, before any comes again. A Koloss is always among the first two, and he alone returns,
+    /// for he has the most shapes.
     public static (Kind kind, Weapon weapon)[] Deal(int seed, int count)
     {
         var rng = new Rng(unchecked(seed * 7901 + 3));
@@ -114,7 +118,7 @@ public sealed class WarlordGenome
         int giant = rng.Range(0, 2), next = (giant + 1) % weapons.Length;
         if (weapons[giant] == Weapon.TwinBlades) (weapons[giant], weapons[next]) = (weapons[next], weapons[giant]);
         var all = new (Kind, Weapon)[count];
-        for (int i = 0; i < count; i++) all[i] = (i == giant ? Kind.Koloss : kinds[i % kinds.Length], weapons[i % weapons.Length]);
+        for (int i = 0, other = 0; i < count; i++) all[i] = (i == giant || i == giant + 5 ? Kind.Koloss : kinds[other++ % kinds.Length], weapons[i % weapons.Length]);
         return all;
     }
 

@@ -1,4 +1,5 @@
 """Mixes what is heard of somebody who walks: his boots on stone and on soft ground, and what he wears.
+And the bare hands and feet of strays.
 blender -b --factory-startup -P Tools/build_steps.py -- <folder with the packs> <this project>
 Only recordings, all CC0; which ones and where they are from: Sounds/CREDITS.md. The packs lie unpacked in steps, rpg and creature2.
 The boot is what one hears. It strikes at once, is deeper than the thin recordings and has no shrill top. Armour comes a moment later."""
@@ -63,6 +64,16 @@ sounds('StoneLand', [[(('Fantozzi-Stone' + a, .62, 80, 3200, .34), 1, 0), (('Fan
                      for a, b in (('L1', 'R2'), ('R3', 'L2'), ('L2', 'R1'), ('R1', 'L3'))], .26)
 sounds('SoftLand', [[(('Fantozzi-Sand' + a, .56, 70, 1700, .38), 1, 0), (('Fantozzi-Sand' + b, .66, 90, 1700, .28), .6, .06), (weight(.95, .28), 1.4, 0)]
                     for a, b in (('L1', 'R2'), ('R3', 'L2'), ('L2', 'R1'), ('R1', 'L3'))], .26)
+
+# ---------- strays ----------
+# Bare skin that slaps down, and nails that only just scrape along the stone. Short, for they have four of them.
+sounds('PawStone', [[(('cloth-heavy', s, 130, 1500, .13, .008), 1, 0), (('Fantozzi-Stone' + f, .9, 500, 3000, .11), .4, .006), (weight(2.3, .08), .5, 0)]
+                    for s, f in zip((1.3, 1.16, 1.4, 1.22, 1.08, 1.34), FEET)])
+sounds('PawSoft', [[(('Fantozzi-Sand' + f, .8, 150, 1700, .15), .8, 0), (('cloth-heavy', s, 100, 900, .13, .008), 1, 0), (weight(2., .09), .6, 0)]
+                   for s, f in zip((1.2, 1.05, 1.3, 1.12, .98, 1.25), FEET)])
+# All of it comes down out of a leap.
+sounds('PawLand', [[(('cloth-heavy', s, 80, 1200, .28, .01), 1, 0), (('Fantozzi-Sand' + a, .7, 120, 1700, .26), .5, .03), (('cloth-heavy', s * 1.3, 120, 1300, .15, .008), .6, .06), (weight(1.25, .22), 1.1, 0)]
+                   for s, a in ((.85, 'L1'), (.78, 'R3'), (.92, 'L2'), (.81, 'R1'))], .26)
 
 # ---------- what he wears ----------
 WORN = {  # recordings, speed, lowest and highest hertz
