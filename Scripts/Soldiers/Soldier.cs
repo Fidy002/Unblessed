@@ -18,8 +18,8 @@ public sealed partial class Soldier : Foe
     const float ReelTime = 0.85f;
     const float Told = 1f / 30f, ToldAtRest = 0.5f; // seconds between two messages about where he is
 
-    /// What they wear until they have armour of their own.
-    public static readonly string[] Wears = { "Head11", "Chest03", "Shoulders03", "Arms03", "Hips03", "Legs03" };
+    /// What they wear until they have armour of their own, unless they are dolls, see Cast.
+    public static readonly string[] Armour = { "Head11", "Chest03", "Shoulders03", "Arms03", "Hips03", "Legs03" };
     static readonly Color dull = new(0.55f, 0.5f, 0.42f);
 
     public SoldierGenome Genome { get; private set; }
@@ -75,7 +75,7 @@ public sealed partial class Soldier : Foe
         Rig = GetNode<HeroRig>("Rig");
         var kind = (PlayerClass)GD.Load<PlayerClass>("res://Data/Classes/Wanderer.tres").Duplicate();
         kind.Weapon = Genome.Holds >= WeaponKind.Cleaver ? WeaponType.OfFoes(Genome.Holds.ToString()) : WeaponType.Called(Genome.Holds.ToString());
-        Look look = Wardrobe.Of(Wears);
+        Look look = Wardrobe.Of(Cast.Wears);
         Rig.Build(kind, dull, GlobalPosition, Yaw, look);
         Rig.Swept = Judge;
         Measure();

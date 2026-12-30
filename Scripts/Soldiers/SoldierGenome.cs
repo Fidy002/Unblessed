@@ -118,7 +118,7 @@ public sealed class SoldierGenome
     }
 }
 
-/// Who keeps watch at a fire. Soldiers keep to themselves: where they stand there are no strays.
+/// Who keeps watch at a fire. Soldiers keep to themselves: where they stand there are no strays. While dolls play all parts every fire is theirs.
 public static class Patrol
 {
     static readonly WeaponKind[][] patrols =
@@ -137,7 +137,7 @@ public static class Patrol
     public static WeaponKind[] At(int land, int camp)
     {
         var rng = new Rng(land ^ 0x1b873593);
-        if (camp % 3 != rng.Range(0, 3)) return null;
-        return patrols[(rng.Range(0, patrols.Length) + camp / 3) % patrols.Length];
+        if (camp % 3 != rng.Range(0, 3) && !Cast.Dolls) return null;
+        return patrols[(rng.Range(0, patrols.Length) + (Cast.Dolls ? camp : camp / 3)) % patrols.Length];
     }
 }

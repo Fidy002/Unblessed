@@ -161,13 +161,13 @@ public sealed partial class Camps : Node
     public IEnumerable<Task> Armour()
     {
         if (armour.Count > 0) yield break;
-        foreach (string piece in Soldier.Wears) { armour.Add(Wardrobe.Cloth(piece)); yield return null; }
+        foreach (string piece in Cast.Wears) { armour.Add(Wardrobe.Cloth(piece)); yield return null; }
     }
 
     /// Everything they need is read now and not in the moment somebody comes near.
     public IEnumerable<Task> Rehearse()
     {
-        foreach (StrayKind kind in Enum.GetValues<StrayKind>()) for (int i = 0; i < StrayGenome.Armoury(kind); i++) { Rehearse(kind, CoatKind.None, (Weapon)i); yield return null; }
+        if (!Cast.Dolls) foreach (StrayKind kind in Enum.GetValues<StrayKind>()) for (int i = 0; i < StrayGenome.Armoury(kind); i++) { Rehearse(kind, CoatKind.None, (Weapon)i); yield return null; }
         foreach (Task step in Armour()) yield return step;
         foreach (WeaponKind weapon in Enum.GetValues<WeaponKind>())
         {
