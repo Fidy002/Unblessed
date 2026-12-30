@@ -152,7 +152,7 @@ public sealed partial class BossLab : Control
 
     int Next()
     {
-        Kind some = kind ?? real[Chance.Range(0, real.Length)];
+        Kind some = kind ?? Cast.Kinds[Chance.Range(0, Cast.Kinds.Length)];
         return seed = WarlordGenome.Find(Chance.Range(1, int.MaxValue / 2), tier, some, weapon);
     }
 

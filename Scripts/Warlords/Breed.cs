@@ -20,7 +20,7 @@ public class Breed
 
     /// What it is called in the boss lab.
     public virtual string Title(Kind kind) => kind.ToString();
-    /// It comes in no hunt.
+    /// It comes in no hunt, unless Cast says so.
     public virtual bool Trial => false;
     /// The body it is made of, if that is a file. Null: it is one of the old ones.
     public virtual BodyType Type => null;

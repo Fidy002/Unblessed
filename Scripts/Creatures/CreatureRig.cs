@@ -64,9 +64,10 @@ public sealed partial class CreatureRig : WarlordBody
     public CreatureRig(BodyType type) => this.type = type;
 
     public override Figure Body => figure;
-    public override float Size => type.Size;
-    public override float Top => type.Tall * type.Size;
-    public override float Front => type.Front * type.Size;
+    float size;
+    public override float Size => size;
+    public override float Top => type.Tall * Size;
+    public override float Front => type.Front * Size;
     public override Edge Blade => claws.Count > 0 ? claws[0].Trace.Now : new Edge(at, at + Vector3.Up);
     public override float Limp => limp;
     public override Vector3 Weak => weak.TransformPoint(type.Weak);
@@ -90,14 +91,14 @@ public sealed partial class CreatureRig : WarlordBody
     /// Where somebody sits on it, and how that is turned.
     public (Vector3 at, Quaternion turn) Seat => (seat.TransformPoint(type.Seat), (seat.Rotation * figure.Rest[seat.Index].Basis.GetRotationQuaternion().Inverse()).Normalized());
     /// Metres its hips are above its feet while it sits.
-    public float Sits => type.Sits * type.Size;
+    public float Sits => type.Sits * Size;
 
     public override IReadOnlyList<(Vector3 at, float radius)> Posts
     {
         get
         {
             posts.Clear();
-            if (type.Legs.Length > 2) for (int i = 0; i < treads.Count; i++) posts.Add((treads.At(i), type.Legs[i].Thick * type.Size));
+            if (type.Legs.Length > 2) for (int i = 0; i < treads.Count; i++) posts.Add((treads.At(i), type.Legs[i].Thick * Size));
             return posts;
         }
     }
@@ -107,6 +108,7 @@ public sealed partial class CreatureRig : WarlordBody
     public override void Build(WarlordGenome g, Vector3 where, float yawNow)
     {
         Genome = g;
+        size = 1.8f * g.Height / type.Tall; // as its file says, unless it has been enthroned
         at = last = where;
         facing = lastYaw = yawNow;
         Heft = g.Heft;

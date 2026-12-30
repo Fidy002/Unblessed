@@ -15,7 +15,7 @@ public sealed partial class BodyType : Resource
     const string Folder = "res://Data/Bodies/";
 
     [Export] public string Title = "";
-    /// Only for trying things out: it can be called in the boss lab and comes nowhere else.
+    /// Only for trying things out: it can be called in the boss lab, and comes in a hunt only as long as Cast says so.
     [Export] public bool Trial;
     /// Its bones, the first one called pelvis, and what is to be seen of it.
     [Export] public PackedScene Model;

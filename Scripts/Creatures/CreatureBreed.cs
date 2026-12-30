@@ -48,6 +48,6 @@ public sealed class CreatureBreed : Breed
 
     public override void Temper(WarlordGenome g) => g.MoveSpeed = body.Pace;
     public override bool Exposes(WarlordGenome g, Spot spot) => spot == Spot.Body || System.Array.Exists(body.Flesh, p => p.Spot == spot);
-    public override float Radius(WarlordGenome g) => body.Wide * body.Size;
+    public override float Radius(WarlordGenome g) => body.Wide * 1.8f * g.Height / body.Tall;
     public override float Turns => body.Turns;
 }

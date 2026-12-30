@@ -97,6 +97,7 @@ public sealed partial class Director : Node
         files.Add(Kept.Folder("res://Data/Bodies/", ".json"));
         files.Add(Kept.Folder("res://Art/Effects/", ".png", ".tres"));
         files.Add(Kept.Folder("res://Art/Shaders/", ".gdshader"));
+        if (Cast.Dolls) { files.Add(Kept.Folder("res://Art/Mannequin/", "Mannequin.glb")); files.Add(Kept.Folder("res://Art/Mannequin/Weapons/", ".glb")); }
         if (Array.IndexOf(kinds, Kind.Koloss) >= 0) files.Add(Kept.Folder("res://Art/Koloss/Materials/", ".tres"));
         return files;
     }
@@ -112,7 +113,7 @@ public sealed partial class Director : Node
     {
         Hazards.Prepare();
         yield return null;
-        List<IEnumerable<Task>> files = Files(System.Enum.GetValues<Kind>());
+        List<IEnumerable<Task>> files = Files(Cast.Kinds);
         for (int i = 0; i < files.Count; i++)
         {
             foreach (Task step in files[i]) yield return step;
@@ -123,11 +124,11 @@ public sealed partial class Director : Node
         yield return null;
         // Each kind once, for its clips have to be fitted to its bones, and with another weapon each, so that those are there as well.
         int next = (int)Weapon.Maul;
-        foreach (Kind kind in System.Enum.GetValues<Kind>())
+        foreach (Kind kind in Cast.Kinds)
         {
             WarlordBody rig = Breed.Of(kind).Body();
             AddChild(rig);
-            rig.Build(WarlordGenome.Create(WarlordGenome.Find(1, 0, kind, (Weapon)next++), 0), Vector3.Down * 60f, 0f);
+            rig.Build(WarlordGenome.Create(WarlordGenome.Find(1, 0, kind, (Weapon)(next++ % 7)), 0), Vector3.Down * 60f, 0f);
             rig.QueueFree();
             Loading.Tell(0.5f + 0.02f * next);
             yield return null;
@@ -281,7 +282,7 @@ public sealed partial class Director : Node
         tried = 0;
         Felled = 0;
         if (Practice) return;
-        cast = WarlordGenome.Deal(World.Instance.Plan.Seed, WarlordsPerRun);
+        cast = Cast.Deal(World.Instance.Plan.Seed, WarlordsPerRun);
         Camps.Instance.Lay(World.Instance.Plan);
         posted = 0;
     }
@@ -387,7 +388,7 @@ public sealed partial class Director : Node
         while (Time.GetTicksUsec() < begun + (Loading.Runs ? 9000ul : 2000ul))
         {
             tried = WarlordGenome.Find(tried > 0 ? unchecked(tried + 1) & int.MaxValue : NewSeed(), tier, kind, weapon);
-            if (posted == WorldPlan.Last || SkinCoat.Of(WarlordGenome.Create(tried, tier)) == Camps.Instance.Around(posted)) return true;
+            if (Cast.Dolls || posted == WorldPlan.Last || SkinCoat.Of(WarlordGenome.Create(tried, tier)) == Camps.Instance.Around(posted)) return true;
         }
         searched += (Time.GetTicksUsec() - begun) * 1e-6f;
         return searched > SearchTime;
