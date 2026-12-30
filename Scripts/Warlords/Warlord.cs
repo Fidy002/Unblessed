@@ -523,7 +523,7 @@ public sealed partial class Warlord : Foe
         if (mind == Mind.Aloft) { Fly(dt); return; }
         if (mountSeed != 0 && mind is Mind.Approach or Mind.Circle && Remounts(dt)) return;
         if (mind == Mind.Hurled && Dragged(dt)) return;
-        if (mind is Mind.Approach or Mind.Circle) Wields(dt);
+        if (mind is Mind.Approach or Mind.Circle && !Heeds() && !Obeys) Wields(dt);
         if (Breakable.Underfoot(GlobalPosition, Radius + 0.3f) is Breakable small) Director.Instance.Smash(small, GlobalPosition - Ahead, false);
 
         Vector3 velocity = Vector3.Zero;
@@ -544,6 +544,10 @@ public sealed partial class Warlord : Foe
                 case Mind.Intro:
                     Turn(toward, turn, dt);
                     if (mindTime > IntroTime) Enter(Mind.Approach);
+                    break;
+
+                case Mind.Approach or Mind.Circle when Obeys: // see WarlordOrders
+                    Turn(toward, turn, dt);
                     break;
 
                 case Mind.Approach:

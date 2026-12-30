@@ -96,6 +96,8 @@ public sealed partial class Sandbag : Foe, IFlesh, IHitStop
     // ---------- what the others need of it ----------
 
     public override bool IsAlive => true;
+    /// Nobody turns to it by himself, only when he wants to: it may hang near a boss.
+    public override bool Hunts => false;
     public override float Radius => Wide;
     public override IHitStop Struck => this;
     public override Vector3 Aim(Spot spot) => Middle;

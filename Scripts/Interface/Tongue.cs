@@ -55,6 +55,9 @@ public static class Tongue
         return told[text] = found;
     }
 
+    /// For names that others add without a thought for this file: if it has none for it, this one is shown.
+    public static string ToldOr(this string text, string otherwise) => words?.GetMessage(text).ToString() is { Length: > 0 } found && found != text ? found : otherwise;
+
     /// {0}, {1}: what is put in, as it is.
     public static string Told(this string text, params object[] put) => string.Format(CultureInfo.InvariantCulture, text.Told(), put);
 

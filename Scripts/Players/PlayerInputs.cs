@@ -17,7 +17,9 @@ public sealed partial class PlayerInputs : Node
 
     /// The boss lab has the controls: the mouse is free, and of the controller only sticks, shoulders and triggers are his.
     public static bool Lent { get; set; }
-    static bool Taken(StringName action) => Spoils.Choosing && (action == "flask" || action == "mana_flask") || WorldMap.Open && (action == "strong" || action == "aim") || Lent && (action == "jump" || action == "dodge" || action == "skill" || action == "flask" || action == "mana_flask" || action == "item_left" || action == "item_right"
+    /// Only the cross belongs to the test area, as long as event is held.
+    public static bool CrossLent { get; set; }
+    static bool Taken(StringName action) => (Lent || CrossLent) && (action == "flask" || action == "mana_flask" || action == "item_left" || action == "item_right") || Spoils.Choosing && (action == "flask" || action == "mana_flask") || WorldMap.Open && (action == "strong" || action == "aim") || Lent && (action == "jump" || action == "dodge" || action == "skill"
         || Glyphs.Now == Glyphs.Device.Keyboard && (action == "light" || action == "guard"));
 
     /// False while something loads, a menu is open, a warlord makes its entrance or another window is in front.
