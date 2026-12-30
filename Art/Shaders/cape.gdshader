@@ -13,8 +13,9 @@ instance uniform vec4 dye : source_color = vec4(1.0);
 
 void fragment() {
 	vec4 c = texture(colour, UV);
-	ALPHA = c.a;
-	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	float seen = ALPHA; // less than 1 while he fades before the eye
+	ALPHA = c.a * seen;
+	ALPHA_SCISSOR_THRESHOLD = 0.5 * seen;
 	ALBEDO = c.rgb * tint.rgb * dye.rgb * min(texture(weave, UV * threads).rgb * 2.0, vec3(2.0));
 	vec2 large = (texture(relief, UV).xy * 2.0 - 1.0) * depth, fine = texture(weave_relief, UV * threads).xy * 2.0 - 1.0;
 	vec2 both = large + fine;

@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 
 namespace Unblessed;
@@ -25,14 +26,21 @@ public sealed partial class PlayerCamera : Camera3D
     [ExportGroup("Giants")]
     [Export] public float GiantBack = 4.6f, GiantUp = 0.9f, GiantTime = 0.8f;
 
+    /// Metres between the eye and the middle of his body: what it keeps if there is any way to, where he begins to fade, and where he is gone.
+    /// Where stone leaves it less than that behind him, it looks for a place above or beside him.
+    [ExportGroup("Stone behind him")]
+    [Export] public float Least = 1.2f, Fades = 1f, Gone = 0.6f;
+    /// Seconds: to come closer before stone gets there, to wait and then to go back again, and to move above or beside him.
+    [Export] public float Closes = 0.12f, Waits = 0.25f, Opens = 0.45f, Dodges = 0.22f;
+
     const float GiantNear = 34f; // metres
     const float FreeAgain = 0.45f; // seconds in which the view finds its full speed after tearing loose, or its hold on an enemy after aiming
 
     float yaw, pitch = 12f, freedom = 1f, loom, loomPace, near = 1f, nearPace, turning, hold = 1f, aim, aimPace, closer = 1f;
+    float lift, liftPace, side, sidePace, liftGoal, sideGoal, calm, open = 1f, openPace, waits, unseen, unseenPace; // lift, side: degrees the eye has moved above and beside him
     float? recentre;
     Elastic band;
     Vector3 shake, shakePace;
-    readonly SphereShape3D ball = new() { Radius = 0.2f };
 
     public Quaternion Heading => Mathx.Yaw(yaw);
 
@@ -120,25 +128,160 @@ public sealed partial class PlayerCamera : Camera3D
             pitch = Mathf.Clamp(pitch - look.Y, Mathx.Lerp(-25f, -45f, loom), 60f);
         }
 
-        Quaternion view = Mathx.Aim(pitch - band.Off.Y, yaw + band.Off.X), level = Mathx.Yaw(yaw + band.Off.X);
-        Vector3 pivot = player + Vector3.Up * high, hand = pivot + level * (Mathx.Right * (Shoulder.X + OverShoulder.X * aim) + Vector3.Up * (Shoulder.Y + OverShoulder.Y * aim)) + view * (Vector3.Up * ArmHeight);
-        Vector3 back = view * -Mathx.Ahead * (Distance * Mathx.Lerp(1f, closer, aim) + Loom * GiantBack);
-        // In front of stone it is at once, and it takes its time to go back again.
-        float room = Room(pivot, hand - pivot) < 1f ? 0f : Room(hand, back);
+        float tilt = pitch - band.Off.Y, turned = yaw + band.Off.X;
+        Quaternion view = Mathx.Aim(tilt, turned), level = Mathx.Yaw(turned);
+        Vector3 pivot = Clear(player, high), arm = level * (Mathx.Right * (Shoulder.X + OverShoulder.X * aim) + Vector3.Up * (Shoulder.Y + OverShoulder.Y * aim)) + view * (Vector3.Up * ArmHeight);
+        // Stone at his shoulder only shortens the arm.
+        float free = Room(pivot, arm);
+        open = free < open ? free : Mathx.Damp(open, free, ref openPace, Opens, dt);
+        Vector3 hand = pivot + arm * open;
+        float full = Distance * Mathx.Lerp(1f, closer, aim) + Loom * GiantBack;
+        Evade(player, hand, full, tilt, turned, dt);
+
+        Vector3 back = Behind(tilt, turned, lift, side) * full;
+        float room = Room(hand, back), soon = room;
+        // Stone that will soon be in the way draws it closer beforehand, so that it does not have to leap.
+        foreach (float beside in ahead) soon = Mathf.Min(soon, Mathx.Lerp(Room(hand, Behind(tilt, turned, lift, side + beside) * full), 1f, Mathf.Abs(beside) / 30f));
+        if (soon < near) { near = Mathx.Damp(near, soon, ref nearPace, Closes, dt); waits = Waits; }
+        else if ((waits -= dt) <= 0f) near = Mathx.Damp(near, soon, ref nearPace, Opens, dt);
+        else nearPace = 0f;
         if (room < near) { near = room; nearPace = 0f; }
-        else near = Mathx.Damp(near, room, ref nearPace, 0.25f, dt);
+
+        Vector3 at = hand + back * near;
+        float away = Away(at, player);
+        unseen = Mathx.Damp(unseen, 1f - Mathx.Clamp01((away - Gone) / (Fades - Gone)), ref unseenPace, 0.08f, dt);
+        Player.Local?.Fade(unseen);
+        // From above it looks down a little, so that he does not drop out of the picture. Not while he aims.
+        view = Mathx.Aim(Mathf.Min(tilt + Mathf.Min(lift * 0.3f, 22f) * (1f - aim) * (1f - 0.6f * loom), Mathf.Max(tilt, 80f)), turned);
         Quiver(dt);
-        Place((near <= 0f ? pivot : hand) + back * near + view * new Vector3(-shake.X, shake.Y, 0f) * 0.12f, view * Mathx.Turn(shake.Z * 0.9f, Mathx.Ahead) * Mathx.Turn(shake.Y * 0.7f, Mathx.Right));
+        Place(at + view * new Vector3(-shake.X, shake.Y, 0f) * (0.12f * Mathx.Clamp01(away / 2f)), view * Mathx.Turn(shake.Z * 0.9f, Mathx.Ahead) * Mathx.Turn(shake.Y * 0.7f, Mathx.Right));
         return torn;
     }
 
-    /// How far a small ball gets on that way, 0 to 1.
-    float Room(Vector3 from, Vector3 way)
+    // ---------- stone ----------
+
+    static readonly float[] ahead = { -20f, -10f, 10f, 20f };
+    /// Degrees above and beside him, the nearest to the usual place first. Up is better: he stays in the middle of the picture.
+    static readonly (float lift, float side, float cost)[] places =
+        (from up in Enumerable.Range(0, 11) from beside in new[] { 0f, 25f, -25f, 50f, -50f, 75f, -75f, 100f, -100f }
+         select (up * 7.5f, beside, up * 7.5f + Mathf.Abs(beside) * 1.3f)).OrderBy(p => p.Item3).ToArray();
+
+    static Vector3 Behind(float down, float turn, float lift, float side) => Mathx.Aim(Mathf.Min(down + lift, Mathf.Max(down, 85f)), turn + side) * -Mathx.Ahead;
+
+    /// Metres to the line from his feet to his head.
+    static float Away(Vector3 at, Vector3 player) => at.DistanceTo(player with { Y = Mathf.Clamp(at.Y, player.Y + 0.3f, player.Y + 1.7f) });
+
+    /// Looks for the nearest place around him that is far enough away from him, and moves there.
+    void Evade(Vector3 player, Vector3 hand, float full, float down, float turn, float dt)
     {
-        var ask = new PhysicsShapeQueryParameters3D { Shape = ball, Transform = new Transform3D(Basis.Identity, from), Motion = way, CollisionMask = Floor.Layer };
-        return GetWorld3D().DirectSpaceState.CastMotion(ask)[0];
+        float Reached(float up, float beside)
+        {
+            Vector3 way = Behind(down, turn, up, beside) * full;
+            return Away(hand + way * Room(hand, way), player);
+        }
+        bool moved = liftGoal != 0f || sideGoal != 0f;
+        float held = liftGoal + Mathf.Abs(sideGoal) * 1.3f, most = -1f;
+        (float up, float beside, float cost) best = default;
+        foreach (var place in places)
+        {
+            // To go back it wants a little more room than to stay, or it would swing to and fro.
+            float away = Reached(place.lift, place.side), wants = moved && place.cost < held ? Least + 0.15f : Least;
+            if (away >= wants) { best = place; break; }
+            if (away > most) (most, best) = (away, place);
+        }
+        if (best.cost < held && Reached(liftGoal, sideGoal) >= Least) calm += dt; // it could go back: only if that lasts
+        else calm = Waits;
+        if (calm >= Waits) { (liftGoal, sideGoal) = (best.up, best.beside); calm = 0f; }
+        float time = Away(GlobalPosition, player) < Fades ? Dodges * 0.4f : Dodges;
+        lift = Mathx.Damp(lift, liftGoal, ref liftPace, time, dt);
+        side = Mathx.Damp(side, sideGoal, ref sidePace, time, dt);
     }
 
+    /// The middle of his chest. If he is just pulling himself over an edge and stone is there: the next free place above it.
+    Vector3 Clear(Vector3 player, float high)
+    {
+        for (float more = 0f; more < 1.3f; more += 0.2f)
+        {
+            Vector3 at = player + Vector3.Up * (high + more);
+            if (!Blocked(at)) return at;
+        }
+        return player + Vector3.Up * high;
+    }
+
+    readonly PhysicsShapeQueryParameters3D ask = new() { Shape = new SphereShape3D { Radius = 0.2f }, CollisionMask = Floor.Layer };
+    readonly System.Collections.Generic.Dictionary<ulong, bool> small = new();
+    readonly Godot.Collections.Array<Rid> passed = new();
+
+    bool Blocked(Vector3 at)
+    {
+        bool stone;
+        while (Passes(at, out stone)) { }
+        return stone;
+    }
+
+    /// How far a small ball gets on that way, 0 to 1. Small and low things do not stop it.
+    float Room(Vector3 from, Vector3 way)
+    {
+        while (true)
+        {
+            ask.Transform = new Transform3D(Basis.Identity, from);
+            ask.Motion = way;
+            ask.Margin = 0f;
+            float[] got = GetWorld3D().DirectSpaceState.CastMotion(ask);
+            if (got[1] >= 1f || !Passes(from + way * got[1], out _)) return got[0];
+        }
+    }
+
+    /// True: only small things are in the way there, and from now on the eye goes through them.
+    bool Passes(Vector3 at, out bool stone)
+    {
+        if (passed.Count > 64) passed.Clear();
+        if (small.Count > 2000) small.Clear();
+        ask.Transform = new Transform3D(Basis.Identity, at);
+        ask.Motion = Vector3.Zero;
+        ask.Margin = 0.02f;
+        bool any = stone = false;
+        foreach (Godot.Collections.Dictionary hit in GetWorld3D().DirectSpaceState.IntersectShape(ask, 8))
+        {
+            ulong id = hit["collider_id"].AsUInt64();
+            if (!small.TryGetValue(id, out bool slight)) small[id] = slight = hit["collider"].AsGodotObject() is CollisionObject3D body && Slight(body);
+            if (slight) { passed.Add(hit["rid"].AsRid()); any = true; }
+            else stone = true;
+        }
+        if (any) ask.Exclude = passed;
+        return any && !stone;
+    }
+
+    /// Low like a crate or a rock, or thin like a post: it hides hardly anything of him.
+    static bool Slight(CollisionObject3D body)
+    {
+        const float low = 1.6f, thin = 0.7f; // metres
+        float bottom = float.PositiveInfinity, top = float.NegativeInfinity;
+        bool slim = true;
+        foreach (int owner in body.GetShapeOwners())
+            for (int i = 0; i < body.ShapeOwnerGetShapeCount((uint)owner); i++)
+            {
+                Vector3 half;
+                Vector3 middle = Vector3.Zero;
+                switch (body.ShapeOwnerGetShape((uint)owner, i))
+                {
+                    case BoxShape3D box: half = box.Size * 0.5f; break;
+                    case CapsuleShape3D capsule: half = new Vector3(capsule.Radius, capsule.Height * 0.5f, capsule.Radius); break;
+                    case CylinderShape3D cylinder: half = new Vector3(cylinder.Radius, cylinder.Height * 0.5f, cylinder.Radius); break;
+                    case ConvexPolygonShape3D { Points.Length: > 0 } convex:
+                        Vector3[] points = convex.Points;
+                        Vector3 least = points.Aggregate((a, b) => a.Min(b)), most = points.Aggregate((a, b) => a.Max(b));
+                        (middle, half) = ((least + most) * 0.5f, (most - least) * 0.5f);
+                        break;
+                    default: return false; // the ground, cliffs
+                }
+                Aabb room = body.GlobalTransform * body.ShapeOwnerGetTransform((uint)owner) * new Aabb(middle - half, half * 2f);
+                bottom = Mathf.Min(bottom, room.Position.Y);
+                top = Mathf.Max(top, room.End.Y);
+                slim &= Mathf.Max(room.Size.X, room.Size.Z) < thin;
+            }
+        return slim || top - bottom < low;
+    }
     /// The way it looks, as everything else in the game counts it.
     public Quaternion View => GlobalBasis.GetRotationQuaternion() * new Quaternion(Vector3.Up, Mathf.Pi);
 
