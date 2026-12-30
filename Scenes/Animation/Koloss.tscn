@@ -13,6 +13,8 @@
 [ext_resource type="Animation" path="res://Animations/Koloss/Kneel_Loop.tres" id="11_sin5m"]
 [ext_resource type="Animation" path="res://Animations/Koloss/Run.tres" id="12_qxsdl"]
 [ext_resource type="Animation" path="res://Animations/Koloss/Walk.tres" id="13_4ysd3"]
+[ext_resource type="Animation" path="res://Animations/Koloss/Cleaver/Spin.tres" id="14_drebf"]
+[ext_resource type="Animation" path="res://Animations/Koloss/Spear/Spin.tres" id="15_xd8ru"]
 
 [sub_resource type="Animation" id="Animation_6xgrv"]
 length = 0.001
@@ -939,6 +941,16 @@ _data = {
 &"Walk": ExtResource("13_4ysd3")
 }
 
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_u5m4h"]
+_data = {
+&"Spin": ExtResource("14_drebf")
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_anhk3"]
+_data = {
+&"Spin": ExtResource("15_xd8ru")
+}
+
 [node name="Koloss" type="Node3D" unique_id=1414431031]
 script = ExtResource("1_i4flv")
 
@@ -995,5 +1007,7 @@ transform = Transform3D(0.020355105, -0.04238823, 0.9988939, 0.9014509, 0.432881
 
 [node name="Animations" type="AnimationPlayer" parent="." unique_id=210238152]
 libraries/ = SubResource("AnimationLibrary_b8trl")
+libraries/Cleaver = SubResource("AnimationLibrary_u5m4h")
+libraries/Spear = SubResource("AnimationLibrary_anhk3")
 
 [editable path="Model"]

@@ -14,6 +14,7 @@
 [ext_resource type="Animation" path="res://Animations/Veil/Kneel_Loop.tres" id="12_v21lg"]
 [ext_resource type="Animation" path="res://Animations/Veil/Run.tres" id="13_khss7"]
 [ext_resource type="Animation" path="res://Animations/Veil/Walk.tres" id="14_trntb"]
+[ext_resource type="Animation" path="res://Animations/Veil/Maul/Spin.tres" id="15_y1ey0"]
 
 [sub_resource type="Animation" id="Animation_3d7dl"]
 length = 0.001
@@ -1277,6 +1278,11 @@ _data = {
 &"Walk": ExtResource("14_trntb")
 }
 
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_3x27i"]
+_data = {
+&"Spin": ExtResource("15_y1ey0")
+}
+
 [node name="Veil" type="Node3D" unique_id=1347676751]
 script = ExtResource("1_3sh0m")
 
@@ -1318,5 +1324,6 @@ transform = Transform3D(0.037498116, 0.014456898, 0.9991921, 0.96918833, 0.24306
 
 [node name="Animations" type="AnimationPlayer" parent="." unique_id=493689836]
 libraries/ = SubResource("AnimationLibrary_rhyr6")
+libraries/Maul = SubResource("AnimationLibrary_3x27i")
 
 [editable path="Model"]
