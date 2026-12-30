@@ -250,6 +250,11 @@ public sealed class Mixer
     float[] times, wanted, weights, strides;
     readonly Vector4[] sum;
     readonly int hips;
+    Fitting fitting;
+
+    /// Whoever plays these clips has got other bones than they were made on. Null: he has not.
+    public Fitting Fitting { set { fitting = value; Array.Clear(strides); } }
+    Vector3 Seat(Vector3 place) => fitting?.Seat(place) ?? place;
 
     public Mixer(string kind, Figure body, params string[] names)
     {
@@ -286,7 +291,7 @@ public sealed class Mixer
     {
         Clip from = clips[index[clip]];
         (int a, int b, float t) = from.At(time);
-        return from.Hips[a].Lerp(from.Hips[b], t);
+        return Seat(from.Hips[a].Lerp(from.Hips[b], t));
     }
     /// Metres one cycle of it covers.
     public float Stride(string clip)
@@ -335,7 +340,7 @@ public sealed class Mixer
             }
         }
         for (int i = 0; i < sum.Length; i++) body.Joints[i].LocalRotation = new Quaternion(sum[i].X, sum[i].Y, sum[i].Z, sum[i].W).Normalized();
-        body.Joints[hips].LocalPosition = place;
+        body.Joints[hips].LocalPosition = Seat(place);
     }
 
     /// Metres of wall one cycle of it covers. way: where he climbs.
@@ -371,7 +376,7 @@ public sealed class Mixer
         weight = Mathx.Clamp01(weight);
         for (int i = 0; i < clip.Bones; i++)
             body.Joints[i].LocalRotation = Mathx.Between(body.Joints[i].LocalRotation, Mathx.Between(clip.Turns[a * clip.Bones + i], clip.Turns[b * clip.Bones + i], t), weight);
-        body.Joints[hips].LocalPosition = body.Joints[hips].LocalPosition.Lerp(clip.Hips[a].Lerp(clip.Hips[b], t), weight);
+        body.Joints[hips].LocalPosition = body.Joints[hips].LocalPosition.Lerp(Seat(clip.Hips[a].Lerp(clip.Hips[b], t)), weight);
     }
 
     /// Adds only what moves in this clip, seen from its first picture: a breath on top of any pose.
@@ -381,7 +386,7 @@ public sealed class Mixer
         (int a, int b, float t) = clip.At(time);
         for (int i = 0; i < clip.Bones; i++)
             body.Joints[i].LocalRotation *= Mathx.Part(clip.Turns[i].Inverse() * Mathx.Between(clip.Turns[a * clip.Bones + i], clip.Turns[b * clip.Bones + i], t), weight);
-        body.Joints[hips].LocalPosition += (clip.Hips[a].Lerp(clip.Hips[b], t) - clip.Hips[0]) * weight;
+        body.Joints[hips].LocalPosition += (clip.Hips[a].Lerp(clip.Hips[b], t) - clip.Hips[0]) * (weight * (fitting?.Stature.Legs ?? 1f));
     }
 
     /// Lays one clip over what is there, on these joints only.

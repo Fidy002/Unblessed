@@ -3,7 +3,7 @@ using Godot;
 namespace Unblessed;
 
 /// How something shoots.
-[GlobalClass]
+[Tool, GlobalClass]
 public sealed partial class Shot : Resource
 {
     /// What it shoots, and how long that is.

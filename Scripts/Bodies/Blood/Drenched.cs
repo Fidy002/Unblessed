@@ -32,7 +32,7 @@ public sealed partial class Drenched : Node3D
     readonly Cape cape;
     readonly List<Piece> held = new();
     readonly Queue<Gush> coming = new();
-    readonly Transform3D[] back, moved;
+    Transform3D[] back, moved;
     Piece body;
     BloodCoat cloth, pelt;
     byte[] clothBytes;
@@ -42,7 +42,7 @@ public sealed partial class Drenched : Node3D
     Clots clots;
     Bowel bowel;
     float shownIn;
-    bool posed;
+    bool posed, clean;
 
     static Texture3D Pattern => GD.Load<Texture3D>("res://Art/Effects/BloodPattern.png");
 
@@ -52,8 +52,7 @@ public sealed partial class Drenched : Node3D
         Name = "Blood";
         this.figure = figure;
         this.cape = cape;
-        back = Array.ConvertAll(figure.Rest, r => r.AffineInverse());
-        moved = new Transform3D[back.Length];
+        Measure();
         AddChild(clots = new Clots());
         AddChild(bowel = new Bowel());
         if (cape == null) return;
@@ -75,6 +74,13 @@ public sealed partial class Drenched : Node3D
         foreach (VisualInstance3D one in new VisualInstance3D[] { cape, cape.Fur }) one.Layers = Dry;
     }
 
+    void Measure()
+    {
+        back = Array.ConvertAll(figure.Rest, r => r.AffineInverse());
+        moved = new Transform3D[back.Length];
+        posed = false;
+    }
+
     /// Stains on the ground are only painted on what is in the first layer. He would wear them like a slide show while he walks through.
     const uint Dry = 2;
 
@@ -86,6 +92,8 @@ public sealed partial class Drenched : Node3D
     /// He has something else on, and that is clean. spotless: and stays so, with all he holds.
     public void Dress(MeshInstance3D[] parts, bool spotless = false)
     {
+        Measure(); // he may have other bones now
+        clean = spotless;
         if (spotless)
         {
             Wash();
@@ -110,7 +118,7 @@ public sealed partial class Drenched : Node3D
             {
                 part.Layers = Dry;
                 // No blood on strings and links of chains.
-                if (part.Mesh is not ArrayMesh || part.Mesh.GetAabb().Size.Length() * part.GlobalTransform.Basis.Scale.X < 0.2f) continue;
+                if (clean || part.Mesh is not ArrayMesh || part.Mesh.GetAabb().Size.Length() * part.GlobalTransform.Basis.Scale.X < 0.2f) continue;
                 Piece piece = Make(BloodMap.Of(part), part);
                 Coat(part, piece);
                 held.Add(piece);

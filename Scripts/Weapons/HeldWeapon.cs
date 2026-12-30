@@ -17,6 +17,8 @@ public sealed class HeldWeapon
     /// Null: nothing hangs on it.
     public readonly Flail Flail;
 
+    /// White stand-ins in place of the real models, for a jointed doll.
+    public readonly bool Plain;
     readonly Transform3D gripHome, guardHome;
     readonly Node3D stave, arrow;
     readonly MeshInstance3D[] halves;
@@ -39,9 +41,10 @@ public sealed class HeldWeapon
 
     /// home: whatever these pieces are to be thrown away with.
     /// fist: where a blade would lie, along its Up, for hands without fingers and for jaws.
-    public HeldWeapon(WeaponType type, Figure figure, Node3D home, Joint fist = null)
+    public HeldWeapon(WeaponType type, Figure figure, Node3D home, Joint fist = null, bool plain = false)
     {
         Type = type;
+        Plain = plain;
         bool lefty = type.Hands == Hands.Bow;
         string side = lefty ? "l" : "r";
         Vector3 Rest(string name) => figure.Rest[figure.Find(name).Index].Origin;
@@ -54,7 +57,7 @@ public sealed class HeldWeapon
         }
         Node3D Part(PackedScene scene, Node parent)
         {
-            Node3D part = scene.Instantiate<Node3D>();
+            Node3D part = Make(scene);
             parent.AddChild(part);
             return part;
         }
@@ -97,6 +100,9 @@ public sealed class HeldWeapon
         }
         if (type.Ball != null) Flail = new Flail(this);
     }
+
+    /// One piece of it.
+    public Node3D Make(PackedScene scene) => Plain ? Dummies.Of(scene) : scene.Instantiate<Node3D>();
 
     /// Out of the hand and gone.
     public void Free()

@@ -3,7 +3,7 @@ using Godot;
 namespace Unblessed;
 
 /// One move: its timeline and force, the part of a clip that shows it, and what it costs.
-[GlobalClass]
+[Tool, GlobalClass]
 public sealed partial class WeaponMove : Resource
 {
     /// The same move carries this name with every weapon.

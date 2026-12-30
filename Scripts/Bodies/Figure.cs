@@ -104,6 +104,26 @@ public sealed class Figure
     public Joint Find(string name) => Array.Find(Joints, j => j.Name == name);
     public int IndexOf(Bone bone) => this[bone].Index;
 
+    Transform3D[] born;
+
+    /// Bones as long as those of this stature, or its own again. Returns what carries movements over to it, null if there is nothing to do.
+    /// Joints stay the same, whatever else was measured on them has to be measured anew.
+    public Fitting Shape(Stature stature)
+    {
+        if (stature == null && born == null) return null;
+        born ??= (Transform3D[])Rest.Clone();
+        Transform3D[] now = stature?.Rests(this, born) ?? born;
+        for (int i = 0; i < now.Length; i++)
+        {
+            Rest[i] = now[i];
+            int above = Joints[i].Parent.Index;
+            Transform3D step = above < 0 ? now[i] : now[above].AffineInverse() * now[i];
+            Skeleton.SetBoneRest(i, step);
+            Joints[i].LocalPosition = step.Origin;
+        }
+        return stature == null ? null : new Fitting(this, stature, born);
+    }
+
     /// The feet of the body, and the way it looks.
     public void Stand(Vector3 at, Quaternion facing, float size)
     {

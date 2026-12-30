@@ -95,7 +95,7 @@ public sealed partial class PlayerCamera : Camera3D
         freedom = Mathf.MoveToward(freedom, 1f, dt / FreeAgain);
         hold = aiming ? 0f : Mathf.MoveToward(hold, 1f, dt / FreeAgain);
         loom = Mathx.Damp(loom, Giant(player, target) != null ? 1f : 0f, ref loomPace, GiantTime, dt);
-        float high = PivotHeight + Loom * GiantUp;
+        float high = PivotHeight * (Player.Local?.Tall ?? 1f) + Loom * GiantUp;
         bool torn = false;
         if (target != null && !aiming)
         {

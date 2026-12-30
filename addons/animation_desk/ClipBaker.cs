@@ -260,7 +260,7 @@ public sealed partial class ClipBaker : Node3D
             var parts = model.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToArray();
             if (kind == "Hero")
             {
-                new Wardrobe(parts).Wear(default);
+                new Wardrobe(body, parts).Wear(default);
                 var skeleton = root.GetNode<Skeleton3D>(path);
                 foreach (WeaponType type in WeaponType.All)
                 {

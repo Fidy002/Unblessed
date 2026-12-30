@@ -16,6 +16,7 @@ public sealed partial class HeroRig
     public List<Vector3> Pose(Wardrobe.Part part)
     {
         var points = new List<Vector3>();
+        Shape(Stature.Called(part.Build));
         MeshInstance3D[] seen = wardrobe.ShowOnly(part);
         bool cloak = part.Slot == Slot.Cape, armed = part.Weapon != null;
         cape.Visible = cloak;

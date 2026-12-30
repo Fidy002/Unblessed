@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Stature" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/Stature.cs" id="1"]
+
+[resource]
+script = ExtResource("1")
+Legs = 0.99
+Hips = 0.95
+Trunk = 0.91
+Shoulders = 0.79
+Arms = 0.93
+Neck = 1.08
+Head = 0.92
+Hands = 0.88
+Feet = 0.9
+Chest = 0.79
+ChestDepth = 0.8
+Waist = 0.63
+WaistDepth = 0.68
+Seat = 1.08
+SeatDepth = 1.0
+ArmGirth = 0.68
+LegGirth = 0.92
+NeckGirth = 0.7
+Jaw = 0.86
+Bust = 0.05

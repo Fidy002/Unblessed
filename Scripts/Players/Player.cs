@@ -53,6 +53,8 @@ public sealed partial class Player : CharacterBody3D
     public Vector3 Ahead => Mathx.Way(Yaw);
     /// Where he can be hit.
     public HurtBody Flesh => rig.Flesh;
+    /// Times the height of the hero.
+    public float Tall => rig?.Tall ?? 1f;
     public Color Accent => accents[Number % accents.Length];
 
     // Only true on his own machine.
@@ -524,7 +526,7 @@ public sealed partial class Player : CharacterBody3D
         float rise = stick.Y, side = stick.X * climbSide;
         if (rise > 0.4f && TryLedge(wall, normal, climbPace.Y, true)) return;
         // His hands need stone to go to. A little less than he can reach: the top may still rise behind its edge.
-        if (rise > 0f && !Grip(at + Vector3.Up * HandsAt, into, WallReach + 0.2f, out _, out _)) rise = 0f;
+        if (rise > 0f && !Grip(at + Vector3.Up * (HandsAt * Tall), into, WallReach + 0.2f, out _, out _)) rise = 0f;
         if (side != 0f && !Grip(at + Vector3.Up * 1.3f + right * (0.45f * Mathf.Sign(side)), into, WallReach + 0.2f, out _, out _)) side = 0f;
 
         climbPace = climbPace.MoveToward(new Vector2(side * ShimmySpeed, rise * ClimbSpeed), ClimbEase * dt);

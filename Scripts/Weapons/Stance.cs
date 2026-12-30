@@ -30,6 +30,9 @@ public abstract class Stance
     protected float nock = 0.3f, draw = 0.6f, time, since; // since: seconds after the last shot
     protected float weight, weightPace, tilt, tiltPace;
 
+    /// Both arms are raised, by this share, and nothing has been measured on them yet: for whoever has longer or shorter ones than the clips.
+    public Action<float> Raised { get; set; }
+
     /// Where the arrow leaves from.
     public Vector3 From { get; protected set; }
 
@@ -135,6 +138,7 @@ public abstract class Stance
         Vector3 middle = (left.Upper.Position + right.Upper.Position) * 0.5f;
         Raise(left);
         Raise(right);
+        Raised?.Invoke(weight);
         return Mathx.Turn(-tilt, side) * flat;
 
         void Raise(in Arm arm)

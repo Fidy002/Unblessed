@@ -65,9 +65,10 @@ public sealed partial class HeroRig : Node3D, IHitStop
         if (HasNode("Cape")) Wardrobe.Bring(figure); // soldiers never wear it
         var parts = model.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToArray();
         foreach (MeshInstance3D part in parts) part.ExtraCullMargin = 2f;
-        wardrobe = new Wardrobe(parts);
+        wardrobe = new Wardrobe(figure, parts);
         wardrobe.Wear(look);
         spotless = Wardrobe.HasFigure(look);
+        built = look;
         dye = accent * 0.95f;
 
         mixer = new Mixer("Hero", figure, Clips(kind));
@@ -79,15 +80,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
         figure.Stand(Vector3.Zero, Quaternion.Identity, 1f);
         level = head.Rotation.Inverse();
         Take(kind.Weapon);
-        FindLimbs();
-        FindLeftHand();
         recoil = new Recoil(spine, head, figure[Bone.LeftUpperArm], armR);
-        kneel = new Kneel(figure, mixer) { Landed = () => { Dust.Burst(at, 0.5f); Sfx.Play(Sound.Down, at, 0.5f); } };
-        footing = new Footing(figure);
-        wade = Wade.Of(figure, 1f);
-        momentum = new Momentum(figure);
-        Flesh = new HurtBody(figure, 1f, 1f);
-        AddChild(corpse = new Corpse(figure, 1f, 1f));
+        Measure();
         upperBody = figure.Joints.Where(j => Under(j, figure[Bone.Spine])).Select(j => j.Index).ToArray();
         leftArm = figure.Joints.Where(j => Under(j, figure[Bone.LeftShoulder])).Select(j => j.Index).ToArray();
         rightArm = figure.Joints.Where(j => Under(j, figure[Bone.RightShoulder])).Select(j => j.Index).ToArray();
@@ -98,9 +92,46 @@ public sealed partial class HeroRig : Node3D, IHitStop
             Fit();
             cape.Visible = Wardrobe.Worn(look).Any(p => p.Slot == Slot.Cape);
         }
+        Shape(Wardrobe.StatureOf(look));
         steelLight = Mathx.Lerp(new Color(0.8f, 0.9f, 1f), accent * 2f, 0.3f) * 1.1f; // steel, tinted with his colour
         slash = Stage.Add(new BladeTrail(steelLight, 0.2f));
         Step(1f / 60f, where, yawNow);
+    }
+
+    // ---------- how he is built ----------
+
+    Stature stature; // null: as he was made
+    Fitting fitting;
+
+    /// Times the height of the hero.
+    public float Tall => fitting?.Tall ?? 1f;
+
+    /// Everything that is measured on his bones, while he stands with his arms out.
+    void Measure()
+    {
+        FindLimbs();
+        FindLeftHand();
+        kneel = new Kneel(figure, mixer) { Landed = () => { Dust.Burst(at, 0.5f); Sfx.Play(Sound.Down, at, 0.5f); } };
+        footing = new Footing(figure);
+        wade = Wade.Of(figure, Tall);
+        momentum = new Momentum(figure);
+        Flesh = new HurtBody(figure, 1f, 1f, stature);
+        corpse?.QueueFree();
+        AddChild(corpse = new Corpse(figure, Tall, stature == null ? 1f : (stature.ArmGirth + stature.LegGirth) * 0.5f));
+    }
+
+    /// Other bones, at any time but while he lies there: then as soon as he is up again.
+    void Shape(Stature wanted)
+    {
+        if (wanted == stature || corpse.Lies) return;
+        stature = wanted;
+        figure.Stand(Vector3.Zero, Quaternion.Identity, 1f);
+        fitting = figure.Shape(stature);
+        figure.Spread();
+        mixer.Fitting = fitting;
+        Measure();
+        TakeAgain();
+        cut = 0f;
     }
 
     // ---------- what he wears ----------
@@ -108,7 +139,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
     Wardrobe wardrobe;
     Color dye;
     string cutFor;
-    bool spotless; // no blood stays on the figure he has on
+    bool spotless; // he has another figure on: no blood stays on it, and what it holds is white
+    Look built; // the look he was given last
     static readonly Dictionary<string, CapeFit> fits = new(); // whoever wears the same pieces shares one
 
     /// From now on blood stays on him.
@@ -120,13 +152,18 @@ public sealed partial class HeroRig : Node3D, IHitStop
         return blood;
     }
 
-    /// Another look, at any time. What he holds is not changed here.
+    /// Another look, at any time. What he holds is not changed here, only whether it is white.
     public void Wear(Look look)
     {
-        spotless = Wardrobe.HasFigure(look);
+        bool white = Wardrobe.HasFigure(look);
+        (Stature wanted, built) = (Wardrobe.StatureOf(look), look);
+        bool other = white != spotless;
+        spotless = white;
+        if (wanted != stature) Shape(wanted);
+        else if (other) TakeAgain();
         if (cape == null) { wardrobe.Wear(look); return; }
         cape.Visible = Wardrobe.Worn(look).Any(p => p.Slot == Slot.Cape);
-        if (wardrobe.Wear(look) || cape.Visible && cutFor != wardrobe.Outline) Fit();
+        if ((wardrobe.Wear(look) || cape.Visible && cutFor != wardrobe.Outline) && !spotless) Fit(); // a doll wears none
         blood?.Dress(wardrobe.Seen, spotless);
     }
 
@@ -285,6 +322,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
         {
             corpse.Rise();
             Rest();
+            Shape(Wardrobe.StatureOf(built));
+            if (held.Plain != spotless) TakeAgain();
             cape?.Lay();
             Take(waits); // he may have been given another one while he lay there
             waits = null;
@@ -463,14 +502,16 @@ public sealed partial class HeroRig : Node3D, IHitStop
 
     void Settle(float dt, bool still)
     {
-        figure.Stand(at, Mathx.Yaw(facing + yaw), 1f);
+        figure.Stand(at - Mathx.Way(facing) * Belly, Mathx.Yaw(facing + yaw), 1f);
         float ground = Floor.Under(at, 0.5f, 0.3f, out float drawn) ? drawn : at.Y;
         if (still) momentum.ShowAgain();
         else
         {
             momentum.Apply(dt);
             if (Mathf.Abs(yaw) > 0.5f) chest.Rotation = Mathx.Turn(-yaw, Vector3.Up) * chest.Rotation;
+            fitting?.Feet();
             Lead(dt);
+            fitting?.Hands(held);
             stance?.Apply(dt, held, AimWay ?? Mathx.Way(facing));
             Thrust(dt);
             Shoulder(dt);
@@ -582,6 +623,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
 
     // Metres from the wall at which a wrist and an ankle are when hand and foot lie on it.
     const float WristOff = 0.06f, AnkleOff = 0.2f;
+    /// How far his spine keeps from the wall, so that a round belly has room.
+    float Belly => stature is { Round: true } ? onWall * Mathf.Max(0f, stature.Belly.Z + stature.BellyAt.Z + 0.12f - wallDistance) : 0f;
 
     /// The clips move him. This only makes sure of the stone: no hand and no foot goes into it, and where he rests all of them lie on it.
     void Touch(float dt)

@@ -21,8 +21,11 @@ var taken := -1 # the handle the button went down on
 var taken_at: Vector2
 var pointer: Vector2
 var said := false # a name is on the screen
-var doll: Button
-var doll_seen: MeshInstance3D # in place of the hero, and never saved with the scene
+var doll: OptionButton
+var weapon: OptionButton
+var white: Button
+var view: Node3D # the doll and its weapon, see DollView.cs. Never saved with the scene
+var rig_on := true # whether there were handles before a doll of another stature was shown
 
 
 func _enter_tree() -> void:
@@ -63,7 +66,9 @@ func _enter_tree() -> void:
 	whole.tooltip_text = "Put the whole pose into the movement, at the moment the timeline is at"
 	whole.pressed.connect(_key_pose)
 	bar.add_child(whole)
-	doll = _switch("Mannequin", "Show the white jointed mannequin in place of the hero", false, _show_doll)
+	doll = _list("Who is seen: the hero, the white jointed mannequin, or the mannequin in the stature of a class. The movement stays the same. Classes are only looked at, to change a pose go back to the hero or the mannequin", func(_at: int) -> void: _wear())
+	weapon = _list("What is in the hands. The mannequins hold white stand-ins", func(at: int) -> void: view.Hold(weapon.get_item_text(at)))
+	white = _switch("White weapons", "Show the white stand-ins in place of the weapons", true, func(yes: bool) -> void: if is_instance_valid(view): view.White(yes))
 	EditorInterface.get_selection().selection_changed.connect(_to_skeleton)
 	scene_changed.connect(_scene_changed)
 	_scene_changed.call_deferred(EditorInterface.get_edited_scene_root())
@@ -80,7 +85,7 @@ func _exit_tree() -> void:
 	EditorInterface.get_selection().selection_changed.disconnect(_to_skeleton)
 	scene_changed.disconnect(_scene_changed)
 	_strip(false)
-	_show_doll(false)
+	_look(null)
 	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, bare)
 	bare.queue_free()
 	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, back)
@@ -289,27 +294,60 @@ func _key(movement: Animation, path: NodePath, type: Animation.TrackType, at: fl
 	movement.track_insert_key(track, at, value)
 
 
-## The same bones in another body. Only what is drawn changes: nothing of it gets into the scene or its file.
-func _show_doll(yes: bool) -> void:
-	if is_instance_valid(doll_seen):
-		doll_seen.queue_free()
-	doll_seen = null
-	var hero := is_instance_valid(body) and body.owner != null and body.owner.scene_file_path == HERO
-	if not hero:
+func _list(tip: String, does: Callable) -> OptionButton:
+	var list := OptionButton.new()
+	list.flat = true
+	list.tooltip_text = tip
+	list.item_selected.connect(does)
+	bar.add_child(list)
+	return list
+
+
+## Puts a doll and weapons over the body of this scene. Only what is drawn changes: nothing of it gets into the scene or its file.
+func _look(root: Node) -> void:
+	if is_instance_valid(view):
+		view.Leave()
+	view = null
+	for shown: Control in [doll, weapon, white]:
+		shown.visible = false
+	var hero := body != null and body.owner != null and body.owner.scene_file_path == HERO
+	if root == null or body == null or not hero and root.name != &"Movesets":
 		return
-	if yes:
-		var model: Node = load("res://Art/Mannequin/Mannequin.glb").instantiate()
-		var made: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
-		doll_seen = MeshInstance3D.new()
-		doll_seen.mesh = made.mesh
-		doll_seen.skin = made.skin
-		doll_seen.material_override = load("res://Art/Hero/Materials/Figure01.tres")
-		model.free()
-		body.get_parent().add_child(doll_seen, false, Node.INTERNAL_MODE_BACK)
-		doll_seen.skeleton = doll_seen.get_path_to(body)
-	for part in body.get_children():
-		if part is MeshInstance3D and part.owner != null:
-			RenderingServer.instance_set_visible(part.get_instance(), not yes and part.is_visible_in_tree())
+	var script: Script = load("res://addons/animation_desk/DollView.cs")
+	if script == null or not script.can_instantiate():
+		return # the game has not been built yet: then the scene is seen as it is
+	view = script.new()
+	EditorInterface.get_editor_viewport_3d(0).add_child(view)
+	view.Follow(body, root.get_node("Animations"), hero)
+	var was := doll.get_item_text(doll.selected) if doll.selected >= 0 else ""
+	_fill(doll, view.Dolls(), was)
+	_fill(weapon, view.Weapons(), "")
+	doll.visible = hero
+	weapon.visible = true
+	white.visible = not hero
+	view.White(white.button_pressed)
+	if hero:
+		_wear()
+
+
+func _fill(list: OptionButton, names: PackedStringArray, chosen: String) -> void:
+	list.clear()
+	for one in names:
+		list.add_item(one)
+	list.select(maxi(0, names.find(chosen)))
+
+
+## Handles sit on the bones of the hero, and those of a class are elsewhere.
+func _wear() -> void:
+	if not is_instance_valid(view):
+		return
+	var before: bool = view.Differs
+	view.Wear(doll.get_item_text(doll.selected))
+	if view.Differs == before:
+		return
+	if view.Differs:
+		rig_on = handles.on
+	_show_handles(rig_on and not view.Differs)
 
 
 # ---------- the skeleton ----------
@@ -319,8 +357,9 @@ func _scene_changed(root: Node) -> void:
 	handles.forget()
 	bar.visible = Handles.body_of(root) != null
 	_follow(Handles.body_of(root))
-	doll.visible = body != null and body.owner != null and body.owner.scene_file_path == HERO
-	_show_doll(doll.button_pressed)
+	if is_instance_valid(view) and view.Differs:
+		handles.on = rig_on
+	_look(root)
 	if body == null:
 		return
 	for i in 3: # until the editor has chosen again what was chosen last time
@@ -423,7 +462,7 @@ func _put_joints() -> void:
 	for skeleton in root.find_children("*", "Skeleton3D", true, false):
 		for child in skeleton.get_children(true):
 			if child is MeshInstance3D and child.owner == null:
-				child.layers = 0 if skeleton == body and handles.on else 1 << GIZMOS
+				child.layers = 0 if skeleton == body and (handles.on or is_instance_valid(view) and view.Differs) else 1 << GIZMOS
 
 
 func _open(what: String) -> void:

@@ -10,7 +10,7 @@ public enum Hands : byte { Either, One, Both, Bow, Crossbow, Pair }
 
 /// All there is to know about one type of weapon. A new one is a new file in Data/Weapons, and nothing else.
 /// Whatever move it does not have is that of his class, or the sword's.
-[GlobalClass]
+[Tool, GlobalClass]
 public sealed partial class WeaponType : Resource
 {
     const string Folder = "res://Data/Weapons/";

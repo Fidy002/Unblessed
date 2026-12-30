@@ -20,6 +20,8 @@ public sealed class Wardrobe
         public WeaponType Weapon { get; init; }
         /// Only in admin mode: it is never found.
         public bool Secret { get; init; }
+        /// Of another figure: how it is built, a file in Data/Statures. "": like the hero.
+        public string Build { get; init; } = "";
     }
 
     const string Materials = "res://Art/Hero/Materials/", Weapons = "res://Data/Weapons/";
@@ -60,6 +62,9 @@ public sealed class Wardrobe
         ("Head11~Rusted", "Rusted iron", false), ("Head11~Gilded", "Gilded iron", true)
     };
 
+    /// The jointed doll once more for each class, in its stature. New ones at the end.
+    static readonly string[] dolls = { "Greed", "Wrath", "Envy", "Pride", "Gluttony", "Lust", "Sloth" };
+
     static Part[] parts;
     /// In the same order on every machine: a look counts them.
     public static IReadOnlyList<Part> Parts => parts ??= All().ToArray();
@@ -77,6 +82,7 @@ public sealed class Wardrobe
         yield return new Part(Slot.Hood, "Godot head", GodotHead, GodotHead, 0, true) { Secret = true };
         // Whole bodies, worn instead of all pieces and the cloak.
         yield return new Part(Slot.Figure, "Mannequin", Mannequin, Mannequin, 0, true) { Secret = true };
+        foreach (string build in dolls) yield return new Part(Slot.Figure, build, build, Mannequin, 0, true) { Secret = true, Build = build };
         yield return new Part(Slot.Cape, "Cloak", "", "", Stuff.Cloth, false);
         // The one he starts with first.
         var start = GD.Load<PlayerClass>("res://Data/Classes/Wanderer.tres").Weapon;
@@ -135,14 +141,18 @@ public sealed class Wardrobe
     /// He is seen in another body.
     public static bool HasFigure(Look look) => In(look, Slot.Figure) != null;
 
+    /// How he is built with this look. Null: like the hero.
+    public static Stature StatureOf(Look look) => Stature.Called(In(look, Slot.Figure)?.Build ?? "");
+
     public static WeaponType WeaponOf(Look look) => In(look, Slot.Weapon)?.Weapon;
 
     // ---------- on one body ----------
 
-    readonly MeshInstance3D[] meshes;
+    MeshInstance3D[] meshes;
+    readonly Figure figure;
     readonly Dictionary<string, Material> loaded = new(); // stays in memory only as long as somebody may wear it
 
-    public Wardrobe(IEnumerable<MeshInstance3D> body) => meshes = body.ToArray();
+    public Wardrobe(Figure figure, IEnumerable<MeshInstance3D> body) => (this.figure, meshes) = (figure, body.ToArray());
 
     /// The Godot head is not in Hero.glb but in a file of its own, made on him as he stands at rest. It hangs on his skull.
     public static void Bring(Figure figure)
@@ -153,16 +163,29 @@ public sealed class Wardrobe
         Mesh mesh = ((MeshInstance3D)model.FindChildren("*", "MeshInstance3D", true, false)[0]).Mesh;
         figure.Skeleton.AddChild(new MeshInstance3D { Name = GodotHead, Mesh = mesh, Skin = skin, Skeleton = "..", Visible = false });
         model.Free();
-        BringMannequin(figure);
     }
 
-    /// Made on the very bones of the hero, see Tools/build_mannequin.py: only its mesh is needed.
-    static void BringMannequin(Figure figure)
+    /// A whole body is read the first time somebody wants to be it. It is made on his bones, or on those of its stature, see
+    /// Tools/build_mannequin.py: only its mesh is needed.
+    void Fetch(string body)
     {
-        Node model = GD.Load<PackedScene>("res://Art/Mannequin/Mannequin.glb").Instantiate();
+        if (figure.Skeleton.HasNode(body)) return;
+        MeshInstance3D mesh = Doll(body == Mannequin ? "Mannequin" : body);
+        mesh.Name = body;
+        mesh.Visible = false;
+        mesh.ExtraCullMargin = 2f;
+        figure.Skeleton.AddChild(mesh);
+        meshes = meshes.Append(mesh).ToArray();
+    }
+
+    /// The jointed doll, to be hung under a skeleton.
+    public static MeshInstance3D Doll(string name)
+    {
+        Node model = GD.Load<PackedScene>($"res://Art/Mannequin/{name}.glb").Instantiate();
         var body = (MeshInstance3D)model.FindChildren("*", "MeshInstance3D", true, false)[0];
-        figure.Skeleton.AddChild(new MeshInstance3D { Name = Mannequin, Mesh = body.Mesh, Skin = body.Skin, Skeleton = "..", Visible = false });
+        var mesh = new MeshInstance3D { Mesh = body.Mesh, Skin = body.Skin, Skeleton = "..", MaterialOverride = Cloth(Mannequin) };
         model.Free();
+        return mesh;
     }
 
     static string PieceOf(Node mesh) => mesh.Name.ToString().Split('_')[0];
@@ -179,6 +202,7 @@ public sealed class Wardrobe
     public bool Wear(Look look)
     {
         var on = Worn(look).Where(p => p.Mesh != "").ToDictionary(p => p.Mesh);
+        if (In(look, Slot.Figure) is Part whole) Fetch(whole.Mesh);
         bool changed = false, other = HasFigure(look), masked = on.ContainsKey(GodotHead); // no other face looks out of it
         foreach (MeshInstance3D mesh in meshes)
         {
@@ -204,6 +228,7 @@ public sealed class Wardrobe
     /// Only this one part of him, for a picture of it. Returns its meshes.
     public MeshInstance3D[] ShowOnly(Part part)
     {
+        if (part is { Slot: Slot.Figure }) Fetch(part.Mesh);
         foreach (MeshInstance3D mesh in meshes)
         {
             mesh.Visible = part != null && part.Mesh != "" && PieceOf(mesh) == part.Mesh;

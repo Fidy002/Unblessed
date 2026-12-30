@@ -357,6 +357,27 @@ msgstr "Figur"
 msgid "Mannequin"
 msgstr "Gliederpuppe"
 
+msgid "Greed"
+msgstr "Habgier"
+
+msgid "Wrath"
+msgstr "Zorn"
+
+msgid "Envy"
+msgstr "Neid"
+
+msgid "Pride"
+msgstr "Hochmut"
+
+msgid "Gluttony"
+msgstr "Völlerei"
+
+msgid "Lust"
+msgstr "Wollust"
+
+msgid "Sloth"
+msgstr "Trägheit"
+
 msgid "Admin mode"
 msgstr "Admin-Modus"
 

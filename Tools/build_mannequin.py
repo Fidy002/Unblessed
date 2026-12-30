@@ -1,20 +1,27 @@
 """The white jointed doll to look at poses with: Art/Mannequin/Mannequin.glb.
 
-    blender -b --factory-startup -P Tools/build_mannequin.py -- <this project>
+    blender -b --factory-startup -P Tools/build_mannequin.py -- <this project>            the neutral one
+    blender -b --factory-startup -P Tools/build_mannequin.py -- <this project> all        one for every file in Data/Statures (or their names)
 
 It is made on the hero's own bones as they are at rest, read out of Hero.glb, and every piece hangs on exactly one of them. The pieces
 are carved, not put together: each is a smooth field of distances (limbs drawn through cross-sections, ends hollowed around the ball of
 their joint and cut aslant where the joint folds), and a net is laid on it whose normals are those of the field.
 Everything is in the game's axes: up is Y, ahead is +Z, its left is +X. Only the left half is made, the right one mirrors it.
 White and grey are colours of the points, so one material does for all of it.
+
+Those of the classes are the same pieces, drawn out to the measures in Data/Statures: around a joint a piece only grows, so that every ball stays
+a ball in a socket that fits it, and between the joints it takes on the length and the girth of the class. The game reads the same files.
 """
-import json, struct, sys
+import json, re, struct, sys
 from pathlib import Path
 import bpy
 import numpy as np
 
 here = Path(sys.argv[sys.argv.index('--') + 1])
 WHITE, GREY = 0.83, 0.36  # linear
+asked = sys.argv[sys.argv.index('--') + 2:]
+if asked == ['all']: asked = sorted(f.stem for f in (here / 'Data/Statures').glob('*.tres'))
+FINER = 2.5 if asked else 1  # more points on the trunk, where the classes differ most
 
 # ---------- the bones ----------
 
@@ -100,7 +107,7 @@ def end(p, joint, along, fold, start, slope, bow=0.0):
 
 # ---------- nets ----------
 
-pieces = []  # name of the bone, points, normals, triangles, colour
+pieces = []  # name of the bone, points, normals, triangles, colour, and for a ball the joint it is in
 
 
 def net(field, low, high, step, ratio=0.08):
@@ -172,16 +179,16 @@ def net(field, low, high, step, ratio=0.08):
     return points, g / far(g)[:, None], faces
 
 
-def put(bone, shape, colour, mirror=None):
+def put(bone, shape, colour, joint=None):
     """One piece on one bone, and its mirror image on the bone of the other side."""
     points, normals, faces = shape
     a, b, c = (points[faces[:, i]] for i in range(3))
     space = (np.cross(a, b) * c).sum() / 6
     if space < 0: faces = faces[:, ::-1]
-    pieces.append((bone, points, normals, faces, colour))
+    pieces.append((bone, points, normals, faces, colour, joint))
     if bone.endswith('_l'):
         flip = np.array([-1, 1, 1])
-        pieces.append((bone[:-2] + '_r', points * flip, normals * flip, faces[:, ::-1], colour))
+        pieces.append((bone[:-2] + '_r', points * flip, normals * flip, faces[:, ::-1], colour, joint and joint[:-2] + '_r'))
     print(f'{bone:12} {len(points):6} points', flush=True)
 
 
@@ -198,7 +205,7 @@ def globe(bone, centre, r, fine=20):
             faces += [(p, q, q + m), (p, q + m, p + m)]
     top = len(way) - 2
     faces += [(top, (j + 1) % m, j) for j in range(m)] + [(top + 1, (n - 2) * m + j, (n - 2) * m + (j + 1) % m) for j in range(m)]
-    put(bone, (centre + way * r, way, np.array(faces)), GREY)
+    put(bone, (centre + way * r, way, np.array(faces)), GREY, min(at, key=lambda n: np.linalg.norm(at[n] - centre)))
 
 
 UP, AHEAD, LEFT = vec(0, 1, 0), vec(0, 0, 1), vec(1, 0, 0)
@@ -251,7 +258,7 @@ def pelvis(p):
     return without(d, pill(q, HIP + vec(0.012, -0.03, 0.045), HIP + vec(0.09, -0.012, 0.05), 0.066, 0.078), 0.02)
 
 
-put('pelvis', net(pelvis, (-0.19, 0.95, -0.18), (0.19, 1.24, 0.12), 0.003), WHITE)
+put('pelvis', net(pelvis, (-0.19, 0.95, -0.18), (0.19, 1.24, 0.12), 0.003, 0.08 * FINER), WHITE)
 globe('spine_01', WAIST, R['waist'], 32)
 
 
@@ -265,7 +272,7 @@ def belly(p):
     return without(d, ball(p, RIBS, R['ribs'] + GAP), 0.004)
 
 
-put('spine_02', net(belly, (-0.15, 1.17, -0.12), (0.15, 1.42, 0.13), 0.003), WHITE)
+put('spine_02', net(belly, (-0.15, 1.17, -0.12), (0.15, 1.42, 0.13), 0.003, 0.08 * FINER), WHITE)
 globe('spine_03', RIBS, R['ribs'], 32)
 
 # What lies on the ribs as the shoulder does, from the breastbone to the ball. It goes along with the collarbone.
@@ -309,7 +316,7 @@ def chest(p):
     return without(d, ball(q, SHOULDER, R['shoulder'] + 0.014), 0.012)
 
 
-put('spine_03', net(chest, (-0.2, 1.31, -0.15), (0.2, 1.72, 0.15), 0.003), WHITE)
+put('spine_03', net(chest, (-0.2, 1.31, -0.15), (0.2, 1.72, 0.15), 0.003, 0.08 * FINER), WHITE)
 
 globe('neck_01', NECK, R['neck'], 22)
 
@@ -365,7 +372,7 @@ def inlay(bone, field, line, wide=0.0026):
     points, normals, faces = np.concatenate(points), np.concatenate(normals), np.array(faces)
     turned = np.cross(points[faces[:, 1]] - points[faces[:, 0]], points[faces[:, 2]] - points[faces[:, 0]])
     if (turned * normals[faces[:, 0]]).sum() < 0: faces = faces[:, ::-1]
-    pieces.append((bone, points, normals, faces, 0.12))
+    pieces.append((bone, points, normals, faces, 0.12, None))
 
 
 def unit_all(a): return a / far(a)[:, None]
@@ -489,46 +496,210 @@ put('foot_l', net(foot, (0.05, -0.02, -0.17), (0.19, 0.12, 0.09), 0.0022), WHITE
 put('ball_l', net(toes, (0.05, -0.02, 0.03), (0.19, 0.07, 0.23), 0.0018), WHITE)
 put('ball_l', net(lambda p: both(roll(p), 0.0015 - p[:, 1], 0.002), TOES - vec(0.06, 0.03, 0.03), TOES + vec(0.06, 0.03, 0.03), 0.0016), GREY)
 
+# ---------- the classes ----------
+
+
+def smoothly(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+
+
+class Stature:
+    """The same reckoning as in Scripts/Data/Stature.cs."""
+
+    def __init__(self, name):
+        text = (here / f'Data/Statures/{name}.tres').read_text()
+        read = {k: [float(x) for x in v.split(',')] for k, v in re.findall(r'^(\w+) = (?:Vector3\()?([-\d., e]+)\)?$', text, re.M)}
+        self.belly, self.belly_at = np.array(read.pop('Belly', [0, 0, 0])), np.array(read.pop('BellyAt', [0, 0, 0]))
+        self.__dict__.update({k: v[0] for k, v in read.items()})
+        self.at = {}
+        for n, node in enumerate(skin['joints']):
+            bone = names[n]
+            up = next((names[skin['joints'].index(k)] for k in skin['joints'] if node in hero['nodes'][k].get('children', ())), None)
+            if bone == 'pelvis':
+                leg = [at[b] for b in ('pelvis', 'thigh_l', 'foot_l')]
+                self.at[bone] = vec(0, leg[2][1] * self.Feet + (leg[1][1] - leg[2][1]) * self.Legs - (leg[1][1] - leg[0][1]) * self.Trunk, leg[0][2] * self.Trunk)
+            elif up is None or up == 'root': self.at[bone] = raw_at[bone]
+            else: self.at[bone] = self.at[up] + (raw_at[bone] - raw_at[up]) * self.drawn(bone)
+        thick = lambda g, by: g ** by
+        self.balls = dict(thigh=thick(self.LegGirth, 0.95), calf=thick(self.LegGirth, 0.95), foot=self.Feet * min(1.1, thick(self.LegGirth, 0.4)) if self.LegGirth > 1 else self.Feet * thick(self.LegGirth, 0.25),
+                          upperarm=thick(self.ArmGirth, 0.9), lowerarm=thick(self.ArmGirth, 0.9), hand=self.Hands * thick(self.ArmGirth, 0.25), spine_01=(self.Waist * self.WaistDepth * self.Trunk) ** (1 / 3),
+                          spine_03=(self.Waist * self.WaistDepth * self.Trunk) ** (1 / 3), neck_01=min(self.NeckGirth, 1.05 * self.Neck * self.Trunk), Head=min(self.NeckGirth, 1.05 * self.Neck * self.Trunk))
+
+    def drawn(self, bone):
+        side = bone[-2:] in ('_l', '_r')
+        stem = bone[:-2] if side else bone
+        if stem.startswith('spine') or stem == 'neck_01': return self.Trunk
+        if stem == 'Head': return self.Neck * self.Trunk
+        if stem in ('clavicle', 'upperarm'): return vec(self.Shoulders, self.Trunk, self.Trunk)
+        if stem in ('lowerarm', 'hand'): return self.Arms
+        if stem == 'thigh': return vec(self.Hips, self.Trunk, self.Trunk)
+        if stem in ('calf', 'foot'): return self.Legs
+        if stem.startswith('ball'): return self.Feet
+        return self.Hands
+
+    def between(self, bone, p):
+        """Where a point of this piece goes, as far away from joints as it can be."""
+        stem, tail = (bone[:-2], bone[-2:]) if bone[-2:] in ('_l', '_r') else (bone, '')
+        ends = dict(upperarm='lowerarm', lowerarm='hand', thigh='calf', calf='foot')
+        if stem in ends:
+            a, b, far_end = at[bone], at[ends[stem] + tail], self.at[ends[stem] + tail]
+            along, long, now = unit(b - a), np.linalg.norm(b - a), np.linalg.norm(far_end - self.at[bone])
+            s = (p - a) @ along
+            r = p - a - s[:, None] * along
+            girth = self.ArmGirth if stem.endswith('arm') else self.LegGirth
+            # Around both joints it grows as their balls do, and what is left between them is drawn out to the length of the limb.
+            first, last = self.balls[stem], self.balls[ends[stem]]
+            size = dict(upperarm='shoulder', lowerarm='elbow', thigh='hip', calf='knee', hand='wrist', foot='ankle')
+            x, y = 1.15 * R[size[stem]], long - 1.15 * R[size[ends[stem]]]
+            goes = np.where(s < 0, s * first, np.where(s > long, now + (s - long) * last, curve(s, [(0, 0), (x, x * first), (y, now - (long - y) * last), (long, now)])))
+            thick = first + (girth - first) * smoothly((s - x) / (0.25 * long)) + (last - girth) * smoothly((s - long * (0.55 if ends[stem] in ('hand', 'foot') else 0.7)) / (y - long * (0.55 if ends[stem] in ('hand', 'foot') else 0.7)))
+            return self.at[bone] + goes[:, None] * along + r * thick[:, None]
+        if stem in ('foot', 'ball'):
+            return self.at['foot' + tail] + (p - at['foot' + tail]) * self.Feet
+        if stem == 'Head':
+            q = (p - at['Head']) * self.Head
+            narrow = self.Jaw + (1 - self.Jaw) * smoothly((p[:, 1] - 1.76) / 0.10)
+            return self.at['Head'] + q * np.stack([narrow, narrow * 0 + 1, narrow * 0 + 1], 1)
+        if stem == 'neck_01':
+            along, g = at['Head'] - at[bone], self.NeckGirth
+            s = (p - at[bone]) @ along / (along @ along)
+            r = p - at[bone] - s[:, None] * along
+            more = max(g - 1, 0)  # a thick one goes down into the shoulders, and gets wider there
+            s = 0.72 - (0.72 - s) * (1 + 1.4 * more)
+            return self.at[bone] + s[:, None] * (self.at['Head'] - self.at[bone]) + r * (g * (1 + 0.35 * more * smoothly((0.72 - s) / 0.7)))[:, None]
+        if stem in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb') or stem[:-3] in ('index', 'middle', 'ring', 'pinky', 'thumb'):
+            return self.at['hand' + tail] + (p - at['hand' + tail]) * self.Hands
+        if stem == 'clavicle':
+            a, b = at['spine_03'], at['upperarm' + tail]
+            c, d = self.at['spine_03'], self.at['upperarm' + tail]
+            wide = (d[0] - c[0]) / (b[0] - a[0])
+            return np.stack([p[:, 0] * wide, d[1] + (p[:, 1] - b[1]) * self.balls['upperarm'], d[2] + (p[:, 2] - b[2]) * self.balls['upperarm']], 1)
+        wide, deep = dict(pelvis=(self.Seat, self.SeatDepth), spine_02=(self.Waist, self.WaistDepth), spine_03=(self.Chest, self.ChestDepth))[stem]
+        high = at['pelvis' if stem == 'pelvis' else 'spine_02']
+        there = self.at['pelvis' if stem == 'pelvis' else 'spine_02']
+        middle = -0.034 if stem == 'pelvis' else -0.004
+        return np.stack([p[:, 0] * wide, there[1] + (p[:, 1] - high[1]) * self.Trunk, middle * self.Trunk + (p[:, 2] - middle) * deep], 1)
+
+    def warp(self, bone, p):
+        stem, tail = (bone[:-2], bone[-2:]) if bone[-2:] in ('_l', '_r') else (bone, '')
+        near = dict(pelvis=('spine_01', 'thigh_l', 'thigh_r'), spine_02=('spine_01', 'spine_03'), spine_03=('spine_03', 'neck_01', 'upperarm_l', 'upperarm_r'), clavicle=('upperarm',), neck_01=() if self.NeckGirth > 1 else ('neck_01', 'Head'), Head=('Head',),
+                    hand=('hand',), foot=('foot',)).get(stem, ())
+        sizes = dict(spine_01=R['waist'], spine_03=R['ribs'], neck_01=R['neck'], Head=R['skull'], thigh=R['hip'], calf=R['knee'], foot=R['ankle'], upperarm=R['shoulder'], lowerarm=R['elbow'], hand=R['wrist'])
+        q = self.between(bone, p)
+        shares, goes = [], []
+        for joint in near:
+            j = joint if joint in at else joint + tail
+            kind = joint[:-2] if joint[-2:] in ('_l', '_r') else joint
+            off = far(p - at[j]) / sizes[kind]
+            shares.append(1 - smoothly((off - 1.10) / dict(Head=0.45, neck_01=0.35).get(stem, 0.75)))
+            goes.append(self.at[j] + (p - at[j]) * self.balls[kind])
+        if shares:
+            shares = np.array(shares)
+            shares = shares / np.maximum(shares.sum(0), 1)
+            q = q * (1 - shares.sum(0))[:, None] + sum(s[:, None] * g for s, g in zip(shares, goes))
+        if stem == 'spine_03' and self.Bust:
+            # Two halves that run into each other and into the ribs, fuller below than above.
+            flat = 1
+            for side in (-1, 1):
+                x, y = (p[:, 0] - side * 0.056) / 0.112, p[:, 1] - 1.487
+                t = x * x + (y / np.where(y > 0, 0.125, 0.080)) ** 2
+                flat = flat * (1 - np.maximum(1 - t, 0) ** 1.5)
+            rise = (1 - flat) * smoothly((p[:, 2] - 0.0) / 0.07) * self.Bust
+            q = q + rise[:, None] * vec(0, -0.10, 1)
+        return q
+
+    def pieces(self):
+        for bone, points, normals, faces, colour, joint in pieces:
+            if joint:
+                stem = joint[:-2] if joint[-2:] in ('_l', '_r') else joint
+                k = self.balls.get(stem, self.Hands)
+                yield bone, self.at[joint] + (points - at[joint]) * k, normals, faces, colour
+                continue
+            if bone == 'spine_02' and self.belly.any():
+                yield (*self.round(), colour)
+                continue
+            e = 1e-5
+            slope = np.stack([(self.warp(bone, points + d) - self.warp(bone, points - d)) / (2 * e) for d in np.eye(3) * e], 2)
+            turned = np.einsum('nij,nj->ni', np.linalg.inv(slope).transpose(0, 2, 1), normals)
+            yield bone, self.warp(bone, points), unit_all(turned), faces, colour
+
+    def round(self):
+        """A belly that hangs over the hips. It is carved anew, for nothing drawn out of a flat one is round."""
+        a, b, c = self.at['spine_01'], self.at['spine_03'], self.at['spine_02'] + self.belly_at
+
+        def field(p):
+            d = egg(p, c, self.belly)
+            back = egg(p, self.at['spine_02'] + vec(0, 0, -0.01), vec(0.122 * self.Waist, 0.15 * self.Trunk, 0.10 * self.WaistDepth))
+            d = either(d, back, 0.05)
+            d = without(d, ball(p, a, R['waist'] * self.balls['spine_01'] + GAP), 0.004)
+            return without(d, ball(p, b, R['ribs'] * self.balls['spine_03'] + GAP), 0.004)
+        wide = self.belly.max() + 0.08
+        points, normals, faces = net(field, c - wide, c + wide, 0.0055, 0.2)
+        x, y, z = (points[faces[:, i]] for i in range(3))
+        if (np.cross(x, y) * z).sum() < 0: faces = faces[:, ::-1]
+        return 'spine_02', points, normals, faces
+
+
+raw_at = {n: np.linalg.inv(b.T.astype(float))[:3, 3] for n, b in zip(names, binds)}
+
 # ---------- its file ----------
 
-points = np.concatenate([p[1] for p in pieces]).astype('<f4')
-normals = np.concatenate([p[2] for p in pieces]).astype('<f4')
-base = np.cumsum([0] + [len(p[1]) for p in pieces])
-index = np.concatenate([p[3] + b for p, b in zip(pieces, base)]).astype('<u4')
-colours = np.concatenate([np.tile([c[4]] * 3 + [1], (len(c[1]), 1)) for c in pieces]).astype('<f4')
-joints = np.concatenate([np.tile([names.index(p[0]), 0, 0, 0], (len(p[1]), 1)) for p in pieces]).astype('u1')
-weights = np.tile([1, 0, 0, 0], (len(points), 1)).astype('<f4')
 
-order = {old: new for new, old in enumerate(skin['joints'])}
-nodes = []
-for old in skin['joints']:
-    node = dict(hero['nodes'][old])
-    if 'children' in node: node['children'] = [order[c] for c in node['children']]
-    nodes.append(node)
-top = [i for i in range(len(nodes)) if not any(i in n.get('children', ()) for n in nodes)]
-nodes += [{'name': 'Figure01', 'mesh': 0, 'skin': 0}, {'name': 'MannequinRig', 'children': [*top, len(nodes)]}]
-data, views, accessors = b'', [], []
+def write(name, pieces, binds):
+    """binds: the bones as they are at rest, turned like those of the hero."""
+    points = np.concatenate([p[1] for p in pieces]).astype('<f4')
+    normals = np.concatenate([p[2] for p in pieces]).astype('<f4')
+    base = np.cumsum([0] + [len(p[1]) for p in pieces])
+    index = np.concatenate([p[3] + b for p, b in zip(pieces, base)]).astype('<u4')
+    colours = np.concatenate([np.tile([c[4]] * 3 + [1], (len(c[1]), 1)) for c in pieces]).astype('<f4')
+    joints = np.concatenate([np.tile([names.index(p[0]), 0, 0, 0], (len(p[1]), 1)) for p in pieces]).astype('u1')
+    weights = np.tile([1, 0, 0, 0], (len(points), 1)).astype('<f4')
+
+    order = {old: new for new, old in enumerate(skin['joints'])}
+    nodes = []
+    rests = [np.linalg.inv(b.T.astype(float)) for b in binds]
+    for old in skin['joints']:
+        node = dict(hero['nodes'][old])
+        if 'children' in node: node['children'] = [order[c] for c in node['children']]
+        above = next((order[k] for k in skin['joints'] if old in hero['nodes'][k].get('children', ())), None)
+        if name != 'Mannequin' and above is not None:
+            local = np.linalg.inv(rests[above]) @ rests[order[old]]
+            node['translation'] = local[:3, 3].tolist()
+        nodes.append(node)
+    top = [i for i in range(len(nodes)) if not any(i in n.get('children', ()) for n in nodes)]
+    nodes += [{'name': FIGURE.get(name, name), 'mesh': 0, 'skin': 0}, {'name': 'MannequinRig', 'children': [*top, len(nodes)]}]
+    data, views, accessors = b'', [], []
 
 
-def add(array, kind, code, target=None, ends=False):
-    global data
-    views.append({'buffer': 0, 'byteOffset': len(data), 'byteLength': array.nbytes, **({'target': target} if target else {})})
-    accessors.append({'bufferView': len(views) - 1, 'componentType': code, 'count': array.size if kind == 'SCALAR' else len(array), 'type': kind,
-                      **({'min': array.min(0).tolist(), 'max': array.max(0).tolist()} if ends else {})})
-    data += array.tobytes() + b'\0' * (-array.nbytes % 4)
-    return len(accessors) - 1
+    def add(array, kind, code, target=None, ends=False):
+        nonlocal data
+        views.append({'buffer': 0, 'byteOffset': len(data), 'byteLength': array.nbytes, **({'target': target} if target else {})})
+        accessors.append({'bufferView': len(views) - 1, 'componentType': code, 'count': array.size if kind == 'SCALAR' else len(array), 'type': kind,
+                          **({'min': array.min(0).tolist(), 'max': array.max(0).tolist()} if ends else {})})
+        data += array.tobytes() + b'\0' * (-array.nbytes % 4)
+        return len(accessors) - 1
 
 
-laid = {'POSITION': add(points, 'VEC3', 5126, 34962, True), 'NORMAL': add(normals, 'VEC3', 5126, 34962), 'COLOR_0': add(colours, 'VEC4', 5126, 34962),
-        'JOINTS_0': add(joints, 'VEC4', 5121, 34962), 'WEIGHTS_0': add(weights, 'VEC4', 5126, 34962)}
-faces = add(index.reshape(-1), 'SCALAR', 5125, 34963)
-bind = add(binds.reshape(-1, 16), 'MAT4', 5126)
-out = {'asset': {'version': '2.0', 'generator': 'Tools/build_mannequin.py'}, 'scene': 0, 'scenes': [{'name': 'Mannequin', 'nodes': [len(nodes) - 1]}], 'nodes': nodes,
-       'materials': [{'name': 'Mannequin', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.7}}],
-       'meshes': [{'name': 'Figure01', 'primitives': [{'attributes': laid, 'indices': faces, 'material': 0}]}],
-       'skins': [{'name': 'Mannequin', 'joints': list(range(len(names))), 'inverseBindMatrices': bind}],
-       'accessors': accessors, 'bufferViews': views, 'buffers': [{'byteLength': len(data)}]}
-text = json.dumps(out, separators=(',', ':')).encode()
-text += b' ' * (-len(text) % 4)
-(here / 'Art/Mannequin/Mannequin.glb').write_bytes(struct.pack('<4sII', b'glTF', 2, 28 + len(text) + len(data)) + struct.pack('<I4s', len(text), b'JSON') + text + struct.pack('<I4s', len(data), b'BIN\0') + data)
-print('written Mannequin.glb', len(points), 'points', len(index), 'triangles', points.min(0), points.max(0))
+    laid = {'POSITION': add(points, 'VEC3', 5126, 34962, True), 'NORMAL': add(normals, 'VEC3', 5126, 34962), 'COLOR_0': add(colours, 'VEC4', 5126, 34962),
+            'JOINTS_0': add(joints, 'VEC4', 5121, 34962), 'WEIGHTS_0': add(weights, 'VEC4', 5126, 34962)}
+    faces = add(index.reshape(-1), 'SCALAR', 5125, 34963)
+    bind = add(binds.reshape(-1, 16), 'MAT4', 5126)
+    out = {'asset': {'version': '2.0', 'generator': 'Tools/build_mannequin.py'}, 'scene': 0, 'scenes': [{'name': 'Mannequin', 'nodes': [len(nodes) - 1]}], 'nodes': nodes,
+           'materials': [{'name': 'Mannequin', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.7}}],
+           'meshes': [{'name': FIGURE.get(name, name), 'primitives': [{'attributes': laid, 'indices': faces, 'material': 0}]}],
+           'skins': [{'name': 'Mannequin', 'joints': list(range(len(names))), 'inverseBindMatrices': bind}],
+           'accessors': accessors, 'bufferViews': views, 'buffers': [{'byteLength': len(data)}]}
+    text = json.dumps(out, separators=(',', ':')).encode()
+    text += b' ' * (-len(text) % 4)
+    (here / f'Art/Mannequin/{name}.glb').write_bytes(struct.pack('<4sII', b'glTF', 2, 28 + len(text) + len(data)) + struct.pack('<I4s', len(text), b'JSON') + text + struct.pack('<I4s', len(data), b'BIN\0') + data)
+    print('written', name, len(points), 'points', len(index), 'triangles', points.min(0), points.max(0))
+
+
+FIGURE = dict(Mannequin='Figure01')
+if not asked: write('Mannequin', pieces, binds)
+for name in asked:
+    it = Stature(name)
+    rests = []
+    for n, b in zip(names, binds):
+        rest = np.linalg.inv(b.T.astype(float)); rest[:3, 3] = it.at[n]
+        rests.append(np.linalg.inv(rest).T)
+    write(name, list(it.pieces()), np.array(rests, '<f4'))

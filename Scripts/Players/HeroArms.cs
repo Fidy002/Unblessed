@@ -22,6 +22,14 @@ public sealed partial class HeroRig
     /// The weapon in his hand.
     public WeaponType Type { get; private set; }
 
+    /// The same one, made anew: his hands are others now, or he holds white ones.
+    void TakeAgain()
+    {
+        if (Type is not WeaponType same || corpse.Lies) return;
+        Type = null;
+        Take(same);
+    }
+
     /// Another weapon. He fights with it from now on.
     public void Take(WeaponType type)
     {
@@ -30,9 +38,10 @@ public sealed partial class HeroRig
         stowed = false;
         held?.Free();
         Type = type;
-        held = new HeldWeapon(type, figure, this) { Guards = !twoHanded };
+        held = new HeldWeapon(type, figure, this, plain: spotless) { Guards = !twoHanded };
         stance?.Rest();
         stance = Stance.For(type, figure, mixer);
+        if (stance != null) stance.Raised = share => fitting?.Hands(held, share);
         blood?.Arm(held);
     }
 

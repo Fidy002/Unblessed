@@ -26,24 +26,26 @@ public sealed class HurtBody : IFlesh
     readonly List<Limb> limbs = new();
     readonly List<Capsule> parts = new();
 
-    /// size: how much larger than a man of 1.8 m. girth: how much thicker.
-    public HurtBody(Figure body, float size, float girth)
+    /// size: how much larger than a man of 1.8 m. girth: how much thicker. stature: where he is thicker or thinner than the hero.
+    public HurtBody(Figure body, float size, float girth, Stature stature = null)
     {
         void Add(Bone from, Bone to, float radius, float beyond = 1f, Spot spot = Spot.Body, bool core = false)
         {
             Joint a = body[from], b = body[to];
             if (a != null && b != null) limbs.Add(new Limb(a, b, radius * size * girth, beyond, spot, core));
         }
+        float trunk = stature == null ? 1f : (stature.Chest + stature.ChestDepth + stature.Waist + stature.WaistDepth) * 0.25f, skull = stature?.Head ?? 1f, arm = stature?.ArmGirth ?? 1f, leg = stature?.LegGirth ?? 1f;
         // The trunk from both thighs up: the hips of these models lie on the floor.
-        Add(Bone.LeftUpperLeg, Bone.Head, 0.18f, 0.8f, core: true);
-        Add(Bone.RightUpperLeg, Bone.Head, 0.18f, 0.8f, core: true);
-        Add(Bone.Neck, Bone.Head, 0.13f, 2.1f, Spot.Head);
-        Add(Bone.LeftUpperLeg, Bone.LeftLowerLeg, 0.1f);
-        Add(Bone.RightUpperLeg, Bone.RightLowerLeg, 0.1f);
-        Add(Bone.LeftLowerLeg, Bone.LeftFoot, 0.08f, 1f, Spot.Feet);
-        Add(Bone.RightLowerLeg, Bone.RightFoot, 0.08f, 1f, Spot.Feet);
-        Add(Bone.LeftUpperArm, Bone.LeftLowerArm, 0.08f);
-        Add(Bone.RightUpperArm, Bone.RightLowerArm, 0.08f);
+        Add(Bone.LeftUpperLeg, Bone.Head, 0.18f * trunk, 0.8f, core: true);
+        Add(Bone.RightUpperLeg, Bone.Head, 0.18f * trunk, 0.8f, core: true);
+        Add(Bone.Neck, Bone.Head, 0.13f * skull, 2.1f, Spot.Head);
+        Add(Bone.LeftUpperLeg, Bone.LeftLowerLeg, 0.1f * leg);
+        Add(Bone.RightUpperLeg, Bone.RightLowerLeg, 0.1f * leg);
+        Add(Bone.LeftLowerLeg, Bone.LeftFoot, 0.08f * leg, 1f, Spot.Feet);
+        Add(Bone.RightLowerLeg, Bone.RightFoot, 0.08f * leg, 1f, Spot.Feet);
+        Add(Bone.LeftUpperArm, Bone.LeftLowerArm, 0.08f * arm);
+        Add(Bone.RightUpperArm, Bone.RightLowerArm, 0.08f * arm);
+        if (stature is { Round: true }) Add(Bone.Hips, Bone.Chest, (stature.Belly.X + stature.Belly.Z) * 0.5f, core: true);
     }
 
     /// A body that is not built like a man.

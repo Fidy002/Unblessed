@@ -45,13 +45,13 @@ public sealed class Flail
         this.weapon = weapon;
         type = weapon.Type;
         weapon.Body.AddChild(ball = new Node3D());
-        Node3D look = type.Ball.Instantiate<Node3D>();
+        Node3D look = weapon.Make(type.Ball);
         ball.AddChild(look);
         look.Rotation = new Vector3(0f, Mathf.Pi, 0f); // made with its eyelet in front
         for (int i = 0; i < Links; i++)
         {
             weapon.Body.AddChild(links[i] = new Node3D());
-            Node3D link = type.Link.Instantiate<Node3D>();
+            Node3D link = weapon.Make(type.Link);
             links[i].AddChild(link);
             // Its long axis goes along the chain, and each reaches into the next one.
             var mesh = (MeshInstance3D)link.FindChildren("*", "MeshInstance3D", true, false).First();
