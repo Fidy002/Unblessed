@@ -15,14 +15,14 @@ To test co-op on one PC, start two games: `-- --host` in one, `-- --join=127.0.0
 
 | Folder | What |
 | --- | --- |
-| `Data` | Classes, weapons and abilities as resources. A new class is a new file here. |
+| `Data` | Classes, weapons and abilities as resources. A new class is a new file here. `Data/Grounds`: how the ground tears open, spreads and heals under an attack, as curves to edit in the inspector |
 | `Scenes` | `Main`, the arenas and their pieces, actors, effects |
 | `Scripts/Core`, `Scripts/Bodies` | Shared rules and mathematics; skeletons, clips, capes, hit shapes |
 | `Scripts/Players`, `Scripts/Warlords` | The two sides of every fight |
 | `Scripts/Arena`, `Scripts/Effects` | Ground, bell, grass, fire; dust, blood, waves, sound |
 | `Scripts/World` | The open land: its plan, ground, cliffs, jump pads, camps, and what can be broken in it |
 | `Scripts/Net`, `Scripts/Interface` | Sessions and the course of a hunt; title and bars |
-| `Tools` | Scripts that converted the art. `carve_stones.py` gives walls and columns real stones; run it once on every new wall. `build_world.py` writes the chapel, the foundry and the land. `build_biomes.py` makes the ground, the plants and the buildings of the biomes. `build_fort.py` makes the pieces of the fort in the snow; `Scenes/Fort/SnowFort.tscn`, how they stand together, is changed by hand. `build_lever.py` makes the lever and the step at the gates. `make_blood_pattern.py` makes the pattern by which blood lies on a hero. `build_steps.py` mixes boots, armour and the steps of strays |
+| `Tools` | Scripts that converted the art. `carve_stones.py` gives walls and columns real stones; run it once on every new wall. `build_world.py` writes the chapel, the foundry and the land. `build_biomes.py` makes the ground, the plants and the buildings of the biomes. `build_fort.py` makes the pieces of the fort in the snow; `Scenes/Fort/SnowFort.tscn`, how they stand together, is changed by hand. `build_lever.py` makes the lever and the step at the gates. `make_blood_pattern.py` makes the pattern by which blood lies on a hero. `build_grounds.py` makes what the ground turns into under an attack, one picture for each element. `build_steps.py` mixes boots, armour and the steps of strays |
 
 ## Changing a movement
 
@@ -66,4 +66,4 @@ Each machine decides about its own player, the host about the warlord and the hu
 
 The face on the sandbag and the Godot head (`Art/Training`) are the [Godot Engine logo](https://github.com/godotengine/godot/blob/master/misc/logo/LICENSE.txt), © 2017 Andrea Calabró, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: the tile behind it is left out, and `Tools/build_training.py` draws its outline out into a model. The Godot developers do not endorse this game.
 
-Animations: Universal Animation Library by [Quaternius](https://quaternius.com) (CC0). Textures and stones: [Poly Haven](https://polyhaven.com) (CC0). The crust and the scree of the ash land (`Art/Biomes/Textures/Ash*`) are made out of its earth and its slate by `Tools/build_biomes.py`. The fort in the snow: see `Art/Fort/CREDITS.md`. Some sounds: [OpenGameArt](https://opengameart.org) (CC0), see `Sounds/CREDITS.md` for the steps. Letters: IM Fell English by Igino Marini (SIL Open Font License, see `Fonts`).
+Animations: Universal Animation Library by [Quaternius](https://quaternius.com) (CC0). Textures and stones: [Poly Haven](https://polyhaven.com) (CC0). The crust and the scree of the ash land (`Art/Biomes/Textures/Ash*`) are made out of its earth and its slate by `Tools/build_biomes.py`. The ground under an attack (`Art/Effects/Grounds_*`) is drawn by `Tools/build_grounds.py`, with the grain of a few of these textures in it. The fort in the snow: see `Art/Fort/CREDITS.md`. Some sounds: [OpenGameArt](https://opengameart.org) (CC0), see `Sounds/CREDITS.md` for the steps. Letters: IM Fell English by Igino Marini (SIL Open Font License, see `Fonts`).

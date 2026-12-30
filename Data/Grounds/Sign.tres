@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="GroundCourse" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/GroundCourse.cs" id="course"]
+
+[sub_resource type="Curve" id="Spread"]
+_limits = [0.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0.12), 0, 0, 0, 0, Vector2(0.35, 0.7), 0.7429, 0.7429, 0, 0, Vector2(0.7, 0.96), 0.1333, 0.1333, 0, 0, Vector2(1, 1), 0, 0, 0, 0]
+point_count = 4
+
+[sub_resource type="Curve" id="Cover"]
+_limits = [0.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 0, 0, 0, 0, Vector2(0.12, 0.55), 1.061, 1.061, 0, 0, Vector2(0.45, 0.9), 0.1818, 0.1818, 0, 0, Vector2(1, 1), 0, 0, 0, 0]
+point_count = 4
+
+[sub_resource type="Curve" id="Open"]
+_limits = [0.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 0, 0, 0, 0, Vector2(0.2, 0.7), 0.375, 0.375, 0, 0, Vector2(1, 1), 0, 0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="Glow"]
+_limits = [0.0, 1.6, 0.0, 1.0]
+_data = [Vector2(0, 0.1), 0, 0, 0, 0, Vector2(0.6, 0.4), 0.5, 0.5, 0, 0, Vector2(1, 1.6), 0, 0, 0, 0]
+point_count = 3
+
+[resource]
+script = ExtResource("course")
+Seconds = 1.0
+Spread = SubResource("Spread")
+Cover = SubResource("Cover")
+Open = SubResource("Open")
+Glow = SubResource("Glow")

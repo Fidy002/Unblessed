@@ -6,15 +6,15 @@ namespace Unblessed;
 /// What a warlord's light is made of. Both brighter than white.
 public readonly record struct Shine(Color Core, Color Rim);
 
-/// A wave that runs out over the ground from where a mighty blow has landed. It hurts where its bright front is,
-/// and only there: whoever jumps over it is safe. Every machine shows it, and judges it for its own player.
+/// A wave that runs out over the ground from where a mighty blow has landed: it tears the ground open and throws up dust and stones.
+/// It hurts where its front is, and only there: whoever jumps over it is safe. Every machine shows it, and judges it for its own player.
 public sealed partial class Shock : Node3D
 {
-    const float Speed = 15f, High = 0.55f, Behind = 1.1f; // metres per second; how high it stands; how deep it glows
+    const float Speed = 15f, High = 0.55f; // metres per second; how high it stands
 
     ElementLook its;
     Action<Shock> passes;
-    float reach, front, before, left = 1f, seed, sparks, dust;
+    float reach, front, before, run, seed, stones, dust; // run: how far it would be if it did not end
     // How high the ground lies around it: a metre ago, in less than a metre, and right under the front.
     float[] near = new float[Omens.Around], far = new float[Omens.Around];
     readonly float[] rim = new float[Omens.Around];
@@ -56,26 +56,24 @@ public sealed partial class Shock : Node3D
             (near, far) = (far, near);
             Omens.Feel(GlobalPosition, measured + 1f, far, measured < 3 ? 2 : 1);
         }
+        run += Speed * dt;
         for (int i = 0; i < rim.Length; i++) rim[i] = Mathx.Lerp(near[i], far[i], front - measured);
-        if (before >= reach)
-        {
-            left *= Mathf.Exp(-9f * dt);
-            if (left < 0.02f) { QueueFree(); return; }
-        }
-        Omens.Show(new Omens.Mark(Omens.Kind.Wave, GlobalPosition, reach, its, seed, left).Front(Mathf.Max(front, 0.05f), Behind).Fringe(High), rim);
+        if (run > reach + Speed * Omens.Lasts(Omens.Kind.Wave)) { QueueFree(); return; }
+        // Whatever element it is, it is the bare ground that breaks here.
+        Omens.Show(new Omens.Mark(Omens.Kind.Wave, GlobalPosition, reach, run, its with { Ground = (int)Element.None }, seed).Running(Speed), rim);
         if (front > swept + 0.3f || front >= reach && front > swept) { Snow.Wave(GlobalPosition, swept, front); swept = front; }
         if (before >= reach) return;
         passes?.Invoke(this);
         // The longer the front, the more it tears out of the ground.
-        for (sparks += front * 20f * dt; sparks >= 1f; sparks--) Hazards.Tear(Somewhere(out Vector3 way), way, its, false);
-        for (dust += front * 8f * dt; dust >= 1f; dust--) Hazards.Tear(Somewhere(out Vector3 way), way, its, true);
+        for (stones += front * 13f * dt; stones >= 1f; stones--) Hazards.Tear(Somewhere(out Vector3 way), way, its, false);
+        for (dust += (4f + front * 11f) * dt; dust >= 1f; dust--) Hazards.Tear(Somewhere(out Vector3 way), way, its, true);
     }
 
-    /// A place on its front. way: outwards.
+    /// A place about where its front is. way: outwards.
     Vector3 Somewhere(out Vector3 way)
     {
         float turn = Chance.Value, angle = turn * Mathf.Tau;
         way = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
-        return (GlobalPosition + way * front) with { Y = rim[(int)(turn * Omens.Around) % Omens.Around] };
+        return (GlobalPosition + way * Mathf.Min(reach, front * Chance.Range(0.9f, 1.03f))) with { Y = rim[(int)(turn * Omens.Around) % Omens.Around] };
     }
 }

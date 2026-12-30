@@ -8,14 +8,18 @@ namespace Unblessed;
 /// False: he has slipped through for now, and may still be caught.
 public delegate bool Sting(Vector3 from, Vector3 at);
 
-/// Whatever bursts out of the ground: first a sign that fills up, then the explosion, then what it leaves behind.
+/// How much is seen of what bursts out of the ground. Warned: the ground turns beforehand; for places nobody could guess from the attacker.
+/// Sudden: only when it bursts. Running: one of many along a way that shows itself, see Hazards.Run.
+public enum Notice : byte { Warned, Sudden, Running }
+
+/// Whatever bursts out of the ground: the explosion, and what it leaves behind.
 /// Every machine shows the same ones, and judges them for its own player. How each element looks: ElementLook.
 public sealed partial class Hazards : Node3D
 {
     const float Lasts = 0.13f; // seconds an explosion can hurt: longer than a picture, shorter than a roll
-    const float Afterglow = 0.9f, SpikesStay = 0.75f;
+    const float SpikesStay = 0.75f;
     const float Slack = 0.15f; // metres: so far beyond its radius it hurts, and so far it is drawn
-    const int Lamps = 6, Scorches = 28, MostSpikes = 512;
+    const int Lamps = 6, MostSpikes = 512;
 
     sealed class Blast
     {
@@ -26,6 +30,7 @@ public sealed partial class Hazards : Node3D
         public Sting Sting;
         public ElementLook Its;
         public readonly float[] Rim = new float[Omens.Around]; // how high the ground lies around it
+        public Notice Notice;
         public bool Laid, Gone, Settled;
         public int Seed;
 
@@ -33,23 +38,30 @@ public sealed partial class Hazards : Node3D
         public float Reach => Radius + Slack;
     }
 
-    struct Scorched { public Decal Decal; public float Age; }
+    /// Something runs over the ground, and turns it into something else where it has been.
+    sealed class Course
+    {
+        public Vector3 From, Way;
+        public float Length, Half, Speed, Age;
+        public ElementLook Its;
+        public readonly float[] Rim = new float[Omens.Around];
+        public bool Laid;
+    }
 
     static Hazards shared;
     static Hazards Here => IsInstanceValid(shared) ? shared : shared = Stage.Add(new Hazards());
 
     readonly List<Blast> blasts = new();
+    readonly List<Course> courses = new();
     readonly List<(float left, Action what)> later = new();
     readonly OmniLight3D[] lamps = new OmniLight3D[Lamps];
-    readonly Scorched[] scorches = new Scorched[Scorches];
     readonly Dictionary<Element, MultiMesh> spikes = new();
     readonly Dictionary<Element, int> standing = new();
     readonly ImmediateMesh pillars = new();
-    readonly float[] felt = new float[Omens.Around];
     Motes flash, fire, smoke, splinters, embers;
     Rubble rubble;
     MeshInstance3D columns;
-    int nextLamp, nextScorch, burning;
+    int nextLamp, burning;
     float lastBang = -1f, crowd, crowdAt;
 
     /// Laid out before the first fight, so that the first explosion does not stutter.
@@ -76,13 +88,6 @@ public sealed partial class Hazards : Node3D
         columns.SetInstanceShaderParameter("shine", new Vector3(light.Core.R, light.Core.G, light.Core.B));
 
         for (int i = 0; i < Lamps; i++) AddChild(lamps[i] = new OmniLight3D { OmniAttenuation = 1.6f, Visible = false });
-        var soot = Stage.Texture<Texture2D>("Scorch");
-        for (int i = 0; i < Scorches; i++)
-        {
-            var decal = new Decal { TextureAlbedo = soot, Visible = false, UpperFade = 0.2f, LowerFade = 0.2f, DistanceFadeEnabled = true, DistanceFadeBegin = 40f, DistanceFadeLength = 10f };
-            AddChild(decal);
-            scorches[i] = new Scorched { Decal = decal, Age = 99f };
-        }
         ArrayMesh spike = Spike();
         for (Element e = 0; e < Element.None; e++)
         {
@@ -106,37 +111,22 @@ public sealed partial class Hazards : Node3D
 
     // ---------- what others ask of it ----------
 
-    /// A sign on the ground after wait seconds, and fuse seconds later it bursts. sting may be null: only to be seen.
-    public static void Burst(Vector3 at, float radius, float wait, float fuse, Element element, Sting sting) => Burst(() => at, radius, wait, fuse, element, sting);
+    /// After wait seconds the ground begins to turn, if it does, and fuse seconds later it bursts. sting may be null: only to be seen.
+    public static void Burst(Vector3 at, float radius, float wait, float fuse, Element element, Sting sting, Notice notice = Notice.Warned) => Burst(() => at, radius, wait, fuse, element, sting, notice);
 
-    /// where: asked when the sign appears. From then on it stays there.
-    public static void Burst(Func<Vector3> where, float radius, float wait, float fuse, Element element, Sting sting) =>
-        Here.blasts.Add(new Blast { Where = where, Radius = radius, Wait = wait, Fuse = fuse, Element = element, Its = ElementLook.Of(element), Sting = sting });
+    /// where: asked after wait seconds. From then on it stays there.
+    public static void Burst(Func<Vector3> where, float radius, float wait, float fuse, Element element, Sting sting, Notice notice = Notice.Warned) =>
+        Here.blasts.Add(new Blast { Where = where, Radius = radius, Wait = wait, Fuse = fuse, Element = element, Its = ElementLook.Of(element), Sting = sting, Notice = notice });
 
-    /// Where a blow is going to come down, for this picture only. reach: how far its wave will run. share: 0 to 1, full when it lands.
-    public static void Warn(Vector3 at, float reach, Element element, float share)
-    {
-        if (Floor.Under(at, 2.5f, 12f, out float high)) at.Y = high;
-        float[] felt = Here.felt;
-        Omens.Feel(at, reach, felt, 4);
-        Omens.Show(new Omens.Mark(Omens.Kind.Sign, at, reach, ElementLook.Of(element), 0.37f).When(share, 0f), felt);
-    }
+    /// After wait seconds something runs along here, so fast, and the ground behind its front turns into what it is made of. Only to be seen.
+    public static void Run(Vector3 from, Vector3 way, float length, float half, float speed, float wait, Element element) =>
+        Here.courses.Add(new Course { From = from, Way = way, Length = length, Half = half, Speed = speed, Age = -wait, Its = ElementLook.Of(element) });
 
-    /// Where something is going to fly, for this picture only. half and bow: see Omens.Mark.Along. gone: 0 to 1, it has flown.
-    public static void Warn(Vector3 from, Vector3 way, float length, float half, float bow, Element element, float share, float gone)
-    {
-        if (Floor.Under(from, 2.5f, 12f, out float high)) from.Y = high;
-        float[] felt = Here.felt;
-        Omens.Feel(from, way, length, felt);
-        ElementLook its = ElementLook.Of(element);
-        Omens.Show(new Omens.Mark(Omens.Kind.Lane, from, length, its, 0.37f, 1f - gone).When(share, 0f).Along(way, half, bow).Fringe(its.Fringe * 0.6f), felt);
-    }
-
-    /// What a wave throws up where it runs: dust, or sparks. way: where it runs.
+    /// What a wave throws up where it runs: dust, or stones. way: where it runs.
     public static void Tear(Vector3 at, Vector3 way, in ElementLook its, bool dust)
     {
         if (dust) Here.smoke.Throw(at + Vector3.Up * 0.2f, way * Chance.Range(1.5f, 4f) + Vector3.Up * Chance.Range(0.6f, 1.6f), Chance.Range(0.3f, 0.6f), Chance.Range(0.6f, 1.3f), its.Smoke);
-        else Here.splinters.Throw(at + Vector3.Up * 0.1f, way * Chance.Range(1f, 5f) + Vector3.Up * Chance.Range(1.5f, 5f) + Chance.InSphere(), Chance.Range(0.02f, 0.05f), Chance.Range(0.3f, 0.8f), White(its.Core).Lerp(White(its.Rim), Chance.Value));
+        else Here.rubble.Throw(at + Vector3.Up * 0.05f, way * Chance.Range(1f, 4f) + Vector3.Up * Chance.Range(2f, 4.6f), Chance.Range(0.05f, 0.2f), Chance.Range(0.5f, 0.9f));
     }
 
     public static void Later(float seconds, Action what) => Here.later.Add((seconds, what));
@@ -167,6 +157,7 @@ public sealed partial class Hazards : Node3D
     {
         if (!IsInstanceValid(shared)) return;
         shared.blasts.Clear();
+        shared.courses.Clear();
         shared.later.Clear();
     }
 
@@ -206,27 +197,21 @@ public sealed partial class Hazards : Node3D
                 b.Turn = Mathx.Repeat(b.Seed * 47f, 360f);
             }
             float since = b.Age - b.Wait - b.Fuse;
-            if (since < 0f) { signs++; Announce(b, 1f + since / b.Fuse, dt); continue; }
+            if (since < 0f) { if (b.Notice == Notice.Warned) { signs++; Announce(b, 1f + since / b.Fuse, dt); } continue; }
             if (!b.Gone) { b.Gone = true; Explode(b); }
             if (!b.Settled && since < Lasts) b.Settled = b.Sting == null || !Reaches(b, out Vector3 at) || b.Sting(b.At, at);
             else b.Settled = true;
         }
         burning = signs;
-        blasts.RemoveAll(b => b.Gone && b.Age - b.Wait - b.Fuse > (b.Its.Pierces ? SpikesStay + 0.35f : Afterglow));
+        blasts.RemoveAll(b => b.Gone && b.Age - b.Wait - b.Fuse > Mathf.Max(SpikesStay + 0.35f, Omens.Lasts(Omens.Kind.Burst)));
+        foreach (Course c in courses) c.Age += dt;
+        courses.RemoveAll(c => c.Age > c.Length / c.Speed + Omens.Lasts(Omens.Kind.Path));
 
         foreach (OmniLight3D lamp in lamps)
         {
             if (!lamp.Visible) continue;
             lamp.LightEnergy *= Mathf.Exp(-9f * dt);
             if (lamp.LightEnergy < 0.15f) lamp.Visible = false;
-        }
-        for (int i = 0; i < Scorches; i++)
-        {
-            ref Scorched burnt = ref scorches[i];
-            if (burnt.Age > 14f) continue;
-            burnt.Age += dt;
-            burnt.Decal.Modulate = new Color(1f, 1f, 1f, 0.85f * Mathx.Clamp01((14f - burnt.Age) / 5f));
-            burnt.Decal.Visible = burnt.Age < 14f;
         }
         Draw();
     }
@@ -243,10 +228,10 @@ public sealed partial class Hazards : Node3D
         return to.Flat().Length() < b.Reach;
     }
 
-    /// Sparks rise out of the circle, more and more of them until it bursts. share: 0 to 1.
+    /// Sparks rise out of the ground, more and more of them until it bursts. share: 0 to 1.
     void Announce(Blast b, float share, float dt)
     {
-        // Many circles at once share what one would have alone.
+        // Many places at once share what one would have alone.
         b.Due += dt * 26f * b.Reach * b.Reach * b.Its.Embers * (0.3f + 1.7f * share * share) / Mathf.Max(1f, Mathf.Sqrt(burning * 0.5f));
         for (; b.Due >= 1f; b.Due--)
         {
@@ -270,7 +255,8 @@ public sealed partial class Hazards : Node3D
         crowd = Mathf.Max(0f, crowd - (Clock.Now - crowdAt) * 12f) + 1f;
         crowdAt = Clock.Now;
         float share = 1f / Mathf.Sqrt(crowd);
-        flash.Throw(b.At + Vector3.Up * (0.5f * r), Vector3.Zero, r * 3.2f, 0.13f, core.Lerp(rim, 0.45f) with { A = 0.75f * share });
+        bool runs = b.Notice == Notice.Running; // no row of round lights along its way: there the ground itself shows it
+        if (!runs) flash.Throw(b.At + Vector3.Up * (0.5f * r), Vector3.Zero, r * 3.2f, 0.13f, core.Lerp(rim, 0.45f) with { A = 0.75f * share });
         for (int i = Mathf.RoundToInt((burns ? 7f + 5f * r : 5f) * Mathx.Lerp(0.5f, 1f, share)); i > 0; i--)
         {
             Vector3 way = Chance.OnSphere();
@@ -304,20 +290,16 @@ public sealed partial class Hazards : Node3D
             rubble.Throw(b.At + way * (r * 0.6f) + Vector3.Up * 0.05f, way * (2.2f * r) + Vector3.Up * Chance.Range(3f, 6.5f), Chance.Range(0.05f, 0.15f) * Mathf.Sqrt(r), Chance.Range(0.8f, 1.3f));
         }
 
-        OmniLight3D lamp = lamps[nextLamp];
-        nextLamp = (nextLamp + 1) % Lamps;
-        lamp.GlobalPosition = b.At + Vector3.Up * 1.1f;
-        lamp.LightColor = core.Lerp(rim, 0.5f);
-        lamp.OmniRange = 5f + 3f * r;
-        lamp.LightEnergy = 11f * r;
-        lamp.Visible = true;
-
-        ref Scorched burnt = ref scorches[nextScorch];
-        nextScorch = (nextScorch + 1) % Scorches;
-        burnt.Age = 0f;
-        burnt.Decal.Size = new Vector3(b.Reach * 2f, 1.2f, b.Reach * 2f);
-        burnt.Decal.GlobalPosition = b.At + Vector3.Up * 0.1f;
-        burnt.Decal.Quaternion = Mathx.Yaw(b.Turn);
+        if (!runs)
+        {
+            OmniLight3D lamp = lamps[nextLamp];
+            nextLamp = (nextLamp + 1) % Lamps;
+            lamp.GlobalPosition = b.At + Vector3.Up * 1.1f;
+            lamp.LightColor = core.Lerp(rim, 0.5f);
+            lamp.OmniRange = 5f + 3f * r;
+            lamp.LightEnergy = 11f * r;
+            lamp.Visible = true;
+        }
 
         // Ten of them at once are one bang, not ten.
         if (Clock.Now - lastBang <= 0.05f) return;
@@ -341,8 +323,8 @@ public sealed partial class Hazards : Node3D
         {
             if (!b.Laid) continue;
             float since = b.Age - b.Wait - b.Fuse;
-            if (since < 0f) { Mark(b, Omens.Kind.Sign, 1f + since / b.Fuse, 0f); continue; }
-            if (since < Afterglow) Mark(b, Omens.Kind.Scar, 1f, since / Afterglow);
+            if (since < 0f) { if (b.Notice == Notice.Warned) Mark(b, Omens.Kind.Sign, 1f + since / b.Fuse); continue; }
+            if (b.Notice != Notice.Running && since < Omens.Lasts(Omens.Kind.Burst)) Mark(b, Omens.Kind.Burst, since);
             if (b.Its.Pierces) Stand(b, since);
             else if (b.Element == Element.Light && since < 0.45f) // from above
             {
@@ -352,15 +334,22 @@ public sealed partial class Hazards : Node3D
                 Pillar(b.At, across, 16f, left * left * 0.6f, 0.4f);
             }
         }
+        foreach (Course c in courses) if (c.Age > 0f) Show(c);
         if (drawn) pillars.SurfaceEnd();
         foreach (Element e in spikes.Keys) spikes[e].VisibleInstanceCount = standing[e];
     }
 
-    void Mark(Blast b, Omens.Kind kind, float share, float gone)
+    static void Mark(Blast b, Omens.Kind kind, float now) => Omens.Show(new Omens.Mark(kind, b.At, b.Reach, now, b.Its, b.Turn / 360f), b.Rim);
+
+    static void Show(Course c)
     {
-        // The flames at its edge grow with it, but nobody has to look over a wall.
-        float high = b.Its.Fringe * Mathx.Lerp(0.6f, 1f, share) * Mathf.Clamp(b.Reach / 1.5f, 0.75f, 1.6f);
-        Omens.Show(new Omens.Mark(kind, b.At, b.Reach, b.Its, b.Turn / 360f).When(share, gone).Fringe(high), b.Rim);
+        if (!c.Laid)
+        {
+            c.Laid = true;
+            if (Floor.Under(c.From, 2.5f, 12f, out float high)) c.From.Y = high;
+            Omens.Feel(c.From, c.Way, c.Length, c.Rim);
+        }
+        Omens.Show(new Omens.Mark(Omens.Kind.Path, c.From, c.Length, c.Age * c.Speed, c.Its, Mathx.Repeat(c.From.X * 0.37f + c.From.Z * 0.73f, 1f)).Running(c.Speed).Along(c.Way, c.Half), c.Rim);
     }
 
     void Stand(Blast b, float since)
@@ -428,7 +417,7 @@ public sealed partial class Hazards : Node3D
 /// Pieces of the ground. They fall back into it.
 public sealed partial class Rubble : MultiMeshInstance3D
 {
-    const int Most = 260;
+    const int Most = 420;
     struct Piece { public Vector3 At, Speed, Axis; public Quaternion Turn; public float Size, Spin, Age, Life; }
 
     readonly Piece[] pieces = new Piece[Most];
