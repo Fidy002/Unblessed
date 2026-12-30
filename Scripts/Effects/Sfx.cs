@@ -8,7 +8,8 @@ public enum Sound
 {
     Swing, HeavySwing, Hit, HeavyHit, Block, Hurt, Down, Dodge, Grab, Heal, Item, Magic, Roar, Growl, Death, Toll, Bell, Slam, Stomp,
     Kindle, Move, Confirm, Gore, Scrap, Splinter, Crumble, Blast, Draw, Loose, Stick,
-    LeatherStep, LeatherMove, LeatherLand, PlateStep, PlateMove, PlateLand
+    LeatherStep, LeatherMove, LeatherLand, PlateStep, PlateMove, PlateLand,
+    ClothStep, ClothMove, ClothLand, ChainStep, ChainMove, ChainLand
 }
 
 /// Plays a random file from res://Sounds/<Sound>. To change a sound, change the files in its folder.

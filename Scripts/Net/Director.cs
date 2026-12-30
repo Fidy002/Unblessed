@@ -111,7 +111,11 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void RingRpc(Vector3 from, Vector3 at, float force, bool calls)
     {
-        if (calls) Called = true;
+        if (calls)
+        {
+            Called = true;
+            Player.Local?.BellCalled();
+        }
         Arena.Current.Bell.Ring(from, at, force, calls);
     }
 
@@ -132,16 +136,30 @@ public sealed partial class Director : Node
     public void WarlordFell(Warlord warlord)
     {
         Rpc(MethodName.QuietRpc);
-        Rpc(MethodName.InheritRpc, (int)warlord.Nature);
+        Strength[] strengths = warlord.Genome.Strengths;
+        Rpc(MethodName.InheritRpc, warlord.Genome.Seed, warlord.Genome.Tier, Chance.Range(0, strengths.Length));
     }
 
-    /// What it was made of passes into their blades, and they are whole again.
+    /// Name of the fallen, power taken.
+    public event System.Action<string, Strength> PowerTaken;
+    /// Something new to wear, for the player on this machine.
+    public event System.Action<Item> ItemFound;
+
+    /// One of its strengths passes into them, what it was made of into their blades, and they are whole again.
+    /// Everybody finds something of his own.
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void InheritRpc(int element)
+    void InheritRpc(int seed, int tier, int which)
     {
-        if (Player.Local is not Player me) return;
-        me.GainElement((Element)element);
-        me.Rest();
+        WarlordGenome fallen = WarlordGenome.Create(seed, tier);
+        Strength power = fallen.Strengths[which];
+        if (Player.Local is Player me)
+        {
+            me.TakePower(power);
+            me.GainElement(fallen.Element);
+            me.Rest();
+            if (Stash.Mine.Find(!Session.Instance.IsAlone) is Item found) ItemFound?.Invoke(found);
+        }
+        PowerTaken?.Invoke(fallen.FullName, power);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]

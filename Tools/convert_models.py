@@ -146,6 +146,7 @@ for n in ('Sword', 'Shield'):
 for n in ('Maul', 'Cleaver', 'Spear'):
     body(f'{unity}/Art/Fiends/Koloss/{n}.fbx', f'{here}/Art/Koloss/Models/{n}.glb', n, rest=True)
 body(f'{unity}/Art/Fiends/Koloss/Koloss.fbx', f'{here}/Art/Koloss/Models/Koloss.glb', 'Koloss', rest=True)
-OUTFIT = {'Chest00', 'Arms00_L', 'Arms00_R', 'Hips04', 'Legs00_L', 'Legs00_R', 'Hood00', 'Neck00', 'Head00', 'Under'}
-body('C:/ComfyUI/teile/entwurf_waffenrock/Unblessed_mit_Waffenrock.fbx', f'{here}/Art/Hero/Models/Hero.glb', 'Hero', keep=OUTFIT)
+# Everything he can wear, see Scripts/Items/Wardrobe.cs. The game shows one piece of each kind.
+body('C:/ComfyUI/teile/entwurf_waffenrock/Unblessed_mit_Waffenrock.fbx', f'{here}/Art/Hero/Models/Hero.glb', 'Hero')
+body(f'{unity}/Art/UI/Title/Title.fbx', f'{here}/Art/Interface/Title/Title.glb', 'Title')
 json.dump(report, open(f'{here}/Tools/models{"_" + only if only else ""}.json', 'w'), indent=1)

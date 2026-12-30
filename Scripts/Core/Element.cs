@@ -19,6 +19,8 @@ public static class Elements
     public const float ByWeapon = 1f, ByArt = 1.5f, ThroughShield = 0.35f;
     /// How much a body takes before something takes hold: a player, a warlord of a man's build.
     public const float PlayerHolds = 100f, WarlordHolds = 110f;
+    /// Times what a blow fills in while there is oil on the blade.
+    public const float ByOil = 1.5f;
 
     // Fire: a share of a warlord's whole life each second, a player's health each second. It never takes the last bit.
     public const float BurnShare = 0.012f, BurnPlayer = 2.4f, RollQuenches = 2f; // seconds a roll takes off it

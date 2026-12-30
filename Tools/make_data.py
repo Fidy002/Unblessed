@@ -1,6 +1,6 @@
 """Writes the first class and its weapon. Change them in the editor afterwards; this only saved typing."""
 H = "Sword_Heavy_Combo"
-ACTIONS = "Free Light1 Light2 Light3 Charge Heavy Heavy2 ChargedHeavy GuardCounter JumpAttack DashAttack Skill Jump Fall Dodge Flask Stagger Stunned Down Defiance Ultimate Finisher Cling Climb".split()
+ACTIONS = "Free Light1 Light2 Light3 Charge Heavy Heavy2 ChargedHeavy GuardCounter JumpAttack DashAttack Skill Jump Fall Dodge Flask Stagger Stunned Down Defiance Ultimate Finisher Cling Climb Item".split()
 SWINGS = "Side Overhead Thrust Spin Back Cast".split()
 MOVES = [
     ("Light1", "Side", .2, .12, .34, 16, 1, 0, 14, "Sword_Regular_A", 0, .15, .2, .305, .8, "Sword_Regular_A_Rec"),
