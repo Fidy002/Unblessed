@@ -73,8 +73,19 @@ Heavy = true
 Art = 4
 Cuts = PackedStringArray("right")
 
+[sub_resource type="Resource" id="Resource_after"]
+script = ExtResource("1_agdwl")
+Name = "Aftershock"
+Swing = 1
+Recovery = 1.3
+Damage = 26.0
+Lunge = 0.0
+Heavy = true
+Art = 4
+Cuts = PackedStringArray("right")
+
 [resource]
 script = ExtResource("2_so0nj")
-Moves = [SubResource("Resource_popeo"), SubResource("Resource_8qgbf"), SubResource("Resource_7x8c0"), SubResource("Resource_2fa8v"), SubResource("Resource_fpocj"), SubResource("Resource_h4wsf"), SubResource("Resource_1w7sc")]
+Moves = [SubResource("Resource_popeo"), SubResource("Resource_8qgbf"), SubResource("Resource_7x8c0"), SubResource("Resource_2fa8v"), SubResource("Resource_fpocj"), SubResource("Resource_h4wsf"), SubResource("Resource_1w7sc"), SubResource("Resource_after")]
 Calm = PackedStringArray("Side Back:q Overhead:h", "Overhead:l Back:q", "Back Side:q Spin:h", "Furrow Overhead:h", "Boulder Overhead:h", "Quake Side:h", "Overhead Furrow:q Back:q", "Side:h Back:q Quake", "Boulder:h Side:q", "Furrow:l Side:q Overhead")
 Furious = PackedStringArray("Side Back:q Spin:q Overhead:l", "Furrow Side:q Quake:h", "Overhead Overhead:q Overhead:l", "Boulder Back:q Furrow Side:q")

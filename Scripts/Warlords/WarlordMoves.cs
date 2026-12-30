@@ -14,7 +14,7 @@ public enum Art : byte
     Hurl,     // the cleaver itself, out and back again
     Furrow,   // the ground bursts open, all the way to its prey
     Boulder,  // torn out of the ground and struck like a ball
-    Quake,    // wave after wave
+    Quake,    // a wave all around. For each one after the first it strikes again: Aftershock
     Javelin,  // the ghost of its spear
     Hail,     // spears out of the sky
     Crescent, // the cut goes on without the blade
@@ -70,6 +70,21 @@ public static class WarlordMoves
     {
         int cut = System.Array.FindIndex(row, b => Bursts(ArtOf(g, b.Move)));
         return cut < 0 ? row : row[..cut];
+    }
+    public const string Aftershock = "Aftershock";
+    public static bool Again(WarlordGenome g, int move) => Own(move) && Of(g).Names[move] == Aftershock;
+    /// The same row, with every blow that makes the ground quake struck once more, by the wounded twice.
+    public static Beat[] Pounding(WarlordGenome g, Beat[] row, bool enraged)
+    {
+        var all = new List<Beat>();
+        foreach (Beat beat in row)
+        {
+            all.Add(beat);
+            if (ArtOf(g, beat.Move) != Art.Quake || Again(g, beat.Move)) continue;
+            int more = System.Array.IndexOf(Of(g).Names, Aftershock, beat.Move);
+            for (int i = enraged ? 2 : 1; i > 0 && more >= 0; i--) all.Add(new Beat(more, Timing.Straight));
+        }
+        return all.ToArray();
     }
     static bool Leaps(WarlordGenome g, int move) => Of(g).Blows[move].Lunge >= 4f;
     static bool Bridges(WarlordGenome g, int move) => Leaps(g, move) || Flies(ArtOf(g, move));

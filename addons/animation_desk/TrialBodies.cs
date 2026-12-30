@@ -21,6 +21,8 @@ static partial class TrialBodies
     sealed class Plan
     {
         public string Name;
+        /// Its bones and what is seen of it come from Tools/build_dolls.py.
+        public bool Doll;
         public readonly List<(string bone, string on, Vector3 at)> Bones = new();
         public readonly List<Block> Blocks = new();
         public readonly List<PoseWriter.Limb> Limbs = new();
@@ -60,7 +62,7 @@ static partial class TrialBodies
 
     public static void Make(Node on, Action<string, Node, Figure, string> stage)
     {
-        foreach (Plan plan in new[] { Beast(), Winged(), Rider(), Armed() })
+        foreach (Plan plan in new[] { Man(), Giant(), Beast(), Winged(), Rider(), Armed() })
         {
             Node3D model = Built(plan);
             on.AddChild(model);
@@ -68,14 +70,18 @@ static partial class TrialBodies
             string scene = Art + plan.Name + ".tscn", file = $"res://Data/Bodies/{plan.Name}.tres";
             var writer = new PoseWriter(body, "Model/Skeleton3D", plan.Limbs);
             plan.Moves(plan, writer);
-            // What the engine has done to it meanwhile does not belong in the file.
-            Node3D clean = Built(plan);
-            foreach (Node node in clean.FindChildren("*", "", true, false)) node.Owner = clean;
-            DirAccess.MakeDirRecursiveAbsolute(Art);
-            var packed = new PackedScene();
-            packed.Pack(clean);
-            GD.Print("model  ", ResourceSaver.Save(packed, scene));
-            clean.Free();
+            if (plan.Doll) scene = Art + plan.Name + ".glb";
+            else
+            {
+                // What the engine has done to it meanwhile does not belong in the file.
+                Node3D clean = Built(plan);
+                foreach (Node node in clean.FindChildren("*", "", true, false)) node.Owner = clean;
+                DirAccess.MakeDirRecursiveAbsolute(Art);
+                var packed = new PackedScene();
+                packed.Pack(clean);
+                GD.Print("model  ", ResourceSaver.Save(packed, scene));
+                clean.Free();
+            }
             string moves = $"res://Data/Movesets/{plan.Name}.tres";
             DirAccess.MakeDirRecursiveAbsolute("res://Data/Movesets");
             if (!FileAccess.FileExists(moves)) GD.Print("moves  ", ResourceSaver.Save(plan.Type.Own, moves));
@@ -91,6 +97,7 @@ static partial class TrialBodies
 
     static Node3D Built(Plan plan)
     {
+        if (plan.Doll) return GD.Load<PackedScene>(Art + plan.Name + ".glb").Instantiate<Node3D>();
         var root = new Node3D { Name = plan.Name };
         var bones = new Skeleton3D { Name = "Skeleton3D" };
         root.AddChild(bones);
@@ -148,40 +155,9 @@ static partial class TrialBodies
 
     static Plan Beast()
     {
-        var p = new Plan { Name = "TrialBeast" };
-        p.Bone("pelvis", "", 0f, 1.25f, -0.6f);
-        p.Bone("spine", "pelvis", 0f, 0.05f, 0.6f);
-        p.Bone("chest", "spine", 0f, 0f, 0.6f);
-        p.Bone("neck_1", "chest", 0f, 0.1f, 0.3f);
-        p.Bone("neck_2", "neck_1", 0f, 0.3f, 0.32f);
-        p.Bone("head", "neck_2", 0f, 0.25f, 0.28f);
-        p.Bone("jaw", "head", 0f, -0.1f, 0.05f);
-        p.Bone("tail_1", "pelvis", 0f, 0.05f, -0.3f);
-        p.Bone("tail_2", "tail_1", 0f, 0f, -0.35f);
-        p.Bone("tail_3", "tail_2", 0f, 0f, -0.35f);
-        p.Both("front_*_upper", "chest", 0.27f, -0.1f, 0.05f);
-        p.Both("front_*_lower", "front_*_upper", 0f, -0.58f, 0f);
-        p.Both("front_*_foot", "front_*_lower", 0f, -0.54f, 0f);
-        p.Both("hind_*_upper", "pelvis", 0.24f, -0.05f, 0f);
-        p.Both("hind_*_lower", "hind_*_upper", 0f, -0.58f, 0f);
-        p.Both("hind_*_foot", "hind_*_lower", 0f, -0.54f, 0f);
+        var p = new Plan { Name = "TrialBeast", Doll = true };
         p.Limb("front_*_upper", "front_*_lower", "front_*_foot", 0f, 0f, -1f);
         p.Limb("hind_*_upper", "hind_*_lower", "hind_*_foot", 0f, 0f, 1f);
-        p.Box("pelvis", 0, 0, -0.3f, 0, 0.05f, 0.35f, 0.5f, 0.5f, stone);
-        p.Box("spine", 0, 0, -0.3f, 0, 0, 0.35f, 0.54f, 0.56f, stone);
-        p.Box("chest", 0, 0, -0.3f, 0, 0.05f, 0.35f, 0.62f, 0.66f, stone);
-        p.Box("neck_1", 0, 0, 0, 0, 0.3f, 0.32f, 0.34f, 0.36f, stone);
-        p.Box("neck_2", 0, 0, 0, 0, 0.25f, 0.28f, 0.28f, 0.3f, stone);
-        p.Box("head", 0, 0, -0.1f, 0, -0.02f, 0.4f, 0.26f, 0.24f, dark);
-        p.Boxes("head", 0.1f, 0.05f, 0.15f, 0.08f, 0.02f, 0.62f, 0.06f, 0.06f, bright);
-        p.Box("jaw", 0, 0, 0, 0, -0.04f, 0.3f, 0.2f, 0.07f, dark);
-        for (int i = 1; i < 4; i++) p.Box("tail_" + i, 0, 0, 0, 0, 0, -0.35f, 0.14f - 0.03f * i, 0.14f - 0.03f * i, stone);
-        foreach (string leg in new[] { "front_*", "hind_*" })
-        {
-            p.Boxes(leg + "_upper", 0, 0.05f, 0, 0, -0.58f, 0, 0.2f, 0.24f, stone);
-            p.Boxes(leg + "_lower", 0, 0, 0, 0, -0.54f, 0, 0.14f, 0.16f, stone);
-            p.Boxes(leg + "_foot", 0, -0.03f, -0.1f, 0, -0.03f, 0.2f, 0.22f, 0.1f, dark);
-        }
         BodyLeg Leg(string leg, float knee) => new() { Upper = leg + "_upper", Lower = leg + "_lower", Foot = leg + "_foot", Knee = new Vector3(0f, 0f, knee), Thick = 0.16f };
         Vector3 heel = new(0f, 0.12f, 0f), tip = new(0f, -0.03f, 0.22f);
         p.Type = new BodyType

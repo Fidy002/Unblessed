@@ -360,23 +360,26 @@ msgstr "Gliederpuppe"
 msgid "Greed"
 msgstr "Habgier"
 
-msgid "Wrath"
-msgstr "Zorn"
+msgid "Mannequin Greed"
+msgstr "Gliederpuppe Habgier"
 
-msgid "Envy"
-msgstr "Neid"
+msgid "Mannequin Wrath"
+msgstr "Gliederpuppe Zorn"
 
-msgid "Pride"
-msgstr "Hochmut"
+msgid "Mannequin Envy"
+msgstr "Gliederpuppe Neid"
 
-msgid "Gluttony"
-msgstr "Völlerei"
+msgid "Mannequin Pride"
+msgstr "Gliederpuppe Hochmut"
 
-msgid "Lust"
-msgstr "Wollust"
+msgid "Mannequin Gluttony"
+msgstr "Gliederpuppe Völlerei"
 
-msgid "Sloth"
-msgstr "Trägheit"
+msgid "Mannequin Lust"
+msgstr "Gliederpuppe Wollust"
+
+msgid "Mannequin Sloth"
+msgstr "Gliederpuppe Trägheit"
 
 msgid "Admin mode"
 msgstr "Admin-Modus"
@@ -1163,8 +1166,14 @@ msgstr "Blut"
 msgid "None"
 msgstr "nichts"
 
+msgid "Trial: human"
+msgstr "Gliederpuppe: Mensch"
+
+msgid "Trial: giant"
+msgstr "Gliederpuppe: Riese"
+
 msgid "Trial: four legs"
-msgstr "Platzhalter: vier Beine"
+msgstr "Gliederpuppe: Vierbeiner"
 
 msgid "Trial: wings"
 msgstr "Platzhalter: Flügel"

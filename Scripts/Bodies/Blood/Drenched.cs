@@ -92,7 +92,7 @@ public sealed partial class Drenched : Node3D
     /// He has something else on, and that is clean. spotless: and stays so, with all he holds.
     public void Dress(MeshInstance3D[] parts, bool spotless = false)
     {
-        Measure(); // he may have other bones now
+        Measure(); // he may have other bones now, or more of them
         clean = spotless;
         if (spotless)
         {

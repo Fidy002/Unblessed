@@ -67,7 +67,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         foreach (MeshInstance3D part in parts) part.ExtraCullMargin = 2f;
         wardrobe = new Wardrobe(figure, parts);
         wardrobe.Wear(look);
-        spotless = Wardrobe.HasFigure(look);
+        spotless = Wardrobe.Spotless(look);
         built = look;
         dye = accent * 0.95f;
 
@@ -139,7 +139,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     Wardrobe wardrobe;
     Color dye;
     string cutFor;
-    bool spotless; // he has another figure on: no blood stays on it, and what it holds is white
+    bool spotless; // he has a jointed doll on: no blood stays on it, and what it holds is white
     Look built; // the look he was given last
     static readonly Dictionary<string, CapeFit> fits = new(); // whoever wears the same pieces shares one
 
@@ -155,7 +155,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     /// Another look, at any time. What he holds is not changed here, only whether it is white.
     public void Wear(Look look)
     {
-        bool white = Wardrobe.HasFigure(look);
+        bool white = Wardrobe.Spotless(look);
         (Stature wanted, built) = (Wardrobe.StatureOf(look), look);
         bool other = white != spotless;
         spotless = white;
@@ -171,7 +171,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     void Fit()
     {
         string outline = wardrobe.Outline;
-        if (cutFor == outline) return;
+        if (cutFor == outline || wardrobe.Hangs != null) return; // the classes wear no cloak
         cutFor = outline;
         if (!fits.TryGetValue(outline, out CapeFit fit))
         {
@@ -371,6 +371,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
             lastPosition = at;
             velocity = Vector3.Zero;
             corpse.Follow();
+            wardrobe.Hangs?.Swing(Mathf.Min(dt, 0.033f), at.Y);
             Vector3 lies = chest.Position; // on a step, or beside it
             cape?.Swing(Mathf.Min(dt, 0.033f), Floor.Under(lies with { Y = at.Y }, 0.5f, 0.6f, out float under) ? under : at.Y);
             slash.Draw(dt);
@@ -399,7 +400,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         if (clinging) holds = Mathx.Repeat(holds + climbRate * dt / HoldStride(), 1f);
         if (climbed.Length() / dt > 0.3f) reach = reach.Lerp(climbed.Normalized(), Mathx.Fade(6f, dt));
         moved = moved.Flat();
-        if (moved.LengthSquared() > 4f) { moved = Vector3.Zero; cape?.Lay(); } // placed, not walked
+        if (moved.LengthSquared() > 4f) { moved = Vector3.Zero; cape?.Lay(); wardrobe.Hangs?.Lay(); } // placed, not walked
         velocity = Mathx.Lerp(velocity, moved / dt, Mathx.Fade(14f, dt));
         if (freeze > 0f) { freeze -= dt; return; }
 
@@ -525,6 +526,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
             momentum.Remember();
         }
         cape?.Swing(Mathf.Min(dt, 0.033f), ground, onWall);
+        if (!still) wardrobe.Hangs?.Swing(Mathf.Min(dt, 0.033f), ground);
     }
 
     // ---------- the end of a warlord on its knees ----------

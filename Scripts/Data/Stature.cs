@@ -1,4 +1,4 @@
-using System;
+using System.Linq;
 using Godot;
 
 namespace Unblessed;
@@ -26,6 +26,8 @@ public sealed partial class Stature : Resource
 
     public bool Round => Belly.X > 0f;
 
+    static readonly string[] Fingers = { "thumb", "index", "middle", "ring", "pinky" };
+
     /// Times what the hero has between this bone and the one above it.
     Vector3 Drawn(string bone)
     {
@@ -38,7 +40,7 @@ public sealed partial class Stature : Resource
             "lowerarm" or "hand" => Vector3.One * Arms,
             "thigh" => new Vector3(Hips, Trunk, Trunk),
             "calf" or "foot" => Vector3.One * Legs,
-            _ => Vector3.One * (stem.StartsWith("spine") ? Trunk : stem.StartsWith("ball") ? Feet : Hands)
+            _ => Vector3.One * (stem.StartsWith("spine") ? Trunk : stem.StartsWith("ball") ? Feet : Fingers.Any(stem.StartsWith) ? Hands : 1f)
         };
     }
 

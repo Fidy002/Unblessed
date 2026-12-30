@@ -1,22 +1,22 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://Art/Trials/TrialBeast.tscn" id="1_k8pno"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/Butt.tres" id="2_e5f4r"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/Fall.tres" id="3_2ctcu"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/Idle.tres" id="4_vrm2r"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/Kick.tres" id="5_dvucf"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/Leap.tres" id="6_uf8vp"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/Ram.tres" id="7_0vcyl"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/Rite.tres" id="8_e5f4r"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/Run.tres" id="8_offmr"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/Stomp.tres" id="9_t2eq0"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/Stun.tres" id="10_iexu8"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/Swipe.tres" id="11_pr2hn"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/SwipeBack.tres" id="12_regqr"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/Threat.tres" id="13_ejukd"]
-[ext_resource type="Animation" path="res://Animations/TrialBeast/Walk.tres" id="14_246h8"]
+[ext_resource type="PackedScene" path="res://Art/Trials/TrialBeast.glb" id="1_e5f4r"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Butt.tres" id="2_2ctcu"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Fall.tres" id="3_vrm2r"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Idle.tres" id="4_dvucf"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Kick.tres" id="5_uf8vp"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Leap.tres" id="6_0vcyl"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Ram.tres" id="7_offmr"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Rite.tres" id="8_t2eq0"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Run.tres" id="9_iexu8"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Stomp.tres" id="10_pr2hn"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Stun.tres" id="11_regqr"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Swipe.tres" id="12_ejukd"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/SwipeBack.tres" id="13_246h8"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Threat.tres" id="14_jgjc4"]
+[ext_resource type="Animation" path="res://Animations/TrialBeast/Walk.tres" id="15_0yigt"]
 
-[sub_resource type="Animation" id="Animation_jgjc4"]
+[sub_resource type="Animation" id="Animation_i7rk6"]
 length = 0.001
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -119,42 +119,42 @@ tracks/13/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/14/type = "position_3d"
 tracks/14/imported = false
 tracks/14/enabled = true
-tracks/14/path = NodePath("Model/Skeleton3D:tail_1")
+tracks/14/path = NodePath("Model/Skeleton3D:front_l_upper")
 tracks/14/interp = 1
 tracks/14/loop_wrap = true
-tracks/14/keys = PackedFloat32Array(0, 1, 0, 0.05, -0.3)
+tracks/14/keys = PackedFloat32Array(0, 1, 0.27, -0.1, 0.05)
 tracks/15/type = "rotation_3d"
 tracks/15/imported = false
 tracks/15/enabled = true
-tracks/15/path = NodePath("Model/Skeleton3D:tail_1")
+tracks/15/path = NodePath("Model/Skeleton3D:front_l_upper")
 tracks/15/interp = 1
 tracks/15/loop_wrap = true
 tracks/15/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/16/type = "position_3d"
 tracks/16/imported = false
 tracks/16/enabled = true
-tracks/16/path = NodePath("Model/Skeleton3D:tail_2")
+tracks/16/path = NodePath("Model/Skeleton3D:front_l_lower")
 tracks/16/interp = 1
 tracks/16/loop_wrap = true
-tracks/16/keys = PackedFloat32Array(0, 1, 0, 0, -0.35)
+tracks/16/keys = PackedFloat32Array(0, 1, 0, -0.58, 0)
 tracks/17/type = "rotation_3d"
 tracks/17/imported = false
 tracks/17/enabled = true
-tracks/17/path = NodePath("Model/Skeleton3D:tail_2")
+tracks/17/path = NodePath("Model/Skeleton3D:front_l_lower")
 tracks/17/interp = 1
 tracks/17/loop_wrap = true
 tracks/17/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/18/type = "position_3d"
 tracks/18/imported = false
 tracks/18/enabled = true
-tracks/18/path = NodePath("Model/Skeleton3D:tail_3")
+tracks/18/path = NodePath("Model/Skeleton3D:front_l_foot")
 tracks/18/interp = 1
 tracks/18/loop_wrap = true
-tracks/18/keys = PackedFloat32Array(0, 1, 0, 0, -0.35)
+tracks/18/keys = PackedFloat32Array(0, 1, 0, -0.54, 0)
 tracks/19/type = "rotation_3d"
 tracks/19/imported = false
 tracks/19/enabled = true
-tracks/19/path = NodePath("Model/Skeleton3D:tail_3")
+tracks/19/path = NodePath("Model/Skeleton3D:front_l_foot")
 tracks/19/interp = 1
 tracks/19/loop_wrap = true
 tracks/19/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
@@ -175,182 +175,182 @@ tracks/21/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/22/type = "position_3d"
 tracks/22/imported = false
 tracks/22/enabled = true
-tracks/22/path = NodePath("Model/Skeleton3D:front_l_upper")
+tracks/22/path = NodePath("Model/Skeleton3D:front_r_lower")
 tracks/22/interp = 1
 tracks/22/loop_wrap = true
-tracks/22/keys = PackedFloat32Array(0, 1, 0.27, -0.1, 0.05)
+tracks/22/keys = PackedFloat32Array(0, 1, 0, -0.58, 0)
 tracks/23/type = "rotation_3d"
 tracks/23/imported = false
 tracks/23/enabled = true
-tracks/23/path = NodePath("Model/Skeleton3D:front_l_upper")
+tracks/23/path = NodePath("Model/Skeleton3D:front_r_lower")
 tracks/23/interp = 1
 tracks/23/loop_wrap = true
 tracks/23/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/24/type = "position_3d"
 tracks/24/imported = false
 tracks/24/enabled = true
-tracks/24/path = NodePath("Model/Skeleton3D:front_r_lower")
+tracks/24/path = NodePath("Model/Skeleton3D:front_r_foot")
 tracks/24/interp = 1
 tracks/24/loop_wrap = true
-tracks/24/keys = PackedFloat32Array(0, 1, 0, -0.58, 0)
+tracks/24/keys = PackedFloat32Array(0, 1, 0, -0.54, 0)
 tracks/25/type = "rotation_3d"
 tracks/25/imported = false
 tracks/25/enabled = true
-tracks/25/path = NodePath("Model/Skeleton3D:front_r_lower")
+tracks/25/path = NodePath("Model/Skeleton3D:front_r_foot")
 tracks/25/interp = 1
 tracks/25/loop_wrap = true
 tracks/25/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/26/type = "position_3d"
 tracks/26/imported = false
 tracks/26/enabled = true
-tracks/26/path = NodePath("Model/Skeleton3D:front_l_lower")
+tracks/26/path = NodePath("Model/Skeleton3D:tail_1")
 tracks/26/interp = 1
 tracks/26/loop_wrap = true
-tracks/26/keys = PackedFloat32Array(0, 1, 0, -0.58, 0)
+tracks/26/keys = PackedFloat32Array(0, 1, 0, 0.05, -0.3)
 tracks/27/type = "rotation_3d"
 tracks/27/imported = false
 tracks/27/enabled = true
-tracks/27/path = NodePath("Model/Skeleton3D:front_l_lower")
+tracks/27/path = NodePath("Model/Skeleton3D:tail_1")
 tracks/27/interp = 1
 tracks/27/loop_wrap = true
 tracks/27/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/28/type = "position_3d"
 tracks/28/imported = false
 tracks/28/enabled = true
-tracks/28/path = NodePath("Model/Skeleton3D:front_r_foot")
+tracks/28/path = NodePath("Model/Skeleton3D:tail_2")
 tracks/28/interp = 1
 tracks/28/loop_wrap = true
-tracks/28/keys = PackedFloat32Array(0, 1, 0, -0.54, 0)
+tracks/28/keys = PackedFloat32Array(0, 1, 0, 0, -0.35)
 tracks/29/type = "rotation_3d"
 tracks/29/imported = false
 tracks/29/enabled = true
-tracks/29/path = NodePath("Model/Skeleton3D:front_r_foot")
+tracks/29/path = NodePath("Model/Skeleton3D:tail_2")
 tracks/29/interp = 1
 tracks/29/loop_wrap = true
 tracks/29/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/30/type = "position_3d"
 tracks/30/imported = false
 tracks/30/enabled = true
-tracks/30/path = NodePath("Model/Skeleton3D:front_l_foot")
+tracks/30/path = NodePath("Model/Skeleton3D:tail_3")
 tracks/30/interp = 1
 tracks/30/loop_wrap = true
-tracks/30/keys = PackedFloat32Array(0, 1, 0, -0.54, 0)
+tracks/30/keys = PackedFloat32Array(0, 1, 0, 0, -0.35)
 tracks/31/type = "rotation_3d"
 tracks/31/imported = false
 tracks/31/enabled = true
-tracks/31/path = NodePath("Model/Skeleton3D:front_l_foot")
+tracks/31/path = NodePath("Model/Skeleton3D:tail_3")
 tracks/31/interp = 1
 tracks/31/loop_wrap = true
 tracks/31/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/32/type = "position_3d"
 tracks/32/imported = false
 tracks/32/enabled = true
-tracks/32/path = NodePath("Model/Skeleton3D:hind_r_upper")
+tracks/32/path = NodePath("Model/Skeleton3D:hind_l_upper")
 tracks/32/interp = 1
 tracks/32/loop_wrap = true
-tracks/32/keys = PackedFloat32Array(0, 1, -0.24, -0.05, 0)
+tracks/32/keys = PackedFloat32Array(0, 1, 0.24, -0.05, 0)
 tracks/33/type = "rotation_3d"
 tracks/33/imported = false
 tracks/33/enabled = true
-tracks/33/path = NodePath("Model/Skeleton3D:hind_r_upper")
+tracks/33/path = NodePath("Model/Skeleton3D:hind_l_upper")
 tracks/33/interp = 1
 tracks/33/loop_wrap = true
 tracks/33/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/34/type = "position_3d"
 tracks/34/imported = false
 tracks/34/enabled = true
-tracks/34/path = NodePath("Model/Skeleton3D:hind_l_upper")
+tracks/34/path = NodePath("Model/Skeleton3D:hind_l_lower")
 tracks/34/interp = 1
 tracks/34/loop_wrap = true
-tracks/34/keys = PackedFloat32Array(0, 1, 0.24, -0.05, 0)
+tracks/34/keys = PackedFloat32Array(0, 1, 0, -0.58, 0)
 tracks/35/type = "rotation_3d"
 tracks/35/imported = false
 tracks/35/enabled = true
-tracks/35/path = NodePath("Model/Skeleton3D:hind_l_upper")
+tracks/35/path = NodePath("Model/Skeleton3D:hind_l_lower")
 tracks/35/interp = 1
 tracks/35/loop_wrap = true
 tracks/35/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/36/type = "position_3d"
 tracks/36/imported = false
 tracks/36/enabled = true
-tracks/36/path = NodePath("Model/Skeleton3D:hind_r_lower")
+tracks/36/path = NodePath("Model/Skeleton3D:hind_l_foot")
 tracks/36/interp = 1
 tracks/36/loop_wrap = true
-tracks/36/keys = PackedFloat32Array(0, 1, 0, -0.58, 0)
+tracks/36/keys = PackedFloat32Array(0, 1, 0, -0.54, 0)
 tracks/37/type = "rotation_3d"
 tracks/37/imported = false
 tracks/37/enabled = true
-tracks/37/path = NodePath("Model/Skeleton3D:hind_r_lower")
+tracks/37/path = NodePath("Model/Skeleton3D:hind_l_foot")
 tracks/37/interp = 1
 tracks/37/loop_wrap = true
 tracks/37/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/38/type = "position_3d"
 tracks/38/imported = false
 tracks/38/enabled = true
-tracks/38/path = NodePath("Model/Skeleton3D:hind_l_lower")
+tracks/38/path = NodePath("Model/Skeleton3D:hind_r_upper")
 tracks/38/interp = 1
 tracks/38/loop_wrap = true
-tracks/38/keys = PackedFloat32Array(0, 1, 0, -0.58, 0)
+tracks/38/keys = PackedFloat32Array(0, 1, -0.24, -0.05, 0)
 tracks/39/type = "rotation_3d"
 tracks/39/imported = false
 tracks/39/enabled = true
-tracks/39/path = NodePath("Model/Skeleton3D:hind_l_lower")
+tracks/39/path = NodePath("Model/Skeleton3D:hind_r_upper")
 tracks/39/interp = 1
 tracks/39/loop_wrap = true
 tracks/39/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/40/type = "position_3d"
 tracks/40/imported = false
 tracks/40/enabled = true
-tracks/40/path = NodePath("Model/Skeleton3D:hind_r_foot")
+tracks/40/path = NodePath("Model/Skeleton3D:hind_r_lower")
 tracks/40/interp = 1
 tracks/40/loop_wrap = true
-tracks/40/keys = PackedFloat32Array(0, 1, 0, -0.54, 0)
+tracks/40/keys = PackedFloat32Array(0, 1, 0, -0.58, 0)
 tracks/41/type = "rotation_3d"
 tracks/41/imported = false
 tracks/41/enabled = true
-tracks/41/path = NodePath("Model/Skeleton3D:hind_r_foot")
+tracks/41/path = NodePath("Model/Skeleton3D:hind_r_lower")
 tracks/41/interp = 1
 tracks/41/loop_wrap = true
 tracks/41/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/42/type = "position_3d"
 tracks/42/imported = false
 tracks/42/enabled = true
-tracks/42/path = NodePath("Model/Skeleton3D:hind_l_foot")
+tracks/42/path = NodePath("Model/Skeleton3D:hind_r_foot")
 tracks/42/interp = 1
 tracks/42/loop_wrap = true
 tracks/42/keys = PackedFloat32Array(0, 1, 0, -0.54, 0)
 tracks/43/type = "rotation_3d"
 tracks/43/imported = false
 tracks/43/enabled = true
-tracks/43/path = NodePath("Model/Skeleton3D:hind_l_foot")
+tracks/43/path = NodePath("Model/Skeleton3D:hind_r_foot")
 tracks/43/interp = 1
 tracks/43/loop_wrap = true
 tracks/43/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_0yigt"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_0ooxa"]
 _data = {
-&"Butt": ExtResource("2_e5f4r"),
-&"Fall": ExtResource("3_2ctcu"),
-&"Idle": ExtResource("4_vrm2r"),
-&"Kick": ExtResource("5_dvucf"),
-&"Leap": ExtResource("6_uf8vp"),
-&"RESET": SubResource("Animation_jgjc4"),
-&"Ram": ExtResource("7_0vcyl"),
-&"Rite": ExtResource("8_e5f4r"),
-&"Run": ExtResource("8_offmr"),
-&"Stomp": ExtResource("9_t2eq0"),
-&"Stun": ExtResource("10_iexu8"),
-&"Swipe": ExtResource("11_pr2hn"),
-&"SwipeBack": ExtResource("12_regqr"),
-&"Threat": ExtResource("13_ejukd"),
-&"Walk": ExtResource("14_246h8")
+&"Butt": ExtResource("2_2ctcu"),
+&"Fall": ExtResource("3_vrm2r"),
+&"Idle": ExtResource("4_dvucf"),
+&"Kick": ExtResource("5_uf8vp"),
+&"Leap": ExtResource("6_0vcyl"),
+&"RESET": SubResource("Animation_i7rk6"),
+&"Ram": ExtResource("7_offmr"),
+&"Rite": ExtResource("8_t2eq0"),
+&"Run": ExtResource("9_iexu8"),
+&"Stomp": ExtResource("10_pr2hn"),
+&"Stun": ExtResource("11_regqr"),
+&"Swipe": ExtResource("12_ejukd"),
+&"SwipeBack": ExtResource("13_246h8"),
+&"Threat": ExtResource("14_jgjc4"),
+&"Walk": ExtResource("15_0yigt")
 }
 
-[node name="TrialBeast" type="Node3D" unique_id=1854439108]
+[node name="TrialBeast" type="Node3D" unique_id=1167414378]
 
-[node name="Model" parent="." unique_id=1162640839 instance=ExtResource("1_k8pno")]
+[node name="Model" parent="." unique_id=256892994 instance=ExtResource("1_e5f4r")]
 
-[node name="Animations" type="AnimationPlayer" parent="." unique_id=2118641792]
-libraries/ = SubResource("AnimationLibrary_0yigt")
+[node name="Animations" type="AnimationPlayer" parent="." unique_id=2017352358]
+libraries/ = SubResource("AnimationLibrary_0ooxa")
 
 [editable path="Model"]
