@@ -7,9 +7,19 @@ const WORD := "--animation="
 # Where the 3D editor draws what is not part of the scene: bones and frames, and from there on the rings of each of its views.
 const GIZMOS := 26
 const VIEWS := 4
+const Handles := preload("handles.gd")
 
 var bare: Button
 var back: Button
+var bar: HBoxContainer
+var handles: Handles
+var auto := false
+var body: Skeleton3D # the one whose handles are shown
+var joints: Button # of the editor: the points on the joints
+var taken := -1 # the handle the button went down on
+var taken_at: Vector2
+var pointer: Vector2
+var said := false # a name is on the screen
 
 
 func _enter_tree() -> void:
@@ -32,6 +42,24 @@ func _enter_tree() -> void:
 	back.pressed.connect(_restore)
 	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, back)
 	EditorInterface.get_selection().selection_changed.connect(_hold_joints)
+	handles = Handles.new()
+	handles.pulled.connect(_pulled)
+	add_node_3d_gizmo_plugin(handles)
+	bar = HBoxContainer.new()
+	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
+	_switch("Rig", "Rings to turn, cubes to move, balls for elbows and knees. Pull them, or click one and use its arrows. Ctrl while pulling a cube turns it", handles.on, _show_handles)
+	_switch("Fingers", "Show handles for the fingers as well", handles.fingers, _show_fingers)
+	_switch("Hold feet", "Feet stay where they are while hips or back are moved", handles.hold_feet, func(yes: bool) -> void: handles.hold_feet = yes)
+	_switch("Hold hands", "Hands stay where they are while hips or back are moved", handles.hold_hands, func(yes: bool) -> void: handles.hold_hands = yes)
+	_switch("Both hands", "The other hand stays on the weapon and goes along with the one that is pulled", handles.both_hands, func(yes: bool) -> void: handles.both_hands = yes)
+	_switch("Auto key", "Whatever is pulled is put into the movement at once, at the moment the timeline is at", auto, func(yes: bool) -> void: auto = yes)
+	var whole := Button.new()
+	whole.theme_type_variation = &"FlatButton"
+	whole.icon = EditorInterface.get_editor_theme().get_icon(&"Key", &"EditorIcons")
+	whole.text = "Key pose (K)"
+	whole.tooltip_text = "Put the whole pose into the movement, at the moment the timeline is at"
+	whole.pressed.connect(_key_pose)
+	bar.add_child(whole)
 	EditorInterface.get_selection().selection_changed.connect(_to_skeleton)
 	scene_changed.connect(_scene_changed)
 	_scene_changed.call_deferred(EditorInterface.get_edited_scene_root())
@@ -52,21 +80,218 @@ func _exit_tree() -> void:
 	bare.queue_free()
 	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, back)
 	back.queue_free()
+	_follow(null)
+	remove_node_3d_gizmo_plugin(handles)
+	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
+	bar.queue_free()
+
+
+# ---------- handles ----------
+
+func _switch(text: String, tip: String, now: bool, does: Callable) -> Button:
+	var button := Button.new()
+	button.toggle_mode = true
+	button.theme_type_variation = &"FlatButton"
+	button.text = text
+	button.tooltip_text = tip
+	button.button_pressed = now
+	button.toggled.connect(does)
+	bar.add_child(button)
+	return button
+
+
+## Whatever moves the bones, the timeline or a hand, the handles go along.
+func _follow(now: Skeleton3D) -> void:
+	if is_instance_valid(body) and body.pose_updated.is_connected(body.update_gizmos):
+		body.pose_updated.disconnect(body.update_gizmos)
+	body = now
+	if body:
+		body.pose_updated.connect(body.update_gizmos)
+		body.update_gizmos()
+
+
+func _show_handles(yes: bool) -> void:
+	handles.on = yes
+	if not is_instance_valid(body):
+		return
+	_show_joints()
+	body.update_gizmos()
+
+
+func _show_fingers(yes: bool) -> void:
+	handles.fingers = yes
+	if is_instance_valid(body):
+		body.update_gizmos()
+
+
+func _handles(object: Object) -> bool:
+	return handles != null and handles.pulls(object)
+
+
+## A click beside the handles does not choose something else, and K puts the whole pose into the movement.
+func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
+	if not is_instance_valid(body) or not handles.on or not body in EditorInterface.get_selection().get_selected_nodes():
+		return AFTER_GUI_INPUT_PASS
+	if event is InputEventKey:
+		if event.keycode == KEY_ESCAPE and handles.held >= 0:
+			handles.let_go(body, true)
+			taken = -1
+			return AFTER_GUI_INPUT_STOP
+		if event.keycode == KEY_K and event.get_modifiers_mask() == 0:
+			if event.pressed and not event.echo:
+				_key_pose()
+			return AFTER_GUI_INPUT_STOP
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			taken = -1
+			if _on_arrows(camera, event.position):
+				return AFTER_GUI_INPUT_CUSTOM
+			taken = handles.pick(body, camera, event.position)
+			taken_at = event.position
+			_free_arrows(taken >= 0)
+			if taken < 0:
+				return AFTER_GUI_INPUT_STOP
+		else:
+			taken = -1
+			if handles.held >= 0:
+				handles.let_go(body, false)
+	elif event is InputEventMouseMotion:
+		if taken >= 0 and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			if handles.held < 0 and event.position.distance_to(taken_at) > 4.0:
+				handles.take(body, camera, taken_at, taken)
+			if handles.held >= 0:
+				handles.drag(body, event.position, event.ctrl_pressed)
+				update_overlays()
+			return AFTER_GUI_INPUT_STOP
+		var over := handles.pick(body, camera, event.position) if event.button_mask == 0 else -1
+		pointer = event.position
+		if over != handles.hovered:
+			handles.hovered = over
+			body.update_gizmos()
+		if over >= 0 or said:
+			update_overlays()
+	return AFTER_GUI_INPUT_CUSTOM
+
+
+## The arrows and rings of the editor itself, around a handle that was clicked before, go on working.
+func _on_arrows(camera: Camera3D, point: Vector2) -> bool:
+	for gizmo in body.get_gizmos():
+		if gizmo is EditorNode3DGizmo and gizmo.get_plugin() == handles:
+			for id: int in gizmo.get_subgizmo_selection():
+				var off := camera.unproject_position(body.global_transform * handles.where(body, handles.handles_of(body)[id]).origin).distance_to(point) / EditorInterface.get_editor_scale()
+				if off > 22.0 and off < 125.0 and handles.pick(body, camera, point) in [-1, id]:
+					return true
+	return false
+
+
+## The name of what is under the pointer.
+func _forward_3d_draw_over_viewport(over: Control) -> void:
+	said = is_instance_valid(body) and handles.on and handles.hovered >= 0 and handles.held < 0
+	if not said:
+		return
+	var font := over.get_theme_default_font()
+	var size := over.get_theme_default_font_size()
+	var name: String = handles.handles_of(body)[handles.hovered].name
+	var at := pointer + Vector2(18, -10)
+	var room := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
+	over.draw_rect(Rect2(at + Vector2(-6, -font.get_ascent(size) - 3), room + Vector2(12, 6)), Color(0, 0, 0, 0.7))
+	over.draw_string(font, at, name, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
+
+
+## Something was pulled: one step to undo, and with "Auto key" the keys are part of it.
+func _pulled(it: Skeleton3D, was: Array[Transform3D]) -> void:
+	var undo := get_undo_redo()
+	undo.create_action("Pull the body into a pose", UndoRedo.MERGE_DISABLE, it)
+	for bone in it.get_bone_count():
+		var now := it.get_bone_pose(bone)
+		if not now.origin.is_equal_approx(was[bone].origin):
+			undo.add_do_method(it, &"set_bone_pose_position", bone, now.origin)
+			undo.add_undo_method(it, &"set_bone_pose_position", bone, was[bone].origin)
+		if not now.basis.is_equal_approx(was[bone].basis):
+			undo.add_do_method(it, &"set_bone_pose_rotation", bone, now.basis.get_rotation_quaternion())
+			undo.add_undo_method(it, &"set_bone_pose_rotation", bone, was[bone].basis.get_rotation_quaternion())
+	if auto:
+		_add_keys(undo)
+	undo.commit_action()
+
+
+func _key_pose() -> void:
+	var undo := get_undo_redo()
+	undo.create_action("Key pose", UndoRedo.MERGE_DISABLE, body)
+	_add_keys(undo)
+	undo.commit_action()
+
+
+## All bones have their keys at the same moments, so a pose is one column on the timeline.
+func _add_keys(undo: EditorUndoRedoManager) -> void:
+	var root := EditorInterface.get_edited_scene_root()
+	var player := root.get_node_or_null("Animations") as AnimationPlayer if root else null
+	if not is_instance_valid(body) or player == null or not player.has_animation(player.assigned_animation) or player.assigned_animation == "RESET":
+		EditorInterface.get_editor_toaster().push_toast("Open a movement in the animation panel first")
+		return
+	var now := player.get_animation(player.assigned_animation)
+	var made: Animation = now.duplicate(true)
+	var moments := _moments(made)
+	var at := player.current_animation_position
+	if made.loop_mode == Animation.LOOP_LINEAR and at > made.length - 0.01:
+		at = 0.0 # its end is its beginning
+	for moment in moments:
+		if absf(moment - at) < 0.01:
+			at = moment
+	var there := root.get_path_to(body)
+	for bone in body.get_bone_count():
+		var path := NodePath("%s:%s" % [there, body.get_bone_name(bone)])
+		var rest := body.get_bone_rest(bone)
+		_key(made, path, Animation.TYPE_ROTATION_3D, at, body.get_bone_pose_rotation(bone).normalized(), rest.basis.get_rotation_quaternion(), moments)
+		_key(made, path, Animation.TYPE_POSITION_3D, at, body.get_bone_pose_position(bone), rest.origin, moments)
+	undo.add_do_method(self, &"_put", now, made)
+	undo.add_do_method(now, &"emit_changed") # so the editor knows that this file has to be saved
+	undo.add_undo_method(self, &"_put", now, now.duplicate(true))
+	undo.add_undo_method(now, &"emit_changed")
+
+
+## When the movement has its poses: the moments of the bone that has the most.
+func _moments(movement: Animation) -> Array[float]:
+	var all: Array[float] = []
+	for track in movement.get_track_count():
+		if movement.track_get_type(track) == Animation.TYPE_ROTATION_3D and movement.track_get_key_count(track) > all.size():
+			all.clear()
+			for key in movement.track_get_key_count(track):
+				all.append(movement.track_get_key_time(track, key))
+	return all
+
+
+## A bone that has kept still so far gets the same keys as all others, once it moves.
+func _key(movement: Animation, path: NodePath, type: Animation.TrackType, at: float, value: Variant, rest: Variant, moments: Array[float]) -> void:
+	var track := movement.find_track(path, type)
+	var still: Variant = rest
+	if track >= 0 and movement.track_get_key_count(track) > 0:
+		still = movement.track_get_key_value(track, 0)
+	if track < 0 or movement.track_get_key_count(track) < 2:
+		if value.is_equal_approx(still) or value is Quaternion and value.angle_to(still) < 0.002 or value is Vector3 and value.distance_to(still) < 0.0005:
+			return
+		if track < 0:
+			track = movement.add_track(type)
+			movement.track_set_path(track, path)
+			movement.track_set_interpolation_type(track, Animation.INTERPOLATION_CUBIC)
+			movement.track_set_interpolation_loop_wrap(track, movement.loop_mode == Animation.LOOP_LINEAR)
+		for moment in moments:
+			movement.track_insert_key(track, moment, still)
+	if value is Quaternion:
+		var before := movement.track_find_key(track, at, Animation.FIND_MODE_NEAREST)
+		if before >= 0 and value.dot(movement.track_get_key_value(track, before)) < 0.0:
+			value = -value
+	movement.track_insert_key(track, at, value)
 
 
 # ---------- the skeleton ----------
 
-## The one the movements of this scene move. Null: this is no scene of the desk.
-static func body_of(root: Node) -> Skeleton3D:
-	if root == null or not root.scene_file_path.begins_with("res://Scenes/Animation/") or not root.has_node("Animations") or not root.has_node("Model"):
-		return null
-	var found := root.get_node("Model").find_children("*", "Skeleton3D", true, false)
-	return found[0] if found else null
-
-
 ## However such a scene was opened: its movements are in the animation panel and its joints can be turned at once.
 func _scene_changed(root: Node) -> void:
-	if body_of(root) == null:
+	handles.forget()
+	bar.visible = Handles.body_of(root) != null
+	_follow(Handles.body_of(root))
+	if body == null:
 		return
 	for i in 3: # until the editor has chosen again what was chosen last time
 		await get_tree().process_frame
@@ -81,24 +306,31 @@ func _scene_changed(root: Node) -> void:
 ## What there is to choose around the skeleton has nothing to work on. The skeleton is meant; the panel keeps the movement.
 func _to_skeleton() -> void:
 	var root := EditorInterface.get_edited_scene_root()
-	var body := body_of(root)
 	var chosen := EditorInterface.get_selection().get_selected_nodes()
-	if body and chosen.size() == 1 and (chosen[0] == root.get_node("Animations") or chosen[0].is_ancestor_of(body)):
+	if is_instance_valid(body) and chosen.size() == 1 and (chosen[0] == root.get_node("Animations") or chosen[0].is_ancestor_of(body)):
 		_show_joints.call_deferred()
 
 
 ## Bones and joints are only drawn, and can only be turned, while the skeleton is chosen and the button for its joints is down.
+## With the rig it is there instead of the points on the joints.
 func _show_joints() -> void:
-	var body := body_of(EditorInterface.get_edited_scene_root())
-	if body == null:
+	if not is_instance_valid(body):
 		return
 	EditorInterface.edit_node(body)
 	await get_tree().process_frame
 	for menu: MenuButton in EditorInterface.get_base_control().find_children("*", "MenuButton", true, false):
 		if menu.text == "Skeleton3D" and menu.is_visible_in_tree():
-			var joints := menu.get_parent().get_child(menu.get_index() + 1) as Button
-			if joints and joints.toggle_mode:
-				joints.button_pressed = true
+			joints = menu.get_parent().get_child(menu.get_index() + 1) as Button
+	_free_arrows(false)
+	_put_joints()
+
+
+## While the button for the joints is down the editor shows no arrows, neither at the feet of the skeleton nor at a handle.
+## So it is up only as long as a handle is chosen.
+func _free_arrows(yes: bool) -> void:
+	if is_instance_valid(joints) and joints.toggle_mode and joints.button_pressed == yes:
+		joints.button_pressed = not yes
+		_put_joints.call_deferred()
 
 
 ## Only the movement that is open changes, and only once the scene is saved does its file.
@@ -115,7 +347,9 @@ func _restore() -> void:
 	var undo := get_undo_redo()
 	undo.create_action("Original of %s" % player.assigned_animation, UndoRedo.MERGE_DISABLE, now)
 	undo.add_do_method(self, &"_put", now, ResourceLoader.load(file, "", ResourceLoader.CACHE_MODE_IGNORE))
+	undo.add_do_method(now, &"emit_changed") # so the editor knows that this file has to be saved
 	undo.add_undo_method(self, &"_put", now, now.duplicate(true))
+	undo.add_undo_method(now, &"emit_changed")
 	undo.commit_action()
 
 
@@ -145,7 +379,9 @@ func _strip(on: bool) -> void:
 
 ## Whenever a skeleton is selected the editor makes the points on its joints anew.
 func _hold_joints() -> void:
-	if bare.button_pressed:
+	if is_instance_valid(body):
+		body.update_gizmos()
+	if bare.button_pressed or is_instance_valid(body):
 		_put_joints.call_deferred()
 
 
@@ -157,7 +393,7 @@ func _put_joints() -> void:
 	for skeleton in root.find_children("*", "Skeleton3D", true, false):
 		for child in skeleton.get_children(true):
 			if child is MeshInstance3D and child.owner == null:
-				child.layers = 1 << GIZMOS
+				child.layers = 0 if skeleton == body and handles.on else 1 << GIZMOS
 
 
 func _open(what: String) -> void:

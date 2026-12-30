@@ -30,7 +30,14 @@ Every movement is a file in `Animations`, made on the very body that plays it, a
 
 `Godot --editor --path . -- --animation=Hero/Walk`
 
-This opens `Scenes/Animation/Hero.tscn` with that movement in the animation panel. Opening one of these scenes by hand does as well: choose the movement in the panel, bones and joints are there. Click a joint of the skeleton, turn it, press the key button, save. The eye at the end of the bar, or G, shows the body without bones and rings.
+This opens `Scenes/Animation/Hero.tscn` with that movement in the animation panel. Opening one of these scenes by hand does as well: choose the movement in the panel, bones and joints are there. The body has a rig to take hold of, blue on its left, red on its right:
+
+- Pull a cube to move a hand, a foot or the hips; arms and legs follow. With Ctrl it is turned instead.
+- Pull a ring to turn that part, a ball to say where elbow or knee point, the green ball to aim the weapon, the ring on the ground to move the whole body.
+- Click one to get the arrows and rings of the editor for exact work.
+- K puts the whole pose into the movement as ordinary keys, `Auto key` does so by itself. Ctrl+Z takes it back. Then save.
+
+`Hold feet` and `Hold hands` keep them in place while hips or back are moved, `Both hands` takes the other hand along with the weapon, `Fingers` shows those too, `Rig` hides it all for the plain joints. The eye at the end of the bar, or G, shows the body alone.
 
 | Folder | What is in there |
 | --- | --- |
