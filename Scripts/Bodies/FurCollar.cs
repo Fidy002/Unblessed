@@ -42,6 +42,12 @@ public sealed partial class FurCollar : MeshInstance3D
 
     /// Where its skin is right now, as the cape sees it.
     public Vector3[] Places => skin;
+    public Vector3[] Normals => normals;
+    /// Blood in its hairs. Null: it never gets any.
+    public BloodCoat Soaked { get; set; }
+    /// Its own material.
+    public ShaderMaterial Look { get { if (!owned) (owned, MaterialOverride) = (true, (Material)MaterialOverride.Duplicate()); return (ShaderMaterial)MaterialOverride; } }
+    bool owned;
 
     /// He has something else on.
     public void Grow(Figure on, FurFit measured)
@@ -66,11 +72,12 @@ public sealed partial class FurCollar : MeshInstance3D
         }
         bend = Mathx.Clamp(bend, 0.7f);
 
-        // Three rows of a picture: where every root is, which way its skin looks, which way it is combed.
+        // Three rows of a picture: where every root is, which way its skin looks and how much blood is there, which way it is combed.
+        bool wet = Soaked is { Wet: true };
         for (int i = 0; i < Count; i++)
         {
             Put(i, roots[i].At, roots[i].Hair);
-            Put(Count + i, roots[i].Normal, 0f);
+            Put(Count + i, roots[i].Normal, wet ? Soaked.Left(i) : 0f);
             Put(2 * Count + i, roots[i].Comb, 0f);
         }
         Buffer.BlockCopy(told, 0, bytes, 0, bytes.Length);
@@ -78,15 +85,14 @@ public sealed partial class FurCollar : MeshInstance3D
         {
             picture = Image.CreateFromData(Count, 3, false, Image.Format.Rgbaf, bytes);
             table = ImageTexture.CreateFromImage(picture);
-            MaterialOverride = (Material)MaterialOverride.Duplicate();
-            ((ShaderMaterial)MaterialOverride).SetShaderParameter("roots", table);
+            Look.SetShaderParameter("roots", table);
         }
         else
         {
             picture.SetData(Count, 3, false, Image.Format.Rgbaf, bytes);
             table.Update(picture);
         }
-        ((ShaderMaterial)MaterialOverride).SetShaderParameter("bend", bend);
+        Look.SetShaderParameter("bend", bend);
     }
 
     static int Beside(int i, int by) => i / Around * Around + (i % Around + by + Around) % Around;
