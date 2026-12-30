@@ -149,7 +149,7 @@ bring('Art/Props/ChainLink.glb', [])
 
 
 def glb(path, mesh, names):
-    """One mesh, one surface for each material. Godot's X is Unity's mirrored, and that turns the triangles the way glTF wants them."""
+    """One mesh, one surface for each material. Godot's X is Unity's mirrored, which would leave every triangle inside out: so its corners change places too."""
     blob, views, access, parts = b'', [], [], []
     def put(a, kind, target, **more):
         nonlocal blob
@@ -161,7 +161,7 @@ def glb(path, mesh, names):
     mirror = np.array([-1, 1, 1], np.float32)
     for k, sub in enumerate(mesh['subs']):
         if not len(sub): continue
-        used, index = np.unique(sub, return_inverse=True)
+        used, index = np.unique(sub.reshape(-1, 3)[:, [0, 2, 1]], return_inverse=True)
         p = (mesh['points'][used] * mirror).astype(np.float32)
         a = dict(POSITION=put(p, 'VEC3', 34962, min=p.min(0).tolist(), max=p.max(0).tolist()), NORMAL=put((mesh['normals'][used] * mirror).astype(np.float32), 'VEC3', 34962))
         if mesh['uvs'] is not None: a['TEXCOORD_0'] = put((mesh['uvs'][used][:, :2] * [1, -1] + [0, 1]).astype(np.float32), 'VEC2', 34962)
