@@ -72,8 +72,9 @@ func _open(what: String) -> void:
 	var files := EditorInterface.get_resource_filesystem()
 	while files.is_scanning() or files.get_filesystem() == null:
 		await get_tree().process_frame
-	if "res://Scenes/Animation/%s.tscn" % kind in EditorInterface.get_open_scenes():
+	if Engine.has_meta(&"animation_desk"):
 		return # it was only switched off and on again
+	Engine.set_meta(&"animation_desk", true)
 	await get_tree().create_timer(1.0).timeout # until the editor has opened what was open last time
 	EditorInterface.open_scene_from_path("res://Scenes/Animation/%s.tscn" % kind)
 	await get_tree().process_frame
