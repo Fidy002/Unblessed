@@ -38,15 +38,16 @@ public sealed class Wilderness
         around = new Wild[plan.Arenas.Length];
         int first = rng.Range(0, 3);
         for (int i = 0; i < around.Length; i++) around[i] = (Wild)((first + i) % 3);
+        if (around.Length % 3 == 1) around[^1] = (Wild)((first + 1) % 3); // the last one lies beside the first again
 
         // The largest first, while there is room.
-        Terraces(4, Wild.Terraces);
-        Pits(5, Wild.Sinks);
-        Needles(15, Wild.Needles);
-        Terraces(1, Wild.Needles);
-        Needles(3, Wild.Sinks);
-        Pits(1, Wild.Terraces);
-        Outcrops(16);
+        Terraces(8, Wild.Terraces);
+        Pits(9, Wild.Sinks);
+        Needles(28, Wild.Needles);
+        Terraces(2, Wild.Needles);
+        Needles(6, Wild.Sinks);
+        Pits(2, Wild.Terraces);
+        Outcrops(30);
     }
 
     // ---------- questions ----------
@@ -118,11 +119,11 @@ public sealed class Wilderness
     /// Two or three steps, each of them no higher than one breath carries him.
     void Terraces(int count, Wild where)
     {
-        for (int tries = 0; tries < 900 && count > 0; tries++)
+        for (int tries = 0; tries < 1800 && count > 0; tries++)
         {
             Vector2 at = Anywhere();
             // The longer it takes, the smaller it may be.
-            float radius = rng.Range(22f, Mathx.Lerp(31f, 23f, tries / 700f));
+            float radius = rng.Range(22f, Mathx.Lerp(31f, 23f, tries / 1400f));
             if (At(at) != where || !Room(at, radius * 1.22f, 12f)) continue;
             count--;
             Cliff table = Raise(at, radius, rng.Range(9.5f, 12f));
@@ -137,10 +138,10 @@ public sealed class Wilderness
 
     void Pits(int count, Wild where)
     {
-        for (int tries = 0; tries < 700 && count > 0; tries++)
+        for (int tries = 0; tries < 1400 && count > 0; tries++)
         {
             Vector2 at = Anywhere();
-            float radius = rng.Range(13f, Mathx.Lerp(20f, 14f, tries / 500f));
+            float radius = rng.Range(13f, Mathx.Lerp(20f, 14f, tries / 1000f));
             if (At(at) != where || !Room(at, radius * 1.22f + Cliff.Cap, 14f)) continue;
             count--;
             Cliff pit = Raise(at, radius, -rng.Range(8f, 11f), true);
@@ -152,7 +153,7 @@ public sealed class Wilderness
     void Needles(int count, Wild where)
     {
         var mine = new List<Cliff>();
-        for (int tries = 0; tries < 2500 && mine.Count < count; tries++)
+        for (int tries = 0; tries < 5000 && mine.Count < count; tries++)
         {
             // In flocks, so that one can be reached from the other.
             bool joins = mine.Count > 0 && rng.Chance(0.75f);
@@ -188,7 +189,7 @@ public sealed class Wilderness
     /// Low ones, all over the land.
     void Outcrops(int count)
     {
-        for (int tries = 0; tries < 900 && count > 0; tries++)
+        for (int tries = 0; tries < 1800 && count > 0; tries++)
         {
             Vector2 at = Anywhere();
             float radius = rng.Range(6.5f, 11.5f);
