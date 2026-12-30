@@ -212,19 +212,4 @@ for k, (x, z) in enumerate(((9.45, 0), (-9.45, 0), (0, 9.45), (0, -9.45))):
     f.node(f'CandleGlow{k + 1}', 'OmniLight3D', 'Candles', transform=f'Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {x}, 1.84, {z})', light_color=color(1, .62, .3), light_energy=14., omni_range=12., omni_attenuation=2., script=f.use('Scripts/Arena/FireLight.cs', 'Script'))
 f.scene('Scenes/Arenas/FortressRuin.tscn')
 
-# ---------- the hour of the day ----------
-
-f = File()
-sky = f.make('ShaderMaterial', shader=f.use('Art/Shaders/dawn_sky.gdshader', 'Shader'))
-env = f.make('Environment', background_mode=2, sky=f.make('Sky', sky_material=sky, radiance_size=3, process_mode=2), ambient_light_source=3, reflected_light_source=2, tonemap_mode=3, tonemap_exposure=1.27, tonemap_white=6.,
-             ssao_enabled=True, ssao_radius=1.2, ssao_intensity=2.2, ssao_power=1.4, glow_enabled=True, glow_intensity=.55, glow_strength=1., glow_bloom=0., glow_blend_mode=1, glow_hdr_threshold=1.1,
-             fog_enabled=True, fog_mode=1, fog_light_color=color(.21, .155, .16), fog_density=1., fog_sky_affect=0., fog_depth_curve=1., fog_depth_begin=25., fog_depth_end=230., adjustment_enabled=True, adjustment_contrast=1.1, adjustment_saturation=.94)
-f.node('Dawn', 'Node3D')
-f.node('Sky', 'WorldEnvironment', '.', environment=env)
-d = (.9239, -.2924, -.2475)
-z = tuple(-v for v in d)
-x = (z[2], 0, -z[0]); n = math.hypot(*x); x = tuple(v / n for v in x)
-y = (z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0])
-f.node('Sun', 'DirectionalLight3D', '.', transform='Transform3D(' + ', '.join(num(v) for r in range(3) for v in (x[r], y[r], z[r])) + ', 0, 30, 0)', light_color=color(1, .62, .4), light_energy=4.6, light_angular_distance=.5, shadow_enabled=True, shadow_opacity=.94, shadow_blur=1.2, directional_shadow_mode=2, directional_shadow_split_1=.123, directional_shadow_split_2=.293, directional_shadow_split_3=.536, directional_shadow_blend_splits=True, directional_shadow_max_distance=95.)
-f.scene('Scenes/Arenas/Dawn.tscn')
 print(len(where), 'materials,', len(kinds), 'modules,', len(layout['items']), 'stones')
