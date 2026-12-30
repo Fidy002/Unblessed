@@ -28,6 +28,7 @@ public sealed partial class Player : CharacterBody3D
     const float KickVelocity = 8.4f; // metres per second: a little higher than from the ground
     const float KickFrom = 4f, GrabFrom = 2f; // he rises no faster than this when he kicks again, or takes hold: a jump is not cut short
     const float WallReach = 0.5f, WallGap = 0.08f, High = 1.9f; // how far he can grab, how close he then hangs, how tall he is
+    const float HandsAt = 1.6f; // how high above his feet there must be stone for him to climb on
     const float LockFrom = 45f, LockTo = 55f, StepUp = 0.45f;
     public const float Wide = 0.35f;
 
@@ -72,6 +73,7 @@ public sealed partial class Player : CharacterBody3D
     bool Mine => Peer == Multiplayer.GetUniqueId();
 
     HeroRig rig;
+    Drenched blood;
     Aura aura;
     int ailing; // see Ailments.Mask
     readonly bool[] elements = new bool[Elements.Count]; // those he has taken from warlords
@@ -116,6 +118,7 @@ public sealed partial class Player : CharacterBody3D
     {
         rig = GetNode<HeroRig>("Rig");
         rig.Build(Class, Accent, GlobalPosition, Yaw, Mine ? Wardrobe.Dress(Stash.Mine.AllWorn) : default);
+        blood = rig.Bleeds();
         armour = rig.Voice(Mine);
         armour.Dress(Wardrobe.Worn(default));
         AddChild(aura = new Aura());
@@ -362,7 +365,7 @@ public sealed partial class Player : CharacterBody3D
         {
             Vector3 at = victim.Weak;
             victim.Flinch(GlobalPosition, at, true, Vector3.Up - Ahead);
-            Blood.Burst(at, (Vector3.Up - Ahead * 0.6f) * 2.4f, 1.5f);
+            Rpc(MethodName.GushRpc, at, (Vector3.Up - Ahead * 0.6f) * 2.4f);
             Sfx.Play(Sound.Gore, at, 0.8f);
             Auras.Burst(Blade, at, Vector3.Up - Ahead, 1.2f);
             victim.Struck.Freeze(0.12f);
@@ -427,7 +430,7 @@ public sealed partial class Player : CharacterBody3D
     static readonly PhysicsShapeQueryParameters3D room = new() { Shape = new CapsuleShape3D { Radius = Wide * 0.9f, Height = High - 0.12f }, CollisionMask = Floor.Layer };
 
     /// Where he looks for room on a ledge: metres behind its edge, and to the side, past a merlon or the end of a wall.
-    static readonly (float depth, float aside)[] Holds = { (0.55f, 0f), (0.4f, 0f), (0.55f, 0.4f), (0.55f, -0.4f), (0.4f, 0.4f), (0.4f, -0.4f) };
+    static readonly (float depth, float aside)[] Holds = { (0.55f, 0f), (0.4f, 0f), (0.55f, 0.4f), (0.55f, -0.4f), (0.4f, 0.4f), (0.4f, -0.4f), (0.55f, 0.8f), (0.55f, -0.8f), (0.4f, 0.8f), (0.4f, -0.8f), (1.2f, 0f) };
 
     /// A top to that wall which he can reach, and with room to stand on. rush: metres per second he rises, or falls.
     /// pushes: he is steered onto it, so he may as well fly over the edge if he rises that high by himself.
@@ -439,6 +442,7 @@ public sealed partial class Player : CharacterBody3D
         {
             Vector3 above = wall + into * depth + along * aside;
             above.Y = here.Y + LedgeMax;
+            if (Floor.Ray(here + Vector3.Up * LedgeMax, above, out _)) continue; // not through a wall that goes on
             if (!Floor.Ray(above, above + Vector3.Down * (LedgeMax - LedgeMin), out Vector3 top, out Vector3 flat, out _) || flat.Y < 0.8f) continue;
             room.Transform = new Transform3D(Basis.Identity, top + Vector3.Up * (High * 0.5f + 0.06f));
             if (GetWorld3D().DirectSpaceState.IntersectShape(room, 1).Count > 0) continue;
@@ -509,8 +513,8 @@ public sealed partial class Player : CharacterBody3D
         if (stick.LengthSquared() < 0.04f) stick = Vector2.Zero;
         float rise = stick.Y, side = stick.X * climbSide;
         if (rise > 0.4f && TryLedge(wall, normal, climbPace.Y, true)) return;
-        // His hands need stone to go to.
-        if (rise > 0f && !Grip(at + Vector3.Up * 1.9f, into, WallReach + 0.2f, out _, out _)) rise = 0f;
+        // His hands need stone to go to. A little less than he can reach: the top may still rise behind its edge.
+        if (rise > 0f && !Grip(at + Vector3.Up * HandsAt, into, WallReach + 0.2f, out _, out _)) rise = 0f;
         if (side != 0f && !Grip(at + Vector3.Up * 1.3f + right * (0.45f * Mathf.Sign(side)), into, WallReach + 0.2f, out _, out _)) side = 0f;
 
         climbPace = climbPace.MoveToward(new Vector2(side * ShimmySpeed, rise * ClimbSpeed), ClimbEase * dt);
@@ -1201,6 +1205,26 @@ public sealed partial class Player : CharacterBody3D
         Auras.Burst((Element)element, at, away, heavy ? 0.8f : 0.5f);
     }
 
+    /// He tears his blade out of a warlord.
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void GushRpc(Vector3 at, Vector3 push) => Blood.Burst(at, push, 1.5f);
+
+    const float GutFrom = 1.6f, GutChance = 0.5f; // times the size of a man: only what is larger has guts that long
+
+    /// Next to him something has been torn to pieces. size: how much larger than a man it was. Now and then a piece of its gut stays on
+    /// him, never two at once. His own machine rolls for it, the others are told.
+    public void Gutted(Vector3 at, float size)
+    {
+        if (!Mine || IsDown || blood.Hangs || size < GutFrom || (at - GlobalPosition).Flat().Length() > 1.5f * size + 1.5f || Chance.Value > GutChance) return;
+        Rpc(MethodName.GutRpc, Chance.Range(0, (int)BowelPlace.Neck + 1), Chance.Range(0, int.MaxValue));
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void GutRpc(int place, int seed) => blood.Hang((BowelPlace)place, seed);
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void WashRpc() => blood.Wash();
+
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void FellRpc(Vector3 push, bool cut) => rig.Fall(push, cut);
 
@@ -1254,6 +1278,7 @@ public sealed partial class Player : CharacterBody3D
         Place(at, yaw);
         Grasp(false);
         BeginRun(true);
+        Rpc(MethodName.WashRpc);
         Begin(PlayerAction.Free);
     }
 }

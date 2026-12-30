@@ -18,7 +18,7 @@ public sealed partial class ClipBaker : Node3D
     public override void _Ready()
     {
         string[] args = OS.GetCmdlineUserArgs();
-        try { Bake(args[0], args.Skip(1).ToArray()); }
+        try { if (args[0] == "Few") Few(args[1], args[2..]); else Bake(args[0], args.Skip(1).ToArray()); }
         catch (Exception e) { GD.PrintErr(e); }
         GetTree().Quit();
     }
