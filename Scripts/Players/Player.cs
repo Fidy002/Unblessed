@@ -320,16 +320,18 @@ public sealed partial class Player : CharacterBody3D
     {
         get
         {
-            Warlord w = Warlord.Near(GlobalPosition);
-            if (w is not { IsOpen: true }) return null;
-            return (GlobalPosition - w.Weak).Flat().Length() < FinishFrom && Mathx.Angle(w.Ahead, (GlobalPosition - w.GlobalPosition).Flat()) < 65f ? w : null;
+            foreach (Foe foe in Foe.All)
+                if (foe is Warlord { IsOpen: true } w && (GlobalPosition - w.Weak).Flat().Length() < FinishFrom && Mathx.Angle(w.Ahead, (GlobalPosition - w.GlobalPosition).Flat()) < 65f) return w;
+            return null;
         }
     }
 
     /// Every machine sees the blade go into the one that kneels in front of him.
     System.Func<Vector3> WoundOfVictim()
     {
-        Warlord whose = Warlord.Near(GlobalPosition);
+        Warlord whose = null;
+        foreach (Foe foe in Foe.All)
+            if (foe is Warlord { IsAlive: true, IsStunned: true } w && (whose == null || GlobalPosition.DistanceSquaredTo(w.Weak) < GlobalPosition.DistanceSquaredTo(whose.Weak))) whose = w;
         Vector3 last = GlobalPosition + Ahead * Type.StandOff + Vector3.Up;
         return () => whose != null && IsInstanceValid(whose) && whose.IsAlive ? last = whose.Weak : last;
     }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
@@ -12,8 +13,9 @@ public sealed partial class Hud : Control
 
     public static Hud Instance { get; private set; }
 
-    float health = 1f, foe = 1f, dying, dyingPace, dark, rite; // health, foe: the pale part of the bars, that follows
+    float health = 1f, dying, dyingPace, dark, rite; // health: the pale part of the bar, that follows
     Warlord boss;
+    readonly List<(Warlord who, float pale)> bars = new(); // his bar, and those of whoever fights beside him
     Foe marked;
     Spot markedSpot;
     float markAge;
@@ -72,9 +74,9 @@ public sealed partial class Hud : Control
         Warlord now = Warlord.Current is { IsAlive: true } w && (Me == null || Me.GlobalPosition.DistanceTo(w.GlobalPosition) < BossSeen) ? w : null;
         if (now != boss)
         {
+            bool known = bars.Exists(b => b.who == now);
             boss = now;
-            foe = 1f;
-            if (boss != null && boss.JustRoused) entrance.Of(boss);
+            if (boss != null && boss.JustRoused && !known) entrance.Of(boss);
         }
         entrance.Play();
         Hold(Title.Open && Session.Instance.IsAlone || Entrance.Still);
@@ -88,7 +90,7 @@ public sealed partial class Hud : Control
             health = Behind(health, Me.Health / Me.Class.Health, dt);
             TickIcons(Me);
         }
-        if (boss != null) foe = Behind(foe, boss.Health / boss.MaxHealth, dt);
+        TickBars(dt);
         dying = Mathx.Damp(dying, Me != null && Clear ? Rim(Me.Health / Me.Class.Health) : 0f, ref dyingPace, 0.25f, real);
         dark = Mathf.MoveToward(dark, Me is { IsDown: true } ? 0.45f : 0f, real * 0.6f);
         TickMark(dt);
@@ -112,7 +114,7 @@ public sealed partial class Hud : Control
             if (Me != null) DrawPlayer(Me);
             if (markSeen) DrawMark();
             DrawSight();
-            if (boss != null) DrawBoss();
+            DrawBosses();
             // The only hint: without it nobody would know how to go on.
             if (Director.Instance.CanRiseAgain) this.Words($"[{Glyphs.Event}]  Rise again", new Rect2(0f, Size.Y - 241f, Size.X, 50f), 26, Palette.Bone, HorizontalAlignment.Center);
             DrawBanner();
@@ -219,15 +221,31 @@ public sealed partial class Hud : Control
     /// It calls something out of the ground: its name stands over its bar for as long as this is called.
     public void Chants(string name) => (riteName, rite) = (name, Mathf.Min(1f, rite + Clock.Delta * 5f));
 
-    void DrawBoss()
+    /// Everyone keeps his place for as long as he lives.
+    void TickBars(float dt)
     {
-        const float wide = 980f;
+        bars.RemoveAll(b => boss == null || !IsInstanceValid(b.who) || !b.who.IsAlive || b.who != boss && !b.who.With(boss));
+        if (boss != null)
+            foreach (Foe foe in Foe.All)
+                if (foe is Warlord { IsAlive: true, Awake: true } w && (w == boss || w.With(boss)) && bars.Count < 3 && !bars.Exists(b => b.who == w)) bars.Add((w, 1f));
+        for (int i = 0; i < bars.Count; i++) bars[i] = (bars[i].who, Behind(bars[i].pale, bars[i].who.Health / bars[i].who.MaxHealth, dt));
+    }
+
+    void DrawBosses()
+    {
+        if (bars.Count == 0) return;
+        const float wide = 980f, each = 74f;
         float left = (Size.X - wide) * 0.5f;
-        this.Words(boss.Genome.FullName, new Rect2(left, Size.Y - 162f, wide, 40f), 30, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Bottom);
-        Bar(new Vector2(left - 3f, Size.Y - 122f), wide, 16f, boss.Health / boss.MaxHealth, Palette.Blood, foe);
-        Stun(new Vector2(left - 3f, Size.Y - 96f), wide, boss.Dazed, boss.IsStunned);
+        for (int i = 0; i < bars.Count; i++)
+        {
+            (Warlord who, float pale) = bars[i];
+            float low = Size.Y - i * each;
+            this.Words(who.Genome.FullName, new Rect2(left, low - 162f, wide, 40f), 30, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Bottom);
+            Bar(new Vector2(left - 3f, low - 122f), wide, 16f, who.Health / who.MaxHealth, Palette.Blood, pale);
+            Stun(new Vector2(left - 3f, low - 96f), wide, who.Dazed, who.IsStunned);
+        }
         rite = Mathf.MoveToward(rite, 0f, Clock.Delta * 2.5f);
-        this.Words(riteName, new Rect2(left, Size.Y - 212f, wide, 44f), 34, Palette.Ember.Dim(rite), HorizontalAlignment.Center, VerticalAlignment.Bottom, Paint.Italic);
+        this.Words(riteName, new Rect2(left, Size.Y - 212f - each * Mathf.Max(0, bars.Count - 1), wide, 44f), 34, Palette.Ember.Dim(rite), HorizontalAlignment.Center, VerticalAlignment.Bottom, Paint.Italic);
     }
 
     // ---------- words across the screen ----------

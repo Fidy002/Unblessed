@@ -13,6 +13,8 @@ public class Breed
 
     /// It is the last one of a run and stays the only one of its kind.
     public virtual bool Crowned => false;
+    /// Who guards the bell together with it. Null: nobody. Both have to fall.
+    public virtual Kind? Partner => null;
     /// It holds one of the weapons. Others strike with what has grown on them.
     public virtual bool Armed => true;
 

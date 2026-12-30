@@ -38,6 +38,11 @@ public sealed partial class Warlord : Foe
     /// The guardian of this arena is just rising.
     public static bool Rouses(int arena) => all.Exists(w => w.home == arena && w.guards && w.IsAlive && w.JustRoused);
 
+    /// The two fight side by side: at the same bell, or called to the same place for practice.
+    public bool With(Warlord other) => other != this && other.home == home && other.guards == guards;
+    /// Whoever stands by it and is still alive. Null: it is alone.
+    public Warlord Partner => all.Find(w => With(w) && w.IsAlive);
+
     /// It is after somebody, or has been. A guardian waits at its bell until somebody comes.
     public bool Awake { get; private set; } = true;
     public bool JustRoused => Awake && Clock.Now - roused < IntroTime;
@@ -161,7 +166,7 @@ public sealed partial class Warlord : Foe
         base._ExitTree();
         all.Remove(this);
         Drop();
-        if (Awake) Hazards.Clear();
+        if (Awake && !all.Exists(w => w.Awake && w.IsAlive)) Hazards.Clear();
     }
 
     public override void _Ready()
@@ -218,6 +223,7 @@ public sealed partial class Warlord : Foe
         prey = null;
         Rpc(MethodName.RiseRpc, Director.Instance.Felled, Mathf.Max(1, Player.All.Count), true);
         Director.Instance.GuardianRises();
+        foreach (Warlord w in all) if (With(w) && w.mind == Mind.Wait) w.Rise();
     }
 
     /// felled: how many have been slain before it. The later it is roused, the harder it is. now: false if it has long been fighting.
@@ -528,7 +534,8 @@ public sealed partial class Warlord : Foe
                     Turn(Pillars.Around(GlobalPosition, toward, distance, Radius), turn, dt);
                     // Across the wide arena it comes running.
                     velocity = Ahead * (Genome.MoveSpeed * Mathx.Lerp(1f, 1.8f, Mathx.Inverse(13f, 24f, distance)));
-                    if (outOfReach > 1.2f && distance < 14f && !Rooted) StartLeap(prey.GlobalPosition);
+                    if (Yields) { if (distance < Rig.Reach + 5f) StepAside(); }
+                    else if (outOfReach > 1.2f && distance < 14f && !Rooted) StartLeap(prey.GlobalPosition);
                     else if (riteIn <= 0f && distance < 22f && Health < MaxHealth * 0.8f) StartRite();
                     else if (above > 1.2f) { if (distance < 2f) velocity = Vector3.Zero; }
                     else if (distance < Rig.Reach * 0.75f + 1.1f || distance < 24f && (mindTime > eager || Drinks())) StartAttack(distance);
@@ -539,7 +546,7 @@ public sealed partial class Warlord : Foe
                     Vector3 side = Mathx.Cross(Vector3.Up, toward) * circleSide;
                     bool scared = Genome.Weakness == Weakness.Craven && Health < MaxHealth * 0.3f;
                     velocity = (side * 0.6f - toward * (scared ? 0.9f : distance < Rig.Reach * 0.4f ? 0.45f : 0f)) * Genome.MoveSpeed;
-                    if (mindTime >= circleFor * (scared ? 2f : 1f) || Drinks()) Enter(Mind.Approach);
+                    if (!Yields && (mindTime >= circleFor * (scared ? 2f : 1f) || Drinks())) Enter(Mind.Approach);
                     break;
 
                 case Mind.Attack:
@@ -584,6 +591,7 @@ public sealed partial class Warlord : Foe
         if (Chilled && mind is Mind.Approach or Mind.Circle) velocity *= Elements.Slow;
         if (Rooted) velocity = pace = pacePush = shove = Vector3.Zero; // it still strikes at whoever comes near
         if (reel > 0f && mind is (Mind.Approach or Mind.Circle)) velocity = Vector3.Zero;
+        if (mind is not Mind.Stunned && !Rooted) velocity += Apart();
         if (flying) return;
         fall = IsOnFloor() ? -2f : fall - 25f * dt;
         // So much weight neither starts nor stops at once. Only a lunge sets its own speed.
@@ -592,6 +600,39 @@ public sealed partial class Warlord : Foe
         Velocity = pace + shove + Vector3.Up * fall;
         MoveAndSlide();
         if (Charges && mindTime > current.Windup && mindTime < current.Windup + current.Active * 0.85f && IsOnWall() && GetRealVelocity().Flat().Length() < 0.4f * pace.Length()) Crash();
+    }
+
+    // ---------- two of them ----------
+
+    /// Host. Another one is just striking at the same prey: this one bides its time. It may draw back while the other recovers.
+    bool Yields => prey != null && all.Exists(w => w != this && w.IsAlive && w.prey == prey && w.Strikes);
+    bool Strikes => mind == Mind.Attack && (beat + 1 < row.Length || mindTime < current.Windup + current.Active) || mind == Mind.Leap && mindTime < current.Windup + current.Active;
+
+    /// Around its prey, away from whoever stands by it, so that they end up on either side.
+    void StepAside()
+    {
+        circleSide = Chance.Value < 0.5f ? -1f : 1f;
+        if (Partner is Warlord other && prey != null)
+        {
+            Vector3 side = Mathx.Cross(Vector3.Up, (prey.GlobalPosition - GlobalPosition).Flat().Normalized());
+            circleSide = side.Dot(GlobalPosition - other.GlobalPosition) >= 0f ? 1f : -1f;
+        }
+        Enter(Mind.Circle);
+    }
+
+    /// They do not stand in each other.
+    Vector3 Apart()
+    {
+        Vector3 push = Vector3.Zero;
+        foreach (Warlord w in all)
+        {
+            if (w == this || !w.IsAlive) continue;
+            Vector3 off = (GlobalPosition - w.GlobalPosition).Flat();
+            float away = off.Length(), least = Radius + w.Radius + 1f;
+            if (away >= least) continue;
+            push += (away > 0.01f ? off / away : Mathx.Way(GetInstanceId() < w.GetInstanceId() ? 0f : 180f)) * Mathf.Min((least - away) * 5f, 12f);
+        }
+        return push;
     }
 
     // ---------- running ----------
@@ -641,8 +682,7 @@ public sealed partial class Warlord : Foe
         {
             prey = ChoosePrey();
             circleFor = Chance.Range(1f, 2.2f) * (Enraged ? 0.6f : 1f) / (Chilled ? Elements.Slow : 1f);
-            circleSide = Chance.Value < 0.5f ? -1f : 1f;
-            Enter(Mind.Circle);
+            StepAside();
         }
         return Vector3.Zero;
     }
@@ -792,6 +832,7 @@ public sealed partial class Warlord : Foe
             if (p.IsDown || !Within(p)) continue;
             // Mostly the nearest, with enough doubt that nobody can hold its attention forever.
             float score = p.GlobalPosition.DistanceTo(GlobalPosition) + Chance.Range(0f, 5f);
+            if (all.Exists(w => w != this && w.IsAlive && w.prey == p)) score += 12f; // two of them rather take one each
             if (score >= bestScore) continue;
             bestScore = score;
             best = p;
