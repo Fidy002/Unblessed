@@ -2,15 +2,15 @@
 
 [ext_resource type="Script" path="res://Scripts/Arena/Ban.cs" id="1"]
 [ext_resource type="Shader" path="res://Art/Shaders/ban.gdshader" id="2"]
-[ext_resource type="Texture2D" path="res://Art/Effects/OmenRunes.png" id="3"]
+[ext_resource type="Texture2D" path="res://Art/Effects/BanVerse.png" id="3"]
 [ext_resource type="Texture2D" path="res://Art/Effects/OmenPattern.png" id="4"]
 
 [sub_resource type="ShaderMaterial" id="Look"]
 shader = ExtResource("2")
-shader_parameter/runes = ExtResource("3")
+shader_parameter/verse = ExtResource("3")
 shader_parameter/pattern = ExtResource("4")
 shader_parameter/wide = 92.0
-shader_parameter/rune = 6.0
+shader_parameter/letters = 9.0
 shader_parameter/apart = 15.0
 shader_parameter/seam = 1.2
 shader_parameter/parted = true

@@ -1,14 +1,14 @@
-// The shell of a ban: a skin of light one can see through, with bands of runes that turn against each other. See Ban.cs.
+// The shell of a ban: a skin of light one can see through, with bands of writing that turn against each other. See Ban.cs.
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
-uniform sampler2D runes : filter_linear_mipmap, repeat_enable;
+uniform sampler2D verse : filter_linear_mipmap, repeat_enable; // one line of it, see Tools/write_ban.py
 uniform sampler2D pattern : filter_linear_mipmap, repeat_enable; // distance to the next crack, distance to the next vein, noise
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec3 colour : source_color = vec3(0.42, 0.34, 1.0);
 uniform float strength = 1.6;
 uniform float wide = 5.4;   // metres, its radius
-uniform float rune = 1.1;   // metres, the height of one
+uniform float letters = 1.6; // metres, how tall the line is
 uniform float apart = 3.0;  // metres from one band to the next
 uniform float seam = 0.5;   // metres it glows where it meets something
 uniform float gone = 0.0;   // 0: it holds, 1: nothing is left
@@ -29,13 +29,15 @@ void fragment() {
 	float turn = atan(-at.x, at.z), round_ = TAU * wide; // as Mathx.Way counts it
 	float flat_ = clamp(length(at.xz) / wide, 0.0, 1.0);
 
-	// One band of runes above the other, every second one the other way round. Never cut by a seam.
-	float band = floor(at.y / apart), up = (at.y - band * apart) / rune;
-	float often = max(1.0, round(round_ / (rune * 16.0)));
-	float around = turn / TAU * often + TIME * 0.6 / round_ * often * (mod(band, 2.0) < 0.5 ? 1.0 : -1.0) + band * 0.37;
+	// One line above the other, every second one turning the other way. Whole verses only, so that it closes.
+	float band = floor(at.y / apart), up = (at.y - band * apart) / letters;
+	vec2 page = vec2(textureSize(verse, 0));
+	float long_ = letters * page.x / page.y, often = max(1.0, round(round_ / long_));
+	// Counted against the turn: to be read from outside. The far wall would show it from behind, so there is none on it.
+	float around = -turn / TAU * often + TIME * 0.6 / round_ * often * (mod(band, 2.0) < 0.5 ? 1.0 : -1.0) + band * 0.37;
 	vec2 wx = dFdx(vec2(at.x, at.z)), wy = dFdy(vec2(at.x, at.z));
-	float grain = max(length(wx), length(wy)) / (rune * 16.0) * 2048.0; // the seam behind it must not show in the mipmaps
-	float sign_ = up > 0.0 && up < 1.0 ? textureLod(runes, vec2(around, 1.0 - up), max(0.0, log2(grain))).r : 0.0;
+	float grain = max(length(wx), length(wy)) / long_ * page.x; // the seam behind it must not show in the mipmaps
+	float sign_ = FRONT_FACING && up > 0.0 && up < 1.0 ? textureLod(verse, vec2(around, 1.0 - up), max(0.0, log2(grain))).r : 0.0;
 	sign_ *= smoothstep(0.35, 0.8, flat_);
 
 	vec2 skin = vec2(turn / TAU * max(1.0, round(round_ / (apart * 1.6))), at.y / (apart * 1.6));
