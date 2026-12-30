@@ -132,6 +132,13 @@ Heel = Vector3(0, 0.12, 0)
 Tip = Vector3(0, -0.1, -0.1)
 Thick = 0.14
 
+[sub_resource type="Resource" id="Resource_maw01"]
+script = ExtResource("2_f6at1")
+Name = "maw"
+Bone = "head"
+Kind = 1
+Heel = Vector3(0, -0.08, 0.28)
+
 [sub_resource type="Resource" id="Resource_xlrri"]
 script = ExtResource("3_p3nvd")
 Upper = "front_r_upper"
@@ -177,7 +184,7 @@ Front = 1.15
 Reach = 1.75
 Spine = PackedStringArray("spine", "chest", "neck_1")
 Legs = [SubResource("Resource_xlrri"), SubResource("Resource_lpi5p"), SubResource("Resource_54q5d"), SubResource("Resource_xege5")]
-Grips = [SubResource("Resource_bbp3x"), SubResource("Resource_iotew"), SubResource("Resource_sl3vg"), SubResource("Resource_r47ov"), SubResource("Resource_ep7kb")]
+Grips = [SubResource("Resource_bbp3x"), SubResource("Resource_iotew"), SubResource("Resource_sl3vg"), SubResource("Resource_r47ov"), SubResource("Resource_ep7kb"), SubResource("Resource_maw01")]
 Flesh = [SubResource("Resource_tob4d"), SubResource("Resource_38mf8"), SubResource("Resource_8aw6c"), SubResource("Resource_s5w1q"), SubResource("Resource_qf2mj"), SubResource("Resource_bht4u"), SubResource("Resource_h45oq"), SubResource("Resource_d310d"), SubResource("Resource_13h3q"), SubResource("Resource_07cb4"), SubResource("Resource_q56hq"), SubResource("Resource_5vs7c")]
 WeakBone = "head"
 Weak = Vector3(0, -0.1, 0.15)

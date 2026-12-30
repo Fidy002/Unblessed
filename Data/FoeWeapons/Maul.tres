@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/WeaponType.cs" id="type"]
+[ext_resource type="PackedScene" path="res://Art/Arms/Held/Maul.tscn" id="steel"]
+
+[resource]
+script = ExtResource("type")
+Title = "Maul"
+Model = ExtResource("steel")
+Hands = 2
+Heel = 0.25
+Tip = 1.46
+Thickness = 0.17
+Pitch = 0.75
+Blunt = true

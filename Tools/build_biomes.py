@@ -1,5 +1,5 @@
 """Makes what the biomes are made of (see Scripts/World/Biome.cs): the pictures of their ground, their rock, and what stands on it.
-python build_biomes.py [pictures] [materials] [sound] [models]   (needs numpy, scipy and Pillow; without a word all of it)"""
+python build_biomes.py [pictures] [ashes] [materials] [sound] [models]   (needs numpy, scipy and Pillow; without a word all of it)"""
 import json, os, struct, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -126,7 +126,60 @@ if wants('pictures'):
         grey = (grey - gaussian_filter(grey, 60, mode='wrap')) / grey.std()
         Image.fromarray((np.clip(np.array([.80, .78, .75]) * (1 + np.clip(grey, -2.5, 2.5)[..., None] * .085), 0, 1) * 255 + .5).astype(np.uint8)).save(f'{here}/{OUT}Textures/{to}_Color.jpg', quality=93)
 
-def bring(name, normal):
+if wants('pictures') or wants('ashes'):
+    # What lies in the ash land, each by itself; ground.gdshader lays them out. All three are quiet by themselves: what sets them apart is what they are made of, not dark and light.
+    photo = lambda p, size: np.asarray(Image.open(f'{here}/{p}').convert('RGB').resize((size, size), Image.LANCZOS), np.float32) / 255
+    def even(grey, wide):
+        """Only what is fine in a photo: its large blotches are what one sees repeating."""
+        g = grey - gaussian_filter(grey, wide, mode='wrap')
+        return np.clip(g / g.std(), -3, 3)
+    # Fine ash: the wind has drawn it out into low waves.
+    y, x = np.mgrid[:N, :N] / N
+    fine, soft = clouds(40, 60, 500, .5), clouds(41, 3, 26, 1.3)
+    wave = .5 + .5 * np.sin(2 * np.pi * (15 * y + 4 * x) + (clouds(42, 2, 7) - .5) * 22)
+    wave = wave ** 1.4 * smooth(.35, .7, clouds(43, 2, 7))
+    ground('AshFine', np.array([.272, .272, .28]) * (1 + (soft - .5) * .10 + (wave - .3) * .02 + (fine - .5) * .26)[..., None], wave * .28 + soft * .5 + fine * .16, 5)
+    small, N = N, 2048
+    # Crust: earth that has baked and crumbled, torn here and there.
+    grey = photo('Art/Ruins/Textures/Mud_Color.jpg', N).mean(-1)
+    crumbs = even(grey, 50)
+    d, which = cells(44, 60)
+    tear = np.exp(-(d / 5) ** 2) * smooth(.42, .62, clouds(45, 2, 9))
+    plate = np.random.default_rng(46).uniform(-.05, .05, 60)[which]
+    tone = 1 + crumbs * .13 + gaussian_filter(plate, 5, mode='wrap') - tear * .4
+    h = np.clip(.62 + gaussian_filter(crumbs, 1.2, mode='wrap') * .11 - tear * .5, 0, 1)
+    ground('AshCrust', np.array([.222, .208, .203]) * tone[..., None], h, 5)
+    # Scree: broken stones, the large ones first, the small ones in between.
+    rng = np.random.default_rng(47)
+    slate = even(photo('Art/Land/Textures/Cliff_Color.jpg', N).mean(-1), 60)
+    h, tone = clouds(48, 20, 400, .8) * .05 + np.clip(crumbs, -2, 2) * .012, .62 + crumbs * .07
+    warm = np.zeros((N, N))
+    for count, low, high in ((34, 70, 125), (190, 34, 70), (1100, 15, 34), (5200, 6, 15)):
+        for _ in range(count):
+            r, cx, cy = rng.uniform(low, high), rng.integers(N), rng.integers(N)
+            e = int(r * 1.35) + 2
+            py, px = np.mgrid[-e:e + 1, -e:e + 1].astype(np.float32)
+            turn = np.sort(rng.random(rng.integers(5, 9))) * 2 * np.pi + rng.random()
+            turn = np.concatenate([turn, rng.random() * 6.283 + np.arange(3) * 2.094])  # so that none is open to one side
+            away = r * rng.uniform(.62, 1., len(turn))
+            inside = np.min([w - px * np.cos(t) - py * np.sin(t) for t, w in zip(turn, away)], 0)
+            lean = (px * rng.normal() + py * rng.normal()) * .10
+            rows, cols = (cy + np.arange(-e, e + 1)) % N, (cx + np.arange(-e, e + 1)) % N
+            at = np.ix_(rows, cols)
+            grain = slate[np.ix_((rows + rng.integers(N)) % N, (cols + rng.integers(N)) % N)]
+            top = (np.minimum(inside, r * .3) * 1.1 + r * .28 + lean + grain * min(r * .02, 1.2)) / 150
+            over = (inside > 0) & (top > h[at])
+            h[at] = np.where(over, top, h[at])
+            tone[at] = np.where(over, rng.uniform(.86, 1.14) + grain * .08, tone[at])
+            warm[at] = np.where(over, rng.normal() * .02, warm[at])
+    shade = np.clip((gaussian_filter(h, 14, mode='wrap') - h) * 3.2, 0, .5)  # in the gaps
+    ground('AshScree', np.array([.29, .287, .292]) * (tone * (1 - shade))[..., None] * (1 + warm[..., None] * np.array([1, .2, -1])), h, 14)
+    # How the ground differs over many metres, for all biomes: which part of a picture is shown, light and dark, what lies where, warm and cold.
+    N = 256
+    Image.fromarray((np.stack([clouds(50, 2, 5, 1.), clouds(51, 2, 24), clouds(52, 2, 30), clouds(53, 2, 9)], -1) * 255 + .5).astype(np.uint8), 'RGBA').save(f'{here}/{OUT}Textures/Vary.png')
+    N = small
+
+def bring(name, normal, compress=2):
     if os.path.exists(f'{here}/{OUT}Textures/{name}.import'): return
     write(f'{OUT}Textures/{name}.import', f'''[remap]
 
@@ -139,7 +192,7 @@ source_file="res://{OUT}Textures/{name}"
 
 [params]
 
-compress/mode=2
+compress/mode={compress}
 compress/normal_map={1 if normal else 2}
 mipmaps/generate=true
 detect_3d/compress_to=0
@@ -153,14 +206,16 @@ CLIFF = dict(Rye=(1.35, 1.02, .74), Forest=(.78, .7, .56), Heath=(1.12, .93, .86
 BARK = dict(Rye=(.62, .54, .46), Forest=(.36, .35, .33), Heath=(.6, .58, .58), Salt=(1.5, 1.52, 1.55), Ash=(.14, .13, .135), Snow=(.42, .42, .45), Shore=(1.25, 1.2, 1.12))
 if wants('materials'):
     for n in ('Forest', 'Heath', 'Salt', 'Ash', 'Snow', 'Shore'): bring(n + '_Color.png', False); bring(n + '_Normal.png', True)
+    for n in ('AshFine', 'AshCrust', 'AshScree'): bring(n + '_Color.png', False); bring(n + '_Normal.png', True)
     bring('Sea.png', False)
+    bring('Vary.png', False, 0)  # as it is: blocks would show in something this wide
     for n in ('RockPale', 'CliffPale'): bring(n + '_Color.jpg', False)
     f = File()
     tex = lambda p: f.use(p, 'Texture2D')
     G, R = 'Art/Grass/Turf_', 'Art/Ruins/Textures/Mud_'
     f.resource('Art/Land/Ground.tres', 'ShaderMaterial', shader=f.use('Art/Shaders/ground.gdshader', 'Shader'), **{f'shader_parameter/{k}': tex(p) for k, p in dict(
         heath_colour=G + 'Color.jpg', heath_normal=G + 'Normal.jpg', heath_orm=G + 'ORM.png', mud_colour=R + 'Color.jpg', mud_normal=R + 'Normal.jpg', mud_orm=R + 'ORM.png',
-        **{f'{short}_{what.lower() if what == "Normal" else "colour"}': f'{OUT}Textures/{name}_{what}.png' for short, name in dict(forest='Forest', moor='Heath', salt='Salt', ash='Ash', snow='Snow', shore='Shore').items() for what in ('Color', 'Normal')}).items()})
+        **{f'{short}_{what.lower() if what == "Normal" else "colour"}': f'{OUT}Textures/{name}_{what}.png' for short, name in dict(forest='Forest', moor='Heath', salt='Salt', ash='AshFine', crust='AshCrust', scree='AshScree', snow='Snow', shore='Shore').items() for what in ('Color', 'Normal')}, vary=OUT + 'Textures/Vary.png').items()})
     f = File()
     f.resource('Art/Land/Sea.tres', 'ShaderMaterial', render_priority=-10, shader=f.use('Art/Shaders/sea.gdshader', 'Shader'), **{'shader_parameter/foam': f.use(OUT + 'Textures/Sea.png', 'Texture2D')})
     for n in NAMES:

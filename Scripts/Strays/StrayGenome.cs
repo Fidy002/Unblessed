@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Godot;
 
 namespace Unblessed;
@@ -7,7 +9,17 @@ namespace Unblessed;
 public enum StrayKind : byte { Croucher, Wolf, Pilgrim, Sexton }
 
 /// Everything a stray can do to somebody. Which of them it knows: StrayGenome.Acts.
-public enum StrayAct : byte { Leap, Slam, Charge, Snap, Dart, Stab }
+/// From Armed on: what it has learnt to do with the weapon it carries, see StrayGenome.Learnt.
+public enum StrayAct : byte { Leap, Slam, Charge, Snap, Dart, Stab, Armed = 16 }
+
+/// One blow out of a moveset, as a stray does it. Most: how far off it begins with it, seen once it holds the weapon.
+public sealed class StrayBlow
+{
+    public Stroke Stroke;
+    public AttackDef Def;
+    public bool Shoots;
+    public float Least, Most;
+}
 
 /// What makes one stray that stray. As with the warlords only a few numbers travel over the network.
 public sealed class StrayGenome
@@ -25,6 +37,12 @@ public sealed class StrayGenome
     /// The back of a wolf carries candles.
     public bool Crested;
 
+    /// What it has picked up somewhere: in its hand if it walks upright, else between its teeth. Null: nothing.
+    public Weapon? Weapon;
+    public StrayBlow[] Learnt = Array.Empty<StrayBlow>();
+    /// Its jaws hold it.
+    public bool Bites => Weapon != null && Kind != StrayKind.Sexton;
+
     /// Some crouchers rear up and bring both fists down where they stand, all others throw themselves at you.
     public bool Slams;
     /// Metres a croucher can throw itself.
@@ -37,7 +55,7 @@ public sealed class StrayGenome
     /// How high it is on its way through the air. Short leaps are flat, or it would sail over heads.
     public static float Arc(float far, float air) => 4f * Mathf.Min(0.13f * far, 0.8f) * air * (1f - air);
 
-    public static StrayGenome Create(int seed, int tier, StrayKind kind = StrayKind.Croucher)
+    public static StrayGenome Create(int seed, int tier, StrayKind kind = StrayKind.Croucher, Weapon? holds = null)
     {
         var rng = new Rng(seed);
         var g = new StrayGenome
@@ -81,7 +99,40 @@ public sealed class StrayGenome
         g.MaxHealth = health * g.Size * g.Bulk * (1f + 0.3f * WarlordGenome.Climb(tier));
         g.Speed = speed / g.Size * own;
         g.DamageScale = g.Size * (1f + 0.15f * WarlordGenome.Climb(tier));
+        // One in three has found a weapon. No jaws can draw a bow.
+        if (holds is Weapon given) g.Take(given);
+        else if (rng.Chance(0.34f)) g.Take((Weapon)rng.Range(0, Armoury(kind)));
         return g;
+    }
+
+    /// So many of the weapons, from the first one on, are something for this kind.
+    public static int Armoury(StrayKind kind) => kind == StrayKind.Sexton ? 7 : 5;
+
+    static readonly Dictionary<(StrayKind, Weapon), School> schools = new();
+
+    /// It fights with this from now on, with whatever of its moveset takes nothing but the weapon itself.
+    void Take(Weapon weapon)
+    {
+        Weapon = weapon;
+        if (!schools.TryGetValue((Kind, weapon), out School school))
+        {
+            string set = Bites ? Arming.Maw(weapon) : weapon.ToString();
+            schools[(Kind, weapon)] = school = new School(Kind.ToString(), (set + "/", Moveset.Called(set), Arming.Shoots(weapon) ? "both" : null, null));
+        }
+        var known = new List<StrayBlow>();
+        for (int i = 0; i < school.Blows.Length; i++)
+        {
+            AttackDef b = school.Blows[i];
+            bool shoots = Arming.Shoots(weapon) && school.Arts[i] == Art.Javelin;
+            // Of two blades it has only the right one.
+            if (!shoots && school.Arts[i] != Art.None || Array.Exists(school.Strokes[i].Cuts, c => c.What.Length > 0 && Array.IndexOf(c.What, "right") < 0)) continue;
+            known.Add(new StrayBlow
+            {
+                Stroke = school.Strokes[i], Shoots = shoots, Least = shoots ? 3.5f : 0f, Most = shoots ? 17f : 1.8f * Size,
+                Def = new AttackDef(b.Swing, Mathf.Max(0.8f, b.Windup * 1.35f), b.Active * 1.2f, b.Recovery * 1.3f, b.Damage * 0.45f * DamageScale, shoots ? 0f : Mathf.Min(b.Lunge * 0.7f, 4.5f), b.Heavy)
+            });
+        }
+        Learnt = known.ToArray();
     }
 
     // ---------- what it does to people ----------
@@ -97,8 +148,11 @@ public sealed class StrayGenome
 
     public AttackDef Attack => Blow(Acts[0]);
 
+    /// Null: it is one of its own.
+    public StrayBlow Of(StrayAct act) => act >= StrayAct.Armed ? Learnt[act - StrayAct.Armed] : null;
+
     /// The warning is long, because there are several of them.
-    public AttackDef Blow(StrayAct act) => act switch
+    public AttackDef Blow(StrayAct act) => Of(act) is StrayBlow learnt ? learnt.Def : act switch
     {
         StrayAct.Slam => new AttackDef(Swing.Overhead, 0.72f, 0.18f, 0.85f, 15f * DamageScale, 1.1f),
         StrayAct.Charge => new AttackDef(Swing.Thrust, 0.85f, 0.75f, 0.7f, 14f * DamageScale, 7.8f),
@@ -109,7 +163,7 @@ public sealed class StrayGenome
     };
 
     /// From how near to how far off it begins with it, in metres.
-    public (float least, float most) Reach(StrayAct act) => act switch
+    public (float least, float most) Reach(StrayAct act) => Of(act) is StrayBlow learnt ? (learnt.Least, learnt.Most) : act switch
     {
         StrayAct.Slam => (0f, SlamReach),
         StrayAct.Charge => (3.2f, 6.9f),
@@ -122,7 +176,7 @@ public sealed class StrayGenome
     /// How much higher somebody may stand.
     public static float Climbs(StrayAct act) => act switch { StrayAct.Leap => 3.2f, StrayAct.Stab => 1.4f, StrayAct.Dart => 0.6f, _ => 1f };
     /// It cuts rather than bruises.
-    public static bool Cuts(StrayAct act) => act is StrayAct.Slam or StrayAct.Charge or StrayAct.Snap or StrayAct.Stab;
+    public bool Cuts(StrayAct act) => act >= StrayAct.Armed ? Arming.Cuts(Weapon.Value) : act is StrayAct.Slam or StrayAct.Charge or StrayAct.Snap or StrayAct.Stab;
 }
 
 /// Who sits around a fire, and what all of them have grown over with. The host draws it from the seed of the land.

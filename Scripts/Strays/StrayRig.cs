@@ -192,6 +192,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         Skeleton3D puppet = StrayPuppet.Make(skeleton, shape, stance);
         AddChild(puppet);
         moves = new StrayMoves(g.Kind, puppet, stance.upright);
+        Hold();
         pelvis = bones["pelvis"];
         chest = bones["chest"];
         neck = bones["neck"];
@@ -361,7 +362,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
     {
         act = which;
         attack = g.Blow(act);
-        moves.Begin(act);
+        moves.Begin(act, g.Of(act)?.Stroke);
         attacking = true;
         time = 0f;
     }
@@ -479,6 +480,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
     void Pose()
     {
         GlobalTransform = new Transform3D(new Basis(facing).Scaled(Vector3.One * size), frameAt);
+        Bear();
         foreach (Bone b in bones.Values)
         {
             skeleton.SetBonePosePosition(b.Index, b.At);
@@ -770,6 +772,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
 
     void Sweep(float dt)
     {
+        if (Strike(dt)) return;
         Edge edge;
         float thickness = 0.17f;
         if (g.Kind == StrayKind.Croucher) edge = new Edge(limbs[1].tip, limbs[0].tip);

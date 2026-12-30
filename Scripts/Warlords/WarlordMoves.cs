@@ -20,7 +20,8 @@ public enum Art : byte
     Crescent, // the cut goes on without the blade
     Sown,     // rings of fire around it
     Charge,   // itself, with all its weight, right through whoever stands in its way
-    Rite      // what only this one can do
+    Rite,     // what only this one can do
+    Fan       // three arrows side by side
 }
 
 /// One blow of a row.
@@ -61,7 +62,7 @@ public static class WarlordMoves
     public static float BearingOf(WarlordGenome g, int move) => Own(move) ? Of(g).Bearings[move] : 0f;
 
     /// Good for whoever is out of reach: it comes flying itself, or something else does.
-    public static bool Flies(Art art) => art is Art.Hurl or Art.Furrow or Art.Boulder or Art.Javelin or Art.Hail or Art.Crescent or Art.Charge;
+    public static bool Flies(Art art) => art is Art.Hurl or Art.Furrow or Art.Boulder or Art.Javelin or Art.Fan or Art.Hail or Art.Crescent or Art.Charge;
     /// The ground bursts in many places. No row has two of these one right after the other.
     static bool Bursts(Art art) => art is Art.Furrow or Art.Boulder or Art.Quake or Art.Hail or Art.Sown;
     /// What is left of a row before the ground would burst.

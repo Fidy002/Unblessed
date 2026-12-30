@@ -6,16 +6,27 @@
 [ext_resource type="PackedScene" path="res://Art/Arms/Models/Maul.glb" id="4_u8thq"]
 [ext_resource type="PackedScene" path="res://Art/Arms/Models/Spear.glb" id="5_m3nfv"]
 [ext_resource type="PackedScene" path="res://Art/Arms/Models/Blade.glb" id="6_88hgl"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Morningstar.glb" id="7_1yfjg"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Cleaver/Back.tres" id="7_b717n"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Bow.glb" id="8_dugly"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Cleaver/Hurl.tres" id="8_uk3ja"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Crossbow.glb" id="9_bd6bi"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Cleaver/Leap.tres" id="9_veje0"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Bow/Bash.tres" id="10_dq7ge"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Cleaver/Lunge.tres" id="10_f2rkv"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Cleaver/Overhead.tres" id="11_ohvnx"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Bow/BashBack.tres" id="11_sxk0v"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Bow/Fan.tres" id="12_t6fkv"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Cleaver/Rite.tres" id="12_u0hv6"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Bow/Leap.tres" id="13_7u8tr"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Cleaver/Side.tres" id="13_nx7og"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Bow/Rain.tres" id="14_k0smx"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Cleaver/Spin.tres" id="14_qp30b"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Bow/Rite.tres" id="15_bgxky"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Cleaver/Threaten.tres" id="15_dhypp"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Bow/Shot.tres" id="16_1oho5"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Maul/Back.tres" id="16_f4n0v"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Bow/Threaten.tres" id="17_me3jv"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Maul/Boulder.tres" id="17_n3ir1"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Maul/Furrow.tres" id="18_jmbwv"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Maul/Leap.tres" id="19_byxut"]
@@ -27,13 +38,21 @@
 [ext_resource type="Animation" path="res://Animations/Movesets/Maul/Threaten.tres" id="25_b4qf1"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Spear/Back.tres" id="26_gwcq6"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Spear/Hail.tres" id="27_5ndjl"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Crossbow/Bash.tres" id="27_pw8jm"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Spear/Javelin.tres" id="28_1yfjg"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Crossbow/Butt.tres" id="28_u3ks8"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Crossbow/Fan.tres" id="29_156pg"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Spear/Leap.tres" id="29_dugly"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Spear/Lunge.tres" id="30_bd6bi"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Crossbow/Leap.tres" id="30_rbuf0"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Spear/Rite.tres" id="31_dq7ge"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Crossbow/Rain.tres" id="31_u6lld"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Crossbow/Rite.tres" id="32_nbvaf"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Spear/Side.tres" id="32_sxk0v"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Crossbow/Shot.tres" id="33_gdel6"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Spear/Spin.tres" id="33_t6fkv"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Spear/Threaten.tres" id="34_7u8tr"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Crossbow/Threaten.tres" id="34_lk6j1"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Spear/Thrust.tres" id="35_k0smx"]
 [ext_resource type="Animation" path="res://Animations/Movesets/TwinBlades/Back.tres" id="36_bgxky"]
 [ext_resource type="Animation" path="res://Animations/Movesets/TwinBlades/Crescent.tres" id="37_1oho5"]
@@ -45,6 +64,14 @@
 [ext_resource type="Animation" path="res://Animations/Movesets/TwinBlades/Sown.tres" id="43_u6lld"]
 [ext_resource type="Animation" path="res://Animations/Movesets/TwinBlades/Spin.tres" id="44_nbvaf"]
 [ext_resource type="Animation" path="res://Animations/Movesets/TwinBlades/Threaten.tres" id="45_gdel6"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Morningstar/Back.tres" id="45_k0i0p"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Morningstar/Leap.tres" id="46_adewk"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Morningstar/Lunge.tres" id="47_irtqi"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Morningstar/Overhead.tres" id="48_42w11"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Morningstar/Rite.tres" id="49_tbj8j"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Morningstar/Side.tres" id="50_6vq7w"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Morningstar/Threaten.tres" id="51_7vvgy"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Morningstar/Whirl.tres" id="52_ited0"]
 
 [sub_resource type="Animation" id="Animation_lk6j1"]
 length = 0.001
@@ -964,6 +991,18 @@ _data = {
 &"RESET": SubResource("Animation_lk6j1")
 }
 
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_mi1tu"]
+_data = {
+&"Bash": ExtResource("10_dq7ge"),
+&"BashBack": ExtResource("11_sxk0v"),
+&"Fan": ExtResource("12_t6fkv"),
+&"Leap": ExtResource("13_7u8tr"),
+&"Rain": ExtResource("14_k0smx"),
+&"Rite": ExtResource("15_bgxky"),
+&"Shot": ExtResource("16_1oho5"),
+&"Threaten": ExtResource("17_me3jv")
+}
+
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_adewk"]
 _data = {
 &"Back": ExtResource("7_b717n"),
@@ -975,6 +1014,18 @@ _data = {
 &"Side": ExtResource("13_nx7og"),
 &"Spin": ExtResource("14_qp30b"),
 &"Threaten": ExtResource("15_dhypp")
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_4dkkl"]
+_data = {
+&"Bash": ExtResource("27_pw8jm"),
+&"Butt": ExtResource("28_u3ks8"),
+&"Fan": ExtResource("29_156pg"),
+&"Leap": ExtResource("30_rbuf0"),
+&"Rain": ExtResource("31_u6lld"),
+&"Rite": ExtResource("32_nbvaf"),
+&"Shot": ExtResource("33_gdel6"),
+&"Threaten": ExtResource("34_lk6j1")
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_irtqi"]
@@ -989,6 +1040,18 @@ _data = {
 &"Side": ExtResource("23_jtvne"),
 &"Spin": ExtResource("24_lri0l"),
 &"Threaten": ExtResource("25_b4qf1")
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_r4l7u"]
+_data = {
+&"Back": ExtResource("45_k0i0p"),
+&"Leap": ExtResource("46_adewk"),
+&"Lunge": ExtResource("47_irtqi"),
+&"Overhead": ExtResource("48_42w11"),
+&"Rite": ExtResource("49_tbj8j"),
+&"Side": ExtResource("50_6vq7w"),
+&"Threaten": ExtResource("51_7vvgy"),
+&"Whirl": ExtResource("52_ited0")
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_42w11"]
@@ -1024,44 +1087,68 @@ script = ExtResource("1_8fbkq")
 
 [node name="Model" parent="." unique_id=490067855 instance=ExtResource("2_3dhek")]
 
-[node name="Cleaver" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(490067855, 138140521) index="1" unique_id=316522364]
+[node name="Cleaver" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(490067855, 2110681496) index="1" unique_id=316522364]
 bone_name = "hand_r"
 
 [node name="Held" parent="Model/Armature/Skeleton3D/Cleaver" unique_id=180497332 instance=ExtResource("3_ovqhw")]
 transform = Transform3D(0.0045425296, -0.0055015385, 0.9999745, 0.9858248, 0.16774023, -0.0035553575, -0.16771635, 0.9858158, 0.0061855316, -0.034659863, 0.10335994, 0.0044199675)
 
-[node name="Maul" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(490067855, 138140521) index="2" unique_id=800410889]
+[node name="Maul" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(490067855, 2110681496) index="2" unique_id=800410889]
 visible = false
 bone_name = "hand_r"
 
 [node name="Held" parent="Model/Armature/Skeleton3D/Maul" unique_id=1246902647 instance=ExtResource("4_u8thq")]
 transform = Transform3D(0.0045425296, -0.0055015385, 0.9999745, 0.9858248, 0.16774023, -0.0035553575, -0.16771635, 0.9858158, 0.0061855316, -0.034659863, 0.10335994, 0.0044199675)
 
-[node name="Spear" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(490067855, 138140521) index="3" unique_id=1527886201]
+[node name="Spear" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(490067855, 2110681496) index="3" unique_id=1527886201]
 visible = false
 bone_name = "hand_r"
 
 [node name="Held" parent="Model/Armature/Skeleton3D/Spear" unique_id=193678972 instance=ExtResource("5_m3nfv")]
 transform = Transform3D(0.0045425296, -0.0055015385, 0.9999745, 0.9858248, 0.16774023, -0.0035553575, -0.16771635, 0.9858158, 0.0061855316, -0.034659863, 0.10335994, 0.0044199675)
 
-[node name="TwinBlades" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(490067855, 138140521) index="4" unique_id=1039396392]
+[node name="TwinBlades" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(490067855, 2110681496) index="4" unique_id=1039396392]
 visible = false
 bone_name = "hand_r"
 
 [node name="Held" parent="Model/Armature/Skeleton3D/TwinBlades" unique_id=1702987549 instance=ExtResource("6_88hgl")]
 transform = Transform3D(0.0045425296, -0.0055015385, 0.9999745, 0.9858248, 0.16774023, -0.0035553575, -0.16771635, 0.9858158, 0.0061855316, -0.034659863, 0.10335994, 0.0044199675)
 
-[node name="TwinBladesLeft" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(490067855, 138140521) index="5" unique_id=152723950]
+[node name="TwinBladesLeft" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(490067855, 2110681496) index="5" unique_id=152723950]
 visible = false
 bone_name = "hand_l"
 
 [node name="Held" parent="Model/Armature/Skeleton3D/TwinBladesLeft" unique_id=1039601898 instance=ExtResource("6_88hgl")]
 transform = Transform3D(-0.00454247, 0.0055012703, 0.99997455, 0.9858248, 0.16774017, 0.003555417, -0.16771632, 0.9858159, -0.006185293, 0.034659863, 0.10335994, 0.004419975)
 
+[node name="Morningstar" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(490067855, 2110681496) index="6" unique_id=291502171]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/Armature/Skeleton3D/Morningstar" unique_id=2025020494 instance=ExtResource("7_1yfjg")]
+transform = Transform3D(0.00454247, -0.99997455, -0.0055015385, 0.9858249, 0.0035552979, 0.1677402, -0.16771637, -0.006185502, 0.9858159, -0.029659867, 0.10335994, 0.004419972)
+
+[node name="Bow" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(490067855, 2110681496) index="7" unique_id=1560616971]
+visible = false
+bone_name = "hand_l"
+
+[node name="Held" parent="Model/Armature/Skeleton3D/Bow" unique_id=1161350393 instance=ExtResource("8_dugly")]
+transform = Transform3D(-0.9999747, 0.0063314196, -0.0032880143, -0.0035554513, -0.042702436, 0.99908155, 0.0061851987, 0.99906784, 0.042723715, 0.029659867, 0.10335994, 0.0044199787)
+
+[node name="Crossbow" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(490067855, 2110681496) index="8" unique_id=2097410400]
+visible = false
+bone_name = "hand_r"
+
+[node name="Held" parent="Model/Armature/Skeleton3D/Crossbow" unique_id=1943636914 instance=ExtResource("9_bd6bi")]
+transform = Transform3D(0.49954897, -0.8662682, -0.005501531, 0.8544678, 0.49167877, 0.16774017, -0.14260298, -0.08849531, 0.9858159, -0.029659867, 0.10335994, 0.004419972)
+
 [node name="Animations" type="AnimationPlayer" parent="." unique_id=76654404]
 libraries/ = SubResource("AnimationLibrary_k0i0p")
+libraries/Bow = SubResource("AnimationLibrary_mi1tu")
 libraries/Cleaver = SubResource("AnimationLibrary_adewk")
+libraries/Crossbow = SubResource("AnimationLibrary_4dkkl")
 libraries/Maul = SubResource("AnimationLibrary_irtqi")
+libraries/Morningstar = SubResource("AnimationLibrary_r4l7u")
 libraries/Spear = SubResource("AnimationLibrary_42w11")
 libraries/TwinBlades = SubResource("AnimationLibrary_tbj8j")
 

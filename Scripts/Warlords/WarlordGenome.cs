@@ -68,7 +68,7 @@ public sealed class WarlordGenome
         BodyType body = seed >= Trials && BodyType.All.Count > 0 ? BodyType.All[(seed - Trials) % BodyType.All.Count] : null;
         // The Koloss alone comes in more shapes than all the others together, so half of them are one.
         g.Kind = rng.Chance(0.5f) ? Kind.Koloss : (Kind)rng.Range(0, 5);
-        g.Weapon = (Weapon)rng.Range(0, 4);
+        g.Weapon = (Weapon)rng.Range(0, 7);
         if (body != null) g.Kind = body.Kind;
         if (g.Kind == Kind.Koloss && g.Weapon == Weapon.TwinBlades) g.Weapon = (Weapon)rng.Range(0, 3); // blades made for a man look lost on him, and fall short
 
@@ -114,7 +114,7 @@ public sealed class WarlordGenome
     {
         var rng = new Rng(unchecked(seed * 7901 + 3));
         var kinds = new[] { Kind.Bell, Kind.Saint, Kind.Root, Kind.Wax, Kind.Veil };
-        var weapons = new[] { Weapon.Cleaver, Weapon.Maul, Weapon.Spear, Weapon.TwinBlades };
+        var weapons = new[] { Weapon.Cleaver, Weapon.Maul, Weapon.Spear, Weapon.TwinBlades, Weapon.Morningstar, Weapon.Bow, Weapon.Crossbow };
         for (int i = kinds.Length - 1; i > 0; i--) { int j = rng.Range(0, i + 1); (kinds[i], kinds[j]) = (kinds[j], kinds[i]); }
         for (int i = weapons.Length - 1; i > 0; i--) { int j = rng.Range(0, i + 1); (weapons[i], weapons[j]) = (weapons[j], weapons[i]); }
         int giant = rng.Range(0, 2), next = (giant + 1) % weapons.Length;

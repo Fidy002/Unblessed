@@ -143,13 +143,13 @@ public sealed partial class FiendRig : WarlordBody
         head.LocalScale *= g.HeadScale;
         armL.LocalScale *= g.ArmLeft;
         armR.LocalScale *= g.ArmRight;
-        weapons[0].It.LocalScale /= g.ArmRight;
+        weapons[0].It.LocalScale /= g.Weapon == Weapon.Bow ? g.ArmLeft : g.ArmRight;
         if (weapons.Count > 1) weapons[1].It.LocalScale /= g.ArmLeft;
 
         float girth = Mathx.Lerp(0.95f, 1.35f, Mathx.Inverse(0.8f, 1.55f, g.Bulk));
         FleshParts = new HurtBody(figure, size, girth);
         AddChild(corpse = new Corpse(figure, size, girth));
-        Length = weapons[0].Tip * size;
+        Length = weapons[0].Tool?.Length ?? weapons[0].Tip * size;
         Reach = 0.7f * size + Length;
         foreach (Weaponry w in weapons) w.Trail = Stage.Add(new BladeTrail(shine.Rim * 1.1f, 0.3f));
 
@@ -194,6 +194,13 @@ public sealed partial class FiendRig : WarlordBody
 
     void Hold(WarlordGenome g, char side)
     {
+        if (Arming.Moves(g.Weapon))
+        {
+            var tool = new Wielded(new HeldWeapon(WeaponType.Called(g.Weapon.ToString()), figure, this), handR);
+            carried.Add(tool.Held.Body);
+            weapons.Add(new Weaponry(tool));
+            return;
+        }
         Joint held = Grip(figure, side);
         steel = GD.Load<PackedScene>(ModelOf(g.Weapon, g.Kind == Kind.Koloss));
         Node3D weapon = steel.Instantiate<Node3D>();
@@ -262,6 +269,7 @@ public sealed partial class FiendRig : WarlordBody
     {
         attack = def;
         strike = WayOf(moves + WarlordMoves.NameOf(Genome, move));
+        shoots = Arming.Shoots(Genome.Weapon, WarlordMoves.ArtOf(Genome, move));
         crouches = move == WarlordMoves.LeapIndex ? WarlordMoves.Crouch(Genome) : -1f;
         Begin(Doing.Attack, def.Duration, Mathf.Clamp((def.Windup - def.Hold) * 0.7f, 0.12f, 0.8f));
     }
@@ -353,6 +361,7 @@ public sealed partial class FiendRig : WarlordBody
         Settle(dt);
         wade.Step(dt);
         figure.Show();
+        weapons[0].Tool?.Step(freeze > 0f ? 0f : dt, doing == Doing.Attack ? time : -1f, attack, shoots, at, Facing);
         Sweep(dt);
         foreach (Weaponry w in weapons) w.Trail.Draw(dt);
     }
@@ -457,23 +466,21 @@ public sealed partial class FiendRig : WarlordBody
         {
             It = it;
             Tip = tip;
-            (Heel, Thick) = kind switch
-            {
-                Weapon.Cleaver => (0.15f, 0.1f),
-                Weapon.Maul => (0.25f, 0.17f),
-                Weapon.Spear => (0.2f, 0.07f),
-                _ => (0.12f, 0.07f)
-            };
+            (Heel, Thick) = Arming.Steel(kind);
         }
 
-        public Vector3 Along => It.TransformDirection(Vector3.Up);
+        /// One with something on it that moves by itself.
+        public readonly Wielded Tool;
+        public Weaponry(Wielded tool) => (Tool, It, Heel, Tip, Thick) = (tool, tool.Held.Grip, tool.Held.Type.Heel, tool.Held.Type.Tip, tool.Thick);
+
+        public Vector3 Along => Tool?.Held.Along ?? It.TransformDirection(Vector3.Up);
     }
 
     readonly List<Weaponry> weapons = new();
     readonly List<Edge> edges = new();
     PackedScene steel;
     Color hot; // the colour of its element, as bright as it gets
-    bool bare;
+    bool bare, shoots;
     float sweptAt;
 
     /// All it cuts with, as it is right now. Nothing while it has thrown its weapon.
@@ -500,6 +507,7 @@ public sealed partial class FiendRig : WarlordBody
     /// Its weapon once more, glowing, to be thrown: the point ahead, the middle of it where the object is. share: of its size.
     public override Node3D Copy(float share = 1f)
     {
+        if (weapons[0].Tool != null) return weapons[0].Tool.Copy(share);
         float scale = size * share;
         var root = new Node3D();
         Node3D it = steel.Instantiate<Node3D>();
@@ -521,12 +529,12 @@ public sealed partial class FiendRig : WarlordBody
     void Sweep(float dt)
     {
         bool blow = doing == Doing.Attack;
-        bool live = blow && !bare && attack.WasLive(sweptAt, time), near = blow && !bare && time > attack.Windup - 0.07f && time < attack.Windup + attack.Active + 0.04f;
+        bool live = blow && !bare && !shoots && attack.WasLive(sweptAt, time), near = blow && !bare && !shoots && time > attack.Windup - 0.07f && time < attack.Windup + attack.Active + 0.04f;
         sweptAt = blow ? time : 0f;
         foreach (Weaponry w in weapons)
         {
             Vector3 fist = w.It.Position, along = w.Along * size;
-            w.Trace.Push(new Edge(fist + along * w.Heel, fist + along * (w.Tip * (blow ? 1f + attack.Longer : 1f))), dt);
+            w.Trace.Push(w.Tool?.Now(blow ? 1f + attack.Longer : 1f) ?? new Edge(fist + along * w.Heel, fist + along * (w.Tip * (blow ? 1f + attack.Longer : 1f))), dt);
             float light = live && w.Trace.Cuts ? attack.Heavy ? 1.3f : 1f : near ? 0.1f : 0f;
             if (Thrusting) w.Trail.AddStab(w.Trace, 2f * w.Thick * size, light * 1.5f, dt);
             else w.Trail.Add(w.Trace, light, dt);
@@ -539,6 +547,7 @@ public sealed partial class FiendRig : WarlordBody
     /// Stone stops steel: a point that would go under slides along the ground instead.
     void KeepOffGround(Weaponry w)
     {
+        if (w.Tool != null) return;
         Vector3 fist = w.It.Position, along = w.Along * (w.Tip * size);
         float drop = Ground + 0.04f * size - fist.Y;
         if (along.Y >= drop) return;

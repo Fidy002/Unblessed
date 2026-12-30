@@ -10,7 +10,8 @@ namespace Unblessed;
 [GlobalClass]
 public sealed partial class Moveset : Resource
 {
-    public static Moveset Of(Weapon weapon) => GD.Load<Moveset>($"res://Data/Movesets/{weapon}.tres");
+    public static Moveset Called(string name) => Kept.File<Moveset>($"res://Data/Movesets/{name}.tres");
+    public static Moveset Of(Weapon weapon) => Called(weapon.ToString());
 
     [Export] public MovesetMove[] Moves = Array.Empty<MovesetMove>();
     /// On its feet. Furious: only once it is badly wounded.
