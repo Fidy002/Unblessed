@@ -231,7 +231,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         {
             corpse.Rise();
             Rest();
-            cape.Lay();
+            cape?.Lay();
             Take(waits); // he may have been given another one while he lay there
             waits = null;
         }
@@ -279,7 +279,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
             velocity = Vector3.Zero;
             corpse.Follow();
             Vector3 lies = chest.Position; // on a step, or beside it
-            cape.Swing(Mathf.Min(dt, 0.033f), Floor.Under(lies with { Y = at.Y }, 0.5f, 0.6f, out float under) ? under : at.Y);
+            cape?.Swing(Mathf.Min(dt, 0.033f), Floor.Under(lies with { Y = at.Y }, 0.5f, 0.6f, out float under) ? under : at.Y);
             slash.Draw(dt);
             return;
         }
