@@ -22,10 +22,10 @@ To test co-op on one PC, start two games: `-- --host` in one, `-- --join=127.0.0
 | `Scripts/Arena`, `Scripts/Effects` | Ground, bell, grass, fire; dust, blood, waves, sound |
 | `Scripts/World` | The open land: its plan, ground, cliffs, jump pads, camps, and what can be broken in it |
 | `Scripts/Net`, `Scripts/Interface` | Sessions and the course of a hunt; title and bars |
-| `Tools` | Scripts that converted the art. `carve_stones.py` gives walls and columns real stones; run it once on every new wall. `build_world.py` writes the chapel, the foundry and the land |
+| `Tools` | Scripts that converted the art. `carve_stones.py` gives walls and columns real stones; run it once on every new wall. `build_world.py` writes the chapel, the foundry and the land. `build_steps.py` mixes boots, armour and the steps of strays |
 
 Each machine decides about its own player, the host about the warlord and the hunt.
 
 ## Credits
 
-Animations: Universal Animation Library by [Quaternius](https://quaternius.com) (CC0). Textures and stones: [Poly Haven](https://polyhaven.com) (CC0). Some sounds: [OpenGameArt](https://opengameart.org) (CC0). Letters: IM Fell English by Igino Marini (SIL Open Font License, see `Fonts`).
+Animations: Universal Animation Library by [Quaternius](https://quaternius.com) (CC0). Textures and stones: [Poly Haven](https://polyhaven.com) (CC0). Some sounds: [OpenGameArt](https://opengameart.org) (CC0), see `Sounds/CREDITS.md` for the steps. Letters: IM Fell English by Igino Marini (SIL Open Font License, see `Fonts`).

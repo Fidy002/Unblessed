@@ -11,6 +11,7 @@ public static class Floor
     public const uint Layer = 1; // everything that stands around in an arena, and its ground
     const int Cells = 1200;
     const float Half = Arena.Radius, Lowest = -0.15f, Range = 0.3f; // metres: half its width, and what a byte of 0 and of 255 mean
+    const float Muddy = 0.012f; // metres above the slab: from here on it is mud that lies on the stones
 
     static readonly Dictionary<string, byte[]> maps = new();
     static readonly PhysicsRayQueryParameters3D query = new() { CollisionMask = Layer };
@@ -44,6 +45,16 @@ public static class Floor
             height += Relief(arena.GroundMap, there.X, there.Z);
         }
         return true;
+    }
+
+    /// Whether a foot sinks in a little there: grass, earth and mud. False: stone, or whatever else somebody stands on.
+    public static bool Soft(Vector3 at)
+    {
+        if (!Ray(at + Vector3.Up * 0.5f, at + Vector3.Down * 0.5f, out Vector3 hit, out _, out GodotObject what) || what is not Node3D body) return false;
+        if (body.GetParent() is Ground land) return !land.Rocky(hit.X, hit.Z);
+        if (body.GetParent() is not Arena arena || arena.Slab != body) return false;
+        Vector3 there = arena.ToLocal(hit);
+        return Relief(arena.GroundMap, there.X, there.Z) > Muddy;
     }
 
     /// How much higher than the slab the visible ground is at this place, seen from the middle of the arena.

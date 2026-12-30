@@ -41,6 +41,13 @@ public sealed partial class Ground : Node3D
         return i < 0 || k < 0 || i >= Cells || k >= Cells ? 0f : paint[(k * Cells + i) * 3] / 255f;
     }
 
+    /// Bare rock, not earth or grass.
+    public bool Rocky(float x, float z)
+    {
+        int i = Mathf.FloorToInt((x + Half) / Cell), k = Mathf.FloorToInt((z + Half) / Cell);
+        return i >= 0 && k >= 0 && i < Cells && k < Cells && paint[(k * Cells + i) * 3 + 2] > 127;
+    }
+
     // ---------- making it ----------
 
     public void Raise(WorldPlan plan)

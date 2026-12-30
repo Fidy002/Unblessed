@@ -198,6 +198,7 @@ public sealed partial class Title : Control
         field.AddThemeStyleboxOverride("focus", new StyleBoxFlat { BgColor = Palette.Ember.Dim(0.16f) });
         field.Draw += () => field.Rule(new Vector2(0f, 52f), 420f);
         field.TextSubmitted += _ => Join();
+        field.GuiInput += now => { if (now is InputEventJoypadButton && now.IsActionPressed("ui_accept")) { field.AcceptEvent(); Join(); } };
         return field;
     }
 
