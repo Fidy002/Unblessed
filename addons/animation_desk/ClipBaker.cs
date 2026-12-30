@@ -295,7 +295,7 @@ public sealed partial class ClipBaker : Node3D
         else
         {
             root = new Node3D { Name = kind };
-            Node seen = GD.Load<PackedScene>($"res://Art/Trials/{kind}.tscn").Instantiate(PackedScene.GenEditState.Instance);
+            Node seen = GD.Load<PackedScene>($"res://Art/Trials/{kind}{(ResourceLoader.Exists($"res://Art/Trials/{kind}.glb") ? ".glb" : ".tscn")}").Instantiate(PackedScene.GenEditState.Instance);
             seen.Name = "Model";
             root.AddChild(seen);
             seen.Owner = root;
