@@ -35,7 +35,7 @@ func _open(what: String) -> void:
 	# The animation panel keeps the movement; with the skeleton selected its joints can be turned at once.
 	EditorInterface.edit_node(root.get_node("Model").find_children("*", "Skeleton3D", true, false)[0])
 	await get_tree().process_frame
-	for menu: MenuButton in EditorInterface.get_editor_main_screen().find_children("*", "MenuButton", true, false):
+	for menu: MenuButton in EditorInterface.get_base_control().find_children("*", "MenuButton", true, false):
 		if menu.text == "Skeleton3D" and menu.is_visible_in_tree():
 			var joints := menu.get_parent().get_child(menu.get_index() + 1) as Button
 			if joints and joints.toggle_mode:
