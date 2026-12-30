@@ -320,7 +320,7 @@ public sealed partial class Player : CharacterBody3D
     {
         get
         {
-            Warlord w = Warlord.Current;
+            Warlord w = Warlord.Near(GlobalPosition);
             if (w is not { IsOpen: true }) return null;
             return (GlobalPosition - w.Weak).Flat().Length() < FinishFrom && Mathx.Angle(w.Ahead, (GlobalPosition - w.GlobalPosition).Flat()) < 65f ? w : null;
         }
@@ -329,7 +329,7 @@ public sealed partial class Player : CharacterBody3D
     /// Every machine sees the blade go into the one that kneels in front of him.
     System.Func<Vector3> WoundOfVictim()
     {
-        Warlord whose = Warlord.Current;
+        Warlord whose = Warlord.Near(GlobalPosition);
         Vector3 last = GlobalPosition + Ahead * Type.StandOff + Vector3.Up;
         return () => whose != null && IsInstanceValid(whose) && whose.IsAlive ? last = whose.Weak : last;
     }
@@ -852,6 +852,15 @@ public sealed partial class Player : CharacterBody3D
         {
             Director.Instance.Smash(thing, GlobalPosition, attack.Heavy);
             if (thing.Hard) Jar(0.07f, 0.4f);
+        }
+
+        if (Ban.Struck(blade, thick, out Vector3 met) is Ban ban)
+        {
+            if (struck.Contains(ban)) return;
+            struck.Add(ban);
+            Jar(attack.Heavy ? 0.14f : 0.08f, attack.Heavy ? 0.8f : 0.4f);
+            ban.Glance(met, attack.Heavy ? 1f : 0.55f);
+            return;
         }
 
         Bell bell = Arena.Nearest(GlobalPosition)?.Bell;

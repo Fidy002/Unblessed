@@ -3,7 +3,8 @@ using Godot;
 
 namespace Unblessed;
 
-/// One ruin somewhere in the world, with a bell in the middle. Exactly one warlord answers it.
+/// One ruin somewhere in the world, with a bell and the warlord that guards it. The last arena is the seat of the mightiest:
+/// a ban lies around all of it until the bells of the others have been rung.
 public sealed partial class Arena : Node3D
 {
     /// Its warlord neither leaves this circle nor cares for anyone outside of it.
@@ -22,8 +23,21 @@ public sealed partial class Arena : Node3D
     public Node3D Slab { get; private set; }
     public Bell Bell { get; private set; }
     public readonly List<FireLight> Fires = new();
-    /// Where the warlord appears.
-    public Vector3 Gate => GetNode<Node3D>("WarlordGate").GlobalPosition;
+    /// Around the seat of the last one, null everywhere else.
+    Ban ban;
+    /// The one that can only be entered once all the others are done.
+    public bool IsSeat => Number == Director.Seat;
+    /// How far its warlord goes.
+    public float Reach => IsSeat ? 86f : Radius;
+    /// Where its guardian waits: before the bell, on the side of the open middle, and which way it looks.
+    public (Vector3 at, float yaw) Post
+    {
+        get
+        {
+            Vector3 inward = (GlobalPosition - Bell.GlobalPosition).Flat().Normalized(), at = Bell.GlobalPosition + inward * (IsSeat ? 19f : 15f);
+            return (at with { Y = GlobalPosition.Y + 0.1f }, Mathx.YawOf(inward));
+        }
+    }
     /// Its place in World.Arenas, the same on every machine.
     public int Number { get; private set; }
 
@@ -37,7 +51,7 @@ public sealed partial class Arena : Node3D
         return best;
     }
 
-    public bool Holds(Vector3 at) => (at - GlobalPosition).Flat().LengthSquared() < Radius * Radius;
+    public bool Holds(Vector3 at) => (at - GlobalPosition).Flat().LengthSquared() < Reach * Reach;
 
     public void Settle(int number)
     {
@@ -45,9 +59,22 @@ public sealed partial class Arena : Node3D
         Slab = GetNode<Node3D>("Floor");
         Gather(this, false);
         Bell.Settle(this);
+        if (IsSeat) AddChild(ban = GD.Load<PackedScene>("res://Scenes/Modules/SeatBan.tscn").Instantiate<Ban>());
         // The light does not turn with the ruin.
         if (GetNodeOrNull<Node3D>("Beams") is Node3D beams) beams.GlobalTransform = new Transform3D(Basis.Identity, GlobalPosition + beams.Position);
     }
+
+    /// The ban shows how many bells still hold it: the part of it that lies towards each of them burns until that one has rung.
+    public override void _Process(double delta)
+    {
+        if (ban == null || Director.Instance is not Director director) return;
+        ban.Set(director.Hunts && !director.WayOpen, !director.Hunts);
+        if (!ban.Visible) return;
+        for (int i = 0; i < parts.Length; i++)
+            parts[i] = new Vector2(Mathx.YawOf((World.Instance.Arenas[i].GlobalPosition - GlobalPosition).Flat()), Mathf.MoveToward(parts[i].Y, director.WatchOf(i) == Watch.Rung ? 0f : 1f, (float)delta * 0.4f));
+        ban.Tell(parts);
+    }
+    readonly Vector2[] parts = new Vector2[Director.Seat];
 
     void Gather(Node node, bool small)
     {

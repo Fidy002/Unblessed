@@ -151,6 +151,7 @@ menu={
 3d_physics/layer_1="Arena"
 3d_physics/layer_2="Players"
 3d_physics/layer_3="Remains"
+3d_physics/layer_4="Bans"
 3d_physics/layer_8="Shards"
 
 [physics]

@@ -8,6 +8,7 @@ namespace Unblessed;
 public sealed partial class Hud : Control
 {
     const float FoundTime = 6f, WideOpen = 26f, Narrow = 9f;
+    const float BossSeen = 130f; // metres
 
     public static Hud Instance { get; private set; }
 
@@ -66,12 +67,13 @@ public sealed partial class Hud : Control
     public override void _Process(double delta)
     {
         float dt = Clock.Delta, real = Clock.Real;
-        Warlord now = Warlord.Current is { IsAlive: true } w ? w : null;
+        // Whoever is far away has nothing to do with a warlord that the others have roused.
+        Warlord now = Warlord.Current is { IsAlive: true } w && (Me == null || Me.GlobalPosition.DistanceTo(w.GlobalPosition) < BossSeen) ? w : null;
         if (now != boss)
         {
             boss = now;
             foe = 1f;
-            if (boss != null) entrance.Of(boss);
+            if (boss != null && boss.JustRoused) entrance.Of(boss);
         }
         entrance.Play();
         Hold(Title.Open && Session.Instance.IsAlone || Entrance.Still);
@@ -243,7 +245,7 @@ public sealed partial class Hud : Control
         if (Director.Practice) return;
         if (phase == RunPhase.Camp) Banner("THE UNBLESSED", "", Palette.Bone, 5f);
         else if (phase == RunPhase.Lost) Banner("FORSAKEN", "No one is coming for you.", Palette.Blood, 9999f);
-        else if (phase == RunPhase.Won) Banner("STILL UNBLESSED", "Three crowns broken. The gods look away.", Palette.Ember, 9999f);
+        else if (phase == RunPhase.Won) Banner("STILL UNBLESSED", "Seven crowns broken. The gods look away.", Palette.Ember, 9999f);
         else if (phase == RunPhase.Hunt) bannerLeft = Mathf.Min(bannerLeft, 0.5f);
     }
 

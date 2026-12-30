@@ -6,7 +6,7 @@ namespace Unblessed;
 public static class Palette
 {
     public static readonly Color Floor = new(0x6E6973FF), Stone = new(0x4C4A58FF), Iron = new(0x6B6A72FF), Shadow = new(0x17161FFF);
-    public static readonly Color Cloth = new(0x8FA3B8FF), Bone = new(0xE6DCC3FF), Ember = new(0xFF7A2EFF);
+    public static readonly Color Cloth = new(0x8FA3B8FF), Bone = new(0xE6DCC3FF), Ember = new(0xFF7A2EFF), Ban = new(0x8E7CFFFF);
     /// Of the bars.
     public static readonly Color Blood = new(0xA3202AFF), Breath = new(0x6E9B5EFF), Mana = new(0x4A6FA8FF), Daze = new(0xE8C860FF);
 
