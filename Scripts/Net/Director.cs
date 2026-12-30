@@ -30,6 +30,8 @@ public sealed partial class Director : Node
     public event Action<RunPhase> PhaseChanged;
     /// Name of the fallen, power taken.
     public event Action<string, Strength> PowerTaken;
+    /// Something new to wear, for the player on this machine.
+    public event Action<Item> ItemFound;
 
     static bool Runs => Session.Instance.Runs;
     /// Nothing is hunted and nothing has been called: a bell that still has its voice would bring the next warlord.
@@ -84,6 +86,7 @@ public sealed partial class Director : Node
         AddChild(rig);
         rig.Build(WarlordGenome.Create(WarlordGenome.Find(1, 0, Kind.Koloss, Weapon.Maul), 0), Vector3.Down * 60f, 0f);
         rig.QueueFree();
+        Camps.Instance?.Rehearse();
     }
 
     // ---------- who is there ----------
@@ -166,6 +169,7 @@ public sealed partial class Director : Node
         omen = 0f;
         Felled = 0;
         cast = WarlordGenome.Deal(World.Instance.Plan.Seed, WarlordsPerRun);
+        Camps.Instance.Lay(World.Instance.Plan);
     }
 
     void SetPhase(RunPhase next)
@@ -247,7 +251,11 @@ public sealed partial class Director : Node
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void RingRpc(int arena, Vector3 from, Vector3 at, bool heavy, bool calls, bool marks)
     {
-        if (calls) Called = true;
+        if (calls)
+        {
+            Called = true;
+            Player.Local?.BellCalled();
+        }
         Bell bell = World.Instance.Arenas[arena].Bell;
         float force = heavy ? 1f : 0.55f;
         bell.Ring(from, at, force, calls);
@@ -290,6 +298,7 @@ public sealed partial class Director : Node
         if (Phase is RunPhase.Won or RunPhase.Lost) return;
         if (Warlord.Current is Warlord last) { last.GetParent().RemoveChild(last); last.QueueFree(); }
         (Kind kind, Weapon weapon) = cast[Felled];
+        if (!ResourceLoader.Exists($"res://Art/{kind}/Models/{kind}.glb")) kind = Kind.Koloss; // not everyone has a body yet
         int seed = WarlordGenome.Find(NewSeed(), Felled, kind, weapon);
         Vector3 gate = arena.Gate;
         SetPhase(RunPhase.Hunt);
@@ -306,14 +315,17 @@ public sealed partial class Director : Node
     }
 
     /// What it was made of passes into their blades, one of its strengths into them, and they are whole again.
+    /// Everybody finds something of his own.
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void TakePowerRpc(int seed, int tier, int index)
     {
         WarlordGenome genome = WarlordGenome.Create(seed, tier);
         if (Player.Local is Player me)
         {
+            me.TakePower(genome.Strengths[index]);
             me.GainElement(genome.Element);
             me.Rest();
+            if (Stash.Mine.Find(!Session.Instance.IsAlone) is Item found) ItemFound?.Invoke(found);
         }
         PowerTaken?.Invoke(genome.FullName, genome.Strengths[index]);
     }

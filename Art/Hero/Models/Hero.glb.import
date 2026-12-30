@@ -42,41 +42,6 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"Unblessed_Arms00_Cloth": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Art/Hero/Materials/Arms00.tres",
-"use_external/path": "res://Art/Hero/Materials/Arms00.tres"
-},
-"Unblessed_Chest00_Cloth": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Art/Hero/Materials/Chest00.tres",
-"use_external/path": "res://Art/Hero/Materials/Chest00.tres"
-},
-"Unblessed_Head00_Cloth": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Art/Hero/Materials/Head00.tres",
-"use_external/path": "res://Art/Hero/Materials/Head00.tres"
-},
-"Unblessed_Hips04_Cloth": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Art/Hero/Materials/Hips04.tres",
-"use_external/path": "res://Art/Hero/Materials/Hips04.tres"
-},
-"Unblessed_Hood00_Cloth": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Art/Hero/Materials/Hood00.tres",
-"use_external/path": "res://Art/Hero/Materials/Hood00.tres"
-},
-"Unblessed_Legs00_Cloth": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Art/Hero/Materials/Legs00.tres",
-"use_external/path": "res://Art/Hero/Materials/Legs00.tres"
-},
-"Unblessed_Neck00_Cloth": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://Art/Hero/Materials/Neck00.tres",
-"use_external/path": "res://Art/Hero/Materials/Neck00.tres"
-},
 "Unblessed_Under_Cap": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Art/Hero/Materials/UnderCap.tres",

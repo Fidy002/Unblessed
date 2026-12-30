@@ -15,14 +15,20 @@ public sealed partial class PlayerCamera : Camera3D
     /// Seconds he has to keep pushing the view against its end until it lets go of the enemy.
     [Export] public float TearsAfter = 1f;
 
+    /// While he aims: share of the usual distance, with something to strike with and with something to shoot with,
+    /// metres the view moves over his shoulder, so that he does not stand in it, and seconds it takes to get there and back.
+    [ExportGroup("Aiming")]
+    [Export] public float NearMelee = 0.72f, NearRanged = 0.5f, ZoomTime = 0.16f;
+    [Export] public Vector2 OverShoulder = new(0.38f, 0.12f);
+
     /// With a warlord about: metres the view moves back and up, and seconds it takes for that.
     [ExportGroup("Giants")]
     [Export] public float GiantBack = 4.6f, GiantUp = 0.9f, GiantTime = 0.8f;
 
     const float GiantNear = 34f; // metres
-    const float FreeAgain = 0.45f; // seconds in which the view finds its full speed after tearing loose
+    const float FreeAgain = 0.45f; // seconds in which the view finds its full speed after tearing loose, or its hold on an enemy after aiming
 
-    float yaw, pitch = 12f, freedom = 1f, loom, loomPace, near = 1f, nearPace, turning;
+    float yaw, pitch = 12f, freedom = 1f, loom, loomPace, near = 1f, nearPace, turning, hold = 1f, aim, aimPace, closer = 1f;
     float? recentre;
     Elastic band;
     Vector3 shake, shakePace;
@@ -54,23 +60,29 @@ public sealed partial class PlayerCamera : Camera3D
         return w is { IsAlive: true } && w.GlobalPosition.DistanceTo(player) < GiantNear ? w : null;
     }
 
-    /// Once a picture, after he has moved. True: he has torn the view loose from the target.
-    public bool Track(Vector3 player, Vector2 look, Foe target)
+    /// How far the view has made room for a giant. While he aims he needs less of it.
+    float Loom => loom * (1f - 0.65f * aim);
+
+    /// Once a picture, after he has moved. aiming: closer, over his shoulder, and nobody holds the view. True: he has torn the view loose from the target.
+    public bool Track(Vector3 player, Vector2 look, Foe target, bool aiming = false, bool ranged = false)
     {
         float dt = Clock.Delta;
         if (dt <= 0f) return false;
+        if (aiming) closer = ranged ? NearRanged : NearMelee;
+        aim = Mathx.Damp(aim, aiming ? 1f : 0f, ref aimPace, ZoomTime, dt);
         freedom = Mathf.MoveToward(freedom, 1f, dt / FreeAgain);
+        hold = aiming ? 0f : Mathf.MoveToward(hold, 1f, dt / FreeAgain);
         loom = Mathx.Damp(loom, Giant(player, target) != null ? 1f : 0f, ref loomPace, GiantTime, dt);
-        float high = PivotHeight + loom * GiantUp;
+        float high = PivotHeight + Loom * GiantUp;
         bool torn = false;
-        if (target != null)
+        if (target != null && !aiming)
         {
             recentre = null;
             band.Tick(look, dt);
             torn = band.Strained >= TearsAfter;
             if (torn) freedom = 0f; // it gathers speed instead of leaping away
             Vector3 to = target.GlobalPosition - player;
-            float ease = Mathx.Fade(16f, dt), far = to.Length();
+            float ease = Mathx.Fade(16f * hold * hold, dt), far = to.Length();
             yaw = Mathx.LerpAngle(yaw, Mathx.YawOf(to.Flat()), ease);
             float down = Mathx.Lerp(20f, 9f, far / 9f);
             // Up at a giant, so that all of him is in the picture, but never from below the ground.
@@ -97,8 +109,8 @@ public sealed partial class PlayerCamera : Camera3D
         }
 
         Quaternion view = Mathx.Aim(pitch - band.Off.Y, yaw + band.Off.X), level = Mathx.Yaw(yaw + band.Off.X);
-        Vector3 pivot = player + Vector3.Up * high, hand = pivot + level * (Mathx.Right * Shoulder.X + Vector3.Up * Shoulder.Y) + view * (Vector3.Up * ArmHeight);
-        Vector3 back = view * -Mathx.Ahead * (Distance + loom * GiantBack);
+        Vector3 pivot = player + Vector3.Up * high, hand = pivot + level * (Mathx.Right * (Shoulder.X + OverShoulder.X * aim) + Vector3.Up * (Shoulder.Y + OverShoulder.Y * aim)) + view * (Vector3.Up * ArmHeight);
+        Vector3 back = view * -Mathx.Ahead * (Distance * Mathx.Lerp(1f, closer, aim) + Loom * GiantBack);
         // In front of stone it is at once, and it takes its time to go back again.
         float room = Room(pivot, hand - pivot) < 1f ? 0f : Room(hand, back);
         if (room < near) { near = room; nearPace = 0f; }

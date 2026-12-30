@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/Arenas/Dawn.tscn" id="dawn"]
 [ext_resource type="Script" path="res://Scripts/Arena/Meadow.cs" id="meadow"]
 [ext_resource type="Script" path="res://Scripts/Net/Director.cs" id="director"]
+[ext_resource type="Script" path="res://Scripts/Net/Camps.cs" id="camps"]
 [ext_resource type="Script" path="res://Scripts/Players/PlayerCamera.cs" id="camera"]
 [ext_resource type="Script" path="res://Scripts/Interface/Hud.cs" id="hud"]
 [ext_resource type="Script" path="res://Scripts/Interface/Title.cs" id="title"]
@@ -36,6 +37,14 @@ spawn_path = NodePath("../../Players")
 
 [node name="FoeSpawner" type="MultiplayerSpawner" parent="Director"]
 spawn_path = NodePath("../../Foes")
+
+[node name="Camps" type="Node" parent="."]
+script = ExtResource("camps")
+
+[node name="Packs" type="Node3D" parent="Camps"]
+
+[node name="Spawner" type="MultiplayerSpawner" parent="Camps"]
+spawn_path = NodePath("../Packs")
 
 [node name="Camera" type="Camera3D" parent="."]
 process_priority = 10
