@@ -36,6 +36,7 @@ public sealed partial class World : Node3D
     }
 
     Node3D root;
+    Snow snow;
     Grove grove;
     Breakable[] things = Array.Empty<Breakable>();
     Rng rng;
@@ -46,6 +47,7 @@ public sealed partial class World : Node3D
     public override void _Ready()
     {
         Ground = GetNode<Ground>("Ground");
+        AddChild(snow = new Snow { Name = "Snow" });
         Raise(Chance.Range(1, int.MaxValue));
     }
 
@@ -68,6 +70,7 @@ public sealed partial class World : Node3D
         Plan = new WorldPlan(seed);
         rng = new Rng(seed ^ 0x5bd1e995);
         Ground.Raise(Plan);
+        snow.Fall(Plan, Ground);
         AddChild(root = new Node3D { Name = "Land" });
         Cliffs();
         Fence();

@@ -65,6 +65,18 @@ sounds('StoneLand', [[(('Fantozzi-Stone' + a, .62, 80, 3200, .34), 1, 0), (('Fan
 sounds('SoftLand', [[(('Fantozzi-Sand' + a, .56, 70, 1700, .38), 1, 0), (('Fantozzi-Sand' + b, .66, 90, 1700, .28), .6, .06), (weight(.95, .28), 1.4, 0)]
                     for a, b in (('L1', 'R2'), ('R3', 'L2'), ('L2', 'R1'), ('R1', 'L3'))], .26)
 
+# ---------- snow ----------
+# It gives way with a dull crunch: a handful of short bits of sand, closer and closer together, as the boot presses it down.
+def crunch(feet, speed, grains, spread, low=420, high=2600, loud=.55):
+    return [((f'Fantozzi-Sand{feet[i % len(feet)]}', speed * (1.15 - .05 * i), low, high, .075 + .012 * (i % 3), .014), loud * (.55 + .45 * np.sin(np.pi * (i + .6) / grains)), spread * (1 - (1 - i / grains) ** 1.5))
+            for i in range(grains)]
+sounds('SnowStep', [[(('Fantozzi-Sand' + f, s * .8, 70, 900, .3), .9, 0), (weight(w, .16), .55, .01)] + crunch((f, g, 'L2', 'R3'), s, 8, .17)
+                    for s, w in ((.92, 1.35), (.8, 1.2)) for f, g in zip(FEET, FEET[1:] + FEET[:1])])
+sounds('SnowLand', [[(('Fantozzi-Sand' + a, .5, 55, 800, .42), 1.1, 0), (('Fantozzi-Sand' + b, .6, 70, 900, .3), .6, .06), (weight(.85, .3), 1.2, 0)] + crunch((a, b, 'R2'), .78, 11, .26)
+                    for a, b in (('L1', 'R2'), ('R3', 'L2'), ('L2', 'R1'), ('R1', 'L3'))], .26)
+sounds('PawSnow', [[(('Fantozzi-Sand' + f, .95, 120, 1100, .15), .8, 0), (weight(1.9, .09), .4, 0)] + crunch((f, 'R1'), 1.15, 5, .08)
+                   for f in FEET])
+
 # ---------- strays ----------
 # Bare skin that slaps down, and nails that only just scrape along the stone. Short, for they have four of them.
 sounds('PawStone', [[(('cloth-heavy', s, 130, 1500, .13, .008), 1, 0), (('Fantozzi-Stone' + f, .9, 500, 3000, .11), .4, .006), (weight(2.3, .08), .5, 0)]

@@ -9,7 +9,7 @@ public sealed partial class Blood : Node3D
 {
     const int MostStains = 90;
     const string Art = "res://Art/Gore/";
-    struct Stain { public Decal Decal; public float Full, Age, Grow; }
+    struct Stain { public Decal Decal; public float Full, Age, Grow, Snow; } // Snow: metres of it that lie on the ground there
     struct Spring { public Corpse Of; public Joint On; public Vector3 At, Way; public float Force, Left, Whole, Owed; }
     struct Puddle { public Corpse Of; public Joint Under; public float Size, Wait; }
 
@@ -137,6 +137,8 @@ public sealed partial class Blood : Node3D
     {
         ref Stain stain = ref all[next];
         next = (next + 1) % MostStains;
+        stain.Snow = normal.Y > 0.6f ? Snow.Depth(at) : 0f;
+        at += Vector3.Up * (stain.Snow * 0.5f);
         stain.Decal.GlobalTransform = new Transform3D(new Basis(Mathx.FromTo(Vector3.Up, normal)) * new Basis(Vector3.Up, Chance.Range(0f, Mathf.Tau)), at);
         stain.Decal.Visible = true;
         stain.Full = size;
@@ -148,7 +150,7 @@ public sealed partial class Blood : Node3D
     static void Spread(ref Stain stain)
     {
         float part = 1f - Mathf.Pow(1f - Mathx.Clamp01(stain.Age / stain.Grow), 3f), size = stain.Full * Mathx.Lerp(0.25f, 1f, part);
-        stain.Decal.Size = new Vector3(size, 0.5f, size); // the stones stand out of the floor and the wall, so it reaches deeper than the skin
+        stain.Decal.Size = new Vector3(size, 0.5f + stain.Snow, size); // the stones stand out of the floor and the wall, so it reaches deeper than the skin
         stain.Decal.AlbedoMix = Mathx.Clamp01(0.3f + part * 2f);
     }
 

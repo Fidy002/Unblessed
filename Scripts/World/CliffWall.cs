@@ -105,7 +105,7 @@ public static class CliffWall
         arrays[(int)Mesh.ArrayType.TexUV] = places;
         arrays[(int)Mesh.ArrayType.Index] = sides;
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        mesh.Fill(arrays);
         return mesh;
     }
 

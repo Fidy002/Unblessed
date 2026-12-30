@@ -14,8 +14,8 @@ public static class Biomes
     public const int Count = 7;
 
     /// hills: how much of the usual ups and downs. lift: metres it lies higher than the rest.
-    /// Then how many cliffs of each kind stand around one arena, and its colour on a map.
-    public readonly record struct Land(float Hills, float Lift, int Terraces, int Pits, int Needles, int Outcrops, Color Map);
+    /// Then how many cliffs of each kind stand around one arena, and its colour on a map. Snow: metres of it that lie there, see Snow.
+    public readonly record struct Land(float Hills, float Lift, int Terraces, int Pits, int Needles, int Outcrops, Color Map, float Snow = 0f);
 
     static readonly Land[] lands =
     {
@@ -24,7 +24,7 @@ public static class Biomes
         new(1f, 5f, 4, 0, 0, 5, new Color(0.42f, 0.3f, 0.42f)),
         new(0.25f, -5f, 0, 1, 10, 2, new Color(0.8f, 0.78f, 0.73f)),
         new(1.1f, 0f, 0, 3, 9, 5, new Color(0.19f, 0.17f, 0.17f)),
-        new(1.25f, 7f, 2, 0, 0, 6, new Color(0.86f, 0.9f, 0.95f)),
+        new(1.25f, 7f, 2, 0, 0, 6, new Color(0.86f, 0.9f, 0.95f), 0.45f),
         new(0.55f, -9f, 0, 0, 2, 2, new Color(0.72f, 0.63f, 0.45f))
     };
     public static Land Of(Biome biome) => lands[(int)biome];

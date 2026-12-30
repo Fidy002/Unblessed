@@ -73,7 +73,7 @@ public sealed class Dents
             surfaces[s][(int)Mesh.ArrayType.Vertex] = points[from..to];
             surfaces[s][(int)Mesh.ArrayType.Normal] = normals[from..to];
             if (tangents != null) surfaces[s][(int)Mesh.ArrayType.Tangent] = tangents[(from * 4)..(to * 4)];
-            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, surfaces[s]);
+            mesh.Fill(surfaces[s]);
             mesh.SurfaceSetMaterial(s, looks[s]);
         }
     }

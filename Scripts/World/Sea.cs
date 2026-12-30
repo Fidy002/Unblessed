@@ -101,7 +101,7 @@ public sealed partial class Sea : MeshInstance3D
         arrays[(int)Mesh.ArrayType.Vertex] = points.ToArray();
         arrays[(int)Mesh.ArrayType.Index] = faces.ToArray();
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        mesh.Fill(arrays);
         return mesh;
     }
 

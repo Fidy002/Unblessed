@@ -230,6 +230,9 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         trail = Stage.Add(new BladeTrail(new Color(1f, 0.36f, 0.12f) * 1.5f, 0.25f));
         beat = g.Seed % 100 * 0.37f;
         cycle = g.Seed % 10 * 0.1f;
+        foreach (Limb l in limbs) wade.Add(() => l.tip, 0.09f * size);
+        wade.Add(() => World(chest.At), 0.2f * size);
+        wade.Add(() => World(head.At), 0.13f * size);
         Step(0f, at, yaw);
     }
 
@@ -498,7 +501,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
     {
         trail.Draw(dt);
         tick = dt;
-        if (dead) { Lie(dt); return; }
+        if (dead) { Lie(dt); wade.Step(dt); return; }
         if (freeze > 0f) { freeze -= dt; return; }
         here = at;
         facing = Mathx.Yaw(yaw);
@@ -531,6 +534,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         Gaze(dt);
         Pose();
         Sweep(dt);
+        wade.Step(dt);
         if (wasUp && !up && dt > 0f)
         {
             pace.pelvis.Y -= 3.6f * stance.still.pelvis.Y; // it lands on all of them and sinks in
@@ -620,7 +624,7 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
             float t = l.swing * l.swing * (3f - 2f * l.swing), high = Mathf.Sin(l.swing * Mathf.Pi);
             l.foot = Mathx.Lerp(l.from, goal, t) + Vector3.Up * (high * high * Mathx.Lerp(0.13f, 0.2f, run) * size);
             l.turn = l.turnFrom.Slerp(Planted(l), t).Normalized();
-            if (l.swing >= 1f && speed > 0.5f) Sfx.Play(Floor.Soft(l.foot) ? Sound.PawSoft : Sound.PawStone, l.foot, Tread * (l.arm ? 1f : 0.7f) * Mathx.Lerp(0.7f, 1.2f, run), Deep);
+            if (l.swing >= 1f && speed > 0.5f) Sfx.Play(Snow.At(l.foot) ? Sound.PawSnow : Floor.Soft(l.foot) ? Sound.PawSoft : Sound.PawStone, l.foot, Tread * (l.arm ? 1f : 0.7f) * Mathx.Lerp(0.7f, 1.2f, run), Deep);
         }
 
         float Away(Limb l) => (l.foot - Home(l)).Flat().Length();
@@ -805,6 +809,8 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
     }
 
     /// What hurts is what it strikes with: the line between a croucher's two hands, the face of a wolf and a pilgrim, a sexton's forearm down to its fingers.
+    readonly Wade wade = new();
+
     void Sweep(float dt)
     {
         Edge edge;
@@ -825,6 +831,8 @@ public sealed partial class StrayRig : Node3D, IHitStop, IFlesh
         trace.Push(edge, dt);
         bool live = attacking && time >= attack.Windup && time < attack.Windup + attack.Active;
         trail.Add(trace, live && trace.Cuts ? act is StrayAct.Slam or StrayAct.Stab ? 0.8f : 0.35f : 0f, dt);
-        if (live) Swept?.Invoke(trace, thickness * size);
+        if (!live) return;
+        Swept?.Invoke(trace, thickness * size);
+        Snow.Cut(trace, thickness * size);
     }
 }

@@ -262,6 +262,7 @@ public sealed partial class Hazards : Node3D
         Color core = White(b.Its.Core), rim = White(b.Its.Rim), dust = b.Its.Smoke;
         float r = b.Radius;
         bool burns = !b.Its.Pierces;
+        Snow.Blow(b.At, r, 0.6f + 0.5f * r);
         if (Multiplayer.IsServer() && Director.Instance is Director director)
             while (Breakable.Underfoot(b.At, r) is Breakable thing) director.Smash(thing, b.At, true);
 

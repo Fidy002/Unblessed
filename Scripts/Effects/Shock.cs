@@ -18,6 +18,7 @@ public sealed partial class Shock : Node3D
     // How high the ground lies around it: a metre ago, in less than a metre, and right under the front.
     float[] near = new float[Omens.Around], far = new float[Omens.Around];
     readonly float[] rim = new float[Omens.Around];
+    float swept; // how far the snow has felt it
     int measured;
 
     /// passes: called for every picture while it runs.
@@ -62,6 +63,7 @@ public sealed partial class Shock : Node3D
             if (left < 0.02f) { QueueFree(); return; }
         }
         Omens.Show(new Omens.Mark(Omens.Kind.Wave, GlobalPosition, reach, its, seed, left).Front(Mathf.Max(front, 0.05f), Behind).Fringe(High), rim);
+        if (front > swept + 0.3f || front >= reach && front > swept) { Snow.Wave(GlobalPosition, swept, front); swept = front; }
         if (before >= reach) return;
         passes?.Invoke(this);
         // The longer the front, the more it tears out of the ground.

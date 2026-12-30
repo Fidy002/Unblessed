@@ -81,6 +81,7 @@ public abstract partial class WarlordBody : Node3D, IHitStop
         where.Y = Ground;
         Dust.Burst(where, 2f * force);
         Sfx.Play(step ? Sound.Stomp : Sound.Slam, where, Mathx.Clamp01(force), Mathx.Lerp(0.95f, 0.75f, Heft));
+        if (Snow.At(where)) Sfx.Play(Sound.SnowLand, where, Mathx.Clamp01(force) * 0.8f, 0.7f);
         if (!step) Give();
         Player me = Player.Local;
         if (me == null || PlayerCamera.Instance == null) return;

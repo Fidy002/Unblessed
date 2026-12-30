@@ -128,6 +128,7 @@ public sealed partial class FiendRig : WarlordBody
         if (g.Weapon == Weapon.TwinBlades) Hold(g, 'l');
         recoil = new Recoil(spine, head, armL, armR);
         footing = new Footing(figure);
+        wade = Wade.Of(figure, size);
         kneel = new Kneel(figure, spine, true) { Landed = () => Stomp(at + figure.Root.Forward * (0.3f * size), Mathx.Lerp(0.7f, 1.3f, Heft), false) };
         gait = new Gait(figure);
         stoop = new Stoop(figure, spine);
@@ -316,6 +317,7 @@ public sealed partial class FiendRig : WarlordBody
         }
         Animate(dt);
         Settle(dt);
+        wade.Step(dt);
         figure.Show();
         Sweep(dt);
         foreach (Weaponry w in weapons) w.Trail.Draw(dt);
@@ -498,6 +500,8 @@ public sealed partial class FiendRig : WarlordBody
     /// Metres from its middle to where a blow from above meets the ground.
     public override float Front => Reach * 0.75f;
 
+    Wade wade;
+
     void Sweep(float dt)
     {
         bool blow = doing == Doing.Attack;
@@ -510,7 +514,9 @@ public sealed partial class FiendRig : WarlordBody
             float light = live && w.Trace.Cuts ? attack.Heavy ? 1.3f : 1f : near ? 0.1f : 0f;
             if (Thrusting) w.Trail.AddStab(w.Trace, 2f * w.Thick * size, light * 1.5f, dt);
             else w.Trail.Add(w.Trace, light, dt);
-            if (live) Swept?.Invoke(w.Trace, w.Thick * size);
+            if (!live) continue;
+            Swept?.Invoke(w.Trace, w.Thick * size);
+            Snow.Cut(w.Trace, w.Thick * size);
         }
     }
 
