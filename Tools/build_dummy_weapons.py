@@ -1,10 +1,12 @@
 """White stand-ins for all weapons, to go with the white jointed doll: Art/Mannequin/Weapons/*.glb, each named like the model it stands for.
 
-    blender -b --factory-startup -P Tools/build_dummy_weapons.py -- <this project>
+    blender -b --factory-startup -P Tools/build_dummy_weapons.py -- <this project>              all of them
+    blender -b --factory-startup -P Tools/build_dummy_weapons.py -- <this project> Coin Book    only these
 
 Measures, grip and point are those of the real ones, in the game's axes, so poses and hits stay true. Those for the hand lie along +Z with an edge
 to both sides (X), those of the foes stand along +Y as theirs do. What is held is grey, what strikes a lighter grey, and an edge has its bevel.
 Hammer, Dagger and Katana stand for nothing yet: their holds are nodes in the file, GripRight, GripLeft and Tip.
+Behind them comes what the classes have with them where one is chosen, see Scenes/ClassChoice.tscn.
 """
 import sys
 from math import cos, pi, sin
@@ -13,6 +15,7 @@ import bpy
 import numpy as np
 
 here = Path(sys.argv[sys.argv.index('--') + 1]) / 'Art/Mannequin/Weapons'
+asked = sys.argv[sys.argv.index('--') + 2:]
 WHITE, STRIKE, EDGE, GRIP, DARK = 0.83, 0.60, 0.42, 0.24, 0.12  # linear
 points, faces, colours = [], [], []
 
@@ -105,6 +108,9 @@ def smooth(x, table, col=1):
 
 def save(name, bevel=0.0025, marks=None):
     global points, faces, colours
+    if asked and name not in asked:
+        points, faces, colours = [], [], []
+        return
     bpy.ops.wm.read_factory_settings(use_empty=True)
     p = np.concatenate(points)
     mesh = bpy.data.meshes.new(name)
@@ -294,3 +300,91 @@ turned('z', [(0.038, 0.036, 0.034), (0.040, 0.040, 0.038), (0.047, 0.040, 0.038)
 turned('z', [(0.047, 0.0185, 0.0075), (0.072, 0.0178, 0.0068)], EDGE)
 blade('z', [(z, bend(z) - 0.016 + 0.003 * z / 0.78, bend(z) + 0.0155 - 0.004 * z / 0.78) for z in np.linspace(0.06, 0.735, 24)] + [(0.76, bend(0.76) - 0.013, bend(0.76) + 0.004), (0.78, bend(0.78) - 0.0128, bend(0.78) - 0.0118)], 0.0042, bevel=0.42, edges=(False, True))
 save('Katana', 0, dict(Grip=(0, 0, 0), Tip=(-0.068, 0, 0.78)))
+
+# ---------- what the classes have with them ----------
+
+# Coin: flat along Z, its middle at the origin.
+turned('z', [(-0.0022, 0.0195), (-0.0014, 0.0212), (0.0014, 0.0212), (0.0022, 0.0195)], STRIKE, n=48)
+for s in (-1, 1):
+    ring((0, 0, s * 0.0020), (1, 0, 0), (0, 1, 0), 0.0182, 0.0011, WHITE, 48, 8)
+    turned('z', sorted([(s * 0.0015, 0.0105), (s * 0.0032, 0.0090)]), WHITE, n=6)
+save('Coin', 0)
+
+# Purse: tied at the origin, it hangs down from there. Its folds run together at the string.
+def folded(y, r, deep, n=72, count=12): return [vec(r * (1 + deep * cos(count * t)) * cos(t), y, 0.86 * r * (1 + deep * cos(count * t)) * sin(t)) for t in np.arange(n) * 2 * pi / n]
+loft([folded(*r) for r in ((-0.206, 0.012, 0), (-0.203, 0.040, 0), (-0.190, 0.070, 0.004), (-0.165, 0.093, 0.010), (-0.130, 0.104, 0.016), (-0.095, 0.100, 0.028), (-0.060, 0.082, 0.050), (-0.030, 0.055, 0.090), (-0.008, 0.032, 0.130), (0.004, 0.028, 0.140), (0.018, 0.036, 0.150), (0.036, 0.055, 0.170), (0.048, 0.062, 0.180), (0.046, 0.050, 0.180), (0.030, 0.026, 0.15))], WHITE)
+for y in (-0.003, 0.008): ring((0, y, 0), (1, 0, 0), (0, 0, 1), (0.034, 0.030), 0.0048, GRIP)
+for s, low in ((-1, -0.115), (1, -0.125)):
+    rod([(s * 0.006, 0.002, 0.034), (s * 0.014, -0.020, 0.052), (s * 0.020, -0.055, 0.082), (s * 0.022, low, 0.096)], 0.0038, GRIP, 10)
+    turned('y', [(low - 0.016, 0.004), (low - 0.010, 0.010), (low, 0.011), (low + 0.008, 0.006)], STRIKE, (s * 0.022, 0, 0.098), 16)
+save('Purse', 0)
+
+
+def sheathed(name, pommel, grip, guard, mouth, end, wide, flat, cross):
+    """A blade in its sheath, along -Y from the guard at the origin. cross: half of what the guard measures."""
+    turned('y', [(grip, pommel * 0.5), (grip + pommel * 0.3, pommel * 0.9), (grip + pommel, pommel), (grip + pommel * 1.7, pommel * 0.9), (grip + pommel * 2, pommel * 0.45)], WHITE)
+    turned('y', [(0.0, guard * 0.80), (grip * 0.5, guard), (grip + 0.004, guard * 0.72)], GRIP)
+    for k in range(1, 5): ring((0, grip * k / 5, 0), (1, 0, 0), (0, 0, 1), guard * 0.93, guard * 0.16, EDGE, 24, 8)
+    rod([(x, -0.10 * cross * (x / cross) ** 2, 0) for x in np.linspace(-cross, cross, 13)], [guard * (0.75 if k in (0, 12) else 0.62 if k in (1, 11) else 0.5) for k in range(13)], WHITE)
+    def shell(y, w, f): return [vec(w * cos(t), y, f * sin(t) * (0.72 + 0.28 * abs(sin(t)))) for t in np.arange(32) * 2 * pi / 32]
+    loft([shell(-0.004, wide * 1.12, flat * 1.2), shell(mouth, wide * 1.10, flat * 1.2)], WHITE)
+    loft([shell(mouth, wide, flat), shell(end * 0.8, wide * 0.80, flat * 0.9)], GRIP)
+    loft([shell(end * 0.8, wide * 0.90, flat * 1.1), shell(end * 0.93, wide * 0.72, flat), shell(end, 0.004, 0.004)], WHITE)
+
+
+sheathed('SwordSheathed', 0.027, 0.165, 0.020, -0.075, -0.60, 0.034, 0.017, 0.105)
+save('SwordSheathed', 0)
+sheathed('DaggerSheathed', 0.014, 0.098, 0.0125, -0.050, -0.285, 0.024, 0.0125, 0.052)
+save('DaggerSheathed', 0)
+
+# Katana in its sheath, as Sloth leans on it: from the ground at the origin up along Y, 1.26 m.
+turned('y', [(0.0, 0.026), (0.004, 0.033), (0.058, 0.0325), (0.062, 0.029)], WHITE)
+turned('y', [(0.060, 0.0285), (0.86, 0.0270)], GRIP)
+for y in (0.30, 0.58): turned('y', [(y - 0.012, 0.0275), (y - 0.009, 0.0305), (y + 0.009, 0.0305), (y + 0.012, 0.0275)], EDGE)
+turned('y', [(0.855, 0.027), (0.862, 0.037), (0.888, 0.037), (0.895, 0.027)], WHITE)
+turned('y', [(0.893, 0.0255), (0.985, 0.0255)], GRIP)
+turned('y', [(0.980, 0.026), (0.985, 0.046), (1.004, 0.046), (1.010, 0.026)], WHITE, n=40)
+turned('y', [(1.008, 0.0215), (1.12, 0.0205), (1.225, 0.0225)], GRIP)
+for k in range(5): ring((0, 1.035 + 0.038 * k, 0), (1, 0, 0), (0, 0, 1), 0.0205, 0.0032, EDGE, 24, 8)
+turned('y', [(1.220, 0.024), (1.228, 0.0275), (1.246, 0.0270), (1.258, 0.019), (1.262, 0.006)], WHITE)
+save('KatanaSheathed', 0)
+
+# Book: closed, its middle at the origin, the back of it towards -X.
+for s in (-1, 1): block((-0.078, -0.128, min(s * 0.0165, s * 0.0215)), (0.082, 0.128, max(s * 0.0165, s * 0.0215)), WHITE)
+block((-0.074, -0.121, -0.0168), (0.074, 0.121, 0.0168), GRIP)
+loft([[(-0.076 - 0.013 * cos(t), y, 0.0212 * sin(t)) for t in np.linspace(-pi / 2, pi / 2, 9)] for y in (-0.128, 0.128)], WHITE)
+for y in (-0.075, 0.0, 0.075): loft([[(-0.077 - 0.0155 * cos(t), y + d, 0.0225 * sin(t)) for t in np.linspace(-pi / 2, pi / 2, 9)] for d in (-0.007, 0.007)], EDGE)
+for s in (-1, 1):
+    for a, b in (((-0.060, -0.112), (0.066, -0.106)), ((-0.060, 0.106), (0.066, 0.112)), ((-0.060, -0.112), (-0.054, 0.112)), ((0.060, -0.112), (0.066, 0.112))): block((a[0], a[1], min(s * 0.0212, s * 0.0230)), (b[0], b[1], max(s * 0.0212, s * 0.0230)), EDGE)
+save('Book', 0.0015)
+
+# Drinking horn, full: the middle of its rim at the origin, open to +Y, its point goes over to +X.
+HORN = [(0.0, 0.0, 0.066), (0.002, -0.05, 0.063), (0.012, -0.11, 0.056), (0.036, -0.17, 0.047), (0.078, -0.225, 0.037), (0.135, -0.264, 0.027), (0.200, -0.284, 0.018), (0.262, -0.288, 0.009)]
+fine = np.linspace(0, len(HORN) - 1, 43)
+bent = [tuple(smooth(u, [(i, *h) for i, h in enumerate(HORN)], c) for c in (1, 2, 3)) for u in fine]
+rod([(x, y, 0) for x, y, _ in bent], [r for _, _, r in bent], WHITE, 32)
+turned('y', [(-0.050, 0.0640), (-0.046, 0.0700), (-0.010, 0.0720), (0.004, 0.0750), (0.010, 0.0735), (0.010, 0.0600), (0.002, 0.0585)], STRIKE, n=48)
+turned('y', [(0.0015, 0.0600), (0.0025, 0.0590)], DARK, n=48)
+for u in (4.9, 5.15, 6.75):
+    x, y, r = (np.interp(u, fine, [b[c] for b in bent]) for c in range(3))
+    x2, y2 = (np.interp(u + 0.05, fine, [b[c] for b in bent]) for c in range(2))
+    d = vec(x2 - x, y2 - y, 0); d /= np.linalg.norm(d)
+    ring((x, y, 0), (-d[1], d[0], 0), (0, 0, 1), r, 0.0055, STRIKE, 28, 10)
+save('Horn', 0)
+
+# Quiver: its mouth at the origin, open to +Y, with arrows in it.
+turned('y', [(-0.46, 0.030), (-0.455, 0.040), (-0.43, 0.043), (-0.02, 0.056)], WHITE, n=40)
+for y, r in ((-0.415, 0.0445), (-0.16, 0.0530), (-0.012, 0.0575)): turned('y', [(y - 0.020, r - 0.004), (y - 0.017, r + 0.003), (y + 0.012, r + 0.004), (y + 0.015, r - 0.004)], GRIP, n=40)
+turned('y', [(-0.004, 0.0545), (-0.002, 0.0540)], DARK, n=40)
+rod([(0.050, -0.10, 0.012), (0.066, -0.13, 0.012), (0.066, -0.30, 0.012), (0.046, -0.33, 0.012)], 0.006, GRIP, 10)
+for k, (x, z, high) in enumerate(((0, 0, 0.265), (0.030, 0.008, 0.225), (0.012, 0.031, 0.240), (-0.022, 0.024, 0.215), (-0.032, -0.008, 0.245), (-0.010, -0.032, 0.230), (0.022, -0.026, 0.255))):
+    foot, way = vec(x, -0.03, z), vec(x * 0.55, 1, z * 0.55); way /= np.linalg.norm(way)
+    rod([foot, foot + way * high], 0.0052, WHITE, 12)
+    turn = k * 0.8
+    for j in range(3):
+        a = turn + j * 2 * pi / 3
+        out = np.cross(way, vec(cos(a), 0, sin(a))); out /= np.linalg.norm(out)
+        side = np.cross(out, way) * 0.0011
+        shape = [foot + way * (high - s) + out * r for r, s in ((0.004, 0.012), (0.021, 0.016), (0.021, 0.070), (0.004, 0.100))]
+        loft([[p + side for p in shape], [p - side for p in shape]], EDGE if j else GRIP)
+save('Quiver', 0)

@@ -42,6 +42,12 @@ msgstr "Testbereich"
 msgid "A small place to try things out. It is there within seconds."
 msgstr "Ein kleiner Ort zum Ausprobieren. In Sekunden geladen."
 
+msgid "Class choice"
+msgstr "Klassenauswahl"
+
+msgid "All seven side by side."
+msgstr "Alle sieben nebeneinander."
+
 msgid "Controls"
 msgstr "Steuerung"
 
