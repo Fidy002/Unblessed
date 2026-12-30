@@ -23,7 +23,7 @@ public abstract class Growth
         new(0.35f, () => new ChainGrowth(new[] { "SlingL", "SlingR" }, (1, 2), (1, 2), (0.5f, 1f), 1.7f)), // slung around the trunk
         new(0f, () => new MaggotGrowth()), // off until there is a good model for Maggot.glb; they came with 0.35
         new(0.7f, () => new SkinCoat()),
-        new(0.3f, () => new SpareArmGrowth(), Kind.Veil)
+        new(0f, () => new SpareArmGrowth(), Kind.Veil) // off, they do not suit the bodies; they came with 0.3
     };
 
     protected FiendRig Rig { get; private set; }
