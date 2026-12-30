@@ -935,7 +935,7 @@ bone_name = "hand_r"
 bone_idx = 34
 
 [node name="Held" parent="Model/MannequinRig/Skeleton3D/Book" instance=ExtResource("Book")]
-transform = Transform3D(-0.02125827, 0.2522645, -1.121789, -1.125456, -0.2342333, -0.0313459, -0.2353633, 1.097268, 0.2512105, -0.05728787, 0.0985759, 0.03399799)
+transform = Transform3D(-0.02048708, 0.2523118, -1.121793, -1.125483, -0.2340081, -0.03207825, -0.2353064, 1.097305, 0.2511015, -0.05726943, 0.09844475, 0.03399904)
 
 [node name="Animations" type="AnimationPlayer" parent="."]
 root_node = NodePath("..")
