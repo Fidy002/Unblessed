@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Blocks/Modules/ColumnBrokenB.glb" id="1"]
+
+[sub_resource type="ConvexPolygonShape3D" id="Body1"]
+points = PackedVector3Array(-1.59, 0, -1.59, -1.59, 0, 1.59, -1.59, 0.63, -1.59, -1.59, 0.63, 1.59, 1.59, 0, -1.59, 1.59, 0, 1.59, 1.59, 0.63, -1.59, 1.59, 0.63, 1.59)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body2"]
+points = PackedVector3Array(-1.4, 0.6, -1.4, -1.4, 0.6, 1.4, -1.4, 1.018, -1.4, -1.4, 1.018, 1.4, 1.4, 0.6, -1.4, 1.4, 0.6, 1.4, 1.4, 1.018, -1.4, 1.4, 1.018, 1.4)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body3"]
+points = PackedVector3Array(1.055, 0.9, 0, 1.055, 8.233, 0, 1.019, 0.9, 0.273, 1.019, 8.293, 0.273, 0.914, 0.9, 0.527, 0.914, 8.306, 0.527, 0.746, 0.9, 0.746, 0.746, 8.271, 0.746, 0.528, 0.9, 0.914, 0.528, 8.191, 0.914, 0.273, 0.9, 1.019, 0.273, 8.07, 1.019, 0, 0.9, 1.055, 0, 7.916, 1.055, -0.273, 0.9, 1.019, -0.273, 7.742, 1.019, -0.527, 0.9, 0.914, -0.527, 7.558, 0.914, -0.746, 0.9, 0.746, -0.746, 7.376, 0.746, -0.914, 0.9, 0.528, -0.914, 7.21, 0.528, -1.019, 0.9, 0.273, -1.019, 7.07, 0.273, -1.055, 0.9, 0, -1.055, 6.967, 0, -1.019, 0.9, -0.273, -1.019, 6.907, -0.273, -0.914, 0.9, -0.527, -0.914, 6.894, -0.527, -0.746, 0.9, -0.746, -0.746, 6.929, -0.746, -0.528, 0.9, -0.914, -0.528, 7.009, -0.914, -0.273, 0.9, -1.019, -0.273, 7.13, -1.019, 0, 0.9, -1.055, 0, 7.284, -1.055, 0.273, 0.9, -1.019, 0.273, 7.458, -1.019, 0.527, 0.9, -0.914, 0.527, 7.642, -0.914, 0.746, 0.9, -0.746, 0.746, 7.824, -0.746, 0.914, 0.9, -0.528, 0.914, 7.99, -0.528, 1.019, 0.9, -0.273, 1.019, 8.13, -0.273)
+
+[node name="ColumnBrokenB" type="StaticBody3D" groups=["pillar"]]
+metadata/radius = 1.818182
+
+[node name="Model" parent="." instance=ExtResource("1")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Body1")
+
+[node name="Shape2" type="CollisionShape3D" parent="."]
+shape = SubResource("Body2")
+
+[node name="Shape3" type="CollisionShape3D" parent="."]
+shape = SubResource("Body3")

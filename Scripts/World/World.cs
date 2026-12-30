@@ -296,7 +296,9 @@ public sealed partial class World : Node3D
             {
                 float scale = Mathx.Lerp(0.5f, 2.6f, Mathf.Pow(rng.Value, 2.2f));
                 if (scale > 0.9f && free < 0.9f || !Plan.Wilds.Free(at, scale)) continue; // nothing big in the way
-                Clad(Until(Put(Rocks[rng.Range(0, Rocks.Length)], here, turn, scale, 0.25f * scale, 12f), 40f + 130f * scale), Biomes.Stone("Rock", biome));
+                PackedScene boulder = Rocks[rng.Range(0, Rocks.Length)];
+                Node3D rock = Until(Put(biome == Biome.Snow ? Blocks.InSnow(boulder) : boulder, here, turn, scale, 0.25f * scale, 12f), 40f + 130f * scale);
+                if (!Blocks.On || biome == Biome.Snow) Clad(rock, Biomes.Stone("Rock", biome));
             }
             else if (free < 0.7f || !Plan.Wilds.Free(at, what == 3 ? 2.5f : 1f)) continue;
             else if (what == 1) Clad(Until(Put(Trees[rng.Range(0, Trees.Length)], here, turn, rng.Range(0.8f, 1.35f), 0f, 5f), 240f), Biomes.Stone("Bark", biome));

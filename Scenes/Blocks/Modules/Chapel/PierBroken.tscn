@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Blocks/Modules/Chapel/PierBroken.glb" id="1"]
+
+[sub_resource type="ConvexPolygonShape3D" id="Body1"]
+points = PackedVector3Array(-0.8, 0, -0.8, -0.8, 0, 0.8, -0.8, 0.7, -0.8, -0.8, 0.7, 0.8, 0.8, 0, -0.8, 0.8, 0, 0.8, 0.8, 0.7, -0.8, 0.8, 0.7, 0.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body2"]
+points = PackedVector3Array(-0.76, 0.6, -0.76, -0.76, 4.408, -0.76, -0.76, 0.6, 0.76, -0.76, 4.636, 0.76, 0.76, 0.6, -0.76, 0.76, 4.864, -0.76, 0.76, 0.6, 0.76, 0.76, 5.092, 0.76)
+
+[node name="PierBroken" type="StaticBody3D" groups=["pillar"]]
+metadata/radius = 1.25
+
+[node name="Model" parent="." instance=ExtResource("1")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Body1")
+
+[node name="Shape2" type="CollisionShape3D" parent="."]
+shape = SubResource("Body2")

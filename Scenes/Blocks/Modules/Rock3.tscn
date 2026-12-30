@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Blocks/Modules/Rock3.glb" id="1"]
+
+[sub_resource type="ConvexPolygonShape3D" id="Body1"]
+points = PackedVector3Array(0.504, 0.889, -0.457, -0.53, 0.395, 1.056, 0.326, -0.15, -0.548, -0.054, 1.083, 0.072, -0.91, -0.15, 0.578, 0.725, 0.061, 0.89, 0.616, 0.734, 0.722, -1.018, 0.454, -0.463, 1.089, 0.323, 0.34, 0.734, -0.15, 0.248, -0.873, -0.15, -0.334, 0.258, 0.554, -0.972, 0.957, 0.221, -0.558, -0.372, 0.084, -1.024, -0.884, 0.804, 0.087)
+
+[node name="Rock3" type="StaticBody3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Body1")

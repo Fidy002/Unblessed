@@ -62,6 +62,8 @@ public sealed partial class Arena : Node3D
         Gather(this, false);
         Bell.Settle(this);
         if (IsSeat) AddChild(ban = GD.Load<PackedScene>("res://Scenes/Modules/SeatBan.tscn").Instantiate<Ban>());
+        // It stands beside the fire and hands its glow on to everything. That suits dark wet stone, but dyes white blocks.
+        if (Blocks.On && GetNodeOrNull<ReflectionProbe>("Mirror") is ReflectionProbe mirror) mirror.Visible = false;
         // The light does not turn with the ruin.
         if (GetNodeOrNull<Node3D>("Beams") is Node3D beams) beams.GlobalTransform = new Transform3D(Basis.Identity, GlobalPosition + beams.Position);
     }

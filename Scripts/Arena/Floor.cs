@@ -61,7 +61,7 @@ public static class Floor
     /// How much higher than the slab the visible ground is at this place, seen from the middle of the arena.
     static float Relief(string file, float x, float z)
     {
-        if (string.IsNullOrEmpty(file)) return 0f;
+        if (Blocks.On || string.IsNullOrEmpty(file)) return 0f; // plates of a floor of blocks lie level with the slab
         if (!maps.TryGetValue(file, out byte[] map)) maps[file] = map = FileAccess.GetFileAsBytes(file);
         if (map.Length < Cells * Cells) return 0f;
         float u = (-x + Half) / (2f * Half) * (Cells - 1), v = (z + Half) / (2f * Half) * (Cells - 1); // it was baked seen in a mirror

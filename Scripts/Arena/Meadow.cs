@@ -147,7 +147,7 @@ public sealed partial class Meadow : Node3D
                     int now = land;
                     WorldPlan plan = World.Instance.Plan;
                     Ground ground = World.Instance.Ground;
-                    (Vector2 at, float level, float overgrown)[] arenas = System.Array.ConvertAll(World.Instance.Arenas, a => (new Vector2(a.GlobalPosition.X, a.GlobalPosition.Z), a.GlobalPosition.Y, a.Overgrown));
+                    (Vector2 at, float level, float overgrown)[] arenas = System.Array.ConvertAll(World.Instance.Arenas, a => (new Vector2(a.GlobalPosition.X, a.GlobalPosition.Z), a.GlobalPosition.Y, Blocks.On ? 0f : a.Overgrown));
                     System.Threading.Interlocked.Increment(ref sowing);
                     Task.Run(() =>
                     {

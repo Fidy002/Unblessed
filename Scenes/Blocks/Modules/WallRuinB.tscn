@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Blocks/Modules/WallRuinB.glb" id="1"]
+
+[sub_resource type="ConvexPolygonShape3D" id="Body1"]
+points = PackedVector3Array(-6.942, 0, 0, -6.942, 0, -4.63, -6.942, 11.345, 0, -6.942, 11.345, -3.14, -5.207, 0, 0, -5.207, 0, -4.63, -5.207, 11.345, 0, -5.207, 11.345, -3.14)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body2"]
+points = PackedVector3Array(-5.207, 0, 0, -5.207, 0, -4.63, -5.207, 9.865, 0, -5.207, 9.865, -3.335, -3.471, 0, 0, -3.471, 0, -4.63, -3.471, 9.865, 0, -3.471, 9.865, -3.335)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body3"]
+points = PackedVector3Array(-3.471, 0, 0, -3.471, 0, -4.63, -3.471, 6.905, 0, -3.471, 6.905, -3.723, 0, 0, 0, 0, 0, -4.63, 0, 6.905, 0, 0, 6.905, -3.723)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body4"]
+points = PackedVector3Array(0, 0, 0, 0, 0, -4.63, 0, 3.945, 0, 0, 3.945, -4.112, 1.736, 0, 0, 1.736, 0, -4.63, 1.736, 3.945, 0, 1.736, 3.945, -4.112)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body5"]
+points = PackedVector3Array(1.736, 0, 0, 1.736, 0, -4.63, 1.736, 5.425, 0, 1.736, 5.425, -3.918, 3.471, 0, 0, 3.471, 0, -4.63, 3.471, 5.425, 0, 3.471, 5.425, -3.918)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body6"]
+points = PackedVector3Array(3.471, 0, 0, 3.471, 0, -4.63, 3.471, 6.905, 0, 3.471, 6.905, -3.723, 5.207, 0, 0, 5.207, 0, -4.63, 5.207, 6.905, 0, 5.207, 6.905, -3.723)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body7"]
+points = PackedVector3Array(5.207, 0, 0, 5.207, 0, -4.63, 5.207, 8.385, 0, 5.207, 8.385, -3.529, 6.942, 0, 0, 6.942, 0, -4.63, 6.942, 8.385, 0, 6.942, 8.385, -3.529)
+
+[sub_resource type="BoxOccluder3D" id="Hidden"]
+size = Vector3(13.484, 3.76, 0.6)
+
+[node name="WallRuinB" type="StaticBody3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Body1")
+
+[node name="Shape2" type="CollisionShape3D" parent="."]
+shape = SubResource("Body2")
+
+[node name="Shape3" type="CollisionShape3D" parent="."]
+shape = SubResource("Body3")
+
+[node name="Shape4" type="CollisionShape3D" parent="."]
+shape = SubResource("Body4")
+
+[node name="Shape5" type="CollisionShape3D" parent="."]
+shape = SubResource("Body5")
+
+[node name="Shape6" type="CollisionShape3D" parent="."]
+shape = SubResource("Body6")
+
+[node name="Shape7" type="CollisionShape3D" parent="."]
+shape = SubResource("Body7")
+
+[node name="Hides" type="OccluderInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.88, -0.45)
+occluder = SubResource("Hidden")

@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://Art/Blocks/Grey.tres" id="Grey"]
+[ext_resource type="PackedScene" path="res://Art/Ruins/Models/Torch.glb" id="1"]
+[ext_resource type="PackedScene" path="res://Scenes/Effects/TorchFlame.tscn" id="2"]
+
+[node name="Torch" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+transform = Transform3D(1.45, 0, 0, 0, 1.45, 0, 0, 0, 1.45, 0, 0, 0)
+
+[node name="Flame" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.319, 0.551)
+
+[node name="Torch" parent="Model" index="0"]
+surface_material_override/0 = ExtResource("Grey")
+surface_material_override/1 = ExtResource("Grey")
+
+[editable path="Model"]

@@ -33,6 +33,7 @@ class Block:
     # ---- what is seen
 
     def take(self, bm, colour, cut):
+        if colour == GREY: cut = cut or .012  # without an edge its caps would bend the light on its sides
         bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1), verts=bm.verts, edges=bm.edges)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         if cut:

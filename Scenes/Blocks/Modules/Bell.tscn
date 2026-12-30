@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://Art/Blocks/Bell.tres" id="Bell"]
+[ext_resource type="Material" path="res://Art/Blocks/Grey.tres" id="Grey"]
+[ext_resource type="PackedScene" path="res://Art/Ruins/Models/Bell.glb" id="1"]
+
+[ext_resource type="Script" path="res://Scripts/Arena/Bell.cs" id="2"]
+
+[ext_resource type="PackedScene" path="res://Scenes/Modules/BellBan.tscn" id="3"]
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_1"]
+points = PackedVector3Array(3.047, 2.727, 0.816, 2.23, 2.727, 2.23, 0.816, 2.727, 3.047, -0.816, 2.727, 3.047, -2.23, 2.727, 2.23, -3.047, 2.727, 0.816, -3.047, 2.727, -0.816, -2.23, 2.727, -2.23, -0.816, 2.727, -3.047, 0.816, 2.727, -3.047, 2.23, 2.727, -2.23, 3.047, 2.727, -0.816, 2.555, 4.5, 0.685, 1.871, 4.5, 1.871, 0.685, 4.5, 2.555, -0.685, 4.5, 2.555, -1.871, 4.5, 1.871, -2.555, 4.5, 0.685, -2.555, 4.5, -0.685, -1.871, 4.5, -1.871, -0.685, 4.5, -2.555, 0.685, 4.5, -2.555, 1.871, 4.5, -1.871, 2.555, 4.5, -0.685, 2.211, 7.2, 0.593, 1.619, 7.2, 1.619, 0.593, 7.2, 2.211, -0.593, 7.2, 2.211, -1.619, 7.2, 1.619, -2.211, 7.2, 0.593, -2.211, 7.2, -0.593, -1.619, 7.2, -1.619, -0.593, 7.2, -2.211, 0.593, 7.2, -2.211, 1.619, 7.2, -1.619, 2.211, 7.2, -0.593)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_2"]
+points = PackedVector3Array(2.064, 7.2, 0.553, 1.511, 7.2, 1.511, 0.553, 7.2, 2.064, -0.553, 7.2, 2.064, -1.511, 7.2, 1.511, -2.064, 7.2, 0.553, -2.064, 7.2, -0.553, -1.511, 7.2, -1.511, -0.553, 7.2, -2.064, 0.553, 7.2, -2.064, 1.511, 7.2, -1.511, 2.064, 7.2, -0.553, 1.72, 9.8, 0.461, 1.259, 9.8, 1.259, 0.461, 9.8, 1.72, -0.461, 9.8, 1.72, -1.259, 9.8, 1.259, -1.72, 9.8, 0.461, -1.72, 9.8, -0.461, -1.259, 9.8, -1.259, -0.461, 9.8, -1.72, 0.461, 9.8, -1.72, 1.259, 9.8, -1.259, 1.72, 9.8, -0.461)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_3"]
+points = PackedVector3Array(1.327, 9.8, 0.356, 0.971, 9.8, 0.971, 0.356, 9.8, 1.327, -0.356, 9.8, 1.327, -0.971, 9.8, 0.971, -1.327, 9.8, 0.356, -1.327, 9.8, -0.356, -0.971, 9.8, -0.971, -0.356, 9.8, -1.327, 0.356, 9.8, -1.327, 0.971, 9.8, -0.971, 1.327, 9.8, -0.356, 0.983, 12.6, 0.263, 0.719, 12.6, 0.719, 0.263, 12.6, 0.983, -0.263, 12.6, 0.983, -0.719, 12.6, 0.719, -0.983, 12.6, 0.263, -0.983, 12.6, -0.263, -0.719, 12.6, -0.719, -0.263, 12.6, -0.983, 0.263, 12.6, -0.983, 0.719, 12.6, -0.719, 0.983, 12.6, -0.263, 0.541, 15.2, 0.145, 0.396, 15.2, 0.396, 0.145, 15.2, 0.541, -0.145, 15.2, 0.541, -0.396, 15.2, 0.396, -0.541, 15.2, 0.145, -0.541, 15.2, -0.145, -0.396, 15.2, -0.396, -0.145, 15.2, -0.541, 0.145, 15.2, -0.541, 0.396, 15.2, -0.396, 0.541, 15.2, -0.145)
+
+[node name="Bell" type="StaticBody3D" groups=["pillar"]]
+metadata/radius = 3.454546
+script = ExtResource("2")
+
+[node name="Swing" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15.181819, 0)
+
+[node name="Model" parent="Swing" instance=ExtResource("1")]
+transform = Transform3D(1.818182, 0, 0, 0, 1.818182, 0, 0, 0, 1.818182, 0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_1")
+
+[node name="Shape2" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_2")
+
+[node name="Shape3" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_3")
+
+[node name="Ban" parent="." instance=ExtResource("3")]
+
+[node name="Bell" parent="Swing/Model" index="0"]
+surface_material_override/0 = ExtResource("Bell")
+surface_material_override/1 = ExtResource("Grey")
+
+[editable path="Swing/Model"]

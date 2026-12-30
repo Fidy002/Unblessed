@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Blocks/Fort/DoorRight.glb" id="1"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_1"]
+points = PackedVector3Array(-1.721, -2.073, -0.022, -1.721, -2.073, 0.007, -1.721, 3.066, -0.022, -1.721, 3.066, 0.007, -1.67, -2.073, -0.096, -1.67, 3.067, -0.096, -1.614, 3.067, 0.007, -1.117, 2.993, -0.096, -0.963, 2.944, -0.096, -0.676, 2.815, -0.096, -0.676, 2.815, -0.025, -0.546, 2.743, -0.025, -0.422, 2.653, -0.025, -0.104, -2.073, -0.096, -0.104, -2.073, -0.025, -0.104, 2.365, -0.096, -0.104, 2.365, -0.025, 0.006, -1.926, 0.023, 0.027, -1.926, 0.016, 0.032, -1.926, 0.013, 0.036, -1.926, 0.009, 0.036, 1.669, 0.009, 0.038, -1.926, 0.005, 0.039, -1.926, -0.005, 0.039, -1.926, -0, 0.04, 1.669, -0)
+
+[node name="DoorRight" type="StaticBody3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("ConvexPolygonShape3D_1")

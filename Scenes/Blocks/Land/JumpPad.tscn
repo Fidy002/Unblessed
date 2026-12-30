@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://Art/Blocks/Bell.tres" id="Bell"]
+[ext_resource type="Material" path="res://Art/Blocks/Grey.tres" id="Grey"]
+[ext_resource type="Texture2D" path="res://Art/Arenas/Textures/Molten_Color.png" id="1"]
+[ext_resource type="Texture2D" path="res://Art/Effects/Spark.png" id="2"]
+[ext_resource type="Script" path="res://Scripts/World/JumpPad.cs" id="3"]
+[ext_resource type="PackedScene" path="res://Art/Ruins/Models/Bell.glb" id="4"]
+[ext_resource type="Script" path="res://Scripts/Arena/FireLight.cs" id="5"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1"]
+albedo_color = Color(0.02, 0.015, 0.012, 1)
+roughness = 0.75
+emission_enabled = true
+emission = Color(1, 1, 1, 1)
+emission_operator = 1
+emission_energy_multiplier = 2.2
+emission_texture = ExtResource("1")
+uv1_scale = Vector3(2, 2, 2)
+
+[sub_resource type="Gradient" id="Gradient_2"]
+offsets = PackedFloat32Array(0, 0.05, 0.75, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 0.45, 0.2, 0.8, 1, 0.3, 0.1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_3"]
+use_hdr = true
+gradient = SubResource("Gradient_2")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_4"]
+emission_shape = 1
+emission_sphere_radius = 0.7
+direction = Vector3(0, 1, 0)
+spread = 0
+scale_min = 0.03
+scale_max = 0.075
+color = Color(1, 0.6, 0.25, 1)
+color_ramp = SubResource("GradientTexture1D_3")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+disable_fog = true
+albedo_color = Color(4, 1.8, 0.6, 1)
+albedo_texture = ExtResource("2")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_6"]
+material = SubResource("StandardMaterial3D_5")
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_7"]
+top_radius = 1.12
+bottom_radius = 1.12
+height = 0.04
+radial_segments = 32
+rings = 1
+material = SubResource("StandardMaterial3D_1")
+
+[node name="JumpPad" type="Node3D"]
+script = ExtResource("3")
+
+[node name="Cup" type="Node3D" parent="."]
+
+[node name="Bell" parent="Cup" instance=ExtResource("4")]
+transform = Transform3D(0.761124, 0, 0, 0, -0.761124, 0, 0, 0, -0.761124, 0, -4.723419, 0)
+
+[node name="Glow" type="MeshInstance3D" parent="Cup"]
+cast_shadow = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("CylinderMesh_7")
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+light_color = Color(1, 0.5, 0.2, 1)
+light_energy = 9
+omni_range = 9
+omni_attenuation = 2
+script = ExtResource("5")
+distance_fade_enabled = true
+distance_fade_begin = 80
+distance_fade_length = 30
+
+[node name="Embers" type="GPUParticles3D" parent="."]
+cast_shadow = 0
+amount = 60
+lifetime = 1.5
+randomness = 0.15
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+process_material = SubResource("ParticleProcessMaterial_4")
+draw_pass_1 = SubResource("QuadMesh_6")
+
+[node name="Bell" parent="Cup/Bell" index="0"]
+surface_material_override/0 = ExtResource("Bell")
+surface_material_override/1 = ExtResource("Grey")
+
+[editable path="Cup/Bell"]

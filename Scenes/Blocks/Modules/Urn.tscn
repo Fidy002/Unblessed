@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/World/Breakable.cs" id="1"]
+
+[ext_resource type="PackedScene" path="res://Art/Blocks/Modules/UrnShards.glb" id="2"]
+
+[ext_resource type="PackedScene" path="res://Art/Blocks/Modules/Urn.glb" id="3"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 0.323
+height = 0.9
+
+[node name="Urn" type="StaticBody3D"]
+script = ExtResource("1")
+Pieces = ExtResource("2")
+Of = 1
+Height = 0.9
+Wide = 0.34
+Below = 0
+
+[node name="Model" parent="." instance=ExtResource("3")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("CapsuleShape3D_1")

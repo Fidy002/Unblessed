@@ -52,7 +52,7 @@ public sealed partial class HangingChain : MultiMeshInstance3D
         up[thin] = 1f;
         straight = Mathx.Look(ahead, up).Inverse();
 
-        MaterialOverride = Look;
+        MaterialOverride = Blocks.On ? GD.Load<Material>("res://Art/Blocks/Grey.tres") : Look;
         places = new float[body.Links * 12];
         Aabb whole = new(from, Vector3.Zero);
         foreach (Vector3 at in body.At) whole = whole.Expand(at);

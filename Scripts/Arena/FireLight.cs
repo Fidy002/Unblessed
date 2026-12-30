@@ -18,7 +18,7 @@ public sealed partial class FireLight : OmniLight3D
 
     public override void _Ready()
     {
-        strength = LightEnergy;
+        strength = LightEnergy * (!Blocks.On ? 1f : OmniRange > 30f ? 0.2f : 0.35f); // meant for dark stone: white blocks would burn out in it
         casts = casting = ShadowEnabled;
         offset = GlobalPosition.X * 3.7f + GlobalPosition.Z;
     }

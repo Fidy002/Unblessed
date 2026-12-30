@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Blocks/Modules/WallB.glb" id="1"]
+
+[sub_resource type="BoxOccluder3D" id="Hides"]
+size = Vector3(14.1, 13.518, 0.4)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body1"]
+points = PackedVector3Array(-6.942, 0, 0, -6.942, 0, -4.63, -6.942, 12.855, 0, -6.942, 12.855, -2.942, 6.942, 0, 0, 6.942, 0, -4.63, 6.942, 12.855, 0, 6.942, 12.855, -2.942)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body2"]
+points = PackedVector3Array(-6.942, 12.7, -2.95, -6.942, 12.7, -0.75, -6.942, 14.11, -2.95, -6.942, 14.11, -0.75, 6.942, 12.7, -2.95, 6.942, 12.7, -0.75, 6.942, 14.11, -2.95, 6.942, 14.11, -0.75)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body3"]
+points = PackedVector3Array(-1.49, 14.14, -2.95, -1.49, 14.14, -0.95, -1.49, 15, -2.95, -1.49, 15.6, -0.95, -5.4, 14.14, -2.95, -5.4, 14.14, -0.95, -5.4, 15, -2.95, -5.4, 15.6, -0.95)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body4"]
+points = PackedVector3Array(1.49, 14.14, -2.95, 1.49, 14.14, -0.95, 1.49, 15, -2.95, 1.49, 15.6, -0.95, 5.4, 14.14, -2.95, 5.4, 14.14, -0.95, 5.4, 15, -2.95, 5.4, 15.6, -0.95)
+
+[node name="WallB" type="StaticBody3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+
+[node name="Hides" type="OccluderInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 6.759, -0.45)
+occluder = SubResource("Hides")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Body1")
+
+[node name="Shape2" type="CollisionShape3D" parent="."]
+shape = SubResource("Body2")
+
+[node name="Shape3" type="CollisionShape3D" parent="."]
+shape = SubResource("Body3")
+
+[node name="Shape4" type="CollisionShape3D" parent="."]
+shape = SubResource("Body4")

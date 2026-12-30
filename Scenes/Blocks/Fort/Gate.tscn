@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Blocks/Fort/Gate.glb" id="1"]
+
+[sub_resource type="ConvexPolygonShape3D" id="Body1"]
+points = PackedVector3Array(-3.71, 0, 0, -3.71, 0, -2.55, -3.71, 3.792, -0.498, -3.71, 3.792, -2.55, -1.82, 0, 0, -1.82, 0, -2.55, -1.82, 3.792, -0.498, -1.82, 3.792, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body2"]
+points = PackedVector3Array(-1.82, 3.807, -0.5, -1.82, 3.807, -2.55, -1.731, 4.369, -0.574, -1.731, 4.369, -2.55, -1.82, 6.349, -0.834, -1.82, 6.349, -2.55, -1.731, 6.349, -0.834, -1.731, 6.349, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body3"]
+points = PackedVector3Array(-1.731, 4.369, -0.574, -1.731, 4.369, -2.55, -1.472, 4.877, -0.641, -1.472, 4.877, -2.55, -1.731, 6.349, -0.834, -1.731, 6.349, -2.55, -1.472, 6.349, -0.834, -1.472, 6.349, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body4"]
+points = PackedVector3Array(-1.472, 4.877, -0.641, -1.472, 4.877, -2.55, -1.07, 5.279, -0.693, -1.07, 5.279, -2.55, -1.472, 6.349, -0.834, -1.472, 6.349, -2.55, -1.07, 6.349, -0.834, -1.07, 6.349, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body5"]
+points = PackedVector3Array(-1.07, 5.279, -0.693, -1.07, 5.279, -2.55, -0.562, 5.538, -0.727, -0.562, 5.538, -2.55, -1.07, 6.349, -0.834, -1.07, 6.349, -2.55, -0.562, 6.349, -0.834, -0.562, 6.349, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body6"]
+points = PackedVector3Array(-0.562, 5.538, -0.727, -0.562, 5.538, -2.55, 0, 5.627, -0.739, 0, 5.627, -2.55, -0.562, 6.349, -0.834, -0.562, 6.349, -2.55, 0, 6.349, -0.834, 0, 6.349, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body7"]
+points = PackedVector3Array(-1.82, 3.707, -0.487, -1.82, 3.707, -2.55, -1.82, 6.349, -0.834, -1.82, 6.349, -2.55, -3.71, 3.707, -0.487, -3.71, 3.707, -2.55, -3.71, 6.349, -0.834, -3.71, 6.349, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body8"]
+points = PackedVector3Array(1.82, 0, 0, 1.82, 0, -2.55, 1.82, 3.792, -0.498, 1.82, 3.792, -2.55, 3.71, 0, 0, 3.71, 0, -2.55, 3.71, 3.792, -0.498, 3.71, 3.792, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body9"]
+points = PackedVector3Array(1.82, 3.807, -0.5, 1.82, 3.807, -2.55, 1.731, 4.369, -0.574, 1.731, 4.369, -2.55, 1.82, 6.349, -0.834, 1.82, 6.349, -2.55, 1.731, 6.349, -0.834, 1.731, 6.349, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body10"]
+points = PackedVector3Array(1.731, 4.369, -0.574, 1.731, 4.369, -2.55, 1.472, 4.877, -0.641, 1.472, 4.877, -2.55, 1.731, 6.349, -0.834, 1.731, 6.349, -2.55, 1.472, 6.349, -0.834, 1.472, 6.349, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body11"]
+points = PackedVector3Array(1.472, 4.877, -0.641, 1.472, 4.877, -2.55, 1.07, 5.279, -0.693, 1.07, 5.279, -2.55, 1.472, 6.349, -0.834, 1.472, 6.349, -2.55, 1.07, 6.349, -0.834, 1.07, 6.349, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body12"]
+points = PackedVector3Array(1.07, 5.279, -0.693, 1.07, 5.279, -2.55, 0.562, 5.538, -0.727, 0.562, 5.538, -2.55, 1.07, 6.349, -0.834, 1.07, 6.349, -2.55, 0.562, 6.349, -0.834, 0.562, 6.349, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body13"]
+points = PackedVector3Array(0.562, 5.538, -0.727, 0.562, 5.538, -2.55, 0, 5.627, -0.739, 0, 5.627, -2.55, 0.562, 6.349, -0.834, 0.562, 6.349, -2.55, 0, 6.349, -0.834, 0, 6.349, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body14"]
+points = PackedVector3Array(1.82, 3.707, -0.487, 1.82, 3.707, -2.55, 1.82, 6.349, -0.834, 1.82, 6.349, -2.55, 3.71, 3.707, -0.487, 3.71, 3.707, -2.55, 3.71, 6.349, -0.834, 3.71, 6.349, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body15"]
+points = PackedVector3Array(-3.71, 6.249, -0.821, -3.71, 6.249, -2.55, -3.71, 7.065, -0.928, -3.71, 7.065, -2.55, 3.71, 6.249, -0.821, 3.71, 6.249, -2.55, 3.71, 7.065, -0.928, 3.71, 7.065, -2.55)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body16"]
+points = PackedVector3Array(-3.71, 6.98, -0.93, -3.71, 6.98, -2.14, -3.71, 7.72, -0.93, -3.71, 7.78, -2.14, 3.71, 6.98, -0.93, 3.71, 6.98, -2.14, 3.71, 7.72, -0.93, 3.71, 7.78, -2.14)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body17"]
+points = PackedVector3Array(-3.05, 7.81, -0.93, -3.05, 7.81, -2.03, -3.05, 8.25, -0.93, -3.05, 8.58, -2.03, -0.71, 7.81, -0.93, -0.71, 7.81, -2.03, -0.71, 8.25, -0.93, -0.71, 8.58, -2.03)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body18"]
+points = PackedVector3Array(0.66, 7.81, -0.93, 0.66, 7.81, -2.03, 0.66, 8.25, -0.93, 0.66, 8.58, -2.03, 3, 7.81, -0.93, 3, 7.81, -2.03, 3, 8.25, -0.93, 3, 8.58, -2.03)
+
+[sub_resource type="ConvexPolygonShape3D" id="Body19"]
+points = PackedVector3Array(-1.9, -0.15, 0.65, -1.9, 0.26, -0.05, -1.9, 0.26, -2.5, -1.9, -0.15, -3.2, 1.9, -0.15, 0.65, 1.9, 0.26, -0.05, 1.9, 0.26, -2.5, 1.9, -0.15, -3.2)
+
+[node name="Gate" type="StaticBody3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Body1")
+
+[node name="Shape2" type="CollisionShape3D" parent="."]
+shape = SubResource("Body2")
+
+[node name="Shape3" type="CollisionShape3D" parent="."]
+shape = SubResource("Body3")
+
+[node name="Shape4" type="CollisionShape3D" parent="."]
+shape = SubResource("Body4")
+
+[node name="Shape5" type="CollisionShape3D" parent="."]
+shape = SubResource("Body5")
+
+[node name="Shape6" type="CollisionShape3D" parent="."]
+shape = SubResource("Body6")
+
+[node name="Shape7" type="CollisionShape3D" parent="."]
+shape = SubResource("Body7")
+
+[node name="Shape8" type="CollisionShape3D" parent="."]
+shape = SubResource("Body8")
+
+[node name="Shape9" type="CollisionShape3D" parent="."]
+shape = SubResource("Body9")
+
+[node name="Shape10" type="CollisionShape3D" parent="."]
+shape = SubResource("Body10")
+
+[node name="Shape11" type="CollisionShape3D" parent="."]
+shape = SubResource("Body11")
+
+[node name="Shape12" type="CollisionShape3D" parent="."]
+shape = SubResource("Body12")
+
+[node name="Shape13" type="CollisionShape3D" parent="."]
+shape = SubResource("Body13")
+
+[node name="Shape14" type="CollisionShape3D" parent="."]
+shape = SubResource("Body14")
+
+[node name="Shape15" type="CollisionShape3D" parent="."]
+shape = SubResource("Body15")
+
+[node name="Shape16" type="CollisionShape3D" parent="."]
+shape = SubResource("Body16")
+
+[node name="Shape17" type="CollisionShape3D" parent="."]
+shape = SubResource("Body17")
+
+[node name="Shape18" type="CollisionShape3D" parent="."]
+shape = SubResource("Body18")
+
+[node name="Shape19" type="CollisionShape3D" parent="."]
+shape = SubResource("Body19")

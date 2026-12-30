@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://Art/Blocks/Grey.tres" id="Grey"]
+[ext_resource type="PackedScene" path="res://Art/Ruins/Models/GreatChainFallen.glb" id="1"]
+
+[node name="GreatChainFallen" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+transform = Transform3D(1.818182, 0, 0, 0, 1.818182, 0, 0, 0, 1.818182, 0, 0, 0)
+
+[node name="GreatChainFallen" parent="Model" index="0"]
+surface_material_override/0 = ExtResource("Grey")
+
+[editable path="Model"]

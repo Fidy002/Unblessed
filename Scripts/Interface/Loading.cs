@@ -230,6 +230,7 @@ public sealed partial class Loading : CanvasLayer
 
     static IEnumerable<Task> Open()
     {
+        foreach (Task step in Blocks.Lay()) yield return step;
         foreach (Task step in Swap(Game, 0.25f)) yield return step;
         foreach (Task step in Part(0.25f, 0.65f, World.Instance.Rise(Chance.Range(1, int.MaxValue)))) yield return step;
         foreach (Task step in Part(0.65f, 0.92f, Director.Instance.Rehearse())) yield return step;
