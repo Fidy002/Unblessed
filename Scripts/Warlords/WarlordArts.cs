@@ -28,7 +28,7 @@ public sealed partial class Warlord
             case Art.Hurl: Hurl(aim); break;
             case Art.Furrow: Furrow(aim, enraged); break;
             case Art.Boulder: Strike(aim, dice, enraged); break;
-            case Art.Quake: Quake(enraged); break;
+            case Art.Quake: Quake(); break;
             case Art.Javelin: Javelin(aim, enraged); break;
             case Art.Fan: foreach (float turn in fan) Javelin(Beside(aim, turn), enraged && turn == 0f); break;
             case Art.Hail: Hail(aim, dice, enraged); break;
@@ -204,34 +204,30 @@ public sealed partial class Warlord
     {
         Vector3 way = Toward(aim, out float distance), from = GlobalPosition + way * (Rig.Reach * 0.5f);
         Sting sting = Stinging(26f);
+        // It breaks loose in the moment the weapon comes down.
         const float apart = 2.6f, pace = 0.14f, wide = 1.9f;
         int steps = Mathf.CeilToInt(Mathf.Clamp(distance + 3f, 10f, 24f) / apart);
         foreach (float turn in enraged ? new[] { 0f, 24f, -24f } : new[] { 0f })
         {
             Vector3 line = Mathx.Yaw(turn) * way;
-            for (int i = 0; i < steps; i++) Hazards.Burst(from + line * (i * apart), wide, i * pace, Fuse, Element, sting, Notice.Running);
+            for (int i = 0; i < steps; i++) Hazards.Burst(from + line * (i * apart), wide, i * pace, 0f, Element, sting, Notice.Running);
             // The ground turns with it and not before. It begins as far behind the first of them as that one reaches.
             const float speed = apart / pace;
-            Hazards.Run(from - line * wide, line, (steps - 1) * apart + 2f * wide, wide, speed, Fuse - wide / speed, Element);
+            Hazards.Run(from - line * wide, line, (steps - 1) * apart + 2f * wide, wide, speed, -wide / speed, Element);
         }
     }
 
-    void Quake(bool enraged)
+    /// One wave. For the next one it strikes again.
+    void Quake()
     {
         Vector3 at = (GlobalPosition + Ahead * Rig.Front) with { Y = Rig.Ground };
         Sting sting = Stinging(26f);
-        for (int i = 0; i < (enraged ? 3 : 2); i++)
-            Hazards.Later(0.01f + i * 1.05f, () =>
-            {
-                bool settled = false;
-                if (!Stands) return;
-                Shock.Send(at, QuakeReach, Element, wave =>
-                {
-                    Player me = Player.Local;
-                    if (!settled && me != null && wave.Touches(me.GlobalPosition, 0.3f)) settled = sting(at, me.GlobalPosition + Vector3.Up * 0.6f);
-                });
-                Sfx.Play(Sound.Slam, at, 0.7f, 0.9f);
-            });
+        bool settled = false;
+        Shock.Send(at, QuakeReach, Element, wave =>
+        {
+            Player me = Player.Local;
+            if (!settled && me != null && wave.Touches(me.GlobalPosition, 0.3f)) settled = sting(at, me.GlobalPosition + Vector3.Up * 0.6f);
+        });
     }
 
     void Hail(Vector3 aim, int dice, bool enraged)

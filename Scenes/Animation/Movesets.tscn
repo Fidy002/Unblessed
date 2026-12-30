@@ -25,6 +25,7 @@
 [ext_resource type="Animation" path="res://Animations/Movesets/Bow/Rite.tres" id="15_bgxky"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Cleaver/Threaten.tres" id="15_dhypp"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Bow/Shot.tres" id="16_1oho5"]
+[ext_resource type="Animation" path="res://Animations/Movesets/Maul/Aftershock.tres" id="16_after"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Maul/Back.tres" id="16_f4n0v"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Bow/Threaten.tres" id="17_me3jv"]
 [ext_resource type="Animation" path="res://Animations/Movesets/Maul/Boulder.tres" id="17_n3ir1"]
@@ -1030,6 +1031,7 @@ _data = {
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_irtqi"]
 _data = {
+&"Aftershock": ExtResource("16_after"),
 &"Back": ExtResource("16_f4n0v"),
 &"Boulder": ExtResource("17_n3ir1"),
 &"Furrow": ExtResource("18_jmbwv"),

@@ -728,7 +728,7 @@ public sealed partial class Warlord : Foe
             // While its rite runs, nothing else bursts out of the ground.
             Beat[] now = Chants ? WarlordMoves.Quiet(Genome, next) : next;
             if (now.Length == 0) return;
-            row = now;
+            row = WarlordMoves.Pounding(Genome, now, Enraged);
             rowBefore = next;
         }
         beat = 0;
@@ -739,18 +739,19 @@ public sealed partial class Warlord : Foe
     {
         float distance = (prey.GlobalPosition - GlobalPosition).Flat().Length();
         // Whoever has got far enough away is not beaten at any longer. This blow is then the last, and it has to recover from it.
-        bool linked = beat + 1 < row.Length && distance < (WarlordMoves.Flies(WarlordMoves.ArtOf(Genome, row[beat + 1].Move)) ? 24f : Rig.Reach + 4.5f);
+        bool again = WarlordMoves.Again(Genome, row[beat].Move); // whoever has run away is still reached by its waves
+        bool linked = beat + 1 < row.Length && (WarlordMoves.Again(Genome, row[beat + 1].Move) || distance < (WarlordMoves.Flies(WarlordMoves.ArtOf(Genome, row[beat + 1].Move)) ? 24f : Rig.Reach + 4.5f));
         if (!linked) row = row[..(beat + 1)];
         Beat now = row[beat];
         // Whoever has begun to roll will be on his feet again when a held blow comes down.
-        if (prey.IsRolling && now.Timing != Timing.Late && Chance.Value < (Enraged ? 0.7f : 0.45f)) now = new Beat(now.Move, Timing.Held);
+        if (prey.IsRolling && !again && now.Timing != Timing.Late && Chance.Value < (Enraged ? 0.7f : 0.45f)) now = new Beat(now.Move, Timing.Held);
         bool chilled = Chilled;
         current = BlowOf(now.Move, Enraged, now.Timing, linked, chilled);
         float reach = ArmMoves.Is(now.Move) ? Rig.ArmBlows[now.Move - ArmMoves.First].Reach : Rig.Best(now.Move) / WarlordMoves.Close;
         bool charges = WarlordMoves.ArtOf(Genome, now.Move) == Art.Charge;
         // In the middle of a row it goes after whoever backs away.
-        if (beat > 0 && !WarlordMoves.Flies(WarlordMoves.ArtOf(Genome, now.Move))) current = current.Stepping(current.Lunge + 2f);
-        current = current.Stepping(charges ? WarlordMoves.Run(distance, Room()) : WarlordMoves.Step(current, distance, reach));
+        if (beat > 0 && !again && !WarlordMoves.Flies(WarlordMoves.ArtOf(Genome, now.Move))) current = current.Stepping(current.Lunge + 2f);
+        current = current.Stepping(again ? 0f : charges ? WarlordMoves.Run(distance, Room()) : WarlordMoves.Step(current, distance, reach));
         Enter(Mind.Attack);
         Rpc(MethodName.AttackRpc, (int)now.Move, (int)now.Timing, linked, Enraged, chilled, current.Lunge);
     }
@@ -783,16 +784,16 @@ public sealed partial class Warlord : Foe
         Rpc(MethodName.LooseRpc, (int)art, aim, Chance.Range(1, int.MaxValue), more, prey.Peer);
     }
 
-    /// What flies straight is aimed a moment before it leaves, so that whoever watches it can get out of its way.
+    /// What goes in a straight line is aimed a moment before it leaves, so that whoever watches it can get out of its way.
     void Aim()
     {
         Art art = WarlordMoves.ArtOf(Genome, row[beat].Move);
-        if (aimed || loosed || art is not (Art.Hurl or Art.Javelin or Art.Fan or Art.Crescent or Art.Charge)) return;
+        if (aimed || loosed || art is not (Art.Hurl or Art.Javelin or Art.Fan or Art.Crescent or Art.Charge or Art.Furrow)) return;
         float release = WarlordMoves.Release(current), notice = Mathf.Min(0.95f, release * 0.8f);
         if (mindTime < release - notice) return;
         aimed = true;
         float left = Mathf.Max(0.05f, release - mindTime);
-        aim = Reckon(art, left);
+        aim = Reckon(art, art == Art.Furrow ? 0f : left); // as wide as that one is, whoever keeps moving gets out of its way
         if (art == Art.Charge) aim = GlobalPosition + (aim - GlobalPosition).Flat().Normalized() * current.Lunge;
     }
 
