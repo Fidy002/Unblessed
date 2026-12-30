@@ -3,12 +3,34 @@
 [ext_resource type="Script" path="res://Scripts/Arena/Lever.cs" id="1"]
 [ext_resource type="PackedScene" path="res://Art/Ruins/Models/LeverFoot.glb" id="2"]
 [ext_resource type="PackedScene" path="res://Art/Ruins/Models/LeverArm.glb" id="3"]
+[ext_resource type="Animation" path="res://Animations/Lever/Fall.tres" id="fall"]
 
 [sub_resource type="BoxShape3D" id="Post"]
 size = Vector3(0.54, 1.25, 0.54)
 
 [sub_resource type="BoxShape3D" id="Plinth"]
 size = Vector3(0.84, 0.5, 0.84)
+
+[sub_resource type="Animation" id="RESET"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Arm:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(-1.0472, 0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="Moves"]
+_data = {
+&"RESET": SubResource("RESET"),
+&"Fall": ExtResource("fall")
+}
 
 [node name="Lever" type="StaticBody3D" groups=["pillar"]]
 metadata/radius = 0.6
@@ -31,3 +53,7 @@ transform = Transform3D(1, 0, 0, 0, 0.5, 0.8660254, 0, -0.8660254, 0.5, 0, 1.1, 
 
 [node name="Grip" type="Marker3D" parent="Arm"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.62)
+
+[node name="Animations" type="AnimationPlayer" parent="."]
+callback_mode_process = 2
+libraries/ = SubResource("Moves")

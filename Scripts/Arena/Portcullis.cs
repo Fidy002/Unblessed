@@ -3,11 +3,10 @@ using Godot;
 namespace Unblessed;
 
 /// The grille in the gate of an arena, with a lever on either side of the wall. One pull at either of them raises it for the rest of the hunt,
-/// so nobody is ever shut in or out. Director decides that; this moves and sounds, on every machine alike.
+/// so nobody is ever shut in or out. Director decides that; this moves and sounds, on every machine alike. How it goes up is the movement Rise
+/// in its scene. More than 4 metres, and it would stick out of the wall.
 public sealed partial class Portcullis : Node3D
 {
-    const float High = 4f; // metres it goes up: more, and it would stick out of the wall
-    const float Fastest = 0.85f, Gathers = 1.1f, Brakes = 0.7f; // metres per second, and per second squared
     const float Notch = 0.32f; // metres from one tooth of the winch to the next
     const float Reach = 1.6f, Heard = 45f; // metres
 
@@ -18,7 +17,8 @@ public sealed partial class Portcullis : Node3D
 
     Node3D grille;
     Lever[] levers;
-    float up, pace;
+    AnimationPlayer moves;
+    float Up => grille.Position.Y;
 
     /// The lever he can pull from here, or null.
     public static Lever Near(Vector3 at) => Beside(at) is { Open: false } gate ? gate.Closest(at, Reach) : null;
@@ -41,6 +41,7 @@ public sealed partial class Portcullis : Node3D
     public override void _Ready()
     {
         grille = GetNode<Node3D>("Grille");
+        moves = GetNode<AnimationPlayer>("Animations");
         levers = new[] { GetNode<Lever>("LeverInside"), GetNode<Lever>("LeverOutside") };
         SetProcess(false);
     }
@@ -54,7 +55,8 @@ public sealed partial class Portcullis : Node3D
         if (!seen)
         {
             foreach (Lever lever in levers) lever.Lie();
-            grille.Position = Vector3.Up * (up = High);
+            moves.AssignedAnimation = "Rise";
+            moves.Seek(moves.CurrentAnimationLength, true);
             return;
         }
         // They hang on the same chain.
@@ -63,10 +65,11 @@ public sealed partial class Portcullis : Node3D
     }
 
     /// The middle of its foot.
-    Vector3 Foot => ToGlobal(new Vector3(0f, up + 0.4f, -1.64f));
+    Vector3 Foot => ToGlobal(new Vector3(0f, Up + 0.4f, -1.64f));
 
     void TearLoose()
     {
+        moves.Play("Rise");
         SetProcess(true);
         Sfx.Play(Sound.Stomp, Foot, 0.8f, 0.7f);
         Sfx.Play(Sound.Scrap, Foot, 0.5f, 0.6f);
@@ -76,20 +79,16 @@ public sealed partial class Portcullis : Node3D
 
     public override void _Process(double delta)
     {
-        float dt = Clock.Delta, left = High - up, before = up;
-        // It gathers speed, gives a little with every tooth, and comes to rest at the top.
-        float goal = Mathf.Min(Fastest * (1f + 0.22f * Mathf.Sin(up / Notch * Mathf.Tau)), Mathf.Sqrt(2f * Brakes * left) + 0.02f);
-        pace = goal < pace ? goal : Mathf.MoveToward(pace, goal, Gathers * dt);
-        up = Mathf.Min(High, up + pace * dt);
-        grille.Position = Vector3.Up * up;
-        if (Mathf.FloorToInt(up / Notch) != Mathf.FloorToInt(before / Notch))
+        float before = Up;
+        moves.Advance(Clock.Delta);
+        if (Mathf.FloorToInt(Up / Notch) != Mathf.FloorToInt(before / Notch))
         {
             Vector3 winch = ToGlobal(new Vector3(0f, 9f, -1.64f));
             Sfx.Play(Sound.ChainMove, winch, 1f, 0.5f);
             Sfx.Play(Sound.Block, winch, 0.3f, 0.45f);
             Dust.Puff(ToGlobal(new Vector3(Chance.Range(-3f, 3f), 9f, -1.64f)), Vector3.Down * 0.6f, 0.5f);
         }
-        if (up < High) return;
+        if (moves.IsPlaying()) return;
         SetProcess(false);
         Sfx.Play(Sound.Stomp, Foot, 0.6f, 0.8f);
         Sfx.Play(Sound.ChainLand, Foot, 0.8f, 0.5f);
