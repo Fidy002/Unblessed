@@ -207,7 +207,7 @@ public sealed partial class Director : Node
     }
 
     /// For practice: this one, there, whoever else is about.
-    public void Call(int seed, int tier, Vector3 at, float yaw) => foes.Spawn(new Godot.Collections.Array { seed, tier, 1, at, yaw, Arena.Nearest(at)?.Number ?? 0 });
+    public void Call(int seed, int tier, Vector3 at, float yaw) => foes.Spawn(new Godot.Collections.Array { seed, tier, 1, at, yaw, Arena.Nearest(at) is Arena near && near.Holds(at) ? near.Number : -1 });
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void BeginRunRpc(int seed)

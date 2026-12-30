@@ -1,5 +1,237 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Unblessed;
 
-public sealed partial class BossLab : Control { }
+/// Warlords at the press of a button. No run, nobody stays dead. The title menu makes one and it goes when its game ends.
+/// Tab or View gives the mouse, the cross and A, B, X to this panel or back to the game. Sticks, shoulders and triggers play on all the while.
+/// On a controller: the cross moves and changes, A confirms, X calls a warlord to where the view points, B goes back to the game.
+public sealed partial class BossLab : Control
+{
+    const float Wide = 400f, Line = 40f;
+
+    /// One line of the panel. choice: left and right change it.
+    sealed class Row
+    {
+        public Func<string> Words;
+        public bool Choice;
+        public Action<int> Does;
+        public float Lit;
+    }
+
+    static readonly Color rest = new(0.16f, 0.15f, 0.16f, 0.9f), picked = new(0.42f, 0.2f, 0.1f), pressed = new(0.7f, 0.32f, 0.12f);
+    /// Those that have a body already.
+    static readonly Kind[] kinds = Enum.GetValues<Kind>().Where(k => ResourceLoader.Exists($"res://Art/{k}/Models/{k}.glb")).ToArray();
+
+    readonly List<Row> rows = new();
+    Control panel;
+    HeldStep steps;
+    Kind? kind;
+    Weapon? weapon;
+    int focus, tier = 1, seed, arena;
+    bool free = true, placed;
+    float fallen, here;
+
+    static Warlord Last => Foe.All.OfType<Warlord>().LastOrDefault();
+
+    public override void _EnterTree() => Director.Practice = true;
+
+    /// Left: the next hunt is a real one.
+    public override void _ExitTree() => Director.Practice = Player.Unhurt = PlayerInputs.Lent = false;
+
+    public override void _Ready()
+    {
+        SetAnchorsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Ignore;
+        void Add(Func<string> words, Action<int> does, bool choice = false) => rows.Add(new Row { Words = words, Does = does, Choice = choice });
+        Add(() => "Random warlord", _ => CallAhead(Next()));
+        Add(() => "The same once more", _ => CallAhead(seed == 0 ? Next() : seed));
+        Add(() => $"Kind   <  {kind?.ToString() ?? "any"}  >", by => kind = Step(kinds, kind, by), true);
+        Add(() => $"Weapon   <  {weapon?.ToString() ?? "any"}  >" + (kind == Kind.Koloss && weapon == Weapon.TwinBlades ? "  (no Koloss)" : ""), by => weapon = Step(Enum.GetValues<Weapon>(), weapon, by), true);
+        Add(() => $"Place in the run   <  {tier + 1}  >", by => tier = (tier + by + Director.WarlordsPerRun) % Director.WarlordsPerRun, true);
+        Add(() => $"Nothing hurts me   <  {(Player.Unhurt ? "yes" : "no")}  >", _ => Player.Unhurt = !Player.Unhurt, true);
+        Add(() => "Heal me", _ => Player.Local.Rest());
+        Add(() => "Send them all away", _ => Director.Instance.Clear());
+        Add(() => "Next arena", _ => { Director.Instance.Clear(); Enter(arena + 1); });
+
+        float high = 96f + rows.Count * Line + 150f;
+        AddChild(panel = new Control { Visible = false });
+        panel.SetAnchorsPreset(LayoutPreset.CenterRight);
+        panel.OffsetLeft = -20f - Wide;
+        panel.OffsetRight = -20f;
+        panel.OffsetTop = 90f - high * 0.5f;
+        panel.OffsetBottom = 90f + high * 0.5f;
+        panel.Draw += Lay;
+        panel.GuiInput += Point;
+    }
+
+    /// The next or the last of these, and between the two ends: any.
+    static T? Step<T>(T[] all, T? now, int by) where T : struct
+    {
+        int count = all.Length + 1, next = ((now is T it ? Array.IndexOf(all, it) + 1 : 0) + by + count) % count;
+        return next == 0 ? null : all[next - 1];
+    }
+
+    public override void _Process(double delta)
+    {
+        Player me = Player.Local;
+        if (me == null || !Session.Instance.Runs) { panel.Visible = false; return; }
+        here += Clock.Delta;
+        if (!placed && here > 0.1f)
+        {
+            placed = true;
+            Enter(0);
+        }
+        bool menu = Title.Open;
+        if (!menu && Input.IsActionJustPressed("lab")) free = !free;
+        else if (!menu && free) Steer();
+        else steps = default;
+        // Given back once they are let go, or the press that closed the panel would also be a roll.
+        PlayerInputs.Lent = free || PlayerInputs.Lent && (Pads.Cross(false) != Vector2.Zero || Pads.Down(JoyButton.A) || Pads.Down(JoyButton.B) || Pads.Down(JoyButton.X));
+        if (!menu)
+        {
+            Input.MouseModeEnum wanted = free ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+            if (Input.MouseMode != wanted) Input.MouseMode = wanted;
+        }
+        fallen = me.IsDown ? fallen + Clock.Delta : 0f;
+        if (fallen > 2f) me.Raise();
+
+        // The chosen line glows as long as the panel has the controls; without them all of it steps back.
+        float pace = Clock.Real * 7f;
+        panel.Visible = !menu;
+        panel.MouseFilter = free ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
+        panel.Modulate = panel.Modulate with { A = Mathf.MoveToward(panel.Modulate.A, free ? 1f : 0.45f, pace) };
+        for (int i = 0; i < rows.Count; i++) rows[i].Lit = Mathf.MoveToward(rows[i].Lit, free && i == focus ? 1f : 0f, pace);
+        panel.QueueRedraw();
+        QueueRedraw();
+    }
+
+    /// On the way in, looking at its middle.
+    void Enter(int which)
+    {
+        arena = which % World.Instance.Arenas.Length;
+        Arena there = World.Instance.Arenas[arena];
+        Vector3 ahead = (there.GlobalBasis * Mathx.Ahead).Flat().Normalized(), at = there.GlobalPosition - ahead * (14f * Arena.Larger);
+        if (Floor.Under(at, 3f, 10f, out float ground)) at.Y = ground + 0.1f;
+        Player.Local.Place(at, Mathx.YawOf(ahead));
+    }
+
+    // ---------- warlords ----------
+
+    int Next()
+    {
+        Kind some = kind ?? kinds[Chance.Range(0, kinds.Length)];
+        return seed = WarlordGenome.Find(Chance.Range(1, int.MaxValue / 2), tier, some, weapon);
+    }
+
+    /// Where the view meets the ground at this point of the screen.
+    bool Ground(Vector2 screen, out Vector3 at)
+    {
+        at = default;
+        if (GetViewport().GetCamera3D() is not { } view) return false;
+        Vector3 from = view.ProjectRayOrigin(screen);
+        if (!Floor.Ray(from, from + view.ProjectRayNormal(screen) * 200f, out Vector3 hit, out Vector3 normal, out _)) return false;
+        at = hit + normal * 1.2f; // beside a wall, not in it
+        if (Floor.Under(at, 0.5f, 30f, out float ground)) at.Y = ground;
+        return true;
+    }
+
+    void Click(Vector2 screen)
+    {
+        if (Player.Local != null && Ground(screen, out Vector3 at)) Call(Next(), at);
+    }
+
+    /// Where there is room: a few steps before the player, towards the middle of the arena.
+    void CallAhead(int which)
+    {
+        Player me = Player.Local;
+        Vector3 from = me.GlobalPosition, to = (World.Instance.Arenas[arena].GlobalPosition - from).Flat();
+        Vector3 at = from + (to.Length() > 6f ? to.Normalized() : me.Ahead) * 8f;
+        if (Floor.Under(at, 3f, 10f, out float ground)) at.Y = ground;
+        Call(which, at);
+    }
+
+    void Call(int which, Vector3 at)
+    {
+        Vector3 to = (Player.Local.GlobalPosition - at).Flat();
+        Director.Instance.Call(which, tier, at + Vector3.Up * 0.1f, to.LengthSquared() > 0.1f ? Mathx.YawOf(to) : 0f);
+        Dust.Burst(at, 1.4f);
+    }
+
+    // ---------- the panel ----------
+
+    void Steer()
+    {
+        Vector2I step = steps.Tick(Pads.Cross(false), Clock.Real);
+        if (step.Y != 0) Focus((focus + step.Y + rows.Count) % rows.Count);
+        else if (step.X != 0 && rows[focus].Choice) Use(focus, step.X);
+    }
+
+    public override void _UnhandledInput(InputEvent now)
+    {
+        if (!free || !panel.Visible || Title.Open) return;
+        if (now is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) Click(click.Position);
+        else if (now is InputEventJoypadButton { Pressed: true } pad)
+        {
+            if (pad.ButtonIndex == JoyButton.A) Use(focus, 1);
+            else if (pad.ButtonIndex == JoyButton.X) Click(Size * 0.5f);
+            else if (pad.ButtonIndex == JoyButton.B) free = false;
+        }
+    }
+
+    void Point(InputEvent now)
+    {
+        if (now is not InputEventMouse mouse) return;
+        int row = Mathf.FloorToInt((mouse.Position.Y - 86f) / Line);
+        if (row < 0 || row >= rows.Count) return;
+        if (now is InputEventMouseMotion) Focus(row);
+        else if (now is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) Use(row, 1);
+    }
+
+    void Focus(int row)
+    {
+        if (focus == row) return;
+        focus = row;
+        Sfx.PlayFlat(Sound.Move, 0.5f);
+    }
+
+    void Use(int row, int by)
+    {
+        focus = row;
+        rows[row].Lit = 2f;
+        Sfx.PlayFlat(rows[row].Choice ? Sound.Move : Sound.Confirm, 0.7f);
+        if (Player.Local != null) rows[row].Does(by);
+    }
+
+    /// Where X would put one.
+    public override void _Draw()
+    {
+        if (!panel.Visible || !free || Glyphs.Now == Glyphs.Device.Keyboard || !Ground(Size * 0.5f, out _)) return;
+        this.Diamond(Size * 0.5f, 13f, Palette.Shadow);
+        this.Diamond(Size * 0.5f, 8f, Palette.Bone);
+    }
+
+    void Lay()
+    {
+        panel.DrawRect(new Rect2(Vector2.Zero, panel.Size), new Color(0.03f, 0.03f, 0.04f, 0.82f));
+        panel.Words("BOSS LAB", new Rect2(16f, 12f, Wide - 32f, 36f), 30, Palette.Ember);
+        panel.Words(Glyphs.Now switch
+        {
+            Glyphs.Device.PlayStation => free ? "\u25A1  Place     \u25CB  Play" : "Share  Lab",
+            Glyphs.Device.Keyboard => free ? "Click  Place     Tab  Play" : "Tab  Lab",
+            _ => free ? "X  Place     B  Play" : "View  Lab"
+        }, new Rect2(16f, 50f, Wide - 32f, 26f), 19, Palette.Bone);
+        for (int i = 0; i < rows.Count; i++)
+        {
+            Row row = rows[i];
+            var area = new Rect2(10f, 86f + i * Line, Wide - 20f, Line - 5f);
+            panel.DrawRect(area, row.Lit > 1f ? Mathx.Lerp(picked, pressed, row.Lit - 1f) : Mathx.Lerp(rest, picked, Mathx.Smooth(0f, 1f, row.Lit)));
+            panel.Words(row.Words(), new Rect2(area.Position + new Vector2(16f, 0f), Wide - 52f, area.Size.Y), 21, Palette.Bone);
+        }
+        if (Last is not { } last) return;
+        WarlordGenome g = last.Genome;
+        panel.Words($"{g.FullName}\n{g.Kind} with {g.Weapon}, seed {g.Seed}\nof {g.Element}", new Rect2(16f, 96f + rows.Count * Line, Wide - 32f, 140f), 18, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Top);
+    }
+}

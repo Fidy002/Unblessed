@@ -1108,19 +1108,25 @@ public sealed partial class Player : CharacterBody3D
         return true;
     }
 
-    /// A new run: to the fire where every one of them begins, with nothing gained yet. On his own machine.
-    public void StartOver()
+    /// Stands somewhere else from one moment to the next. On his own machine.
+    public void Place(Vector3 at, float yaw)
     {
-        (Vector3 at, float yaw) = World.Instance.StartOf(Number);
         GlobalPosition = at;
         Yaw = yaw;
         fall = 0f;
         pace = travel = blownAway = Vector3.Zero;
         Target = null;
         locking = true;
+        PlayerCamera.Instance?.Face(yaw);
+    }
+
+    /// A new run: to the fire where every one of them begins, with nothing gained yet. On his own machine.
+    public void StartOver()
+    {
+        (Vector3 at, float yaw) = World.Instance.StartOf(Number);
+        Place(at, yaw);
         Grasp(false);
         BeginRun(true);
         Begin(PlayerAction.Free);
-        PlayerCamera.Instance?.Face(yaw);
     }
 }

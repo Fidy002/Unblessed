@@ -63,8 +63,8 @@ public sealed partial class Warlord : Foe
     Mind mind = Mind.Intro;
     Player prey;
     AttackDef current;
-    int home; // the number of its arena
-    Arena Home => World.Instance.Arenas[home];
+    int home; // the number of its arena, -1: it was called into the wild and keeps to the spot
+    Vector3 Home => home >= 0 ? World.Instance.Arenas[home].GlobalPosition : post;
     Vector3 leapFrom, leapTo, post; // post: where it waits while nobody is there
     float kneels, outOfReach, mindTime, circleFor, circleSide = 1f, fall, reel, steady, telling;
     readonly Daze daze = new();
@@ -112,7 +112,8 @@ public sealed partial class Warlord : Foe
 
     public override void _Ready()
     {
-        post = GlobalPosition.Lerp(Home.GlobalPosition, 0.35f);
+        post = GlobalPosition;
+        post = post.Lerp(Home, 0.35f);
         AddChild(Rig = new FiendRig());
         Rig.Build(Genome, GlobalPosition, Yaw);
         Rig.Swept = Judge;
@@ -527,7 +528,7 @@ public sealed partial class Warlord : Foe
         Rpc(MethodName.AttackRpc, WarlordMoves.LeapIndex, (int)Timing.Straight, false, Enraged, false, 0f);
     }
 
-    bool Within(Player p) => Home.Holds(p.GlobalPosition);
+    bool Within(Player p) => (p.GlobalPosition - Home).Flat().Length() < Arena.Radius;
 
     Player ChoosePrey()
     {
