@@ -317,7 +317,7 @@ public sealed partial class Meadow : Node3D
         arrays[(int)Mesh.ArrayType.Custom1] = across.ToArray();
         arrays[(int)Mesh.ArrayType.Index] = faces.ToArray();
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, null, (Mesh.ArrayFormat)(
+        mesh.Fill(arrays, flags: (Mesh.ArrayFormat)(
             (long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift | (long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom1Shift));
         // Room for the wind, so nothing is left out at the edge of the picture.
         float room = widest + r.High * 0.6f;

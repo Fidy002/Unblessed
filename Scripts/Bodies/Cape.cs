@@ -97,7 +97,7 @@ public sealed partial class Cape : MeshInstance3D
         arrays[(int)Mesh.ArrayType.TexUV] = uv;
         arrays[(int)Mesh.ArrayType.Index] = CapeCloth.Sheet.Triangles();
         mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, null, (Mesh.ArrayFormat)Mesh.ArrayFormat.FlagUseDynamicUpdate);
+        mesh.Fill(arrays, flags: (Mesh.ArrayFormat)Mesh.ArrayFormat.FlagUseDynamicUpdate);
         mesh.CustomAabb = new Aabb(Vector3.One * -Length * 1.2f, Vector3.One * (Length * 2.4f));
         Mesh = mesh;
         places = new byte[points * 12];

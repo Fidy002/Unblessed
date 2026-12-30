@@ -134,10 +134,7 @@ public sealed partial class Ground : Node3D
             for (int l = 1; l < faces.Length; l++) levels[coarse[i][l - 1]] = faces[l];
             made[i][(int)Mesh.ArrayType.Index] = faces[0];
             var mesh = new ArrayMesh();
-            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, made[i], null, levels);
-            // Nothing here needs them any more, but the engine still reads them: without this they may be thrown away meanwhile.
-            System.GC.KeepAlive(levels);
-            System.GC.KeepAlive(made);
+            mesh.Fill(made[i], levels);
             mesh.SurfaceSetMaterial(0, Look);
             AddChild(new MeshInstance3D { Mesh = mesh, Position = new Vector3(i % Pieces * Side * Cell - Half, 0f, i / Pieces * Side * Cell - Half), GIMode = GeometryInstance3D.GIModeEnum.Disabled });
         }

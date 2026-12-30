@@ -162,7 +162,7 @@ public static class Auras
         arrays[(int)Mesh.ArrayType.Normal] = normals;
         arrays[(int)Mesh.ArrayType.Index] = corners;
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        mesh.Fill(arrays);
         mesh.SurfaceSetMaterial(0, look);
         return mesh;
     }
