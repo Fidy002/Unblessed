@@ -6,7 +6,8 @@ public enum PlayerAction : byte
     Free, Light1, Light2, Light3, Charge, Heavy, Heavy2, ChargedHeavy, GuardCounter, JumpAttack, DashAttack, Skill,
     Jump, Fall, Dodge, Flask, Stagger, Stunned, Down,
     Defiance, Ultimate, Finisher, Cling, Climb,
-    Draw, Loose, Bash, RollAttack, Reload, Item
+    Draw, Loose, Bash, RollAttack, Reload, Item,
+    WallKick
 }
 
 /// What he carries in his belt.
@@ -19,7 +20,7 @@ public static class PlayerMoves
         PlayerAction.Bash or PlayerAction.RollAttack;
 
     /// In the air under his own power, free to strike.
-    public static bool IsAirborne(PlayerAction a) => a is PlayerAction.Jump or PlayerAction.Fall;
+    public static bool IsAirborne(PlayerAction a) => a is PlayerAction.Jump or PlayerAction.Fall or PlayerAction.WallKick;
 
     /// Whether a press in the middle of this move is kept for afterwards. Whoever hammers the button on the way down means
     /// the blow that is already falling, not one more.
