@@ -4,13 +4,19 @@ using Godot;
 
 namespace Unblessed;
 
-/// One piece a warlord has left behind. It flies out of the body, and then hangs in its own light above the ground, slowly turning.
-/// As long as it lies there all of it glows in the colour of its rarity; worn it looks as it always does.
+/// What has been left behind: one piece, or a sign for several of which he may take one. It flies out of the body, and then hangs in its own light above the ground, slowly turning.
+/// As long as it lies there all of it glows in the colour of its rarity, a sign in that of the rarest in it; worn it looks as it always does.
 public sealed partial class Loot : Node3D
 {
     const float FlyTime = 0.95f, Clear = 0.3f; // seconds; metres between it and the ground
 
-    public Item Item { get; init; }
+    /// The rarest first.
+    public IReadOnlyList<Item> Items { get; init; }
+    public bool IsChoice => Items.Count > 1;
+    /// Which of them he has chosen.
+    public int Pick { get; set; }
+    public Item Item => Items[Pick];
+    public Rarity Rarity => Items[0].Rarity;
     public Vector3 From { get; init; }
     public Vector3 To { get; init; }
     /// Lies there and can be taken.
@@ -27,9 +33,18 @@ public sealed partial class Loot : Node3D
 
     public override void _Ready()
     {
-        color = Palette.Of(Item.Rarity);
-        AddChild(piece = Model(Item, out Vector3 size));
-        tall = size.Y * 0.5f;
+        color = Palette.Of(Rarity);
+        if (IsChoice)
+        {
+            AddChild(piece = new Node3D());
+            piece.AddChild(new MeshInstance3D { Mesh = LootSign.Mesh });
+            tall = LootSign.Mesh.GetAabb().Size.Y * 0.5f;
+        }
+        else
+        {
+            AddChild(piece = Model(Item, out Vector3 size));
+            tall = size.Y * 0.5f;
+        }
         foreach (MeshInstance3D mesh in Meshes(piece)) mesh.MaterialOverride = Glow(mesh);
         GlobalPosition = From;
         AddChild(lamp = new OmniLight3D { LightColor = color, OmniRange = 6f, OmniAttenuation = 2f, LightEnergy = 0f });
