@@ -95,6 +95,7 @@ public sealed partial class World : Node3D
 
         var found = new List<Breakable>();
         Gather(root, found);
+        Vanish(root);
         things = found.ToArray();
         for (int i = 0; i < things.Length; i++) things[i].Number = i;
         Crackle();
@@ -114,6 +115,19 @@ public sealed partial class World : Node3D
             light.AddChild(fire);
             fire.Play(Chance.Range(0f, (float)sound.GetLength()));
         }
+    }
+
+    /// Whatever would be only a few dots high in the distance is left out there. Most of what lies about in an arena is that small.
+    static void Vanish(Node node)
+    {
+        const float times = 230f, least = 60f, sight = 900f; // so many times its own size away, but not nearer than this; metres
+        if (node is Grove) return; // knows itself how far it is seen
+        if (node is MeshInstance3D { VisibilityRangeEnd: 0f, Mesh: not null } thing)
+        {
+            float end = Mathf.Max(least, (thing.GlobalTransform * thing.GetAabb()).GetLongestAxisSize() * times);
+            if (end < sight) thing.VisibilityRangeEnd = end;
+        }
+        foreach (Node child in node.GetChildren()) Vanish(child);
     }
 
     static void Gather(Node node, List<Breakable> found)
