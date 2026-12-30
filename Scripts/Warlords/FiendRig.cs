@@ -23,9 +23,8 @@ public sealed partial class FiendRig : Node3D, IHitStop
     // The same clips as the hero's: metres one full cycle covers, and the speed it was made for.
     const float WalkStride = 1.26f, JogStride = 4.75f, WalkPace = 0.95f, JogPace = 5.1f;
     const float Stature = 1.81f; // metres to the top of the skull, before it is scaled
-    const float DeathTime = 3.4f, DeathClip = 2.35f;
 
-    enum Doing { Nothing, Attack, Stunned, Threat, Dying }
+    enum Doing { Nothing, Attack, Stunned, Threat }
 
     Doing doing;
     Strike strike;
@@ -39,6 +38,8 @@ public sealed partial class FiendRig : Node3D, IHitStop
     Momentum momentum;
     Recoil recoil;
     Kneel kneel;
+    Corpse corpse;
+    Node3D weapon;
     Gait gait;
     Stoop stoop;
     Footing footing;
@@ -46,7 +47,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
     float threatPace, strikingPace, yawPace;
     Vector3 velocity, lastPosition, at;
     float facing; // degrees
-    bool anew, fallen;
+    bool anew;
 
     Joint[] spine;
     Joint head, armL, armR, foreL, foreR, handL, handR;
@@ -86,7 +87,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
         foreL = figure[Bone.LeftLowerArm]; foreR = figure[Bone.RightLowerArm];
         handL = figure[Bone.LeftHand]; handR = figure[Bone.RightHand];
         spine = new[] { figure[Bone.Spine], figure[Bone.Chest], figure[Bone.UpperChest] }.Where(j => j != null).ToArray();
-        mixer = new Mixer(g.Kind.ToString(), figure, "Sword_Idle", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Heavy_Combo", "Death01");
+        mixer = new Mixer(g.Kind.ToString(), figure, "Sword_Idle", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Heavy_Combo");
         figure.Stand(where, Mathx.Yaw(facing), size);
 
         Hold(g, folder);
@@ -103,7 +104,9 @@ public sealed partial class FiendRig : Node3D, IHitStop
         armR.LocalScale *= g.ArmRight;
         held.LocalScale /= g.ArmRight;
 
-        FleshParts = new HurtBody(figure, size, Mathx.Lerp(0.95f, 1.35f, Mathx.Inverse(0.8f, 1.55f, g.Bulk)));
+        float girth = Mathx.Lerp(0.95f, 1.35f, Mathx.Inverse(0.8f, 1.55f, g.Bulk));
+        FleshParts = new HurtBody(figure, size, girth);
+        AddChild(corpse = new Corpse(figure, size, girth));
         Length = tip * size;
         Reach = 0.7f * size + Length;
         trail = Stage.Add(new BladeTrail(shine.Rim * 1.1f, 0.3f));
@@ -133,7 +136,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
             LocalPosition = from * (hand.Origin.Lerp(Rest("middle_01_r"), 0.85f) + Vector3.Down * 0.035f - hand.Origin),
             LocalRotation = from * turned
         };
-        Node3D weapon = GD.Load<PackedScene>(folder + g.Weapon + ".glb").Instantiate<Node3D>();
+        weapon = GD.Load<PackedScene>(folder + g.Weapon + ".glb").Instantiate<Node3D>();
         AddChild(weapon);
         figure.Carry(held, weapon);
         foreach (Node part in weapon.FindChildren("*", "MeshInstance3D", true, false)) blades.Add((GeometryInstance3D)part);
@@ -189,12 +192,13 @@ public sealed partial class FiendRig : Node3D, IHitStop
     /// Gathers itself, then rears up with its arms wide. Held until the last moment.
     public void Threaten(float seconds) => Begin(Doing.Threat, seconds, 0.5f);
     public void Rest() { kneel.Set(false); if (doing != Doing.Nothing) { doing = Doing.Nothing; cut = 0.6f; } }
-    /// So much weight takes its time to go down.
-    public void Fall()
+    /// It dies of this blow and comes apart, unless the weapon was blunt.
+    public void Fall(Vector3 push, bool whole = false)
     {
-        if (doing == Doing.Dying) return;
-        Begin(Doing.Dying, float.PositiveInfinity, 0.7f);
-        fallen = false;
+        if (corpse.Lies) return;
+        velocity = Vector3.Zero;
+        foreach (GeometryInstance3D blade in blades) blade.SetInstanceShaderParameter("heat", 0f);
+        corpse.Fall(push, whole ? 0 : Chance.Range(2, 5), new[] { weapon });
     }
     /// Hit-stop on this body only, so one player's hit never pauses another's game.
     public void Freeze(float seconds) => freeze = Mathf.Max(freeze, seconds);
@@ -229,6 +233,12 @@ public sealed partial class FiendRig : Node3D, IHitStop
         if (dt <= 0f) return;
         at = where;
         facing = yawNow;
+        if (corpse.Lies)
+        {
+            corpse.Follow();
+            trail.Draw(dt);
+            return;
+        }
         Animate(dt);
         Settle(dt);
         figure.Show();
@@ -251,10 +261,6 @@ public sealed partial class FiendRig : Node3D, IHitStop
             case Doing.Attack: PlayAttack(); break;
             case Doing.Stunned:
             case Doing.Threat: mixer.Loop("Sword_Idle", Clock.Now, 1f); break;
-            case Doing.Dying:
-                mixer.Show("Death01", Mathf.Min(DeathClip, DeathClip * time / DeathTime), 1f);
-                if (!fallen && time > DeathTime * 0.62f) { fallen = true; Stomp(at + Mathx.Way(facing) * (0.4f * size), 1.7f, false); }
-                break;
             default: Walk(dt); break;
         }
         if (doing != Doing.Nothing) yaw = Mathx.Damp(yaw, 0f, ref yawPace, 0.14f, dt);
@@ -310,12 +316,6 @@ public sealed partial class FiendRig : Node3D, IHitStop
         Ground = Floor.Under(at, 0.5f, 14.5f, out float floor) ? floor : at.Y;
         if (dt <= 0f) return; // the still of a hit
         momentum.Apply(dt);
-        if (doing == Doing.Dying)
-        {
-            recoil.Apply(passed);
-            momentum.Remember();
-            return;
-        }
         Vector3 up = Vector3.Up, right = figure.Root.Right, ahead = figure.Root.Forward;
         float pace = velocity.Length();
         int foot = gait.Step(dt, at.Y, size, Heft, Mathx.Clamp01(pace / size), right);

@@ -220,7 +220,7 @@ public sealed partial class Warlord : Foe
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void DieRpc(Vector3 at)
+    void DieRpc(Vector3 at, Vector3 push, bool inOnePiece)
     {
         GlobalPosition = at;
         dead = true;
@@ -228,7 +228,7 @@ public sealed partial class Warlord : Foe
         Health = Dazed = 0f;
         IsStunned = false;
         Velocity = Vector3.Zero;
-        Rig.Fall();
+        Rig.Fall(push, inOnePiece);
         Sfx.Play(Sound.Death, GlobalPosition, 1f);
         PlayerCamera.Instance?.Kick(0.4f);
     }
@@ -319,7 +319,7 @@ public sealed partial class Warlord : Foe
         {
             mind = Mind.Dead;
             Vector3 lies = Floor.Ray(GlobalPosition + Vector3.Up * 0.5f, GlobalPosition + Vector3.Down * 30f, out Vector3 ground) ? ground : GlobalPosition; // killed in mid leap
-            Rpc(MethodName.DieRpc, lies);
+            Rpc(MethodName.DieRpc, lies, -to.Normalized() * ((heavy ? 4.2f : 3f) * Mathf.Min(struckBy.Jolt, 1.5f)) + Vector3.Up * 0.8f, struckBy.Blunt);
             Director.Instance.WarlordFell(this);
             return;
         }
