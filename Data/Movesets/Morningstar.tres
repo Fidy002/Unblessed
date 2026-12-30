@@ -6,7 +6,8 @@
 [sub_resource type="Resource" id="Resource_fuaw8"]
 script = ExtResource("1_228p6")
 Name = "Side"
-Damage = 24.0
+Recovery = 1.15
+Damage = 28.0
 Lunge = 1.6
 Cuts = PackedStringArray("right")
 
@@ -14,8 +15,8 @@ Cuts = PackedStringArray("right")
 script = ExtResource("1_228p6")
 Name = "Back"
 Swing = 4
-Recovery = 0.75
-Damage = 22.0
+Recovery = 1.05
+Damage = 26.0
 Lunge = 1.4
 Cuts = PackedStringArray("right")
 
@@ -23,8 +24,8 @@ Cuts = PackedStringArray("right")
 script = ExtResource("1_228p6")
 Name = "Overhead"
 Swing = 1
-Recovery = 1.0
-Damage = 36.0
+Recovery = 1.4
+Damage = 40.0
 Lunge = 1.6
 Heavy = true
 Shock = 3.0
@@ -34,8 +35,8 @@ Cuts = PackedStringArray("right")
 script = ExtResource("1_228p6")
 Name = "Whirl"
 Swing = 1
-Recovery = 1.2
-Damage = 40.0
+Recovery = 1.6
+Damage = 48.0
 Heavy = true
 Shock = 4.0
 Art = 2
@@ -44,8 +45,8 @@ Cuts = PackedStringArray("right")
 [sub_resource type="Resource" id="Resource_cie42"]
 script = ExtResource("1_228p6")
 Name = "Lunge"
-Recovery = 1.0
-Damage = 30.0
+Recovery = 1.3
+Damage = 34.0
 Lunge = 5.5
 Cuts = PackedStringArray("right")
 

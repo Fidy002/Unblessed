@@ -64,22 +64,25 @@ static partial class TrialBodies
         const string low = "foot_r @ .06 0 -.2; foot_l @ -.06 0 .22; ";
         var blows = new[]
         {
-            // The ball stays behind and comes round after the haft, so the haft leads far through.
-            new Blow("Morningstar/Side", 0.5f, 0.72f, 0.94f, 1.7f, (0f, ""), (0.5f, "pelvis @ 0 -.12 -.06; pelvis 0 20 0; spine_02 0 26 0; Head 0 -34 0; hand_r = .62 1.42 -.2 > .6 .7 -.7; foot_r @ .06 0 -.2"),
-                (0.72f, low + "pelvis @ 0 -.2 .03; pelvis 0 4 0; spine_01 12 0 0; spine_02 4 6 0; Head -8 -8 0; hand_r = .62 1.1 .32 > .9 .1 .6"), (0.94f, low + "pelvis @ 0 -.22 .08; pelvis 0 -18 0; spine_01 14 0 0; spine_02 4 -24 0; Head -8 32 0; hand_r = -.12 .95 .58 > -.8 -.1 .9"),
-                (1.2f, low + "pelvis @ 0 -.16 .05; pelvis 0 -20 0; spine_02 4 -26 0; Head 0 34 0; hand_r = -.34 1.05 .34 > -.9 .3 .1"), (1.7f, "")),
-            new Blow("Morningstar/Back", 0.45f, 0.66f, 0.88f, 1.6f, (0f, ""), (0.45f, "pelvis @ 0 -.14 -.04; pelvis 0 -20 0; spine_02 0 -26 0; Head 0 34 0; hand_r = -.36 1.3 .28 > -.7 .7 -.3"),
-                (0.66f, low + "pelvis @ 0 -.2 .04; pelvis 0 -6 0; spine_01 10 0 0; spine_02 4 -8 0; Head -6 10 0; hand_r = -.16 1.1 .56 > -.7 .1 .9"), (0.88f, low + "pelvis @ 0 -.2 .07; pelvis 0 16 0; spine_01 10 0 0; spine_02 2 24 0; Head -6 -30 0; hand_r = .6 1.1 .4 > .9 0 .5"),
-                (1.12f, low + "pelvis @ 0 -.14 .04; pelvis 0 18 0; spine_02 0 26 0; Head 0 -32 0; hand_r = .7 1.25 .02 > .9 .3 -.3"), (1.6f, "")),
-            new Blow("Morningstar/Overhead", 0.6f, 0.92f, 1.08f, 2f, (0f, ""), (0.6f, "pelvis @ 0 -.05 -.07; spine_01 -8 0 0; spine_02 -6 16 0; Head 8 -14 0; hand_r = .4 1.8 -.1 > .2 .8 -.7; hand_l = -.42 1.25 .35 > 0 .3 1"),
-                (0.92f, low + "pelvis @ 0 -.14 .04; spine_01 14 0 0; spine_02 4 0 0; Head -10 0 0; hand_r = .3 1.6 .42 > .05 .6 1"), (1.08f, low + "pelvis @ 0 -.32 .1; spine_01 34 0 0; spine_02 12 -8 0; Head -26 8 0; hand_r = .1 .75 .66 > -.05 -.6 1"),
-                (1.4f, low + "pelvis @ 0 -.33 .1; spine_01 36 0 0; spine_02 12 -8 0; Head -26 8 0; hand_r = .1 .72 .64 > -.05 -.5 1"), (2f, "")),
-            // Held out over his head it goes round and round, and then the ground gives.
-            new Blow("Morningstar/Whirl", 0.9f, 1.35f, 1.5f, 2.6f, (0f, ""), (0.45f, "pelvis @ 0 -.08 -.04; spine_02 -4 10 0; Head 6 -10 0; hand_r = .36 1.78 .05 > 0 1 .1; hand_l = -.45 1.2 .3 > 0 .2 1"),
-                (0.9f, "pelvis @ 0 -.04 -.07; spine_01 -8 0 0; spine_02 -8 14 0; Head 10 -12 0; hand_r = .34 1.86 -.08 > .1 1 -.4; hand_l = -.46 1.3 .35 > 0 .3 1"),
-                (1.35f, low + "pelvis @ 0 -.14 .04; spine_01 16 0 0; Head -10 0 0; hand_r = .28 1.6 .44 > 0 .6 1"), (1.5f, low + "pelvis @ 0 -.38 .12; spine_01 40 0 0; spine_02 14 0 0; Head -30 0 0; hand_r = .08 .62 .66 > 0 -.7 1"), (2.6f, "")),
-            new Blow("Morningstar/Lunge", 0.5f, 0.78f, 0.98f, 1.8f, (0f, ""), (0.5f, "pelvis @ 0 -.28 -.12; pelvis 0 26 0; spine_01 14 0 0; spine_02 0 24 0; Head -8 -40 0; hand_r = .6 .85 -.35 > .6 -.3 -.8; foot_r @ .06 0 -.25"),
-                (0.78f, "pelvis @ 0 -.2 .12; pelvis 0 4 0; spine_01 12 0 0; Head -8 -4 0; hand_r = .55 .9 .4 > .5 0 1; foot_l @ -.06 0 .42; foot_r @ .06 0 -.32"), (0.98f, "pelvis @ 0 -.16 .16; pelvis 0 -16 0; spine_01 6 0 0; spine_02 0 -18 0; Head 0 28 0; hand_r = -.05 1.4 .56 > -.5 .7 .8; foot_l @ -.06 0 .42; foot_r @ .06 0 -.34"), (1.8f, "")),
+            // Tons on a chain: he turns away as far as he can, throws his whole body into it, and is dragged along behind the ball.
+            new Blow("Morningstar/Side", 0.68f, 0.95f, 1.22f, 2.5f, (0f, ""), (0.68f, "pelvis @ 0 -.12 -.12; pelvis 0 28 0; spine_01 -4 0 0; spine_02 -4 32 0; Head 2 -46 0; hand_r = .66 1.4 -.32 > .5 .3 -.9; hand_l = -.35 1.2 .42 > 0 .3 1; foot_r @ .08 0 -.28"),
+                (0.95f, low + "pelvis @ 0 -.24 .02; pelvis 0 6 0; spine_01 14 0 0; spine_02 4 8 0; Head -8 -10 0; hand_r = .64 1.08 .28 > .95 0 .45"), (1.22f, low + "pelvis @ 0 -.26 .1; pelvis 0 -24 0; spine_01 16 0 0; spine_02 4 -30 0; Head -8 42 0; hand_r = -.2 .92 .56 > -.9 -.1 .7"),
+                (1.62f, low + "pelvis @ 0 -.2 .13; pelvis 0 -32 0; spine_01 12 0 0; spine_02 6 -36 0; Head -4 50 0; hand_r = -.42 .98 .22 > -.95 .1 -.2"), (2.5f, "")),
+            new Blow("Morningstar/Back", 0.6f, 0.86f, 1.12f, 2.3f, (0f, ""), (0.6f, "pelvis @ 0 -.16 -.08; pelvis 0 -28 0; spine_02 0 -34 0; Head 0 48 0; hand_r = -.42 1.25 .22 > -.8 .4 -.4; foot_l @ -.08 0 -.2; foot_r @ .06 0 .16"),
+                (0.86f, "pelvis @ 0 -.24 .03; pelvis 0 -10 0; spine_01 12 0 0; spine_02 4 -12 0; Head -6 18 0; hand_r = -.2 1.05 .56 > -.75 0 .8; foot_l @ -.08 0 -.2; foot_r @ .06 0 .2"), (1.12f, "pelvis @ 0 -.24 .08; pelvis 0 20 0; spine_01 12 0 0; spine_02 2 28 0; Head -6 -36 0; hand_r = .62 1.1 .38 > .95 .05 .4; foot_l @ -.08 0 -.2; foot_r @ .06 0 .2"),
+                (1.5f, "pelvis @ 0 -.18 .06; pelvis 0 28 0; spine_01 8 0 0; spine_02 -2 34 0; Head 0 -46 0; hand_r = .72 1.22 -.08 > .8 .25 -.6; foot_l @ -.08 0 -.2; foot_r @ .06 0 .2"), (2.3f, "")),
+            // It comes down in front of him and stays there until he has pulled it out.
+            new Blow("Morningstar/Overhead", 0.78f, 1.12f, 1.28f, 2.7f, (0f, ""), (0.78f, "pelvis @ 0 -.04 -.12; spine_01 -14 0 0; spine_02 -12 18 0; Head 16 -14 0; hand_r = .4 1.82 -.16 > .15 .6 -.9; hand_l = -.4 1.4 .4 > 0 .4 1; foot_r @ .06 0 -.22"),
+                (1.12f, low + "pelvis @ 0 -.14 .05; spine_01 16 0 0; spine_02 6 0 0; Head -12 0 0; hand_r = .3 1.62 .44 > .05 .7 1"), (1.28f, low + "pelvis @ 0 -.4 .13; spine_01 42 0 0; spine_02 16 -8 0; Head -34 8 0; hand_r = .1 .66 .68 > -.05 -.45 1"),
+                (1.8f, low + "pelvis @ 0 -.38 .1; spine_01 38 0 0; spine_02 14 -6 0; Head -32 6 0; hand_r = .12 .7 .62 > -.05 -.35 1"), (2.7f, "")),
+            // Slowly round over his head, once and a little more, and then the ground gives.
+            new Blow("Morningstar/Whirl", 1.36f, 1.95f, 2.1f, 3.4f, (0f, ""), (0.5f, "pelvis @ 0 -.1 -.03; pelvis 0 8 0; spine_02 -6 12 0; Head 8 -18 0; hand_r = .38 1.8 .06 > .1 1 .1; hand_l = -.48 1.2 .28 > 0 .2 1; foot_r @ .06 0 -.16; foot_l @ -.06 0 .14"),
+                (1.36f, "pelvis @ 0 -.06 -.12; spine_01 -14 0 0; spine_02 -12 18 0; Head 16 -14 0; hand_r = .38 1.86 -.14 > .1 .8 -.7; hand_l = -.44 1.4 .38 > 0 .4 1; foot_r @ .06 0 -.24; foot_l @ -.06 0 .14"),
+                (1.95f, low + "pelvis @ 0 -.16 .05; spine_01 18 0 0; spine_02 6 0 0; Head -14 0 0; hand_r = .28 1.62 .46 > 0 .7 1"), (2.1f, low + "pelvis @ 0 -.46 .14; spine_01 46 0 0; spine_02 18 0 0; Head -38 0 0; hand_r = .08 .58 .68 > 0 -.45 1"), (3.4f, "")),
+            // It drags behind him over the ground and is torn up out of his run.
+            new Blow("Morningstar/Lunge", 0.7f, 1.05f, 1.3f, 2.5f, (0f, ""), (0.7f, "pelvis @ 0 -.3 -.14; pelvis 0 30 0; spine_01 16 0 0; spine_02 0 28 0; Head -8 -48 0; hand_r = .6 .82 -.4 > .5 -.4 -.8; foot_r @ .06 0 -.28"),
+                (1.05f, "pelvis @ 0 -.24 .14; pelvis 0 6 0; spine_01 16 0 0; Head -10 -6 0; hand_r = .6 .88 .34 > .7 -.05 .8; foot_l @ -.06 0 .44; foot_r @ .06 0 -.34"), (1.3f, "pelvis @ 0 -.16 .2; pelvis 0 -20 0; spine_01 4 0 0; spine_02 -4 -24 0; Head 2 36 0; hand_r = -.06 1.4 .56 > -.6 .5 .7; foot_l @ -.06 0 .44; foot_r @ .06 0 -.36"),
+                (1.7f, "pelvis @ 0 -.14 .18; pelvis 0 -28 0; spine_02 -6 -32 0; Head 2 48 0; hand_r = -.4 1.5 .24 > -.85 .5 -.2; foot_l @ -.06 0 .44; foot_r @ .06 0 -.3"), (2.5f, "")),
             // Whoever comes too close to an archer gets the wood.
             new Blow("Bow/Bash", 0.42f, 0.62f, 0.82f, 1.45f, (0f, bow), (0.42f, bow + "; pelvis @ 0 -.12 -.05; pelvis 0 -20 0; spine_02 0 -26 0; Head 0 34 0; hand_l = -.6 1.35 -.15 > -.7 .5 -.6"),
                 (0.62f, bow + "; " + low + "pelvis @ 0 -.2 .04; pelvis 0 -4 0; spine_01 10 0 0; Head -8 4 0; hand_l = -.6 1.05 .34 > -.8 0 .7"), (0.82f, bow + "; " + low + "pelvis @ 0 -.2 .08; pelvis 0 18 0; spine_01 10 0 0; spine_02 0 22 0; Head -6 -30 0; hand_l = .1 1 .58 > .8 -.1 .8"), (1.45f, bow)),
@@ -288,8 +291,8 @@ static partial class TrialBodies
         const string right = "right";
         Set("Morningstar", new[]
         {
-            Does("Side", Swing.Side, 0.8f, 24f, 1.6f, cuts: right), Does("Back", Swing.Back, 0.75f, 22f, 1.4f, cuts: right), Does("Overhead", Swing.Overhead, 1f, 36f, 1.6f, true, 3f, cuts: right),
-            Does("Whirl", Swing.Overhead, 1.2f, 40f, 1f, true, 4f, Unblessed.Art.Furrow, cuts: right), Does("Lunge", Swing.Side, 1f, 30f, 5.5f, cuts: right)
+            Does("Side", Swing.Side, 1.15f, 28f, 1.6f, cuts: right), Does("Back", Swing.Back, 1.05f, 26f, 1.4f, cuts: right), Does("Overhead", Swing.Overhead, 1.4f, 40f, 1.6f, true, 3f, cuts: right),
+            Does("Whirl", Swing.Overhead, 1.6f, 48f, 1f, true, 4f, Unblessed.Art.Furrow, cuts: right), Does("Lunge", Swing.Side, 1.3f, 34f, 5.5f, cuts: right)
         }, new[] { "Side Back:q Overhead:h", "Back Side:q", "Overhead:h Back", "Lunge Back:q", "Whirl Lunge", "Side:h Back:q Lunge", "Whirl:l Side:q", "Overhead Side:q Back:q" },
         new[] { "Side Back:q Side:q Overhead:l", "Lunge Side:q Back:q Whirl:h", "Whirl Lunge:q Overhead:h" });
         Set("Bow", new[]

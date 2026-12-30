@@ -138,6 +138,7 @@ public sealed partial class CreatureRig : WarlordBody
             Joint teeth = grip.Kind == GripKind.Maw ? new Joint("weapon", figure.Find(grip.Bone)) { LocalPosition = grip.Heel, LocalRotation = Arming.Bitten(weapon) } : null;
             tool = new Wielded(new HeldWeapon(kind, figure, this, teeth), figure.Find("hand_r"));
             tool.Held.Grip.LocalScale = Vector3.One * type.Arms;
+            tool.Grow();
             Add(new Claw { Name = grip.Name, On = tool.Held.Grip, Tool = tool, Thick = tool.Thick });
             hand = tool.Held.Grip;
             return;

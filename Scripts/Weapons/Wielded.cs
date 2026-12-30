@@ -21,6 +21,16 @@ public sealed class Wielded
 
     public Wielded(HeldWeapon held, Joint draws) { Held = held; this.draws = draws; }
 
+    bool giant;
+    /// Whoever holds it is a giant, and one ball is all he has: it is larger for his body than for a man's, and swings as if it weighed tons.
+    public void Grow()
+    {
+        if (Held.Flail == null) return;
+        giant = true;
+        Held.Grip.LocalScale *= 1.45f;
+        Held.Flail.Grow();
+    }
+
     /// The same as a rigid thing: that is how it is looked up where its blows go.
     public Edge Stick(float longer = 1f)
     {
@@ -35,9 +45,12 @@ public sealed class Wielded
         if (Held.Flail != null)
         {
             float end = attack.Windup + attack.Active, drag = 0f;
+            // While he draws back it hangs from the haft and is only taken along. With a giant that is all there is to it.
+            (float hangs, float from, float runsOut) = giant ? (0.12f, 0.68f, 0.7f) : (0.42f, 0.5f, 0.3f);
             if (time >= 0f)
-                drag = time < end ? Mathx.Lerp(0.42f, 1f, Mathx.Smooth(0f, 1f, Mathx.Inverse(attack.Windup * 0.5f, attack.Windup, time))) : Mathx.Smooth(1f, 0f, (time - end) / 0.3f);
-            bool whirls = attack.Heavy && time > attack.Windup * 0.35f && time < attack.Windup * 0.8f;
+                drag = time < end ? Mathx.Lerp(hangs, 1f, Mathx.Smooth(0f, 1f, Mathx.Inverse(attack.Windup * from, attack.Windup, time))) : Mathx.Smooth(1f, 0f, (time - end) / runsOut);
+            // Only in a blow that takes long enough for it.
+            bool whirls = attack.Heavy && attack.Windup > 1.6f && time > attack.Windup * 0.22f && time < attack.Windup * 0.7f;
             Held.Flail.Swing(dt, drag, whirls, feet, facing);
         }
         else if (Type.Hands == Hands.Bow) Bow(time, attack.Windup, shoots);
