@@ -1,0 +1,709 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ix38u"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_en80b"]
+material = SubResource("StandardMaterial3D_ix38u")
+size = Vector3(0.32, 0.22, 0.19999999)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g48ys"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_376db"]
+material = SubResource("StandardMaterial3D_g48ys")
+size = Vector3(0.28, 0.2, 0.15)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d6vw6"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_2xhh8"]
+material = SubResource("StandardMaterial3D_d6vw6")
+size = Vector3(0.32, 0.22, 0.15)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7ll7k"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_8n3p7"]
+material = SubResource("StandardMaterial3D_7ll7k")
+size = Vector3(0.36, 0.24, 0.17)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aljma"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_nxd12"]
+material = SubResource("StandardMaterial3D_aljma")
+size = Vector3(0.12, 0.12, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cegbj"]
+albedo_color = Color(0.2, 0.19, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_bfvds"]
+material = SubResource("StandardMaterial3D_cegbj")
+size = Vector3(0.17, 0.2, 0.22)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8qqb6"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_0yqg4"]
+material = SubResource("StandardMaterial3D_8qqb6")
+size = Vector3(0.12, 0.12, 0.32999998)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0yewr"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_rkddw"]
+material = SubResource("StandardMaterial3D_0yewr")
+size = Vector3(0.12, 0.12, 0.32999998)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4l1cv"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_fprmf"]
+material = SubResource("StandardMaterial3D_4l1cv")
+size = Vector3(0.1, 0.1, 0.27)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2ur3h"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_gpua3"]
+material = SubResource("StandardMaterial3D_2ur3h")
+size = Vector3(0.1, 0.1, 0.27)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xwtug"]
+albedo_color = Color(0.2, 0.19, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_4t7er"]
+material = SubResource("StandardMaterial3D_xwtug")
+size = Vector3(0.06, 0.1, 0.13)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nggk5"]
+albedo_color = Color(0.2, 0.19, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_m1te0"]
+material = SubResource("StandardMaterial3D_nggk5")
+size = Vector3(0.06, 0.1, 0.13)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kxfgu"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_c7q0g"]
+material = SubResource("StandardMaterial3D_kxfgu")
+size = Vector3(0.16, 0.16, 0.46)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_45knj"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_8c7bf"]
+material = SubResource("StandardMaterial3D_45knj")
+size = Vector3(0.16, 0.16, 0.46)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y7y6q"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_xdsl0"]
+material = SubResource("StandardMaterial3D_y7y6q")
+size = Vector3(0.12, 0.12, 0.42)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_skx6n"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_jok1v"]
+material = SubResource("StandardMaterial3D_skx6n")
+size = Vector3(0.12, 0.12, 0.42)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_prhht"]
+albedo_color = Color(0.2, 0.19, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_8r52w"]
+material = SubResource("StandardMaterial3D_prhht")
+size = Vector3(0.11, 0.07, 0.27073973)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cfc7q"]
+albedo_color = Color(0.2, 0.19, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_01rsb"]
+material = SubResource("StandardMaterial3D_cfc7q")
+size = Vector3(0.11, 0.07, 0.27073973)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_diq4h"]
+albedo_color = Color(0.2, 0.19, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_ndykw"]
+material = SubResource("StandardMaterial3D_diq4h")
+size = Vector3(0.08, 0.08, 0.6264982)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uem3c"]
+albedo_color = Color(0.72, 0.5, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_jie3j"]
+material = SubResource("StandardMaterial3D_uem3c")
+size = Vector3(0.42, 0.02, 0.5738467)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_j37jg"]
+albedo_color = Color(0.2, 0.19, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_pvk2v"]
+material = SubResource("StandardMaterial3D_j37jg")
+size = Vector3(0.08, 0.08, 0.6264982)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q2gun"]
+albedo_color = Color(0.72, 0.5, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_7muwd"]
+material = SubResource("StandardMaterial3D_q2gun")
+size = Vector3(0.42, 0.02, 0.5738467)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_j4r0o"]
+albedo_color = Color(0.2, 0.19, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_iwqf0"]
+material = SubResource("StandardMaterial3D_j4r0o")
+size = Vector3(0.06, 0.06, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hkxrb"]
+albedo_color = Color(0.72, 0.5, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_2ii5c"]
+material = SubResource("StandardMaterial3D_hkxrb")
+size = Vector3(0.62, 0.02, 0.7006425)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jtpce"]
+albedo_color = Color(0.2, 0.19, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_olfjt"]
+material = SubResource("StandardMaterial3D_jtpce")
+size = Vector3(0.06, 0.06, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sl5uw"]
+albedo_color = Color(0.72, 0.5, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_mkgog"]
+material = SubResource("StandardMaterial3D_sl5uw")
+size = Vector3(0.62, 0.02, 0.7006425)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_avv3d"]
+albedo_color = Color(0.2, 0.19, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_iupl0"]
+material = SubResource("StandardMaterial3D_avv3d")
+size = Vector3(0.04, 0.04, 0.7566373)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kxqx8"]
+albedo_color = Color(0.72, 0.5, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_q2fht"]
+material = SubResource("StandardMaterial3D_kxqx8")
+size = Vector3(0.42, 0.02, 0.68007356)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wofjj"]
+albedo_color = Color(0.2, 0.19, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_7g02g"]
+material = SubResource("StandardMaterial3D_wofjj")
+size = Vector3(0.04, 0.04, 0.7566373)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_run8f"]
+albedo_color = Color(0.72, 0.5, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_q67va"]
+material = SubResource("StandardMaterial3D_run8f")
+size = Vector3(0.42, 0.02, 0.68007356)
+
+[node name="TrialWinged" type="Node3D" unique_id=1035797204]
+
+[node name="Skeleton3D" type="Skeleton3D" parent="." unique_id=25488407]
+bones/0/name = "pelvis"
+bones/0/parent = -1
+bones/0/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+bones/0/enabled = true
+bones/0/position = Vector3(0, 0.95, 0)
+bones/0/rotation = Quaternion(0, 0, 0, 1)
+bones/0/scale = Vector3(1, 1, 1)
+bones/0/skin_scale = Vector3(1, 1, 1)
+bones/1/name = "spine_01"
+bones/1/parent = 0
+bones/1/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+bones/1/enabled = true
+bones/1/position = Vector3(0, 0.1, 0)
+bones/1/rotation = Quaternion(0, 0, 0, 1)
+bones/1/scale = Vector3(1, 1, 1)
+bones/1/skin_scale = Vector3(1, 1, 1)
+bones/2/name = "spine_02"
+bones/2/parent = 1
+bones/2/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+bones/2/enabled = true
+bones/2/position = Vector3(0, 0.14, 0)
+bones/2/rotation = Quaternion(0, 0, 0, 1)
+bones/2/scale = Vector3(1, 1, 1)
+bones/2/skin_scale = Vector3(1, 1, 1)
+bones/3/name = "spine_03"
+bones/3/parent = 2
+bones/3/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+bones/3/enabled = true
+bones/3/position = Vector3(0, 0.14, 0)
+bones/3/rotation = Quaternion(0, 0, 0, 1)
+bones/3/scale = Vector3(1, 1, 1)
+bones/3/skin_scale = Vector3(1, 1, 1)
+bones/4/name = "neck_01"
+bones/4/parent = 3
+bones/4/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
+bones/4/enabled = true
+bones/4/position = Vector3(0, 0.16, 0)
+bones/4/rotation = Quaternion(0, 0, 0, 1)
+bones/4/scale = Vector3(1, 1, 1)
+bones/4/skin_scale = Vector3(1, 1, 1)
+bones/5/name = "Head"
+bones/5/parent = 4
+bones/5/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0.01)
+bones/5/enabled = true
+bones/5/position = Vector3(0, 0.1, 0.01)
+bones/5/rotation = Quaternion(0, 0, 0, 1)
+bones/5/scale = Vector3(1, 1, 1)
+bones/5/skin_scale = Vector3(1, 1, 1)
+bones/6/name = "clavicle_r"
+bones/6/parent = 3
+bones/6/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.04, 0.1, 0)
+bones/6/enabled = true
+bones/6/position = Vector3(-0.04, 0.1, 0)
+bones/6/rotation = Quaternion(0, 0, 0, 1)
+bones/6/scale = Vector3(1, 1, 1)
+bones/6/skin_scale = Vector3(1, 1, 1)
+bones/7/name = "clavicle_l"
+bones/7/parent = 3
+bones/7/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.04, 0.1, 0)
+bones/7/enabled = true
+bones/7/position = Vector3(0.04, 0.1, 0)
+bones/7/rotation = Quaternion(0, 0, 0, 1)
+bones/7/scale = Vector3(1, 1, 1)
+bones/7/skin_scale = Vector3(1, 1, 1)
+bones/8/name = "upperarm_r"
+bones/8/parent = 6
+bones/8/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.02, 0)
+bones/8/enabled = true
+bones/8/position = Vector3(-0.15, 0.02, 0)
+bones/8/rotation = Quaternion(0, 0, 0, 1)
+bones/8/scale = Vector3(1, 1, 1)
+bones/8/skin_scale = Vector3(1, 1, 1)
+bones/9/name = "upperarm_l"
+bones/9/parent = 7
+bones/9/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0.02, 0)
+bones/9/enabled = true
+bones/9/position = Vector3(0.15, 0.02, 0)
+bones/9/rotation = Quaternion(0, 0, 0, 1)
+bones/9/scale = Vector3(1, 1, 1)
+bones/9/skin_scale = Vector3(1, 1, 1)
+bones/10/name = "lowerarm_r"
+bones/10/parent = 8
+bones/10/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.29, 0)
+bones/10/enabled = true
+bones/10/position = Vector3(0, -0.29, 0)
+bones/10/rotation = Quaternion(0, 0, 0, 1)
+bones/10/scale = Vector3(1, 1, 1)
+bones/10/skin_scale = Vector3(1, 1, 1)
+bones/11/name = "lowerarm_l"
+bones/11/parent = 9
+bones/11/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.29, 0)
+bones/11/enabled = true
+bones/11/position = Vector3(0, -0.29, 0)
+bones/11/rotation = Quaternion(0, 0, 0, 1)
+bones/11/scale = Vector3(1, 1, 1)
+bones/11/skin_scale = Vector3(1, 1, 1)
+bones/12/name = "hand_r"
+bones/12/parent = 10
+bones/12/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.27, 0)
+bones/12/enabled = true
+bones/12/position = Vector3(0, -0.27, 0)
+bones/12/rotation = Quaternion(0, 0, 0, 1)
+bones/12/scale = Vector3(1, 1, 1)
+bones/12/skin_scale = Vector3(1, 1, 1)
+bones/13/name = "hand_l"
+bones/13/parent = 11
+bones/13/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.27, 0)
+bones/13/enabled = true
+bones/13/position = Vector3(0, -0.27, 0)
+bones/13/rotation = Quaternion(0, 0, 0, 1)
+bones/13/scale = Vector3(1, 1, 1)
+bones/13/skin_scale = Vector3(1, 1, 1)
+bones/14/name = "index_01_r"
+bones/14/parent = 12
+bones/14/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.09, 0.035)
+bones/14/enabled = true
+bones/14/position = Vector3(0, -0.09, 0.035)
+bones/14/rotation = Quaternion(0, 0, 0, 1)
+bones/14/scale = Vector3(1, 1, 1)
+bones/14/skin_scale = Vector3(1, 1, 1)
+bones/15/name = "index_01_l"
+bones/15/parent = 13
+bones/15/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.09, 0.035)
+bones/15/enabled = true
+bones/15/position = Vector3(0, -0.09, 0.035)
+bones/15/rotation = Quaternion(0, 0, 0, 1)
+bones/15/scale = Vector3(1, 1, 1)
+bones/15/skin_scale = Vector3(1, 1, 1)
+bones/16/name = "middle_01_r"
+bones/16/parent = 12
+bones/16/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.095, 0)
+bones/16/enabled = true
+bones/16/position = Vector3(0, -0.095, 0)
+bones/16/rotation = Quaternion(0, 0, 0, 1)
+bones/16/scale = Vector3(1, 1, 1)
+bones/16/skin_scale = Vector3(1, 1, 1)
+bones/17/name = "middle_01_l"
+bones/17/parent = 13
+bones/17/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.095, 0)
+bones/17/enabled = true
+bones/17/position = Vector3(0, -0.095, 0)
+bones/17/rotation = Quaternion(0, 0, 0, 1)
+bones/17/scale = Vector3(1, 1, 1)
+bones/17/skin_scale = Vector3(1, 1, 1)
+bones/18/name = "pinky_01_r"
+bones/18/parent = 12
+bones/18/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.09, -0.035)
+bones/18/enabled = true
+bones/18/position = Vector3(0, -0.09, -0.035)
+bones/18/rotation = Quaternion(0, 0, 0, 1)
+bones/18/scale = Vector3(1, 1, 1)
+bones/18/skin_scale = Vector3(1, 1, 1)
+bones/19/name = "pinky_01_l"
+bones/19/parent = 13
+bones/19/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.09, -0.035)
+bones/19/enabled = true
+bones/19/position = Vector3(0, -0.09, -0.035)
+bones/19/rotation = Quaternion(0, 0, 0, 1)
+bones/19/scale = Vector3(1, 1, 1)
+bones/19/skin_scale = Vector3(1, 1, 1)
+bones/20/name = "thigh_r"
+bones/20/parent = 0
+bones/20/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, -0.02, 0)
+bones/20/enabled = true
+bones/20/position = Vector3(-0.1, -0.02, 0)
+bones/20/rotation = Quaternion(0, 0, 0, 1)
+bones/20/scale = Vector3(1, 1, 1)
+bones/20/skin_scale = Vector3(1, 1, 1)
+bones/21/name = "thigh_l"
+bones/21/parent = 0
+bones/21/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, -0.02, 0)
+bones/21/enabled = true
+bones/21/position = Vector3(0.1, -0.02, 0)
+bones/21/rotation = Quaternion(0, 0, 0, 1)
+bones/21/scale = Vector3(1, 1, 1)
+bones/21/skin_scale = Vector3(1, 1, 1)
+bones/22/name = "calf_r"
+bones/22/parent = 20
+bones/22/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.43, 0)
+bones/22/enabled = true
+bones/22/position = Vector3(0, -0.43, 0)
+bones/22/rotation = Quaternion(0, 0, 0, 1)
+bones/22/scale = Vector3(1, 1, 1)
+bones/22/skin_scale = Vector3(1, 1, 1)
+bones/23/name = "calf_l"
+bones/23/parent = 21
+bones/23/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.43, 0)
+bones/23/enabled = true
+bones/23/position = Vector3(0, -0.43, 0)
+bones/23/rotation = Quaternion(0, 0, 0, 1)
+bones/23/scale = Vector3(1, 1, 1)
+bones/23/skin_scale = Vector3(1, 1, 1)
+bones/24/name = "foot_r"
+bones/24/parent = 22
+bones/24/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+bones/24/enabled = true
+bones/24/position = Vector3(0, -0.42, 0)
+bones/24/rotation = Quaternion(0, 0, 0, 1)
+bones/24/scale = Vector3(1, 1, 1)
+bones/24/skin_scale = Vector3(1, 1, 1)
+bones/25/name = "foot_l"
+bones/25/parent = 23
+bones/25/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+bones/25/enabled = true
+bones/25/position = Vector3(0, -0.42, 0)
+bones/25/rotation = Quaternion(0, 0, 0, 1)
+bones/25/scale = Vector3(1, 1, 1)
+bones/25/skin_scale = Vector3(1, 1, 1)
+bones/26/name = "ball_r"
+bones/26/parent = 24
+bones/26/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0.14)
+bones/26/enabled = true
+bones/26/position = Vector3(0, -0.06, 0.14)
+bones/26/rotation = Quaternion(0, 0, 0, 1)
+bones/26/scale = Vector3(1, 1, 1)
+bones/26/skin_scale = Vector3(1, 1, 1)
+bones/27/name = "ball_l"
+bones/27/parent = 25
+bones/27/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0.14)
+bones/27/enabled = true
+bones/27/position = Vector3(0, -0.06, 0.14)
+bones/27/rotation = Quaternion(0, 0, 0, 1)
+bones/27/scale = Vector3(1, 1, 1)
+bones/27/skin_scale = Vector3(1, 1, 1)
+bones/28/name = "wing_r_1"
+bones/28/parent = 3
+bones/28/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.08, -0.12)
+bones/28/enabled = true
+bones/28/position = Vector3(-0.1, 0.08, -0.12)
+bones/28/rotation = Quaternion(0, 0, 0, 1)
+bones/28/scale = Vector3(1, 1, 1)
+bones/28/skin_scale = Vector3(1, 1, 1)
+bones/29/name = "wing_l_1"
+bones/29/parent = 3
+bones/29/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.08, -0.12)
+bones/29/enabled = true
+bones/29/position = Vector3(0.1, 0.08, -0.12)
+bones/29/rotation = Quaternion(0, 0, 0, 1)
+bones/29/scale = Vector3(1, 1, 1)
+bones/29/skin_scale = Vector3(1, 1, 1)
+bones/30/name = "wing_r_2"
+bones/30/parent = 28
+bones/30/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.3, 0)
+bones/30/enabled = true
+bones/30/position = Vector3(-0.55, 0.3, 0)
+bones/30/rotation = Quaternion(0, 0, 0, 1)
+bones/30/scale = Vector3(1, 1, 1)
+bones/30/skin_scale = Vector3(1, 1, 1)
+bones/31/name = "wing_l_2"
+bones/31/parent = 29
+bones/31/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0.3, 0)
+bones/31/enabled = true
+bones/31/position = Vector3(0.55, 0.3, 0)
+bones/31/rotation = Quaternion(0, 0, 0, 1)
+bones/31/scale = Vector3(1, 1, 1)
+bones/31/skin_scale = Vector3(1, 1, 1)
+bones/32/name = "wing_r_3"
+bones/32/parent = 30
+bones/32/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0, 0)
+bones/32/enabled = true
+bones/32/position = Vector3(-0.7, 0, 0)
+bones/32/rotation = Quaternion(0, 0, 0, 1)
+bones/32/scale = Vector3(1, 1, 1)
+bones/32/skin_scale = Vector3(1, 1, 1)
+bones/33/name = "wing_l_3"
+bones/33/parent = 31
+bones/33/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0, 0)
+bones/33/enabled = true
+bones/33/position = Vector3(0.7, 0, 0)
+bones/33/rotation = Quaternion(0, 0, 0, 1)
+bones/33/scale = Vector3(1, 1, 1)
+bones/33/skin_scale = Vector3(1, 1, 1)
+
+[node name="pelvis" type="BoneAttachment3D" parent="Skeleton3D" unique_id=951364735]
+bone_name = "pelvis"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/pelvis" unique_id=68063368]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0.02, 0)
+mesh = SubResource("BoxMesh_en80b")
+
+[node name="spine_01" type="BoneAttachment3D" parent="Skeleton3D" unique_id=508382991]
+bone_name = "spine_01"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/spine_01" unique_id=1259173693]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0.075, 0)
+mesh = SubResource("BoxMesh_376db")
+
+[node name="spine_02" type="BoneAttachment3D" parent="Skeleton3D" unique_id=74440097]
+bone_name = "spine_02"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/spine_02" unique_id=356597874]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0.075, 0)
+mesh = SubResource("BoxMesh_2xhh8")
+
+[node name="spine_03" type="BoneAttachment3D" parent="Skeleton3D" unique_id=2097704029]
+bone_name = "spine_03"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/spine_03" unique_id=2098502811]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0.085, 0)
+mesh = SubResource("BoxMesh_8n3p7")
+
+[node name="neck_01" type="BoneAttachment3D" parent="Skeleton3D" unique_id=357605692]
+bone_name = "neck_01"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/neck_01" unique_id=198731220]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0.05, 0)
+mesh = SubResource("BoxMesh_nxd12")
+
+[node name="Head" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1149138730]
+bone_name = "Head"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/Head" unique_id=1155533199]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0.11, 0)
+mesh = SubResource("BoxMesh_bfvds")
+
+[node name="upperarm_r" type="BoneAttachment3D" parent="Skeleton3D" unique_id=144493409]
+bone_name = "upperarm_r"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/upperarm_r" unique_id=352188294]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.125, 0)
+mesh = SubResource("BoxMesh_0yqg4")
+
+[node name="upperarm_l" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1687140061]
+bone_name = "upperarm_l"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/upperarm_l" unique_id=100482093]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.125, 0)
+mesh = SubResource("BoxMesh_rkddw")
+
+[node name="lowerarm_r" type="BoneAttachment3D" parent="Skeleton3D" unique_id=336193866]
+bone_name = "lowerarm_r"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/lowerarm_r" unique_id=438454492]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.135, 0)
+mesh = SubResource("BoxMesh_fprmf")
+
+[node name="lowerarm_l" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1510501105]
+bone_name = "lowerarm_l"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/lowerarm_l" unique_id=1764792784]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.135, 0)
+mesh = SubResource("BoxMesh_gpua3")
+
+[node name="hand_r" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1896325782]
+bone_name = "hand_r"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hand_r" unique_id=514026676]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.065, 0)
+mesh = SubResource("BoxMesh_4t7er")
+
+[node name="hand_l" type="BoneAttachment3D" parent="Skeleton3D" unique_id=683114477]
+bone_name = "hand_l"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/hand_l" unique_id=130714308]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.065, 0)
+mesh = SubResource("BoxMesh_m1te0")
+
+[node name="thigh_r" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1350276058]
+bone_name = "thigh_r"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/thigh_r" unique_id=592076078]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.2, 0)
+mesh = SubResource("BoxMesh_c7q0g")
+
+[node name="thigh_l" type="BoneAttachment3D" parent="Skeleton3D" unique_id=482335570]
+bone_name = "thigh_l"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/thigh_l" unique_id=374824896]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.2, 0)
+mesh = SubResource("BoxMesh_8c7bf")
+
+[node name="calf_r" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1475596991]
+bone_name = "calf_r"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/calf_r" unique_id=1542968771]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.21, 0)
+mesh = SubResource("BoxMesh_xdsl0")
+
+[node name="calf_l" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1233414010]
+bone_name = "calf_l"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/calf_l" unique_id=723173822]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.21, 0)
+mesh = SubResource("BoxMesh_jok1v")
+
+[node name="foot_r" type="BoneAttachment3D" parent="Skeleton3D" unique_id=220526244]
+bone_name = "foot_r"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/foot_r" unique_id=1112954391]
+transform = Transform3D(1, 0, 0, 0, 0.9972678, -0.07387169, 0, 0.07387169, 0.9972678, 0, -0.04, 0.065)
+mesh = SubResource("BoxMesh_8r52w")
+
+[node name="foot_l" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1285237324]
+bone_name = "foot_l"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/foot_l" unique_id=90226570]
+transform = Transform3D(1, 0, 0, 0, 0.9972678, -0.07387169, 0, 0.07387169, 0.9972678, 0, -0.04, 0.065)
+mesh = SubResource("BoxMesh_01rsb")
+
+[node name="wing_r_1" type="BoneAttachment3D" parent="Skeleton3D" unique_id=562174331]
+bone_name = "wing_r_1"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/wing_r_1" unique_id=348662142]
+transform = Transform3D(1.1920929e-07, 0.4788521, -0.8778956, -1.4901161e-08, 0.8778956, 0.4788521, 1, -1.4901161e-08, 1.1920929e-07, -0.275, 0.15, 0)
+mesh = SubResource("BoxMesh_ndykw")
+
+[node name="Block1" type="MeshInstance3D" parent="Skeleton3D/wing_r_1" unique_id=1395894490]
+transform = Transform3D(-0.059892178, 0.4870593, -0.8713129, -2.9802322e-08, 0.87287986, 0.4879352, 0.9982049, 0.029223546, -0.052278757, -0.3, 0.14, -0.235)
+mesh = SubResource("BoxMesh_jie3j")
+
+[node name="wing_l_1" type="BoneAttachment3D" parent="Skeleton3D" unique_id=656725086]
+bone_name = "wing_l_1"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/wing_l_1" unique_id=532979466]
+transform = Transform3D(1.1920929e-07, -0.4788521, 0.8778956, 1.4901161e-08, 0.8778956, 0.4788521, -1, -1.4901161e-08, 1.1920929e-07, 0.275, 0.15, 0)
+mesh = SubResource("BoxMesh_pvk2v")
+
+[node name="Block1" type="MeshInstance3D" parent="Skeleton3D/wing_l_1" unique_id=1824280483]
+transform = Transform3D(-0.059892178, -0.4870593, 0.8713129, 2.9802322e-08, 0.87287986, 0.4879352, -0.9982049, 0.029223546, -0.052278757, 0.3, 0.14, -0.235)
+mesh = SubResource("BoxMesh_7muwd")
+
+[node name="wing_r_2" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1396583662]
+bone_name = "wing_r_2"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/wing_r_2" unique_id=2046391125]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.35, 0, 0)
+mesh = SubResource("BoxMesh_iwqf0")
+
+[node name="Block1" type="MeshInstance3D" parent="Skeleton3D/wing_r_2" unique_id=1835021205]
+transform = Transform3D(0.04281777, 0, -0.9990829, 0, 1, 0, 0.9990829, 0, 0.04281777, -0.35, 0, -0.315)
+mesh = SubResource("BoxMesh_2ii5c")
+
+[node name="wing_l_2" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1298977792]
+bone_name = "wing_l_2"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/wing_l_2" unique_id=1145807087]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.35, 0, 0)
+mesh = SubResource("BoxMesh_olfjt")
+
+[node name="Block1" type="MeshInstance3D" parent="Skeleton3D/wing_l_2" unique_id=469144368]
+transform = Transform3D(0.04281777, 0, 0.9990829, 0, 1, 0, -0.9990829, 0, 0.04281777, 0.35, 0, -0.315)
+mesh = SubResource("BoxMesh_mkgog")
+
+[node name="wing_r_3" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1706783202]
+bone_name = "wing_r_3"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/wing_r_3" unique_id=1460403876]
+transform = Transform3D(-0.13216388, 0, -0.9912279, 0, 1, 0, 0.9912279, 0, -0.13216388, -0.375, 0, -0.05)
+mesh = SubResource("BoxMesh_iupl0")
+
+[node name="Block1" type="MeshInstance3D" parent="Skeleton3D/wing_r_3" unique_id=414243246]
+transform = Transform3D(0.014704406, 0, -0.9998919, 0, 1, 0, 0.9998919, 0, 0.014704406, -0.34, 0, -0.245)
+mesh = SubResource("BoxMesh_q2fht")
+
+[node name="wing_l_3" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1323732973]
+bone_name = "wing_l_3"
+
+[node name="Block0" type="MeshInstance3D" parent="Skeleton3D/wing_l_3" unique_id=1331797109]
+transform = Transform3D(-0.13216388, 0, 0.9912279, 0, 1, 0, -0.9912279, 0, -0.13216388, 0.375, 0, -0.05)
+mesh = SubResource("BoxMesh_7g02g")
+
+[node name="Block1" type="MeshInstance3D" parent="Skeleton3D/wing_l_3" unique_id=580467361]
+transform = Transform3D(0.014704406, 0, 0.9998919, 0, 1, 0, -0.9998919, 0, 0.014704406, 0.34, 0, -0.245)
+mesh = SubResource("BoxMesh_q67va")

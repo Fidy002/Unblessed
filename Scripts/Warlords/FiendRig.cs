@@ -262,7 +262,7 @@ public sealed partial class FiendRig : WarlordBody
     {
         attack = def;
         strike = WayOf(moves + WarlordMoves.NameOf(Genome, move));
-        crouches = move == WarlordMoves.LeapIndex ? WarlordMoves.LeapCrouch : -1f;
+        crouches = move == WarlordMoves.LeapIndex ? WarlordMoves.Crouch(Genome) : -1f;
         Begin(Doing.Attack, def.Duration, Mathf.Clamp((def.Windup - def.Hold) * 0.7f, 0.12f, 0.8f));
     }
     /// When it is drawn back and when it cuts is told by the markers in the movement itself.
@@ -270,6 +270,21 @@ public sealed partial class FiendRig : WarlordBody
     {
         string kind = Genome.Kind.ToString();
         return new Stroke(clip, GD.Load<Animation>(ClipLibrary.Path(kind, clip)), Array.Empty<string>()).Way;
+    }
+    readonly Dictionary<int, float> best = new();
+    public override float Best(int move)
+    {
+        School school = WarlordMoves.Of(Genome);
+        if (move < 0 || move >= school.Strokes.Length) return base.Best(move);
+        if (best.TryGetValue(move, out float known)) return known;
+        figure.Stand(Vector3.Zero, Quaternion.Identity, size);
+        float there = Meeting.Of(mixer, school.Strokes[move], school.Bearings[move], weapons.ConvertAll(w => (weapons.IndexOf(w) == 0 ? "right" : "left", (Func<Edge>)(() =>
+        {
+            Vector3 fist = w.It.Position, along = w.Along * size;
+            return new Edge(fist + along * w.Heel, fist + along * w.Tip);
+        }))));
+        figure.Stand(at, Mathx.Yaw(facing), size);
+        return best[move] = there > 0f ? there : base.Best(move);
     }
     /// It strikes with its spare arms. which: see ArmBlows. The rest of it goes on walking.
     void StrikeSpare(in AttackDef def, int which) { attack = def; Begin(Doing.Arms, def.Duration, 0.35f); spare.Begin(which); reach = WayOf(spare.Backwards ? Behind : Ahead); }

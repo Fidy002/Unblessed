@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="Moveset" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/MovesetMove.cs" id="1_ia8vl"]
+[ext_resource type="Script" path="res://Scripts/Data/Moveset.cs" id="2_i863m"]
+
+[sub_resource type="Resource" id="Resource_iu26v"]
+script = ExtResource("1_ia8vl")
+Name = "Side"
+Recovery = 0.4
+Damage = 14.0
+Lunge = 1.5
+Cuts = PackedStringArray("right+left")
+
+[sub_resource type="Resource" id="Resource_c2gto"]
+script = ExtResource("1_ia8vl")
+Name = "Back"
+Swing = 4
+Recovery = 0.4
+Damage = 14.0
+Lunge = 1.5
+Cuts = PackedStringArray("right+left")
+
+[sub_resource type="Resource" id="Resource_1khgd"]
+script = ExtResource("1_ia8vl")
+Name = "Spin"
+Swing = 3
+Damage = 20.0
+Lunge = 2.2
+Cuts = PackedStringArray("right+left")
+
+[sub_resource type="Resource" id="Resource_1wt7l"]
+script = ExtResource("1_ia8vl")
+Name = "Overhead"
+Swing = 1
+Damage = 30.0
+Lunge = 4.5
+Heavy = true
+Cuts = PackedStringArray("right+left")
+
+[sub_resource type="Resource" id="Resource_yh6yp"]
+script = ExtResource("1_ia8vl")
+Name = "Crescent"
+Recovery = 0.55
+Damage = 18.0
+Lunge = 0.5
+Art = 7
+Cuts = PackedStringArray("right+left")
+
+[sub_resource type="Resource" id="Resource_o3kr5"]
+script = ExtResource("1_ia8vl")
+Name = "CrescentBack"
+Swing = 4
+Recovery = 0.55
+Damage = 18.0
+Lunge = 0.5
+Art = 7
+Cuts = PackedStringArray("right+left")
+
+[sub_resource type="Resource" id="Resource_o2vh6"]
+script = ExtResource("1_ia8vl")
+Name = "Sown"
+Swing = 3
+Recovery = 0.9
+Damage = 22.0
+Lunge = 0.0
+Art = 8
+Cuts = PackedStringArray("right+left")
+
+[resource]
+script = ExtResource("2_i863m")
+Moves = [SubResource("Resource_iu26v"), SubResource("Resource_c2gto"), SubResource("Resource_1khgd"), SubResource("Resource_1wt7l"), SubResource("Resource_yh6yp"), SubResource("Resource_o3kr5"), SubResource("Resource_o2vh6")]
+Calm = PackedStringArray("Side Back:q Spin:h", "Side Back:q Overhead:h", "Crescent CrescentBack:q Crescent:q", "Spin Side:q Overhead:l", "Overhead:l Back:q Side:q", "CrescentBack Crescent:q Overhead", "Sown Side:h Back:q", "Side:h Back:q Back:h", "Overhead Spin:q Crescent:h", "Crescent:h CrescentBack:q Spin")
+Furious = PackedStringArray("Side Back:q Side:q Overhead:l", "Crescent CrescentBack:q Crescent:q Overhead:h", "Spin Back:q Side:q Sown", "Overhead Side:q Back:q Spin:l")

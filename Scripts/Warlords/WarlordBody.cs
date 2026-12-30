@@ -29,6 +29,8 @@ public abstract partial class WarlordBody : Node3D, IHitStop
 
     /// Metres from its middle to the furthest point of what it strikes with.
     public float Reach { get; protected set; }
+    /// Metres from its middle to a man whom this blow meets best.
+    public virtual float Best(int move) => Reach * WarlordMoves.Close;
     /// Metres from where it holds that to its end.
     public float Length { get; protected set; }
     /// Metres from its middle to where a blow from above meets the ground.
@@ -39,6 +41,8 @@ public abstract partial class WarlordBody : Node3D, IHitStop
     public virtual Vector3 Hand => Blade.Heel;
     /// Called after it has moved, once for each part and picture in which that can hurt: the way of it, and how thick it is.
     public Action<BladeTrace, float> Swept { get; set; }
+    /// Called when something else of it begins to cut within the same blow: that can hit once more.
+    public Action Again { get; set; }
     /// What it can do with arms it was not born with.
     public virtual ArmBlow[] ArmBlows => Array.Empty<ArmBlow>();
     /// Where it stands on the ground right now, and how thick it is there: nobody walks through that. Empty: one circle around its middle will do.
