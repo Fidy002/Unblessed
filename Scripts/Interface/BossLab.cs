@@ -29,6 +29,8 @@ public sealed partial class BossLab : Control
     /// All small enemies there are: the strays, and soldiers by what they hold.
     static readonly (bool soldier, int what)[] small = Enum.GetValues<StrayKind>().Select(k => (false, (int)k)).Concat(Enum.GetValues<WeaponKind>().Select(w => (true, (int)w))).ToArray();
     static readonly HashSet<string> met = new(); // what has been read already
+    /// Called one after the other by themselves: "-- --test --foe=TrialGiant,TrialBeast", files in Data/Bodies.
+    static readonly Queue<string> asked = new(OS.GetCmdlineUserArgs().Where(a => a.StartsWith("--foe=")).SelectMany(a => a["--foe=".Length..].Split(',')));
 
     readonly List<Row> rows = new();
     Control panel;
@@ -107,6 +109,13 @@ public sealed partial class BossLab : Control
         {
             placed = true;
             if (!Tests) Enter(0);
+        }
+        if (asked.Count > 0 && Tests && !Loading.Runs && here > 1f)
+        {
+            here = -5f;
+            kind = BodyType.Called(asked.Dequeue())?.Kind;
+            GD.Print("called ", kind is Kind some ? Breed.Of(some).Title(some) : "nobody", ", there are ", Foe.All.Count, " already");
+            if (kind != null) CallAhead(Next());
         }
         bool menu = Title.Open || Loading.Runs;
         if (!menu && (Input.IsActionJustPressed("lab") || Input.IsActionPressed("event") && Input.IsActionJustPressed("map"))) free = !free;

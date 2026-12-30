@@ -1,0 +1,429 @@
+"""The bodies of the bosses as white jointed dolls: Art/Trials/<name>.glb. They are there to work on movements before there are looks.
+
+    blender -b --factory-startup -P Tools/build_dolls.py -- <this project> [names]
+
+Whatever is human in them is the hero's mannequin (Tools/build_mannequin.py, whose tools for carving are used here as well), its pieces
+stretched onto other bones, with its fists closed. Everything else is carved the same way. Every piece hangs on one bone, and all bones
+are made without a turn, so that a pose can be written down as in PoseWriter.
+Axes of the game: up is Y, ahead +Z, its left +X. Bones and pieces with _l are mirrored to _r.
+"""
+import json, struct, sys
+from pathlib import Path
+
+ours = Path(__file__).resolve().parent
+exec((ours / 'build_mannequin.py').read_text(encoding='utf-8').split('# ---------- the trunk ----------')[0].split('"""', 2)[2])
+wanted = sys.argv[sys.argv.index('--') + 2:]
+LINE = 0.12
+
+# ---------- the pieces of the mannequin ----------
+
+
+def read(file):
+    raw = file.read_bytes()
+    n = struct.unpack('<I', raw[12:16])[0]
+    g, data = json.loads(raw[20:20 + n]), raw[28 + n:]
+    def get(i):
+        a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]
+        wide = {'SCALAR': 1, 'VEC3': 3, 'VEC4': 4}[a['type']]
+        return np.frombuffer(data, {5126: '<f4', 5125: '<u4', 5121: 'u1'}[a['componentType']], a['count'] * wide, v.get('byteOffset', 0)).reshape(-1, wide)
+    p = g['meshes'][0]['primitives'][0]
+    who = get(p['attributes']['JOINTS_0'])[:, 0]
+    tint = get(p['attributes']['COLOR_0'])[:, 0]
+    points, normals, faces = get(p['attributes']['POSITION']).astype(float), get(p['attributes']['NORMAL']).astype(float), get(p['indices']).reshape(-1, 3)
+    out = {}
+    for b in np.unique(who):
+        for t in (WHITE, GREY, LINE):
+            mine = (who == b) & (np.abs(tint - t) < 0.01)
+            if not mine.any(): continue
+            number = np.cumsum(mine) - 1
+            out.setdefault(names[b], []).append((points[mine], normals[mine], number[faces[mine[faces[:, 0]]]], t))
+    return out
+
+
+DOLL = read(here / 'Art/Mannequin/Mannequin.glb')
+S = at  # the joints of the mannequin
+low = lambda n: n[:-2] if n.endswith(('_l', '_r')) else n
+
+
+def between(a, b):
+    """The smallest turn from one way to another."""
+    a, b = unit(a), unit(b)
+    v, c = np.cross(a, b), a @ b
+    k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + k + k @ k / (1 + c)
+
+
+def about(axis, degrees):
+    a, k = np.radians(degrees), np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+    return np.eye(3) + np.sin(a) * k + (1 - np.cos(a)) * k @ k
+
+
+# ---------- one body ----------
+
+
+class Doll:
+    def __init__(self, name): self.name, self.bones, self.pieces = name, {}, []
+
+    def bone(self, name, on, *p):
+        """Where it is, seen from the bone it is on. x to its left."""
+        for side, m in ((('_l', 1), ('_r', -1)) if '*' in name else (('', 1),)):
+            n, o = name.replace('_*', side), on.replace('_*', side)
+            self.bones[n] = (o, (self.bones[o][1] if o else 0) + vec(p[0] * m, p[1], p[2]))
+
+    def __getitem__(self, name): return self.bones[name][1]
+
+    def add(self, bone, points, normals, faces, colour):
+        a, b, c = (points[faces[:, i]] for i in range(3))
+        if (np.cross(b - a, c - a) * normals[faces[:, 0]]).sum() < 0: faces = faces[:, ::-1]
+        self.pieces.append((bone, points, normals, faces, colour))
+        if '_l' in bone and (bone.endswith('_l') or '_l_' in bone):
+            other = bone[:-2] + '_r' if bone.endswith('_l') else bone.replace('_l_', '_r_')
+            flip = vec(-1, 1, 1)
+            self.pieces.append((other, points * flip, normals * flip, faces[:, ::-1], colour))
+
+    # ---- what comes from the mannequin
+
+    def laid(self, source, bone, start, goal, scale, turn=np.eye(3), pre=None, round=None):
+        """All pieces of one bone: scaled around start, turned, and put to goal. Balls stay round."""
+        for points, normals, faces, colour in DOLL.get(source, []):
+            if pre: points, normals = pre(points, normals)
+            if colour == GREY and not source.startswith('ball'):
+                middle = (points.min(0) + points.max(0)) / 2
+                size = round or np.sort(scale)[1]
+                p = (points - middle) * size + (middle - start) * scale
+                n = normals
+            else: p, n = (points - start) * scale, unit_all(normals / scale)
+            self.add(bone, p @ turn.T + goal, n @ turn.T, faces, colour)
+
+    def human(self, wide, deep, limbs, head=1.0, belly=1.0, legs=True, pre='', arms=(('', '', 1.0),)):
+        """wide: chest, belly, deep: the same from front to back. limbs: how thick each piece is. pre: before the names of its bones."""
+        T = lambda n: self[n]
+        def tall(a, b): return (T(b)[1] - T(a)[1]) / (S[b][1] - S[a][1])
+        if legs:
+            sx, sy = T('thigh_l')[0] / S['thigh_l'][0], (T('spine_01')[1] - T('thigh_l')[1]) / (S['spine_01'][1] - S['thigh_l'][1])
+            self.laid('pelvis', 'pelvis', vec(0, S['thigh_l'][1], S['thigh_l'][2]), vec(0, *T('thigh_l')[1:]), vec(sx, sy, deep[1]))
+        sy = tall('spine_01', 'spine_03')
+        waist = wide[1]
+        self.laid('spine_01', 'spine_01', S['spine_01'], T('spine_01'), vec(waist, min(sy, waist), deep[1]))
+        self.laid('spine_02', 'spine_02', S['spine_01'], T('spine_01'), vec(waist, sy * belly, deep[1]))
+        chest = vec(wide[0], tall('spine_03', 'neck_01'), deep[0])
+        self.laid('spine_03', 'spine_03', S['spine_03'], T('spine_03'), chest)
+        for prefix, on, m in arms:
+            c = chest * m
+            sh = T(prefix + 'upperarm_l')
+            if not prefix: self.laid('clavicle_l', 'clavicle_l', S['upperarm_l'], sh, chest, round=limbs['shoulder'])
+            else:  # only the ball, and a cap over it
+                self.laid('clavicle_l', prefix + 'clavicle_l', S['upperarm_l'], sh, vec(1, 1, 1) * limbs['shoulder'] * m)
+            for a, b, thick in (('upperarm_l', 'lowerarm_l', 'upperarm'), ('lowerarm_l', 'hand_l', 'forearm')):
+                self.piece(a, b, prefix + a, prefix + b, limbs[thick] * m)
+            self.fist(prefix + 'hand_l', limbs['hand'] * m)
+        k = vec(1, 1, 1) * head
+        self.laid('neck_01', 'neck_01', S['neck_01'], T('neck_01'), vec(head, tall('neck_01', 'Head'), head))
+        self.laid('Head', 'Head', S['Head'], T('Head'), k)
+        if not legs: return
+        self.piece('thigh_l', 'calf_l', 'thigh_l', 'calf_l', limbs['thigh'])
+        self.piece('calf_l', 'foot_l', 'calf_l', 'foot_l', limbs['calf'])
+        f, ball_at = T('foot_l'), T('ball_l') - T('foot_l')
+        k = vec(limbs['foot'], f[1] / S['foot_l'][1], ball_at[2] / (S['ball_l'][2] - S['foot_l'][2]))
+        self.laid('foot_l', 'foot_l', S['foot_l'], f, k)
+        self.laid('ball_l', 'ball_l', S['foot_l'], f, k)
+
+    def piece(self, a, b, bone, end_bone, thick):
+        way, goal = S[b] - S[a], self[end_bone] - self[bone]
+        along = int(np.abs(way).argmax())
+        k = vec(1, 1, 1) * thick
+        k[along] = np.linalg.norm(goal) / np.linalg.norm(way)
+        self.laid(a, bone, S[a], self[bone], k, between(way, goal))
+
+    def fist(self, bone, thick, turn=None):
+        turn = between(vec(1, 0, 0), vec(0, -1, 0)) if turn is None else turn
+        goal = self[bone]
+        curl = dict(index=(72, 92, 62), middle=(74, 94, 62), ring=(76, 94, 62), pinky=(78, 94, 62))
+        self.laid('hand_l', bone, S['hand_l'], goal, vec(1, 1, 1) * thick, turn)
+        for f, bends in curl.items():
+            for n in (1, 2, 3):
+                def pre(p, q, f=f, n=n):
+                    for i in range(n, 0, -1):
+                        r = about(vec(0, 0, 1), -bends[i - 1])
+                        j = S[f'{f}_0{i}_l']
+                        p, q = (p - j) @ r.T + j, q @ r.T
+                    return p, q
+                self.laid(f'{f}_0{n}_l', bone, S['hand_l'], goal, vec(1, 1, 1) * thick, turn, pre)
+        for n in (1, 2, 3):
+            def pre(p, q, n=n):
+                for i in range(n, 0, -1):
+                    r = about(vec(0, 1, 0), (28, 28, 34)[i - 1]) @ about(vec(1, 0, 0), (38, 12, 0)[i - 1])
+                    j = S[f'thumb_0{i}_l']
+                    p, q = (p - j) @ r.T + j, q @ r.T
+                return p, q
+            self.laid(f'thumb_0{n}_l', bone, S['hand_l'], goal, vec(1, 1, 1) * thick, turn, pre)
+
+    # ---- what is carved
+
+    def carve(self, bone, field, low, high, step, ratio=0.08, colour=WHITE): self.add(bone, *net(field, low, high, step, ratio), colour)
+
+    def globe(self, bone, centre, r, fine=24): self.take(lambda: globe(bone, np.array(centre), r, fine))
+
+    def limb(self, bone, a, b, side, fold, table, cuts, balls, step, **more): self.take(lambda: limb(bone, np.array(a, float), np.array(b, float), side, fold, table, cuts, balls, step, **more))
+
+    def take(self, does):
+        """From the tools of the mannequin, which put it on a list of their own."""
+        pieces.clear()
+        does()
+        self.add(*pieces[0])
+        pieces.clear()
+
+    def tube(self, bone, a, b, table, r0, r1, fold=AHEAD, side=LEFT, step=0.004, start=0.5, finish=0.5, folds=0.3, ball=True, **more):
+        """A piece of a limb between two balls, of any thickness. table: s from 0 to 1, half width, towards the fold, away from it."""
+        a, b = np.array(a, float), np.array(b, float)
+        if ball: self.globe(bone, a, r0)
+        self.limb(bone, a, b, side, fold, table, ((r0 * start, folds, 0, fold), (r1 * finish, folds, 0, fold)), (r0, r1), step, soft=0.012, **more)
+
+    def trunk(self, bone, a, b, table, hollows=(), step=0.006, up=UP, more=None, power=2.3, ratio=0.06):
+        """A round body along a line, closed at both ends. table: metres from a, half width, upwards, downwards."""
+        a, b = np.array(a, float), np.array(b, float)
+        along = unit(b - a)
+        over = unit(up - along * (up @ along))
+        side = np.cross(over, along)
+        def field(p):
+            q = p - a
+            s = q @ along
+            d = drawn(s, q @ side, q @ over, table, power)
+            d = both(d, both(table[0][0] - s, s - table[-1][0], 0.01), 0.03)
+            for c, r in hollows: d = without(d, ball(p, np.array(c), r + GAP), 0.006)
+            return more(p, d) if more else d
+        most = max(max(r[1:4]) for r in table) + 0.03
+        ends = np.stack([a + along * table[0][0], a + along * table[-1][0]])
+        self.carve(bone, field, ends.min(0) - most, ends.max(0) + most, step, ratio)
+
+    def paw(self, bone, ankle, half, front, back, high, r, toes=3, step=0.0035):
+        """Flat below, with clefts between its toes."""
+        x0, _, z0 = ankle
+        table = np.array([(-back, half * 0.35, high * 0.45), (-back * 0.85, half * 0.62, high * 0.7), (-back * 0.4, half * 0.8, high * 0.95), (0, half * 0.86, high), (front * 0.35, half * 0.95, high * 0.86),
+                          (front * 0.7, half, high * 0.62), (front * 0.9, half * 0.88, high * 0.46), (front, half * 0.55, high * 0.25)])
+        def field(p):
+            x, y, z = p[:, 0] - x0, p[:, 1], p[:, 2] - z0
+            w, h = curve(z, table[:, (0, 1)]), curve(z, table[:, (0, 2)]) / 2
+            k = np.maximum((np.abs(x / w)**2.5 + np.abs((y - h) / h)**2.5) ** 0.4, 1e-6)
+            d = (k - 1) * np.minimum(w, h)
+            d = both(d, both(-back - z, z - front, 0.004), 0.02)
+            d = both(d, 0.0025 - y, 0.006)
+            for i in range(1, toes):
+                c = half * (2 * i / toes - 1)
+                d = without(d, pill(p, vec(x0 + c * 0.7, high * 0.75, z0 + front * 0.45), vec(x0 + c * 1.02, high * 0.1, z0 + front * 1.05), half * 0.07, half * 0.17), 0.012)
+            return without(d, ball(p, np.array(ankle, float), r + GAP), 0.004)
+        self.carve(bone, field, (x0 - half - 0.03, -0.02, z0 - back - 0.03), (x0 + half + 0.03, high + 0.03, z0 + front + 0.03), step, 0.12)
+
+    def horn(self, bone, points, radii, step=0.003, ratio=0.12):
+        """A bent, tapering thing: horn, claw, tooth."""
+        t, line = np.linspace(0, 1, 4 * len(points)), np.array(points, float)
+        # A smooth line that begins at the first point and ends at the last.
+        from math import comb
+        n = len(line) - 1
+        points = [sum(comb(n, i) * (1 - s) ** (n - i) * s ** i * line[i] for i in range(n + 1)) for s in t]
+        radii = np.interp(t, np.linspace(0, 1, len(radii)), radii)
+        def field(p):
+            d = pill(p, points[0], points[1], radii[0], radii[1])
+            for i in range(1, len(points) - 1): d = np.minimum(d, pill(p, points[i], points[i + 1], radii[i], radii[i + 1]))
+            return d
+        most = max(radii) + 0.02
+        self.carve(bone, field, np.min(points, 0) - most, np.max(points, 0) + most, step, ratio)
+
+    # ---- its file
+
+    def save(self):
+        order = list(self.bones)
+        points = np.concatenate([p[1] for p in self.pieces]).astype('<f4')
+        normals = np.concatenate([p[2] for p in self.pieces]).astype('<f4')
+        base = np.cumsum([0] + [len(p[1]) for p in self.pieces])
+        index = np.concatenate([p[3] + b for p, b in zip(self.pieces, base)]).astype('<u4')
+        colours = np.concatenate([np.tile([p[4]] * 3 + [1], (len(p[1]), 1)) for p in self.pieces]).astype('<f4')
+        joints = np.concatenate([np.tile([order.index(p[0]), 0, 0, 0], (len(p[1]), 1)) for p in self.pieces]).astype('u1')
+        weights = np.tile([1, 0, 0, 0], (len(points), 1)).astype('<f4')
+        nodes, binds = [], []
+        for n in order:
+            on, here_at = self.bones[n]
+            below = [order.index(c) for c in order if self.bones[c][0] == n]
+            nodes.append({'name': n, 'translation': (here_at - (self[on] if on else 0)).tolist(), **({'children': below} if below else {})})
+            m = np.eye(4); m[:3, 3] = -here_at
+            binds.append(m.T)
+        nodes.append({'name': 'Doll', 'mesh': 0, 'skin': 0})
+        data, views, accessors = b'', [], []
+        def add(array, kind, code, target=None, ends=False):
+            nonlocal data
+            views.append({'buffer': 0, 'byteOffset': len(data), 'byteLength': array.nbytes, **({'target': target} if target else {})})
+            accessors.append({'bufferView': len(views) - 1, 'componentType': code, 'count': array.size if kind == 'SCALAR' else len(array), 'type': kind,
+                              **({'min': array.min(0).tolist(), 'max': array.max(0).tolist()} if ends else {})})
+            data += array.tobytes() + b'\0' * (-array.nbytes % 4)
+            return len(accessors) - 1
+        laid = {'POSITION': add(points, 'VEC3', 5126, 34962, True), 'NORMAL': add(normals, 'VEC3', 5126, 34962), 'COLOR_0': add(colours, 'VEC4', 5126, 34962),
+                'JOINTS_0': add(joints, 'VEC4', 5121, 34962), 'WEIGHTS_0': add(weights, 'VEC4', 5126, 34962)}
+        faces = add(index.reshape(-1), 'SCALAR', 5125, 34963)
+        bind = add(np.array(binds).astype('<f4').reshape(-1, 16), 'MAT4', 5126)
+        out = {'asset': {'version': '2.0', 'generator': 'Tools/build_dolls.py'}, 'scene': 0, 'scenes': [{'name': self.name, 'nodes': [0, len(nodes) - 1]}], 'nodes': nodes,
+               'materials': [{'name': 'Doll', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.7}}],
+               'meshes': [{'name': 'Doll', 'primitives': [{'attributes': laid, 'indices': faces, 'material': 0}]}],
+               'skins': [{'name': 'Doll', 'joints': list(range(len(order))), 'inverseBindMatrices': bind}],
+               'accessors': accessors, 'bufferViews': views, 'buffers': [{'byteLength': len(data)}]}
+        text = json.dumps(out, separators=(',', ':')).encode()
+        text += b' ' * (-len(text) % 4)
+        (here / f'Art/Trials/{self.name}.glb').write_bytes(struct.pack('<4sII', b'glTF', 2, 28 + len(text) + len(data)) + struct.pack('<I4s', len(text), b'JSON') + text + struct.pack('<I4s', len(data), b'BIN\0') + data)
+        print('DOLL', self.name, len(points), 'points', index.size // 3, 'triangles', points.min(0).round(2), points.max(0).round(2), flush=True)
+
+
+def unit_all(a): return a / far(a)[:, None]
+
+
+UP, AHEAD, LEFT = vec(0, 1, 0), vec(0, 0, 1), vec(1, 0, 0)
+DOWN, BACK = -UP, -AHEAD
+GAP = 0.0025
+
+# ---------- the bodies ----------
+
+
+def man(name):
+    """The bones all of them share who have a trunk like a man, as in TrialBodies.Human."""
+    d = Doll(name)
+    d.bone('pelvis', '', 0, 0.96, 0)
+    trunk_bones(d)
+    legs(d, 0.115, -0.02, 0.44, 0.42)
+    return d
+
+
+def trunk_bones(d, on='pelvis', first=(0, 0.1, 0)):
+    d.bone('spine_01', on, *first)
+    d.bone('spine_02', 'spine_01', 0, 0.12, 0)
+    d.bone('spine_03', 'spine_02', 0, 0.13, 0)
+    d.bone('neck_01', 'spine_03', 0, 0.2, 0)
+    d.bone('Head', 'neck_01', 0, 0.075, 0.015)
+    arms(d, 'spine_03', 0.04, 0.13, 0.185, 0.01, 0.29, 0.27)
+
+
+def arms(d, on, cx, cy, x, y, upper, fore, pre='', z=0.0, hand=1.0):
+    d.bone(pre + 'clavicle_*', on, cx, cy, z)
+    d.bone(pre + 'upperarm_*', pre + 'clavicle_*', x, y, 0)
+    d.bone(pre + 'lowerarm_*', pre + 'upperarm_*', 0, -upper, 0)
+    d.bone(pre + 'hand_*', pre + 'lowerarm_*', 0, -fore, 0)
+    if pre: return
+    d.bone('index_01_*', 'hand_*', 0, -0.09 * hand, 0.035 * hand)
+    d.bone('middle_01_*', 'hand_*', 0, -0.095 * hand, 0)
+    d.bone('pinky_01_*', 'hand_*', 0, -0.09 * hand, -0.035 * hand)
+
+
+def legs(d, x, y, thigh, calf, foot=0.14):
+    d.bone('thigh_*', 'pelvis', x, y, 0)
+    d.bone('calf_*', 'thigh_*', 0, -thigh, 0)
+    d.bone('foot_*', 'calf_*', 0, -calf, 0)
+    d.bone('ball_*', 'foot_*', 0, -0.06, foot)
+
+
+MAN = dict(shoulder=1.05, upperarm=1.12, forearm=1.15, hand=1.08, thigh=1.12, calf=1.12, foot=1.08)
+
+
+def human():
+    d = man('TrialHuman')
+    d.human((1.03, 1.0), (1.05, 1.02), MAN, 0.88)
+    return d
+
+
+def giant():
+    """A mountain: short legs, a chest like a barrel, arms down to the knees and a small head."""
+    d = Doll('TrialGiant')
+    d.bone('pelvis', '', 0, 0.84, 0)
+    d.bone('spine_01', 'pelvis', 0, 0.11, 0)
+    d.bone('spine_02', 'spine_01', 0, 0.15, 0)
+    d.bone('spine_03', 'spine_02', 0, 0.15, 0)
+    d.bone('neck_01', 'spine_03', 0, 0.26, 0.05)
+    d.bone('Head', 'neck_01', 0, 0.055, 0.035)
+    arms(d, 'spine_03', 0.06, 0.17, 0.30, 0.01, 0.37, 0.36, hand=1.7)
+    legs(d, 0.165, -0.03, 0.36, 0.36, 0.17)
+    d.human((1.72, 1.95), (1.8, 2.1), dict(shoulder=1.68, upperarm=1.7, forearm=2.0, hand=1.85, thigh=1.85, calf=1.85, foot=1.9), 0.78, 1.22)
+    return d
+
+
+def beast():
+    d = Doll('TrialBeast')
+    d.bone('pelvis', '', 0, 1.25, -0.6)
+    d.bone('spine', 'pelvis', 0, 0.05, 0.6)
+    d.bone('chest', 'spine', 0, 0, 0.6)
+    d.bone('neck_1', 'chest', 0, 0.1, 0.3)
+    d.bone('neck_2', 'neck_1', 0, 0.3, 0.32)
+    d.bone('head', 'neck_2', 0, 0.25, 0.28)
+    d.bone('jaw', 'head', 0, -0.1, 0.05)
+    d.bone('tail_1', 'pelvis', 0, 0.05, -0.3)
+    d.bone('tail_2', 'tail_1', 0, 0, -0.35)
+    d.bone('tail_3', 'tail_2', 0, 0, -0.35)
+    for leg, on, x, y, z in (('front', 'chest', 0.27, -0.1, 0.05), ('hind', 'pelvis', 0.24, -0.05, 0)):
+        d.bone(f'{leg}_*_upper', on, x, y, z)
+        d.bone(f'{leg}_*_lower', f'{leg}_*_upper', 0, -0.58, 0)
+        d.bone(f'{leg}_*_foot', f'{leg}_*_lower', 0, -0.54, 0)
+    fore, hind = d['front_l_upper'], d['hind_l_upper']
+    room = lambda c, r, d_, p: without(d_, ball(np.abs(p[:, :1]) * [1, 0, 0] + p * [0, 1, 1], c, r), 0.012)
+    WAIST, RIBS, NECK = d['spine'], d['chest'], d['neck_1']
+    # Along its back: loins, belly, chest, with a ball between each two.
+    d.trunk('pelvis', (0, 1.25, -1.0), (0, 1.27, 0), [(0.0, 0.05, 0.07, 0.05), (0.06, 0.13, 0.16, 0.13), (0.2, 0.215, 0.235, 0.20), (0.4, 0.235, 0.255, 0.225), (0.62, 0.22, 0.25, 0.22), (0.8, 0.205, 0.235, 0.225), (0.93, 0.19, 0.21, 0.21)],
+            [(WAIST, 0.205), (d['tail_1'], 0.075)], more=lambda p, q: room(hind, 0.135, q, p))
+    d.globe('spine', WAIST, 0.205, 32)
+    d.trunk('spine', (0, 1.29, 0), (0, 1.30, 0.6), [(0.06, 0.20, 0.215, 0.22), (0.16, 0.225, 0.24, 0.265), (0.3, 0.24, 0.25, 0.295), (0.44, 0.235, 0.25, 0.295), (0.53, 0.21, 0.235, 0.26)], [(WAIST, 0.205), (RIBS, 0.225)])
+    d.globe('chest', RIBS, 0.225, 32)
+    d.trunk('chest', (0, 1.28, 0.6), (0, 1.33, 1.1), [(-0.02, 0.225, 0.25, 0.27), (0.1, 0.265, 0.29, 0.32), (0.22, 0.27, 0.285, 0.33), (0.34, 0.235, 0.235, 0.30), (0.43, 0.17, 0.17, 0.22), (0.49, 0.09, 0.10, 0.12)],
+            [(RIBS, 0.23), (NECK, 0.15)], more=lambda p, q: room(fore, 0.15, q, p))
+    # Neck and head.
+    d.tube('neck_1', NECK, d['neck_2'], [(0, 0.15, 0.15, 0.15), (0.35, 0.155, 0.17, 0.165), (0.7, 0.135, 0.15, 0.145), (1, 0.118, 0.125, 0.125)], 0.148, 0.118, UP + BACK, LEFT, 0.005)
+    d.tube('neck_2', d['neck_2'], d['head'], [(0, 0.118, 0.125, 0.125), (0.4, 0.12, 0.13, 0.13), (1, 0.092, 0.10, 0.10)], 0.118, 0.085, UP + BACK, LEFT, 0.0045)
+    H = d['head']
+    d.globe('head', H, 0.085)
+    def skull(p):
+        q = p - H
+        s = either(egg(q, vec(0, 0.055, 0.045), vec(0.115, 0.105, 0.145)), egg(q, vec(0, 0.0, 0.26), vec(0.07, 0.062, 0.165)), 0.09)
+        s = either(s, pill(q, vec(0, 0.10, 0.12), vec(0, 0.045, 0.36), 0.026, 0.03), 0.05)
+        for x in (1, -1): s = without(s, egg(q, vec(x * 0.095, 0.055, 0.155), vec(0.03, 0.026, 0.05)), 0.02)
+        s = both(s, -0.045 - q[:, 1] + 0.06 * np.clip(0.1 - q[:, 2], 0, 1), 0.012)
+        return without(s, ball(q, vec(0, 0, 0), 0.085 + 0.006), 0.008)
+    d.carve('head', skull, H + vec(-0.16, -0.14, -0.15), H + vec(0.16, 0.2, 0.47), 0.0045, 0.12)
+    d.take(lambda: inlay('head', skull, np.stack([np.zeros(60), H[1] + np.interp(np.linspace(0, 1, 60), [0, .3, 1], [0.12, 0.19, 0.075]), H[2] + np.linspace(-0.07, 0.4, 60)], 1), 0.004))
+    d.horn('head', [H + vec(0.075, 0.12, 0.03), H + vec(0.21, 0.22, 0.05), H + vec(0.27, 0.10, 0.34), H + vec(0.10, 0.05, 0.62)], [0.042, 0.038, 0.029, 0.006])
+    d.pieces.append(('head', d.pieces[-1][1] * [-1, 1, 1], d.pieces[-1][2] * [-1, 1, 1], d.pieces[-1][3][:, ::-1], WHITE))
+    K = d['jaw']
+    d.carve('jaw', lambda p: without(both(either(egg(p, K + vec(0, 0.0, 0.18), vec(0.056, 0.034, 0.165)), pill(np.abs(p[:, :1]) * [1, 0, 0] + p * [0, 1, 1], K + vec(0.05, 0.045, -0.01), K + vec(0.03, 0.0, 0.14), 0.024, 0.026), 0.03), p[:, 1] - K[1] - 0.045, 0.008), ball(p, H, 0.092), 0.006),
+            K + vec(-0.1, -0.07, -0.06), K + vec(0.1, 0.1, 0.38), 0.004, 0.12)
+    # Tail.
+    ends = [d['tail_1'], d['tail_2'], d['tail_3'], d['tail_3'] + vec(0, 0, -0.38)]
+    for i, r in enumerate((0.072, 0.056, 0.042)):
+        d.tube(f'tail_{i + 1}', ends[i], ends[i + 1], [(0, r, r, r), (0.3, r * 1.08, r * 1.08, r * 1.08), (0.8, r * 0.84, r * 0.84, r * 0.84), (1, r * (0.8 if i < 2 else 0.35), r * (0.8 if i < 2 else 0.35), r * (0.8 if i < 2 else 0.35))], r * 0.97, (0.056, 0.042, 0.004)[i] * 0.97, UP, LEFT, 0.0035)
+    # Legs: thick where they carry, thin above the paw.
+    for leg, r, bulge in (('front', 0.128, BACK), ('hind', 0.122, AHEAD)):
+        a, b, c = d[f'{leg}_l_upper'], d[f'{leg}_l_lower'], d[f'{leg}_l_foot']
+        d.tube(f'{leg}_l_upper', a, b, [(0, 0.115, 0.12, 0.12), (0.14, 0.135, 0.155, 0.15), (0.35, 0.13, 0.155, 0.14), (0.65, 0.098, 0.105, 0.10), (0.9, 0.082, 0.082, 0.084), (1, 0.08, 0.075, 0.08)], r, 0.077, AHEAD, LEFT, 0.0045, start=0.45, finish=0.45)
+        d.tube(f'{leg}_l_lower', b, c, [(0, 0.08, 0.075, 0.08), (0.18, 0.083, 0.086, 0.088), (0.45, 0.066, 0.068, 0.07), (0.75, 0.052, 0.052, 0.056), (1, 0.055, 0.055, 0.06)], 0.077, 0.055, AHEAD, LEFT, 0.004, start=0.45, finish=0.5)
+        d.globe(f'{leg}_l_foot', c, 0.055)
+        d.paw(f'{leg}_l_foot', c, 0.115, 0.235, 0.115, 0.105, 0.055)
+    return d
+
+
+def inlay(bone, field, line, wide=0.0026):
+    """A thin dark line let into a surface, to see which way it is turned."""
+    line = np.array(line)
+    def g(p, e=2e-4): return np.stack([field(p + d) - field(p - d) for d in np.eye(3) * e], 1) / (2 * e)
+    for _ in range(20):
+        s = g(line)
+        line = line - np.clip(field(line) / np.maximum((s * s).sum(1), 0.1), -0.02, 0.02)[:, None] * s
+    out = unit_all(g(line))
+    along = unit_all(np.gradient(line, axis=0))
+    side = np.cross(along, out)
+    n, ring, points, normals, faces = len(line), 6, [], [], []
+    taper = np.minimum(1, np.minimum(np.arange(n), np.arange(n)[::-1]) / 5)[:, None]
+    for k in range(ring):
+        a = np.pi * k / (ring - 1)
+        points.append(line + side * np.cos(a) * wide * taper + out * (np.sin(a) * 0.0016 - 0.0002))
+        normals.append(unit_all(out * 2 + side * np.cos(a) * 0.6 + out * np.sin(a) * 0.6))
+    for k in range(ring - 1):
+        for i in range(n - 1):
+            a, b = k * n + i, (k + 1) * n + i
+            faces += [(a, b, b + 1), (a, b + 1, a + 1)]
+    pieces.append((bone, np.concatenate(points), np.concatenate(normals), np.array(faces), LINE))
+
+
+for make in (human, giant, beast):
+    if wanted and make.__name__ not in wanted: continue
+    make().save()

@@ -10,7 +10,7 @@ namespace Unblessed;
 /// Makes a first version of a movement out of a few poses in words, for a body that has none yet. From then on the file is what counts,
 /// and is changed by hand in the editor.
 /// A pose is a list of parts with a ; between them. Metres and degrees, x to its right, y up, z ahead; pitch is down with the nose, yaw to
-/// the right, roll over to the right.
+/// the right, roll over to its left.
 ///   chest 10 0 0           this bone, turned from how it was made: pitch, yaw, roll
 ///   pelvis @ 0 -.1 0       moved from where it was made
 ///   foot_r @ 0 .3 .4       the end of a leg, moved from where it stands
@@ -71,9 +71,17 @@ sealed class PoseWriter
             if (l.End.Contains("hand")) goal = (around * goal.at, goal.points is Vector3 at ? around * at : null);
             float m = body.Rest[body.Find(l.Upper).Index].Origin.X > 0f ? -1f : 1f; // of the left, mirrored
             TwoBone.Bend(body.Find(l.Upper), body.Find(l.Lower), end, goal.at, (l.End.Contains("hand") ? around : Quaternion.Identity) * (l.Bend * new Vector3(-m, 1f, 1f)), 1f);
-            end.Rotation = goal.points is Vector3 way ? Mathx.Look(way.Normalized(), Mathf.Abs(way.Normalized().Y) > 0.9f ? Mathx.Ahead : Vector3.Up) : Quaternion.Identity;
+            // A fist goes on where the forearm ends, and turns around that until what it holds points there. Feet stay level.
+            Quaternion fore = body.Find(l.Lower).Rotation;
+            end.Rotation = !l.End.Contains("hand") ? Quaternion.Identity : goal.points is Vector3 way ? Fist(way.Normalized(), fore) : fore;
             if (turns.TryGetValue(l.End, out var t)) end.Rotation = Turned(t.p, t.y, t.r) * end.Rotation;
         }
+    }
+
+    static Quaternion Fist(Vector3 way, Quaternion fore)
+    {
+        Vector3 back = Mathx.OnPlane(fore * Vector3.Up, way);
+        return back.Length() < 0.1f ? fore : Mathx.Look(way, back.Normalized());
     }
 
     /// poses: at which second, and what. marks: the moments that count.

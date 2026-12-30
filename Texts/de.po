@@ -1145,8 +1145,14 @@ msgstr "Blut"
 msgid "None"
 msgstr "nichts"
 
+msgid "Trial: human"
+msgstr "Gliederpuppe: Mensch"
+
+msgid "Trial: giant"
+msgstr "Gliederpuppe: Riese"
+
 msgid "Trial: four legs"
-msgstr "Platzhalter: vier Beine"
+msgstr "Gliederpuppe: Vierbeiner"
 
 msgid "Trial: wings"
 msgstr "Platzhalter: Flügel"
