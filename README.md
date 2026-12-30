@@ -9,7 +9,7 @@ A co-op action game about hunting gigantic warlords. Made with Godot 4.8 (.NET) 
 3. Press F5. A controller is recommended.
 
 To test co-op on one PC, start two games: `-- --host` in one, `-- --join=127.0.0.1` in the other. Only the window in front listens to the controller. The game uses UDP port 7777.
-`-- --alone --hunt` goes straight into a fight, `-- --alone --fort` to the fort in the snow, `-- --test` within seconds to the test area, `-- --training` to the training ground, `-- --host-training` there with others. F3 shows the frame rate.
+`-- --alone --hunt` goes straight into a fight, `-- --alone --fort` to the fort in the snow, `-- --test` within seconds to the test area, `-- --classes` to the seven classes side by side, `-- --training` to the training ground, `-- --host-training` there with others. F3 shows the frame rate.
 
 ## Test area
 
@@ -52,6 +52,7 @@ This opens `Scenes/Animation/Hero.tscn` with that movement in the animation pane
 | `Loading` | how the loading screen comes (`In`) and goes (`Out`). Open `Scenes/Loading.tscn` for them; its node `Picture` takes a background picture. Loading begins when `In` has ended |
 | `Arm` | the arms that grow on warlords: five blows and what they do for themselves, on a right arm. A left one is its mirror image |
 | `Croucher` `Wolf` `Pilgrim` `Sexton` | everything they do |
+| `Greed` `Wrath` `Envy` `Pride` `Gluttony` `Lust` `Sloth` | `Choice`: how each class stands in the class choice |
 | `Lever` `Portcullis` | how a lever falls and the grille of a gate goes up. To change those, open `Scenes/Modules/Lever.tscn` or `Portcullis.tscn` |
 
 The game only lays on top what it cannot know beforehand: where somebody aims, how far away the wall or the ground is, how long the limbs of this one have grown, where a blow has to land. How far a step or a grip carries is measured from the movement, so feet and hands stay where they are however it is changed.
@@ -78,6 +79,16 @@ Joints called `hang_<what>_<thread>_<joint>` swing by themselves (`Hangings.cs`)
 4. `bind.py` hangs it on the skeleton and writes model and materials.
 
 In the import settings of the model `generate_lods` stays off: thinned out, skirts that swing are torn.
+
+### Class choice
+
+`Scenes/ClassChoice.tscn` shows all seven side by side, posed like Fidy's picture of them. Nothing can be chosen yet. Open it and press F6, start with `-- --classes`, or choose it in the title menu while the admin mode is on; B or Esc leads to the title. Where each one stands and how large it is there are the nodes under `Classes`, how it is seen is `Camera`.
+
+Each is a scene of its own, `Scenes/Animation/<Class>.tscn`: the white doll in its stature, and what it holds or wears. Its pose is one movement, `Animations/<Class>/Choice.tres`, changed like any other: `Godot --editor --path . -- --animation=Greed/Choice`. What it holds hangs on its bones, each thing a node named after it with `Held` below; Wrath's hammer and Sloth's katanas stand on the ground.
+
+Once a class has its finished body in `Art/Classes`, tick `Finished` on its scene: that body takes the pose in place of the doll. What it brings along itself goes into the list `Lent`, by the names of the nodes, and is then hidden.
+
+The white things are made by `Tools/build_dummy_weapons.py`.
 
 Each machine decides about its own player, the host about the warlord and the hunt.
 
