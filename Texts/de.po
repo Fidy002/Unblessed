@@ -1178,6 +1178,15 @@ msgstr "Gliederpuppe: Vierbeiner"
 msgid "Trial: wings"
 msgstr "Gliederpuppe: Gargoyle"
 
+msgid "Trial: six legs"
+msgstr "Gliederpuppe: Vielbeiner"
+
+msgid "Trial: beast master"
+msgstr "Gliederpuppe: Bestienführer"
+
+msgid "Trial: beast on a chain"
+msgstr "Gliederpuppe: Bestie an der Kette"
+
 msgid "Trial: rider"
 msgstr "Platzhalter: Reiter"
 

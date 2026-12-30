@@ -62,7 +62,7 @@ static partial class TrialBodies
 
     public static void Make(Node on, Action<string, Node, Figure, string> stage)
     {
-        foreach (Plan plan in new[] { Man(), Giant(), Beast(), Winged(), Arms(), Rider() })
+        foreach (Plan plan in new[] { Man(), Giant(), Beast(), Winged(), Arms(), SixLegs(), Hound(), Keeper(), Rider() })
         {
             Node3D model = Built(plan);
             on.AddChild(model);
@@ -229,6 +229,7 @@ static partial class TrialBodies
             plan.Blow(w, "SwipeBack", 0.45f, 0.62f, 0.78f, 1.5f, (0f, ""),
                 (0.45f, "pelvis @ .06 -.14 -.12; chest -6 -12 4; neck_1 0 14 0; front_l_foot @ -.55 .5 .1"), (0.62f, "pelvis @ .05 -.2 0; chest 4 -4 -6; front_l_foot @ -.5 .22 .5"),
                 (0.7f, "pelvis @ 0 -.24 .05; chest 8 8 -6; front_l_foot @ .05 .1 .75"), (0.78f, "pelvis @ -.02 -.24 .05; chest 8 16 -4; neck_1 16 8 0; front_l_foot @ .6 .16 .5"), (1.05f, "pelvis @ 0 -.15 0; chest 4 10 0; front_l_foot @ .35 .05 .3"), (1.5f, ""));
+            if (plan.Name != "TrialBeast") return; // the others have their own
             plan.Blow(w, "Butt", 0.5f, 0.68f, 0.86f, 1.6f, (0f, ""),
                 (0.5f, "pelvis @ 0 -.2 -.22; chest -4 0 0; neck_1 -25 0 0; neck_2 -10 0 0; head 45 0 0"), (0.68f, "pelvis @ 0 -.26 .05; chest 12 0 0; neck_1 70 0 0; neck_2 45 0 0; head -70 0 0"),
                 (0.86f, "pelvis @ 0 -.24 .2; chest 8 0 0; neck_1 62 0 0; neck_2 18 0 0; head -70 0 0"), (1.1f, "pelvis @ 0 -.15 .1; neck_1 20 0 0; neck_2 0 0 0; head -10 0 0"), (1.6f, ""));

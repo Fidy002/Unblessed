@@ -25,9 +25,11 @@ public sealed partial class CreatureRig : WarlordBody
         public float Thick;
         public readonly BladeTrace Trace = new();
         public BladeTrail Trail;
-        public Edge Now(float longer) => Tool?.Now(longer) ?? Stiff(longer);
+        public Edge Now(float longer) => Tool?.Now(longer) ?? (Loose != null ? new(Loose.Along(0.35f), Loose.End) : Taut != null ? Taut() : Stiff(longer));
+        public Chain Loose; // null: it is not a chain
+        public Func<Edge> Taut; // the chain between the two
         public Wielded Tool; // null: it is stiff
-        public Edge Stiff(float longer) => Tool?.Stick(longer) ?? new(On.TransformPoint(Heel), On.TransformPoint(Heel.Lerp(Tip, longer)));
+        public Edge Stiff(float longer) => Tool?.Stick(longer) ?? (Loose != null ? new(On.Position + On.Forward * (0.35f * Loose.Length), On.Position + On.Forward * (longer * Loose.Length)) : new(On.TransformPoint(Heel), On.TransformPoint(Heel.Lerp(Tip, longer))));
     }
 
     readonly BodyType type;
@@ -79,6 +81,12 @@ public sealed partial class CreatureRig : WarlordBody
 
     /// Whoever it sits on. Null: it stands on its own feet.
     public CreatureRig On { get; set; }
+    /// Whom it holds on its chain. Null: nobody, or nobody any more.
+    public CreatureRig Led { get; set; }
+    /// Where it holds the chain, or where the chain hangs from it.
+    public Vector3 Fist => tied.TransformPoint(type.ChainAt);
+    Joint tied;
+    Chain leash;
     /// Where somebody sits on it, and how that is turned.
     public (Vector3 at, Quaternion turn) Seat => (seat.TransformPoint(type.Seat), (seat.Rotation * figure.Rest[seat.Index].Basis.GetRotationQuaternion().Inverse()).Normalized());
     /// Metres its hips are above its feet while it sits.
@@ -118,10 +126,18 @@ public sealed partial class CreatureRig : WarlordBody
         spine = Array.ConvertAll(type.Spine, figure.Find);
         weak = figure.Find(type.WeakBone);
         seat = type.SeatBone == "" ? null : figure.Find(type.SeatBone);
+        tied = type.ChainBone == "" ? null : figure.Find(type.ChainBone);
+        if (type.Leads != "") AddChild(leash = new Chain(type.Leash * Size, 0.17f * Size, type.Trial));
         FleshParts = new HurtBody(figure, Size, type.Flesh);
         foreach (BodyGrip grip in type.Grips)
             if (grip.Kind != GripKind.Own) { if (!grip.Pair || g.Weapon == Weapon.TwinBlades) if (Arming.In(grip, g.Weapon) is Weapon weapon) Hold(weapon, grip); }
-            else if (grip.Kind == GripKind.Own) Add(new Claw { Name = grip.Name, On = figure.Find(grip.Bone), Heel = grip.Heel, Tip = grip.Tip, Thick = grip.Thick });
+            else
+            {
+                var claw = new Claw { Name = grip.Name, On = figure.Find(grip.Bone), Heel = grip.Heel, Tip = grip.Tip, Thick = grip.Thick };
+                if (grip.Loose > 0f) AddChild(claw.Loose = new Chain(grip.Loose * Size, 0.17f * Size, type.Trial));
+                else if (grip.Name == "chain" && leash != null) claw.Taut = () => new Edge(Fist, Led?.Fist ?? Fist + Vector3.Down * 0.1f);
+                Add(claw);
+            }
         Reach = type.Reach * Size;
         Length = tool != null ? tool.Length : steel != null ? tip * type.Arms * Size : claws.Count > 0 ? claws.Max(c => c.Heel.DistanceTo(c.Tip)) * Size : Size;
         beat = (uint)g.Seed % 100 * 0.1f;
@@ -274,9 +290,23 @@ public sealed partial class CreatureRig : WarlordBody
         if (passed <= 0f) momentum.ShowAgain();
         else Pose(passed);
         figure.Show();
+        Swing(passed);
         tool?.Step(passed, doing == Doing.Attack ? time : -1f, attack, shoots, at, Mathx.Yaw(facing));
         Sweep(passed);
         foreach (Claw c in claws) c.Trail.Draw(dt);
+    }
+
+    /// What it has on chains.
+    void Swing(float dt)
+    {
+        leash?.Step(dt, doing == Doing.Dead && time > 0.8f ? null : Fist, Led?.Fist);
+        foreach (Claw c in claws)
+        {
+            if (c.Loose == null) continue;
+            bool swung = doing == Doing.Attack && Array.Exists(stroke.Cuts, k => k.What.Length == 0 || Array.IndexOf(k.What, c.Name) >= 0);
+            float over = time - attack.Windup - attack.Active;
+            c.Loose.Step(dt, doing == Doing.Dead && time > 0.8f ? null : c.On.Position, null, c.On.Forward, swung ? Mathx.Smooth(0f, 1f, time / 0.35f) * (1f - Mathx.Smooth(0f, 1f, (over - 0.1f) / 0.4f)) : 0f);
+        }
     }
 
     /// Its feet, or the saddle.

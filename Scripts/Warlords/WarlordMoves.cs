@@ -108,6 +108,8 @@ public static class WarlordMoves
             order.Find(r => !Bridges(g, r[0].Move))
         };
         known.RemoveAll(r => r == null);
+        // And whoever has a body like nobody else uses it.
+        foreach (Beat[] row in order) if (known.FindAll(r => r[0].Move < school.Bodily).Count < 3 && known.Count < KnownCalm && row[0].Move < school.Bodily && !known.Contains(row)) known.Add(row);
         foreach (Beat[] row in order) if (known.Count < KnownCalm && !known.Contains(row)) known.Add(row);
         left.AddRange(school.Rows[school.Calm..]);
         while (known.Count < KnownCalm + KnownFurious && left.Count > 0) { int i = rng.Range(0, left.Count); known.Add(left[i]); left.RemoveAt(i); }

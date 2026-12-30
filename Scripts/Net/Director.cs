@@ -317,14 +317,14 @@ public sealed partial class Director : Node
     /// For practice: this one, there, whoever else is about.
     public void Call(int seed, int tier, Vector3 at, float yaw) => Put(seed, tier, at, yaw, Arena.Nearest(at) is Arena near && near.Holds(at) ? near.Number : -1, false);
 
-    /// Host. This one, and what it rides, if it does.
+    /// Host. This one, and what it rides or leads on a chain, if it does.
     void Put(int seed, int tier, Vector3 at, float yaw, int arena, bool waits)
     {
         int mount = 0;
-        if (WarlordGenome.Create(seed, tier).Breed.Type is { Mount: not "" } rider && BodyType.Called(rider.Mount) is BodyType beast)
+        if (WarlordGenome.Create(seed, tier).Breed.Type is BodyType its && BodyType.Called(its.Mount != "" ? its.Mount : its.Leads) is BodyType beast)
         {
             mount = WarlordGenome.Find(NewSeed(), tier, beast.Kind, null);
-            foes.Spawn(new Godot.Collections.Array { mount, tier, 1, at, yaw, arena, waits });
+            foes.Spawn(new Godot.Collections.Array { mount, tier, 1, its.Mount != "" ? at : at + Mathx.Way(yaw + 90f) * 5f, yaw, arena, waits });
         }
         foes.Spawn(new Godot.Collections.Array { seed, tier, 1, at, yaw, arena, waits, mount });
     }

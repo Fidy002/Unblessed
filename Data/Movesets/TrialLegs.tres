@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="Moveset" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/MovesetMove.cs" id="1_sjeko"]
+[ext_resource type="Script" path="res://Scripts/Data/Moveset.cs" id="2_votrk"]
+
+[sub_resource type="Resource" id="Resource_bwq3b"]
+script = ExtResource("1_sjeko")
+Name = "Lances"
+Swing = 2
+Recovery = 1.2
+Damage = 18.0
+Lunge = 1.8
+Cuts = PackedStringArray("front_r", "front_l", "mid_r", "mid_l")
+
+[sub_resource type="Resource" id="Resource_58jc8"]
+script = ExtResource("1_sjeko")
+Name = "Rear"
+Swing = 1
+Recovery = 1.4
+Damage = 40.0
+Lunge = 1.4
+Heavy = true
+Shock = 4.2
+Cuts = PackedStringArray("front_r+front_l+mid_r+mid_l")
+
+[sub_resource type="Resource" id="Resource_io8jt"]
+script = ExtResource("1_sjeko")
+Name = "Scythe"
+Recovery = 1.0
+Damage = 28.0
+Cuts = PackedStringArray("front_r+mid_r", "front_l+mid_l")
+
+[sub_resource type="Resource" id="Resource_tiikw"]
+script = ExtResource("1_sjeko")
+Name = "Cage"
+Swing = 1
+Recovery = 1.6
+Damage = 38.0
+Lunge = 6.0
+Heavy = true
+Shock = 3.4
+Cuts = PackedStringArray("front_r+front_l+mid_l+mid_r+hind_r+hind_l")
+
+[sub_resource type="Resource" id="Resource_vry6o"]
+script = ExtResource("1_sjeko")
+Name = "Behind"
+Swing = 2
+Recovery = 0.9
+Damage = 28.0
+Lunge = 0.0
+Bearing = 180.0
+Cuts = PackedStringArray("hind_r", "hind_l")
+
+[resource]
+script = ExtResource("2_votrk")
+Moves = [SubResource("Resource_bwq3b"), SubResource("Resource_58jc8"), SubResource("Resource_io8jt"), SubResource("Resource_tiikw"), SubResource("Resource_vry6o")]
+Calm = PackedStringArray("Lances", "Rear:h", "Scythe Lances:q", "Cage", "Behind Scythe:q")
+Furious = PackedStringArray("Lances Rear:h", "Scythe Lances:q Rear", "Cage Scythe:q Lances", "Behind Rear:q")

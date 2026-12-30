@@ -7,7 +7,7 @@ namespace Unblessed;
 /// and each player's machine judges whether that attack touched its own player.
 public sealed partial class Warlord : Foe
 {
-    enum Mind : byte { Wait, Intro, Approach, Circle, Attack, Leap, Aloft, Stunned, Dead }
+    enum Mind : byte { Wait, Intro, Approach, Circle, Attack, Leap, Aloft, Hurled, Stunned, Dead }
 
     /// Seconds it rises before it fights.
     public const float IntroTime = 2.8f;
@@ -117,16 +117,17 @@ public sealed partial class Warlord : Foe
     bool Enraged => Health < MaxHealth * 0.5f || Bereft;
 
     /// The same on every machine, right after it has been made. players: how many it has to hold its own against.
-    /// waits: it guards the bell of that arena, and nobody has roused it yet. mount: the seed of the one it rides, which has to be there first. 0: none.
+    /// waits: it guards the bell of that arena, and nobody has roused it yet. mount: the seed of the one it rides or leads, which has to be there first. 0: none.
     public void Prepare(int seed, int tier, int players, Vector3 at, float yaw, int arena, bool waits, int mount = 0)
     {
-        mountSeed = mount;
         home = arena;
         guards = waits;
         Awake = !waits;
         roused = Clock.Now;
         if (waits) mind = Mind.Wait;
         Genome = WarlordGenome.Create(seed, tier);
+        if (Genome.Breed.Type is { Leads: not "" }) (ledSeed, ProcessPriority) = (mount, 1); // after the beast, or the chain would lag behind it
+        else mountSeed = mount;
         Position = toldAt = at;
         Yaw = toldYaw = postYaw = yaw;
         if (guards && home == WorldPlan.Last) Enthrone();
@@ -190,10 +191,11 @@ public sealed partial class Warlord : Foe
         if (dt <= 0f) return;
         if (!dead)
         {
-            if (Multiplayer.IsServer()) { Think(dt); Tell(dt); }
+            if (Multiplayer.IsServer()) { Think(dt); Strain(); Tell(dt); }
             else Follow(dt);
         }
         Sit();
+        Tie();
         if (showing) ShowAttack(dt);
         if (!Seen(ref dt)) return;
         Rig.Step(dt, GlobalPosition, Yaw);
@@ -520,6 +522,8 @@ public sealed partial class Warlord : Foe
         if (!IsInstanceValid(prey) || prey.IsDown || mind is Mind.Approach or Mind.Circle or Mind.Aloft && !Within(prey)) prey = ChoosePrey();
         if (mind == Mind.Aloft) { Fly(dt); return; }
         if (mountSeed != 0 && mind is Mind.Approach or Mind.Circle && Remounts(dt)) return;
+        if (mind == Mind.Hurled && Dragged(dt)) return;
+        if (mind is Mind.Approach or Mind.Circle) Wields(dt);
         if (Breakable.Underfoot(GlobalPosition, Radius + 0.3f) is Breakable small) Director.Instance.Smash(small, GlobalPosition - Ahead, false);
 
         Vector3 velocity = Vector3.Zero;
@@ -563,7 +567,7 @@ public sealed partial class Warlord : Foe
                     break;
 
                 case Mind.Attack:
-                    velocity = SwingWeapon(toward, turn, dt);
+                    velocity = Wielding ? Wield(turn, dt) : SwingWeapon(toward, turn, dt);
                     break;
 
                 case Mind.Leap:
@@ -628,7 +632,7 @@ public sealed partial class Warlord : Foe
 
     /// Host. Another one is just striking at the same prey: this one bides its time. It may draw back while the other recovers.
     bool Yields => prey != null && all.Exists(w => w != this && w.IsAlive && w.prey == prey && w.Strikes && !(saddled && w.Charges));
-    bool Strikes => mind == Mind.Attack && (beat + 1 < row.Length || mindTime < current.Windup + current.Active) || mind == Mind.Leap && mindTime < current.Windup + current.Active
+    bool Strikes => mind == Mind.Hurled && mindTime < current.Windup + current.Active || mind == Mind.Attack && (beat + 1 < row.Length || mindTime < current.Windup + current.Active) || mind == Mind.Leap && mindTime < current.Windup + current.Active
         || mind == Mind.Aloft && wing is Wing.Swoop or Wing.Hover && mindTime < current.Windup + current.Active;
 
     /// Around its prey, away from whoever stands by it, so that they end up on either side.

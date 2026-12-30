@@ -172,7 +172,7 @@ class Doll:
         """From the tools of the mannequin, which put it on a list of their own."""
         pieces.clear()
         does()
-        self.add(*pieces[0])
+        self.add(*pieces[0][:5])
         pieces.clear()
 
     def tube(self, bone, a, b, table, r0, r1, fold=AHEAD, side=LEFT, step=0.004, start=0.5, finish=0.5, folds=0.3, ball=True, **more):
@@ -440,14 +440,69 @@ def manyarmed():
     return d
 
 
-def beast():
-    d = Doll('TrialBeast')
+def keeper():
+    """A broad, heavy man who leads something on a chain."""
+    d = Doll('TrialKeeper')
+    d.bone('pelvis', '', 0, 0.94, 0)
+    d.bone('spine_01', 'pelvis', 0, 0.1, 0)
+    d.bone('spine_02', 'spine_01', 0, 0.13, 0)
+    d.bone('spine_03', 'spine_02', 0, 0.13, 0)
+    d.bone('neck_01', 'spine_03', 0, 0.21, 0.02)
+    d.bone('Head', 'neck_01', 0, 0.065, 0.02)
+    arms(d, 'spine_03', 0.05, 0.14, 0.215, 0.01, 0.3, 0.29, hand=1.2)
+    legs(d, 0.13, -0.02, 0.43, 0.41, 0.15)
+    d.human((1.24, 1.3), (1.32, 1.45), dict(shoulder=1.3, upperarm=1.38, forearm=1.5, hand=1.3, thigh=1.35, calf=1.35, foot=1.3), 0.86, 1.1)
+    return d
+
+
+def manylegged():
+    """The trunk of a man on six legs that end in spikes."""
+    d = Doll('TrialLegs')
+    d.bone('pelvis', '', 0, 0.95, 0)
+    d.bone('waist', 'pelvis', 0, 0.17, 0.42)
+    trunk_bones(d, 'waist', (0, 0, 0))
+    d.bone('tail_1', 'pelvis', 0, 0.05, -0.52)
+    for leg, z, out, far in (('front', 0.36, 0.2, 0.2), ('mid', 0.01, 0.03, 0.03), ('hind', -0.35, -0.22, -0.22)):
+        d.bone(f'{leg}_*_upper', 'pelvis', 0.2, -0.02, z)
+        d.bone(f'{leg}_*_lower', f'{leg}_*_upper', 0.42, 0.32, out)
+        d.bone(f'{leg}_*_foot', f'{leg}_*_lower', 0.32, -1.17, far)
+    W, T = d['spine_01'], d['tail_1']
+    hips = [d[f'{leg}_l_upper'] for leg in ('front', 'mid', 'hind')]
+    def room(p, q):
+        x = np.abs(p[:, :1]) * [1, 0, 0] + p * [0, 1, 1]
+        for h in hips: q = without(q, ball(x, h, 0.098 + GAP), 0.008)
+        return q
+    d.trunk('pelvis', (0, 0.96, -0.6), (0, 1.0, 0.6), [(0.02, 0.06, 0.06, 0.06), (0.08, 0.13, 0.11, 0.11), (0.22, 0.20, 0.14, 0.15), (0.42, 0.205, 0.145, 0.16), (0.6, 0.215, 0.15, 0.17), (0.8, 0.21, 0.155, 0.17), (1.0, 0.205, 0.15, 0.16), (1.12, 0.15, 0.10, 0.12), (1.18, 0.07, 0.05, 0.06)],
+            [(W, 0.10), (T, 0.075)], more=room)
+    d.globe('tail_1', T, 0.075)
+    d.trunk('tail_1', T, T + vec(0, 0.10, -1), [(0.03, 0.10, 0.10, 0.09), (0.12, 0.19, 0.18, 0.17), (0.3, 0.25, 0.235, 0.22), (0.5, 0.235, 0.215, 0.2), (0.68, 0.15, 0.135, 0.13), (0.8, 0.05, 0.045, 0.045)], [(T, 0.075)])
+    for leg in ('front', 'mid', 'hind'):
+        a, b, c = (d[f'{leg}_l_{p}'] for p in ('upper', 'lower', 'foot'))
+        d.tube(f'{leg}_l_upper', a, b, [(0, 0.085, 0.09, 0.09), (0.2, 0.09, 0.105, 0.10), (0.5, 0.075, 0.085, 0.08), (0.85, 0.058, 0.06, 0.06), (1, 0.058, 0.058, 0.058)], 0.098, 0.058, UP, unit(np.cross(b - a, UP)), 0.004, start=0.4, finish=0.4)
+        outward = unit(vec(b[0] - a[0], 0, b[2] - a[2]))
+        d.tube(f'{leg}_l_lower', b, c, [(0, 0.058, 0.058, 0.058), (0.12, 0.064, 0.075, 0.068), (0.35, 0.052, 0.062, 0.055), (0.75, 0.034, 0.036, 0.036), (1, 0.032, 0.032, 0.032)], 0.058, 0.032, outward, unit(np.cross(c - b, outward)), 0.0035, start=0.4, finish=0.5)
+        d.globe(f'{leg}_l_foot', c, 0.032)
+        way = unit(c - b)
+        d.horn(f'{leg}_l_foot', [c + way * 0.03, c + vec(0.012, -0.05, 0), vec(c[0] + 0.018, 0.004, c[2])], [0.03, 0.024, 0.004], 0.0025)
+    d.human((1.03, 1.0), (1.05, 1.02), MAN, 0.88, legs=False)
+    return d
+
+
+def hound(): return beast('TrialHound', False)
+
+
+def beast(name='TrialBeast', horned=True):
+    d = Doll(name)
     d.bone('pelvis', '', 0, 1.25, -0.6)
     d.bone('spine', 'pelvis', 0, 0.05, 0.6)
     d.bone('chest', 'spine', 0, 0, 0.6)
     d.bone('neck_1', 'chest', 0, 0.1, 0.3)
-    d.bone('neck_2', 'neck_1', 0, 0.3, 0.32)
-    d.bone('head', 'neck_2', 0, 0.25, 0.28)
+    if horned:
+        d.bone('neck_2', 'neck_1', 0, 0.3, 0.32)
+        d.bone('head', 'neck_2', 0, 0.25, 0.28)
+    else:
+        d.bone('neck_2', 'neck_1', 0, 0.17, 0.22)
+        d.bone('head', 'neck_2', 0, 0.12, 0.2)
     d.bone('jaw', 'head', 0, -0.1, 0.05)
     d.bone('tail_1', 'pelvis', 0, 0.05, -0.3)
     d.bone('tail_2', 'tail_1', 0, 0, -0.35)
@@ -475,14 +530,32 @@ def beast():
     def skull(p):
         q = p - H
         s = either(egg(q, vec(0, 0.055, 0.045), vec(0.115, 0.105, 0.145)), egg(q, vec(0, 0.0, 0.26), vec(0.07, 0.062, 0.165)), 0.09)
+        if not horned: s = either(s, egg(q, vec(0, 0.01, 0.16), vec(0.125, 0.085, 0.17)), 0.07)
         s = either(s, pill(q, vec(0, 0.10, 0.12), vec(0, 0.045, 0.36), 0.026, 0.03), 0.05)
         for x in (1, -1): s = without(s, egg(q, vec(x * 0.095, 0.055, 0.155), vec(0.03, 0.026, 0.05)), 0.02)
         s = both(s, -0.045 - q[:, 1] + 0.06 * np.clip(0.1 - q[:, 2], 0, 1), 0.012)
         return without(s, ball(q, vec(0, 0, 0), 0.085 + 0.006), 0.008)
     d.carve('head', skull, H + vec(-0.16, -0.14, -0.15), H + vec(0.16, 0.2, 0.47), 0.0045, 0.12)
     d.take(lambda: inlay('head', skull, np.stack([np.zeros(60), H[1] + np.interp(np.linspace(0, 1, 60), [0, .3, 1], [0.12, 0.19, 0.075]), H[2] + np.linspace(-0.07, 0.4, 60)], 1), 0.004))
-    d.horn('head', [H + vec(0.075, 0.12, 0.03), H + vec(0.21, 0.22, 0.05), H + vec(0.27, 0.10, 0.34), H + vec(0.10, 0.05, 0.62)], [0.042, 0.038, 0.029, 0.006])
-    d.pieces.append(('head', d.pieces[-1][1] * [-1, 1, 1], d.pieces[-1][2] * [-1, 1, 1], d.pieces[-1][3][:, ::-1], WHITE))
+    if horned:
+        d.horn('head', [H + vec(0.075, 0.12, 0.03), H + vec(0.21, 0.22, 0.05), H + vec(0.27, 0.10, 0.34), H + vec(0.10, 0.05, 0.62)], [0.042, 0.038, 0.029, 0.006])
+        d.pieces.append(('head', d.pieces[-1][1] * [-1, 1, 1], d.pieces[-1][2] * [-1, 1, 1], d.pieces[-1][3][:, ::-1], WHITE))
+    if not horned:
+        # Teeth and ears instead, and around its neck what the chain hangs on.
+        for x, z in ((0.05, 0.3), (0.062, 0.22)): horns(d, 'head', [H + vec(x, -0.03, z), H + vec(x * 1.05, -0.08, z + 0.006), H + vec(x, -0.125, z + 0.012)], [0.016, 0.012, 0.003])
+        horns(d, 'head', [H + vec(0.075, 0.13, -0.01), H + vec(0.13, 0.2, -0.06), H + vec(0.12, 0.25, -0.19)], [0.034, 0.026, 0.004])
+        A, B = d['neck_1'], d['neck_2']
+        way = unit(B - A); c = A + (B - A) * 0.5
+        def ring(p):
+            q = p - c
+            s = q @ way
+            r = far(q - s[:, None] * way)
+            band = both(np.abs(r - 0.182) - 0.02, np.abs(s) - 0.045, 0.012)
+            eye = c + unit(np.cross(way, LEFT)) * -0.225 if (unit(np.cross(way, LEFT)) @ UP) < 0 else c + unit(np.cross(way, LEFT)) * 0.225
+            k = p - eye
+            hoop = np.sqrt((np.sqrt((k @ way)**2 + (k @ unit(eye - c))**2) - 0.045)**2 + k[:, 0]**2) - 0.013
+            return either(band, hoop, 0.01)
+        d.carve('neck_1', ring, c - 0.3, c + 0.3, 0.005, 0.12, GREY)
     K = d['jaw']
     d.carve('jaw', lambda p: without(both(either(egg(p, K + vec(0, 0.0, 0.18), vec(0.056, 0.034, 0.165)), pill(np.abs(p[:, :1]) * [1, 0, 0] + p * [0, 1, 1], K + vec(0.05, 0.045, -0.01), K + vec(0.03, 0.0, 0.14), 0.024, 0.026), 0.03), p[:, 1] - K[1] - 0.045, 0.008), ball(p, H, 0.092), 0.006),
             K + vec(-0.1, -0.07, -0.06), K + vec(0.1, 0.1, 0.38), 0.004, 0.12)
@@ -523,6 +596,6 @@ def inlay(bone, field, line, wide=0.0026):
     pieces.append((bone, np.concatenate(points), np.concatenate(normals), np.array(faces), LINE))
 
 
-for make in (human, giant, beast, gargoyle, manyarmed):
+for make in (human, giant, beast, gargoyle, manyarmed, manylegged, keeper, hound):
     if wanted and make.__name__ not in wanted: continue
     make().save()

@@ -191,12 +191,13 @@ public static class ClipLibrary
             else if (movement.TrackGetType(t) == Animation.TrackType.Position3D) moving[bone] = t;
         }
 
+        int waist = body.Find("waist")?.Index ?? -1; // whoever has one stands on something else than two legs: that stays where it is, and what a man does with his hips is done from there up
         var match = new int[own];
         var bend = new Quaternion[own]; // from the rest of this body to that of the mannequin
         for (int i = 0; i < own; i++)
         {
             Joint joint = body.Joints[i];
-            match[i] = model.FindBone(joint.Name);
+            match[i] = waist >= 0 && joint.Name == "pelvis" ? -1 : model.FindBone(i == waist ? "pelvis" : joint.Name);
             bend[i] = Quaternion.Identity;
             int limb = Array.FindIndex(limbs, l => l.from == joint.Name);
             if (limb >= 0)
@@ -234,7 +235,7 @@ public static class ClipLibrary
             }
             // The hips go as far as its longer or shorter legs would take them.
             Joint root = body[Bone.Hips].Parent;
-            Vector3 at = body.Rest[hips].Origin + (world[itsHips].Origin - rest[itsHips].Origin) * size;
+            Vector3 off = (world[itsHips].Origin - rest[itsHips].Origin) * size, at = body.Rest[hips].Origin + (waist < 0 ? off : Vector3.Up * (0.5f * off.Y));
             clip.Hips[p] = root.Index < 0 ? at : new Transform3D(new Basis(turned[root.Index]), body.Rest[root.Index].Origin).AffineInverse() * at;
         }
         return clip;

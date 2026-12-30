@@ -62,6 +62,16 @@ public sealed partial class BodyType : Resource
     /// Metres of its model its hips are above its feet in the saddle.
     [Export] public float Sits = 0.95f;
 
+    /// The body it comes with on a chain, by the name of its file. Empty: it leads nobody. How long the chain is, in metres of its model.
+    [ExportGroup("Chain")]
+    [Export] public string Leads = "";
+    [Export] public float Leash = 4.6f;
+    /// It is always on somebody's chain and never comes by itself.
+    [Export] public bool Led;
+    /// Where the chain is held, or where it hangs from the one that is led.
+    [Export] public string ChainBone = "";
+    [Export] public Vector3 ChainAt;
+
     public string Name => ResourcePath.GetFile().GetBaseName();
 
     static BodyType[] all;

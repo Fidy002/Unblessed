@@ -17,4 +17,6 @@ public sealed partial class BodyGrip : Resource
     /// Of the bone: where it begins to cut, and where it ends. In metres of the model, as is how thick it is.
     [Export] public Vector3 Heel, Tip;
     [Export] public float Thick = 0.1f;
+    /// Metres of chain that hang from it and are swung. 0: it is stiff.
+    [Export] public float Loose;
 }

@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="Moveset" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/MovesetMove.cs" id="1_j6kkd"]
+[ext_resource type="Script" path="res://Scripts/Data/Moveset.cs" id="2_wcani"]
+
+[sub_resource type="Resource" id="Resource_q7scj"]
+script = ExtResource("1_j6kkd")
+Name = "Lash"
+Recovery = 0.9
+Damage = 22.0
+Lunge = 1.2
+Cuts = PackedStringArray("lash")
+
+[sub_resource type="Resource" id="Resource_6ddsb"]
+script = ExtResource("1_j6kkd")
+Name = "LashDown"
+Swing = 1
+Recovery = 1.1
+Damage = 30.0
+Heavy = true
+Cuts = PackedStringArray("lash")
+
+[sub_resource type="Resource" id="Resource_wpofn"]
+script = ExtResource("1_j6kkd")
+Name = "Reel"
+Swing = 2
+Recovery = 1.0
+Damage = 20.0
+Lunge = 0.0
+Heavy = true
+Cuts = PackedStringArray("chain")
+
+[sub_resource type="Resource" id="Resource_rwwc3"]
+script = ExtResource("1_j6kkd")
+Name = "Sling"
+Swing = 3
+Recovery = 1.3
+Damage = 22.0
+Lunge = 0.0
+Heavy = true
+Cuts = PackedStringArray("chain")
+
+[resource]
+script = ExtResource("2_wcani")
+Moves = [SubResource("Resource_q7scj"), SubResource("Resource_6ddsb"), SubResource("Resource_wpofn"), SubResource("Resource_rwwc3")]
+Calm = PackedStringArray("Lash", "LashDown:h", "Lash LashDown:q")
+Furious = PackedStringArray("Lash LashDown:q Lash:q", "LashDown Lash:h")

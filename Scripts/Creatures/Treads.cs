@@ -26,7 +26,7 @@ public sealed class Treads
 
     readonly Leg[] legs;
     readonly Joint root, hips;
-    readonly float fore; // metres of the model between its front and its hind legs. 0: it has only two
+    readonly float middle, fore; // metres of the model between its front and its hind legs. 0: it has only two
     float pitch, pitchPace, lift, liftPace, sink, sinkPace;
 
     /// A foot has come down: where, and how fast the body goes.
@@ -49,6 +49,7 @@ public sealed class Treads
         float most = float.MinValue, least = float.MaxValue;
         foreach (Leg l in legs) { most = Mathf.Max(most, l.Home.Z); least = Mathf.Min(least, l.Home.Z); }
         fore = most - least > 0.5f ? most - least : 0f;
+        middle = (most + least) * 0.5f;
     }
 
     /// Right after the animation has posed the body. way: turns its steps to where it goes. reach: how long they are compared to those
@@ -115,7 +116,7 @@ public sealed class Treads
             l.At = new Vector3(place.X, l.Ground + (l.Home.Y + up) * size, place.Z);
             sum += l.Ground;
             if (fore == 0f) continue;
-            if (l.Home.Z > 0f) { front += l.Ground; fronts++; } else { back += l.Ground; backs++; }
+            if (l.Home.Z > middle + 0.2f * fore) { front += l.Ground; fronts++; } else if (l.Home.Z < middle - 0.2f * fore) { back += l.Ground; backs++; }
         }
 
         float still = 1f - air;
@@ -167,14 +168,15 @@ public sealed class Treads
         Landed?.Invoke(place with { Y = l.Ground });
     }
 
-    /// The others have to carry it meanwhile: on two legs the other one, on more all but the one across.
+    /// The others have to carry it meanwhile: on two legs the other one, on four all but the one across,
+    /// and on more every other one goes with it: in the list of legs each stands between two that go at another time.
     bool May(int which)
     {
         for (int i = 0; i < legs.Length; i++)
         {
             if (i == which || legs[i].Stands) continue;
             bool across = legs.Length > 2 && legs[i].Home.X * legs[which].Home.X < 0f && legs[i].Home.Z * legs[which].Home.Z < 0f;
-            if (!across) return false;
+            if (legs.Length > 4 ? (i - which) % 2 != 0 : !across) return false;
         }
         return true;
     }

@@ -39,6 +39,8 @@ public sealed class School
     public readonly float[] Bearings;
     public readonly Beat[][] Rows;
     public readonly int Calm;
+    /// So many of its blows are done with its body alone, and come first.
+    public readonly int Bodily;
     /// What they are called, how they look, and the rows for the saddle and for the air.
     public readonly string[] Names = Array.Empty<string>();
     public readonly Stroke[] Strokes = Array.Empty<Stroke>();
@@ -77,6 +79,7 @@ public sealed class School
                 if (at < 0) throw new ArgumentException("There is no blow " + halves[0] + " in " + set.ResourcePath);
                 return new Beat(first + at, halves.Length == 1 ? Timing.Straight : TimingOf(halves[1][0]));
             }), longest);
+            if (folder == "") Bodily = moves.Count;
             foreach (string row in set.Calm) calm.Add(Words(row, LongestCalm));
             for (int i = 0; hand != null && i < set.Calm.Length; i++) mixed.Insert(Math.Min(mixed.Count, i * (Array.FindIndex(sets, s => s.hand == hand) + 1)), Words(set.Calm[i], LongestCalm)[0]);
             foreach (string row in set.Furious) furious.Add(Words(row, LongestFurious));

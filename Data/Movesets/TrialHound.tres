@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="Moveset" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/MovesetMove.cs" id="1_kdtf8"]
+[ext_resource type="Script" path="res://Scripts/Data/Moveset.cs" id="2_tddvi"]
+
+[sub_resource type="Resource" id="Resource_xpceu"]
+script = ExtResource("1_kdtf8")
+Name = "Swipe"
+Damage = 18.0
+Lunge = 1.6
+Cuts = PackedStringArray("paw_r")
+
+[sub_resource type="Resource" id="Resource_agrxx"]
+script = ExtResource("1_kdtf8")
+Name = "SwipeBack"
+Swing = 4
+Recovery = 0.75
+Damage = 18.0
+Lunge = 1.6
+Cuts = PackedStringArray("paw_l")
+
+[sub_resource type="Resource" id="Resource_taud8"]
+script = ExtResource("1_kdtf8")
+Name = "Bite"
+Swing = 2
+Damage = 22.0
+Lunge = 2.6
+Cuts = PackedStringArray("teeth")
+
+[sub_resource type="Resource" id="Resource_u2au1"]
+script = ExtResource("1_kdtf8")
+Name = "Pounce"
+Swing = 1
+Recovery = 1.0
+Damage = 28.0
+Lunge = 7.0
+Heavy = true
+Cuts = PackedStringArray("paw_r+paw_l+teeth")
+
+[sub_resource type="Resource" id="Resource_bnaqd"]
+script = ExtResource("1_kdtf8")
+Name = "Hauled"
+Swing = 2
+Recovery = 1.2
+Damage = 26.0
+Lunge = 0.0
+Heavy = true
+Cuts = PackedStringArray("flank")
+
+[sub_resource type="Resource" id="Resource_h746t"]
+script = ExtResource("1_kdtf8")
+Name = "Slung"
+Swing = 3
+Recovery = 1.5
+Damage = 32.0
+Lunge = 0.0
+Heavy = true
+Cuts = PackedStringArray("flank")
+
+[resource]
+script = ExtResource("2_tddvi")
+Moves = [SubResource("Resource_xpceu"), SubResource("Resource_agrxx"), SubResource("Resource_taud8"), SubResource("Resource_u2au1"), SubResource("Resource_bnaqd"), SubResource("Resource_h746t")]
+Calm = PackedStringArray("Bite", "Swipe SwipeBack:q", "Pounce", "Bite Swipe:q", "Pounce Bite:q")
+Furious = PackedStringArray("Bite Bite:q Swipe", "Pounce Swipe:q SwipeBack:q", "Swipe Bite:q Pounce:h")
