@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://Scenes/World.tscn" id="world"]
-[ext_resource type="PackedScene" path="res://Scenes/Arenas/Dawn.tscn" id="dawn"]
+[ext_resource type="PackedScene" path="res://Scenes/Arenas/Daylight.tscn" id="daylight"]
 [ext_resource type="Script" path="res://Scripts/Arena/Meadow.cs" id="meadow"]
 [ext_resource type="Script" path="res://Scripts/Net/Director.cs" id="director"]
 [ext_resource type="Script" path="res://Scripts/Net/Camps.cs" id="camps"]
@@ -14,7 +14,7 @@
 
 [node name="Main" type="Node3D"]
 
-[node name="Dawn" parent="." instance=ExtResource("dawn")]
+[node name="Daylight" parent="." instance=ExtResource("daylight")]
 
 [node name="World" parent="." instance=ExtResource("world")]
 
