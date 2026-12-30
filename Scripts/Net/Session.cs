@@ -14,6 +14,8 @@ public sealed partial class Session : Node
 
     /// A game is being played on this machine.
     public bool Runs { get; private set; }
+    /// Nobody else can join, so a menu may stop the world.
+    public bool IsAlone => Runs && Multiplayer.MultiplayerPeer is OfflineMultiplayerPeer;
     /// Runs begins, or ends by itself. The word is for the title: why.
     public event Action<string> Changed;
 
@@ -21,6 +23,7 @@ public sealed partial class Session : Node
     {
         Instance = this;
         ProcessPriority = int.MinValue;
+        ProcessMode = ProcessModeEnum.Always;
         Multiplayer.ConnectedToServer += () => Set(true, "");
         Multiplayer.ConnectionFailed += () => Leave("Nobody answered.");
         Multiplayer.ServerDisconnected += () => Leave("The host has left.");

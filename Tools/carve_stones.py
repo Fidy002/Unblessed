@@ -15,6 +15,7 @@ LARGE = 60 / 33  # the arena scales these models up by that much
 # For each material: its picture, how often it repeats on the model, and how many metres its stones stand out.
 DEEP = {'FortWall': ('Masonry', .11), 'FortTrim': ('FortTrim', .045), 'Masonry': ('Masonry', .07), 'Paving': ('Paving', .05)}
 CARVED = {n: LARGE for n in ('WallA', 'WallB', 'WallRuinA', 'WallRuinB', 'WallRuinC', 'Gate', 'Tower', 'Column', 'ColumnBrokenA', 'ColumnBrokenB', 'ColumnDrum')} | {'Rampart': 1., 'RampartHigh': 1.}
+CARVED |= {'../../Land/Models/' + n: 1. for n in ('WallRuinA', 'WallRuinB', 'WallRuinC', 'ColumnBrokenA', 'ColumnBrokenB')}  # between the arenas they stand in their own size
 PAVED = {'Rampart', 'RampartHigh'}  # elsewhere the paving lies on things too small for it
 FINE, COARSE = .075, .2  # metres between two points at eye level and high above
 ROUND = 32  # texels by which the mesh's version of the stones is smoother than the picture
@@ -149,7 +150,7 @@ def carve(name):
     at, normal, uv, faces, of = (np.concatenate(x) for x in (at, normal, uv, faces, of))
     at, normal, uv = at.astype(np.float64) * scale, normal.astype(np.float64), uv.astype(np.float64)
     deep = np.array([n in DEEP and (n != 'Paving' or name in PAVED) for n in names])
-    wall = name.startswith('Wall') or name == 'Gate'
+    wall = os.path.basename(name).startswith('Wall') or name == 'Gate'
 
     # Always the longest edge of a triangle in two, decided for a place, so that whatever shares an edge cuts it alike.
     for _ in range(60):

@@ -22,9 +22,8 @@ public sealed partial class FiendRig : Node3D, IHitStop
 
     // The same clips as the hero's: metres one full cycle covers, and the speed it was made for.
     const float WalkStride = 1.26f, JogStride = 4.75f, WalkPace = 0.95f, JogPace = 5.1f;
-    const float DeathTime = 3.4f, DeathClip = 2.35f;
 
-    enum Doing { Nothing, Attack, Arms, Stunned, Threat, Dying }
+    enum Doing { Nothing, Attack, Arms, Stunned, Threat }
 
     Doing doing;
     Strike strike;
@@ -32,10 +31,14 @@ public sealed partial class FiendRig : Node3D, IHitStop
     float time, length, freeze, phase, yaw, hunch, size, crown;
     float cut; // the clips change with the next picture, and the old movement settles within this many seconds
     Figure figure;
+    /// Its bones.
+    public Figure Body => figure;
     Mixer mixer;
     Momentum momentum;
     Recoil recoil;
     Kneel kneel;
+    Corpse corpse;
+    readonly List<Node3D> carried = new(); // what it holds
     Gait gait;
     Stoop stoop;
     Footing footing;
@@ -43,7 +46,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
     float threatPace, strikingPace, yawPace;
     Vector3 velocity, lastPosition, at;
     float facing; // degrees
-    bool anew, fallen;
+    bool anew;
 
     Joint[] spine;
     Joint head, armL, armR, foreL, foreR, handL, handR;
@@ -67,6 +70,12 @@ public sealed partial class FiendRig : Node3D, IHitStop
     public ArmLead Lead { get; private set; }
     /// The average colour of its skin.
     public Color Flesh { get; private set; }
+    /// The parts of it that are bare skin, and what covers them, if anything. Whatever grows skin of its own later puts it on as well.
+    public MeshInstance3D[] Skin { get; private set; }
+    public SkinCoat Coat { get; set; }
+    static bool IsSkin(string part) => part == "Body" || part.StartsWith("Arms") && !part.StartsWith("ArmsGear");
+    /// A die of its own, so names and traits stay as they are whatever can grow.
+    public static Rng GrowthDie(WarlordGenome g) => new(unchecked(g.Seed * 486187739 + 7));
     public Joint Bone(Unblessed.Bone bone) => figure[bone];
     /// From now on this node goes wherever that joint goes.
     public void Carry(Joint joint, Node3D node) => figure.Carry(joint, node);
@@ -106,7 +115,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
         foreL = figure[Unblessed.Bone.LeftLowerArm]; foreR = figure[Unblessed.Bone.RightLowerArm];
         handL = figure[Unblessed.Bone.LeftHand]; handR = figure[Unblessed.Bone.RightHand];
         spine = new[] { figure[Unblessed.Bone.Spine], figure[Unblessed.Bone.Chest], figure[Unblessed.Bone.UpperChest] }.Where(j => j != null).ToArray();
-        mixer = new Mixer(g.Kind.ToString(), figure, "Sword_Idle", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Heavy_Combo", "Death01");
+        mixer = new Mixer(g.Kind.ToString(), figure, "Sword_Idle", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Heavy_Combo");
         figure.Stand(where, Mathx.Yaw(facing), size);
 
         Lead = new ArmLead(this, spine[^1]);
@@ -134,15 +143,18 @@ public sealed partial class FiendRig : Node3D, IHitStop
         weapons[0].It.LocalScale /= g.ArmRight;
         if (weapons.Count > 1) weapons[1].It.LocalScale /= g.ArmLeft;
 
-        FleshParts = new HurtBody(figure, size, Mathx.Lerp(0.95f, 1.35f, Mathx.Inverse(0.8f, 1.55f, g.Bulk)));
+        float girth = Mathx.Lerp(0.95f, 1.35f, Mathx.Inverse(0.8f, 1.55f, g.Bulk));
+        FleshParts = new HurtBody(figure, size, girth);
+        AddChild(corpse = new Corpse(figure, size, girth));
         Length = weapons[0].Tip * size;
         Reach = 0.7f * size + Length;
         foreach (Weaponry w in weapons) w.Trail = Stage.Add(new BladeTrail(shine.Rim * 1.1f, 0.3f));
 
         map = new BodyMap(g.Kind, figure, name => Array.Exists(parts, p => p.Name == name && p.Visible));
         Flesh = g.Skin * map.Flesh;
-        var die = new Rng(unchecked(g.Seed * 486187739 + 7)); // a die of its own, so names and traits stay as they are whatever can grow
-        growths = Growth.Draw(g.Kind, ref die);
+        Skin = parts.Where(p => IsSkin(p.Name)).ToArray();
+        Rng die = GrowthDie(g);
+        growths = SkinCoat.Heed(Growth.Draw(g.Kind, ref die));
         foreach (Growth growth in growths)
         {
             growth.Attach(this, map, ref die);
@@ -154,6 +166,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
     public override void _ExitTree()
     {
         foreach (Weaponry w in weapons) if (IsInstanceValid(w.Trail)) w.Trail.QueueFree();
+        foreach (Growth growth in growths) growth.Gone();
     }
 
     /// The grip runs from the little finger to the index finger, and the edge leads with the knuckles.
@@ -173,6 +186,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
         steel = GD.Load<PackedScene>($"res://Art/{(g.Kind == Kind.Koloss ? "Koloss" : "Arms")}/Models/{(g.Weapon == Weapon.TwinBlades ? "Blade" : g.Weapon)}.glb");
         Node3D weapon = steel.Instantiate<Node3D>();
         AddChild(weapon);
+        carried.Add(weapon);
         figure.Carry(held, weapon);
         var metal = weapon.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToArray();
         blades.AddRange(metal);
@@ -202,7 +216,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
                 _ when name.StartsWith("Head") => name == "Head" + g.Mask,
                 _ => g.Arms >= 6 || !name.StartsWith("Arms3") && !name.StartsWith("ArmsGear3")
             };
-            if (name == "Body" || name.StartsWith("Arms") && !name.StartsWith("ArmsGear")) Dye(part, g.Skin);
+            if (IsSkin(name)) Dye(part, g.Skin);
             else if (name is "Skirt" or "Robe") Dye(part, cloth);
             // The skeleton stands wherever the body goes, but the engine only knows the box of the bind pose.
             part.ExtraCullMargin = 6f;
@@ -249,13 +263,17 @@ public sealed partial class FiendRig : Node3D, IHitStop
     /// Gathers itself, then rears up with its arms wide. Held until the last moment.
     public void Threaten(float seconds) => Begin(Doing.Threat, seconds, 0.5f);
     public void Rest() { kneel.Set(false); if (doing != Doing.Nothing) { doing = Doing.Nothing; cut = 0.6f; } }
-    /// So much weight takes its time to go down.
-    public void Fall()
+    /// It dies of this blow and comes apart, unless the weapon was blunt.
+    public void Fall(Vector3 push, bool whole = false)
     {
-        if (doing == Doing.Dying) return;
-        Begin(Doing.Dying, float.PositiveInfinity, 0.7f);
-        fallen = false;
+        if (corpse.Lies) return;
+        velocity = Vector3.Zero;
+        foreach (GeometryInstance3D blade in blades) blade.SetInstanceShaderParameter("heat", 0f);
         foreach (Growth growth in growths) growth.Die();
+        var more = new List<SpareLimb>();
+        foreach (GrownArm arm in grown) if (Array.IndexOf(grown, arm) < 4 || Genome.Arms >= 6) more.Add(new SpareLimb(arm.Upper, arm.Fore, arm.Hand));
+        foreach (Growth growth in growths) more.AddRange(growth.Limbs);
+        corpse.Fall(push, whole ? 0 : Chance.Range(2, 5), carried, more);
     }
     /// Hit-stop on this body only, so one player's hit never pauses another's game.
     public void Freeze(float seconds) => freeze = Mathf.Max(freeze, seconds);
@@ -290,6 +308,14 @@ public sealed partial class FiendRig : Node3D, IHitStop
         if (dt <= 0f) return;
         at = where;
         facing = yawNow;
+        if (corpse.Lies)
+        {
+            corpse.Follow();
+            map.Follow();
+            foreach (Growth growth in growths) growth.Follow(dt);
+            foreach (Weaponry w in weapons) w.Trail.Draw(dt);
+            return;
+        }
         Animate(dt);
         Settle(dt);
         figure.Show();
@@ -312,10 +338,6 @@ public sealed partial class FiendRig : Node3D, IHitStop
             case Doing.Attack: PlayAttack(); break;
             case Doing.Stunned:
             case Doing.Threat: mixer.Loop("Sword_Idle", Clock.Now, 1f); break;
-            case Doing.Dying:
-                mixer.Show("Death01", Mathf.Min(DeathClip, DeathClip * time / DeathTime), 1f);
-                if (!fallen && time > DeathTime * 0.62f) { fallen = true; Stomp(at + Mathx.Way(facing) * (0.4f * size), 1.7f, false); }
-                break;
             default: Walk(dt); break;
         }
         if (doing is not (Doing.Nothing or Doing.Arms)) yaw = Mathx.Damp(yaw, 0f, ref yawPace, 0.14f, dt);
@@ -379,12 +401,6 @@ public sealed partial class FiendRig : Node3D, IHitStop
         Ground = Floor.Under(at, 0.5f, 14.5f, out float floor) ? floor : at.Y;
         if (dt <= 0f) return 0f; // the still of a hit
         momentum.Apply(dt);
-        if (doing == Doing.Dying)
-        {
-            recoil.Apply(passed);
-            momentum.Remember();
-            return passed;
-        }
         Vector3 up = Vector3.Up, right = figure.Root.Right, ahead = figure.Root.Forward;
         float pace = velocity.Length();
         int foot = gait.Step(dt, at.Y, size, Heft, Mathx.Clamp01(pace / size), right);

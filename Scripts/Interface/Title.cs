@@ -1,45 +1,68 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 
 namespace Unblessed;
 
-/// The first thing one sees, and what the menu button opens in the middle of a game.
+/// The title screen and the menu in the middle of a game: pages of plain words over the ruin, made for a controller.
 /// Started with "-- --alone", "-- --host" or "-- --join=address" the game goes straight on; with "--hunt" the bell has already rung.
 public sealed partial class Title : Control
 {
+    enum Page { Title, Together, Look, Pause, Controls }
+
     const string Remembered = "user://join.txt";
+    const float Left = 150f, Drop = 140f; // the word in wax is taller than the plain headings
     static bool started;
 
+    /// He is in the menu, or still holds the button that closed it: that press is not meant for the game.
     public static bool Open { get; private set; }
+    /// How much of the menu there is to see.
+    public static float Shown { get; private set; } = 1f;
     /// Why he is back here. Empty: he wanted to.
     public static string Why { get; set; } = "";
 
-    [Export] public Font Letters;
-
-    VBoxContainer first, pause;
+    readonly Dictionary<Page, Control> pages = new();
     LineEdit address;
-    Label word, name;
-    float shown = 1f;
+    WaxTitle wax;
+    Control words; // over everything else
+    Page page;
+    bool wanted;
+    string hint = "", status = "";
+    HeldStep steps;
 
     public override void _Ready()
     {
-        Theme = Look();
-        var side = new VBoxContainer { Position = new Vector2(150f, 250f), CustomMinimumSize = new Vector2(520f, 0f) };
-        side.AddThemeConstantOverride("separation", 26);
-        AddChild(side);
-        side.AddChild(name = new Label { Text = "The Unblessed" });
-        name.AddThemeFontSizeOverride("font_size", 104);
-        side.AddChild(first = Column());
-        Choice(first, "Alone", Session.Instance.Alone);
-        Choice(first, "Host", () => Session.Instance.Host());
-        Choice(first, "Join", Join);
-        first.AddChild(address = new LineEdit { Text = FileAccess.FileExists(Remembered) ? FileAccess.GetFileAsString(Remembered) : "127.0.0.1", CustomMinimumSize = new Vector2(360f, 0f), SizeFlagsHorizontal = SizeFlags.ShrinkBegin });
-        address.TextSubmitted += _ => Join();
-        Choice(first, "Quit", () => GetTree().Quit());
-        side.AddChild(pause = Column());
-        Choice(pause, "Continue", () => Show(false));
-        Choice(pause, "Leave", () => Session.Instance.Leave());
-        side.AddChild(word = new Label { Text = Why });
+        AddChild(wax = new WaxTitle { Position = new Vector2(Left - 40f, 12f), Size = new Vector2(880f, 440f) });
+        foreach (Page one in Enum.GetValues<Page>())
+        {
+            var sheet = new Control { MouseFilter = MouseFilterEnum.Ignore };
+            AddChild(pages[one] = sheet);
+            sheet.SetAnchorsPreset(LayoutPreset.FullRect);
+        }
+        AddChild(words = new Control { MouseFilter = MouseFilterEnum.Ignore });
+        words.SetAnchorsPreset(LayoutPreset.FullRect);
+        words.Draw += Headings;
+
+        Entry(Page.Title, 0, "Hunt alone", "Three warlords, and no one to raise you.", Session.Instance.Alone);
+        Entry(Page.Title, 1, "Hunt together", "With friends, over the network.", () => Turn(Page.Together));
+        Entry(Page.Title, 2, "Appearance", "Who you are, and what the others see of you.", () => Turn(Page.Look), () => Stash.Mine.AnyNew);
+        Entry(Page.Title, 3, "Boss lab", "Call whichever warlord you like, as often as you like.", Lab);
+        Entry(Page.Title, 4, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
+        Entry(Page.Title, 5, "Quit", "The gods will not notice.", () => GetTree().Quit());
+
+        Entry(Page.Together, 0, "Host a hunt", "Others join with your IP address. Port 7777 (UDP).", () => Session.Instance.Host());
+        Entry(Page.Together, 1, "Join a hunt", "Enter the host's address below first.", Join);
+        pages[Page.Together].AddChild(address = Field());
+        Entry(Page.Together, 3, "Back", "", Back);
+
+        Entry(Page.Pause, 0, "Continue", "", () => Show(false));
+        Entry(Page.Pause, 1, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
+        Entry(Page.Pause, 2, "Leave the hunt", "What you took from them stays behind.", () => Session.Instance.Leave());
+
+        Entry(Page.Controls, 0, "Back", "", Back);
+        pages[Page.Controls].Draw += Table;
+
+        status = Why;
         Why = "";
         Session.Instance.Changed += Changed;
         Show(true);
@@ -55,76 +78,187 @@ public sealed partial class Title : Control
         foreach (string order in OS.GetCmdlineUserArgs())
         {
             if (order == "--alone") Session.Instance.Alone();
+            else if (order == "--lab") Lab();
             else if (order == "--host") Session.Instance.Host();
             else if (order.StartsWith("--join")) { if (order.Contains('=')) address.Text = order[(order.IndexOf('=') + 1)..]; Join(); }
-            else if (order == "--hunt") Director.Instance.StrikeBell(Vector3.Zero, Arena.Current.Bell.Bronze.A, true);
+            else if (order == "--hunt") Director.Instance.HuntAtOnce();
         }
+    }
+
+    void Lab()
+    {
+        AddSibling(new BossLab());
+        Session.Instance.Alone();
     }
 
     void Join()
     {
         using (FileAccess file = FileAccess.Open(Remembered, FileAccess.ModeFlags.Write)) file?.StoreString(address.Text.Trim());
-        word.Text = "...";
+        status = "...";
         Session.Instance.Join(address.Text);
     }
 
     void Changed(string why)
     {
-        word.Text = why;
+        status = why;
         if (Session.Instance.Runs) Show(false);
     }
 
+    // ---------- pages ----------
+
     void Show(bool open)
     {
-        Open = open;
-        first.Visible = !Session.Instance.Runs;
-        pause.Visible = Session.Instance.Runs;
-        name.Visible = !Session.Instance.Runs;
+        wanted = open;
         MouseFilter = open ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
         Input.MouseMode = open ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
-        if (open) ((Control)(Session.Instance.Runs ? pause : first).GetChild(0)).CallDeferred(Control.MethodName.GrabFocus);
+        if (open) { Open = true; Turn(Home); }
         else GetViewport().GuiReleaseFocus();
+    }
+
+    static Page Home => Session.Instance.Runs ? Page.Pause : Page.Title;
+
+    void Back() => Turn(Home);
+
+    void Turn(Page next)
+    {
+        // The editor is built anew every time and costs nothing while nobody looks at it.
+        foreach (Node old in pages[Page.Look].GetChildren()) old.QueueFree();
+        page = next;
+        foreach ((Page one, Control sheet) in pages) sheet.Visible = one == next;
+        wax.Visible = next == Page.Title;
+        hint = "";
+        if (next == Page.Look)
+        {
+            var editor = new Appearance(Back);
+            pages[Page.Look].AddChild(editor);
+        }
+        MenuItem.Hush();
+        GetViewport().GuiReleaseFocus(); // the first entry of the page is picked next
+    }
+
+    static Control First(Node under)
+    {
+        foreach (Node child in under.GetChildren())
+        {
+            if (child.IsQueuedForDeletion()) continue;
+            if (child is Control { FocusMode: FocusModeEnum.All } found) return found;
+            if (First(child) is { } deeper) return deeper;
+        }
+        return null;
     }
 
     public override void _Process(double delta)
     {
-        shown = Mathf.MoveToward(shown, Open ? 1f : 0f, (float)delta * 5f);
-        Modulate = new Color(1f, 1f, 1f, shown);
-        Visible = shown > 0f;
-        if (Session.Instance.Runs && Input.IsActionJustPressed("menu")) Show(!Open);
+        if (!wanted && Open && !Input.IsActionPressed("ui_accept") && !Input.IsActionPressed("ui_cancel") && !Input.IsMouseButtonPressed(MouseButton.Left)) Open = false;
+        Shown = Mathf.MoveToward(Shown, wanted ? 1f : 0f, Clock.Real * 5f);
+        Modulate = new Color(1f, 1f, 1f, Shown);
+        Visible = Shown > 0f;
+        bool menu = Input.IsActionJustPressed("menu"), back = Input.IsActionJustPressed("ui_cancel");
+        if (!wanted)
+        {
+            if (menu && Session.Instance.Runs && !Open) Show(true);
+            return;
+        }
+        if ((menu || back) && !address.IsEditing())
+        {
+            if (page != Home) { Sfx.PlayFlat(Sound.Confirm); Back(); }
+            else if (page == Page.Pause) { Show(false); return; }
+        }
+        Move();
+        words.QueueRedraw();
     }
 
-    static VBoxContainer Column()
+    /// A controller needs something chosen, or the menu cannot be reached. The engine itself takes only the first step of a held stick.
+    void Move()
     {
-        var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 10);
-        return column;
+        Control now = GetViewport().GuiGetFocusOwner();
+        if (now == null || !now.IsVisibleInTree()) { First(pages[page])?.GrabFocus(); return; }
+        Vector2I step = steps.Tick(Pads.Cross(true), Clock.Real);
+        if (step == Vector2I.Zero || !steps.Again || now == address && address.IsEditing()) return;
+        now.FindValidFocusNeighbor(step.Y < 0 ? Side.Top : step.Y > 0 ? Side.Bottom : step.X < 0 ? Side.Left : Side.Right)?.GrabFocus();
     }
 
-    static void Choice(Container into, string text, Action does)
+    // ---------- pieces ----------
+
+    void Entry(Page on, int row, string label, string description, Action does, Func<bool> fresh = null)
     {
-        var button = new Button { Text = text, Flat = true, Alignment = HorizontalAlignment.Left, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-        button.Pressed += () => { Sfx.PlayFlat(Sound.Confirm, 0.6f); does(); };
-        button.FocusEntered += () => Sfx.PlayFlat(Sound.Move, 0.35f);
-        button.MouseEntered += () => button.GrabFocus();
-        into.AddChild(button);
+        float pitch = on == Page.Title ? 62f : 72f; // the word in wax leaves less room
+        float top = 400f + (on == Page.Title ? Drop : 0f) + row * pitch;
+        pages[on].AddChild(new MenuEntry { Words = label, Position = new Vector2(Left, top), Size = new Vector2(560f, pitch - 6f), Does = does, New = fresh, Chosen = () => hint = description });
     }
 
-    Theme Look()
+    LineEdit Field()
     {
-        var theme = new Theme { DefaultFont = Letters, DefaultFontSize = 44 };
-        var still = new Color(0.72f, 0.67f, 0.58f);
-        var lit = new Color(1f, 0.9f, 0.7f);
-        theme.SetColor("font_color", "Button", still);
-        foreach (string state in new[] { "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color" }) theme.SetColor(state, "Button", lit);
-        foreach (string state in new[] { "normal", "hover", "pressed", "focus" }) theme.SetStylebox(state, "Button", new StyleBoxEmpty());
-        theme.SetColor("font_color", "Label", new Color(0.9f, 0.85f, 0.75f));
-        theme.SetColor("font_shadow_color", "Label", new Color(0f, 0f, 0f, 0.5f));
-        theme.SetFontSize("font_size", "LineEdit", 32);
-        theme.SetColor("font_color", "LineEdit", still);
-        var line = new StyleBoxFlat { BgColor = new Color(0f, 0f, 0f, 0.35f), BorderColor = still with { A = 0.5f }, BorderWidthBottom = 1, ContentMarginLeft = 10f, ContentMarginRight = 10f };
-        theme.SetStylebox("normal", "LineEdit", line);
-        theme.SetStylebox("focus", "LineEdit", new StyleBoxFlat { DrawCenter = false, BorderColor = lit, BorderWidthBottom = 2 });
-        return theme;
+        var field = new LineEdit { Text = FileAccess.FileExists(Remembered) ? FileAccess.GetFileAsString(Remembered) : "127.0.0.1", Position = new Vector2(Left, 550f), Size = new Vector2(420f, 54f) };
+        field.AddThemeFontOverride("font", Paint.Regular);
+        field.AddThemeFontSizeOverride("font_size", 30);
+        field.AddThemeColorOverride("font_color", Palette.Bone);
+        field.AddThemeColorOverride("caret_color", Palette.Ember);
+        field.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = Palette.Shadow.Dim(0.9f), ContentMarginLeft = 16f, ContentMarginRight = 14f });
+        field.AddThemeStyleboxOverride("focus", new StyleBoxFlat { BgColor = Palette.Ember.Dim(0.16f) });
+        field.Draw += () => field.Rule(new Vector2(0f, 52f), 420f);
+        field.TextSubmitted += _ => Join();
+        return field;
+    }
+
+    public override void _Draw() => DrawTextureRect(Paint.Fading, new Rect2(0f, 0f, 1300f, Size.Y), false, Palette.Shadow.Dark(0.45f, 0.93f));
+
+    void Headings()
+    {
+        string title = page switch { Page.Pause => "RESPITE", Page.Together => "HUNT TOGETHER", Page.Controls => "CONTROLS", Page.Look => "APPEARANCE", _ => "" };
+        string line = page switch
+        {
+            Page.Pause => Session.Instance.IsAlone ? "The dawn holds its breath." : "The hunt does not wait for you.",
+            Page.Together => "No one kneels alone.",
+            Page.Controls => "Laid out for a controller.",
+            Page.Look => "The gods never looked at you. Somebody will.",
+            _ => "The gods chose others."
+        };
+        float drop = page == Page.Title ? Drop : 0f;
+        words.Words(title, new Rect2(Left - 5f, 85f, 1300f, 130f), 104, Palette.Bone);
+        words.Words(line, new Rect2(Left, 256f + drop, 1000f, 44f), 32, Palette.Ember, font: Paint.Italic);
+        words.Rule(new Vector2(Left, 338f + drop), 620f);
+        words.Words(hint, new Rect2(Left, words.Size.Y - 150f, 1000f, 40f), 26, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Bottom);
+        words.Words(status, new Rect2(Left, words.Size.Y - 104f, 1400f, 40f), 26, Palette.Ember, HorizontalAlignment.Left, VerticalAlignment.Bottom);
+    }
+
+    static readonly string[][] buttons =
+    {
+        new[] { "Light attack", "RB", "R1", "Left mouse" },
+        new[] { "Strong attack, hold to charge", "RT", "R2", "F" },
+        new[] { "Guard", "LB", "L1", "Right mouse" },
+        new[] { "Aim", "Hold LT", "Hold L2", "Hold Left Alt" },
+        new[] { "Weapon skill", "X", "\u25A1", "C" },
+        new[] { "Defiance", "Y + X", "\u25B3 + \u25A1", "E + C" },
+        new[] { "Ultimate art", "Y + RT", "\u25B3 + R2", "E + F" },
+        new[] { "Two-hand", "Y + RB", "\u25B3 + R1", "E + Left mouse" },
+        new[] { "Element of the blade", "Y + LB", "\u25B3 + L1", "E + Right mouse" },
+        new[] { "Roll, hold to sprint", "B", "\u25CB", "Left Shift" },
+        new[] { "Sprint", "Left stick", "L3", "Left Ctrl" },
+        new[] { "Jump", "A", "\u2715", "Space" },
+        new[] { "Climb a wall", "Hold A + left stick", "Hold \u2715 + left stick", "Hold Space + WASD" },
+        new[] { "Health / mana flask", "D-pad up / down", "D-pad up / down", "R / V" },
+        new[] { "Interact", "Y", "\u25B3", "E" },
+        new[] { "Lock-on off / on", "Press right stick", "R3", "Q" },
+        new[] { "Next enemy", "R stick left / right", "R stick left / right", "Mouse wheel" },
+        new[] { "Aim at head / feet", "R stick up / down", "R stick up / down", "T / G" },
+        new[] { "Ember Oil / Grave Salt", "D-pad left / right", "D-pad left / right", "1 / 2" }
+    };
+    static readonly string[] heads = { "", "Xbox", "PlayStation", "Keyboard" };
+    static readonly float[] columns = { 34f, 440f, 650f, 860f };
+
+    void Table()
+    {
+        const float wide = 1090f, line = 42f;
+        Control on = pages[Page.Controls];
+        var corner = new Vector2(on.Size.X - 70f - wide, 190f);
+        on.DrawRect(new Rect2(corner, wide, 90f + buttons.Length * line), Palette.Shadow.Dark(0.5f, 0.88f));
+        for (int c = 0; c < columns.Length; c++)
+        {
+            on.Words(heads[c], new Rect2(corner + new Vector2(columns[c], 14f), 220f, 36f), 24, Palette.Ember);
+            for (int r = 0; r < buttons.Length; r++)
+                on.Words(buttons[r][c], new Rect2(corner + new Vector2(columns[c], 58f + r * line), c == 0 ? 400f : 225f, line), 25, c == 0 ? Palette.Cloth : Palette.Bone);
+        }
+        on.Rule(corner + new Vector2(34f, 54f), wide - 68f);
     }
 }

@@ -3,8 +3,16 @@ using Godot;
 
 namespace Unblessed;
 
+/// Whatever can be hit, bleeds and burns.
+public interface IFlesh
+{
+    IReadOnlyList<Capsule> Parts { get; }
+    /// Only that part of it. Of the feet: its shins.
+    IReadOnlyList<Capsule> Of(Spot spot);
+}
+
 /// Where a body can be hit: capsules on its real bones. Whoever ducks, leans or kneels is hit where he then is.
-public sealed class HurtBody
+public sealed class HurtBody : IFlesh
 {
     readonly struct Limb
     {

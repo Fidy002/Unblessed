@@ -11,7 +11,7 @@ public static class Stage
         get
         {
             if (GodotObject.IsInstanceValid(root) && root.IsInsideTree()) return root;
-            root = new Node3D { Name = "Effects" };
+            root = new Node3D { Name = "Effects", ProcessMode = Node.ProcessModeEnum.Pausable };
             Session.Instance.AddChild(root);
             return root;
         }

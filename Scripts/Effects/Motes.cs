@@ -6,19 +6,19 @@ namespace Unblessed;
 /// A cloud of small things that fly: dust, grit, sparks, drops. Each is thrown on its own, all of them are drawn at once.
 public sealed partial class Motes : MultiMeshInstance3D
 {
-    struct Mote { public Vector3 At, Speed; public float Size, Life, Age, Turn, Dye, Dense; }
+    struct Mote { public Vector3 At, From, Speed; public float Size, Life, Age, Turn, Dye, Dense; } // From: up to there nothing was in its way
 
     const int Numbers = 20;
 
     readonly Mote[] motes;
     readonly float[] told;
-    int count;
+    int count, beat;
 
     /// Metres per second, per second; share of the speed lost per second; how much larger at the end; seconds of its way it is stretched along.
     public float Gravity, Drag, Grows = 1f, Streak;
     public Color Tint = Colors.White;
-    /// Called when one of them reaches the ground. Without it they fall through.
-    public Action<Vector3> Lands;
+    /// Called when one of them meets stone: where, and which way that looks. Without it they fly through.
+    public Action<Vector3, Vector3> Lands;
 
     /// How they are drawn: picture, tint, strength, and what the light cools to.
     public ShaderMaterial Look { get; private set; }
@@ -46,20 +46,26 @@ public sealed partial class Motes : MultiMeshInstance3D
     public void Throw(Vector3 at, Vector3 speed, float size, float life, Color dye)
     {
         int i = count < motes.Length ? count++ : Chance.Range(0, motes.Length);
-        motes[i] = new Mote { At = at, Speed = speed, Size = size, Life = life, Turn = Chance.Range(0f, Mathf.Tau), Dense = dye.A, Dye = dye.R8 + dye.G8 * 256f + dye.B8 * 65536f };
+        motes[i] = new Mote { At = at, From = at, Speed = speed, Size = size, Life = life, Turn = Chance.Range(0f, Mathf.Tau), Dense = dye.A, Dye = dye.R8 + dye.G8 * 256f + dye.B8 * 65536f };
     }
 
     public override void _Process(double delta)
     {
         float dt = Clock.Delta, slow = Mathf.Exp(-Drag * dt);
+        beat++;
         for (int i = count - 1; i >= 0; i--)
         {
             ref Mote m = ref motes[i];
             m.Age += dt;
             m.Speed = m.Speed * slow + Vector3.Down * (Gravity * dt);
             m.At += m.Speed * dt;
-            bool down = Lands != null && m.Speed.Y < 0f && m.At.Y < 0.02f;
-            if (down) Lands(m.At);
+            bool down = false;
+            if (Lands != null && (i + beat) % 3 == 0) // a third of them in each picture: every ray costs something
+            {
+                down = Floor.Ray(m.From, m.At, out Vector3 stone, out Vector3 normal, out _);
+                if (down) Lands(stone, normal);
+                m.From = m.At;
+            }
             if (down || m.Age >= m.Life) m = motes[--count];
         }
         for (int i = 0; i < count; i++)

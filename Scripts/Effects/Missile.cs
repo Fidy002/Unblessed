@@ -106,7 +106,7 @@ public sealed partial class Missile : Node3D
     public Missile Trailing(Element element, float wide, float seconds)
     {
         Shine shine = Elements.Of(element);
-        AddChild(new Tail { Light = shine.Core.Lerp(shine.Rim, 0.4f), Wide = wide, Lasts = seconds });
+        AddChild(new Wake { Light = shine.Core.Lerp(shine.Rim, 0.4f), Wide = wide, Lasts = seconds });
         return this;
     }
 
@@ -155,7 +155,7 @@ public sealed partial class Missile : Node3D
 }
 
 /// The light something leaves behind on its way. It hangs on whatever flies.
-public sealed partial class Tail : MeshInstance3D
+public sealed partial class Wake : MeshInstance3D
 {
     public Color Light = Colors.White;
     public float Wide = 0.5f, Lasts = 0.3f;

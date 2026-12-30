@@ -1,129 +1,288 @@
+using System.Linq;
 using Godot;
 
 namespace Unblessed;
 
-/// What he has to know in the middle of a fight, and nothing else: his life and breath, his flasks, the life of the giant,
-/// and the mark on whatever he looks at.
+/// Everything on the screen during a hunt. Reads the game and never changes it, but for one thing: it is the one place that stops time.
+/// What he carries and what is upon him stands in HudIcons.
 public sealed partial class Hud : Control
 {
-    [Export] public Font Letters;
+    const float FoundTime = 6f, WideOpen = 26f, Narrow = 9f;
 
-    static readonly Color back = new(0.02f, 0.02f, 0.025f, 0.62f), line = new(0.78f, 0.7f, 0.54f, 0.55f);
-    static readonly Color life = new(0.62f, 0.08f, 0.07f), lost = new(0.85f, 0.62f, 0.32f), air = new(0.42f, 0.55f, 0.34f), stun = new(0.86f, 0.74f, 0.42f), magic = new(0.2f, 0.36f, 0.72f), ember = new(0.9f, 0.5f, 0.2f);
+    public static Hud Instance { get; private set; }
 
-    float health = 1f, trail = 1f, foe = 1f, foeTrail = 1f, shown, marked, wait, foeWait;
+    float health = 1f, foe = 1f, dying, dyingPace, dark, rite; // health, foe: the pale part of the bars, that follows
+    Warlord boss;
+    Foe marked;
+    Spot markedSpot;
+    float markAge;
     Vector2 mark;
-    bool counts; // pictures per second, with F3
-    string called = "";
+    bool markSeen, counts; // counts: pictures per second, with F3
+    Minimap map;
+    Entrance entrance;
+    Texture2D rim;
+
+    static Player Me => Player.Local;
+    static bool Clear => !Title.Open && !Entrance.Runs;
+
+    public override void _EnterTree() => Instance = this;
+
+    public override void _Ready()
+    {
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        rim = GD.Load<Texture2D>("res://Art/Interface/BloodRim.png");
+        AddChild(map = new Minimap { MouseFilter = MouseFilterEnum.Ignore, Visible = false });
+        map.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
+        (map.OffsetLeft, map.OffsetTop, map.OffsetRight, map.OffsetBottom) = (-290f, 40f, -40f, 290f);
+        AddChild(entrance = new Entrance { MouseFilter = MouseFilterEnum.Ignore });
+        entrance.SetAnchorsPreset(LayoutPreset.FullRect);
+        Director.Instance.PowerTaken += Taken;
+        Director.Instance.ItemFound += Found;
+        Director.Instance.PhaseChanged += Turned;
+        MakeIcons();
+    }
+
+    public override void _ExitTree()
+    {
+        if (Instance == this) Instance = null;
+        Hold(false);
+    }
+
+    public override void _Input(InputEvent now) => Glyphs.Heard(now);
 
     public override void _UnhandledKeyInput(InputEvent now)
     {
         if (now is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F3 }) counts = !counts;
     }
 
+    /// A menu while playing alone, or the still picture of a warlord.
+    void Hold(bool still)
+    {
+        if (GetTree().Paused == still) return;
+        GetTree().Paused = still;
+        Engine.TimeScale = still ? 0f : 1f;
+    }
+
     public override void _Process(double delta)
     {
-        float dt = (float)delta;
-        Player me = Player.Local;
-        if (me != null) Fall(me.Health / me.Class.Health, ref health, ref trail, ref wait, dt);
-        Warlord w = Warlord.Current;
-        shown = Mathf.MoveToward(shown, w is { IsAlive: true } ? 1f : 0f, dt * (w is { IsAlive: true } ? 0.8f : 0.4f));
-        if (w != null) { called = w.Genome.FullName; Fall(w.Health / w.MaxHealth, ref foe, ref foeTrail, ref foeWait, dt); }
-        Foe target = me?.Target;
-        Camera3D eye = GetViewport().GetCamera3D();
-        bool seen = target != null && IsInstanceValid(target) && target.IsAlive && !eye.IsPositionBehind(target.Aim(me.Aimed));
-        marked = Mathf.MoveToward(marked, seen ? 1f : 0f, dt * 7f);
-        if (seen) mark = eye.UnprojectPosition(target.Aim(me.Aimed));
+        float dt = Clock.Delta, real = Clock.Real;
+        Warlord now = Warlord.Current is { IsAlive: true } w ? w : null;
+        if (now != boss)
+        {
+            boss = now;
+            foe = 1f;
+            if (boss != null) entrance.Of(boss);
+        }
+        entrance.Play();
+        Hold(Title.Open && Session.Instance.IsAlone || Entrance.Still);
+
+        map.Visible = Me != null && Clear;
+        if (map.Visible) map.Follow();
+        if (Me != null)
+        {
+            health = Behind(health, Me.Health / Me.Class.Health, dt);
+            TickIcons(Me);
+        }
+        if (boss != null) foe = Behind(foe, boss.Health / boss.MaxHealth, dt);
+        dying = Mathx.Damp(dying, Me != null && Clear ? Rim(Me.Health / Me.Class.Health) : 0f, ref dyingPace, 0.25f, real);
+        dark = Mathf.MoveToward(dark, Me is { IsDown: true } ? 0.45f : 0f, real * 0.6f);
+        TickMark(dt);
+        TickSight(real);
+        TickBanner(dt);
         QueueRedraw();
     }
 
-    /// The bar falls at once, and what was lost follows after a moment.
-    static void Fall(float now, ref float bar, ref float behind, ref float wait, float dt)
-    {
-        if (now < bar - 1e-4f) wait = 0.55f;
-        bar = Mathx.Lerp(bar, now, Mathx.Fade(22f, dt));
-        if ((wait -= dt) <= 0f) behind = Mathx.Lerp(behind, bar, Mathx.Fade(5f, dt));
-        behind = Mathf.Max(behind, bar);
-    }
+    /// How much blood is on the edge of the view at this share of health: none above a third, all of it shortly before the end.
+    static float Rim(float share) => Mathx.Smooth(0f, 1f, Mathx.Inverse(0.36f, 0.1f, share));
+
+    static float Behind(float lag, float now, float dt) => lag < now ? now : Mathf.MoveToward(lag, now, dt * 0.35f);
 
     public override void _Draw()
     {
-        if (counts) DrawString(Letters, new Vector2(Size.X - 150f, 48f), Engine.GetFramesPerSecond().ToString("0"), HorizontalAlignment.Right, 110f, 30, new Color(1f, 1f, 1f, 0.8f));
-        Player me = Player.Local;
-        if (me == null) return;
-        Bar(new Rect2(64f, 56f, 440f, 15f), health, trail, life, 1f);
-        Bar(new Rect2(64f, 80f, 340f, 9f), me.Breath.Left / me.Breath.Max, 0f, me.Breath.Spent ? air.Darkened(0.5f) : air, 1f);
-        Bar(new Rect2(64f, 98f, 340f, 9f), me.Mana / me.Class.Mana, 0f, magic, 1f);
-        // Ready, it breathes.
-        Color ready = me.UltimateCharge >= 1f ? ember.Lightened(0.25f + 0.25f * Mathf.Sin(Clock.Now * 5f)) : ember.Darkened(0.25f);
-        Bar(new Rect2(64f, 116f, 240f, 5f), me.UltimateCharge, 0f, ready, 1f);
-        float x = Flasks(74f, me.Flasks, me.Class.Flasks, life.Lightened(0.12f));
-        Flasks(x + 14f, me.ManaFlasks, me.Class.ManaFlasks, magic.Lightened(0.15f));
-        Signs(me);
-
-        if (shown > 0.01f && Warlord.Current is Warlord w)
+        if (dark > 0f) DrawRect(new Rect2(Vector2.Zero, Size), new Color(0f, 0f, 0f, dark));
+        // It beats like a heart, a little.
+        if (dying > 0.004f) DrawTextureRect(rim, new Rect2(Vector2.Zero, Size), false, new Color(1f, 1f, 1f, dying * (0.88f + 0.12f * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(Clock.Now * 6.5f), 3f))));
+        if (Clear)
         {
-            float wide = Mathf.Min(Size.X * 0.5f, 1000f), left = (Size.X - wide) * 0.5f, low = Size.Y - 92f;
-            DrawString(Letters, new Vector2(left, low - 14f), called, HorizontalAlignment.Left, wide, 32, new Color(0.9f, 0.86f, 0.78f, shown));
-            Bar(new Rect2(left, low, wide, 13f), foe, foeTrail, life, shown);
-            if (w.Dazed > 0.01f) Bar(new Rect2(left, low + 19f, wide, 4f), w.Dazed, 0f, stun, shown);
+            if (Me != null) DrawPlayer(Me);
+            if (markSeen) DrawMark();
+            DrawSight();
+            if (boss != null) DrawBoss();
+            // The only hint: without it nobody would know how to go on.
+            if (Director.Instance.CanRiseAgain) this.Words($"[{Glyphs.Event}]  Rise again", new Rect2(0f, Size.Y - 241f, Size.X, 50f), 26, Palette.Bone, HorizontalAlignment.Center);
+            DrawBanner();
+            DrawFound();
         }
-        if (marked > 0.01f)
-        {
-            float size = Mathf.Lerp(16f, 6.5f, marked);
-            DrawColoredPolygon(new[] { mark + Vector2.Up * size, mark + Vector2.Right * size, mark + Vector2.Down * size, mark + Vector2.Left * size }, new Color(1f, 0.93f, 0.8f, 0.85f * marked));
-        }
+        if (counts) this.Words(Engine.GetFramesPerSecond().ToString("0"), new Rect2(Size.X - 150f, 4f, 110f, 34f), 28, Colors.White.Dim(0.8f), HorizontalAlignment.Right);
     }
 
-    float Flasks(float x, int full, int all, Color color)
+    // ---------- the player ----------
+
+    void DrawPlayer(Player me)
     {
-        for (int i = 0; i < all; i++, x += 26f)
-        {
-            var at = new Vector2(x, 142f);
-            DrawCircle(at, 8.5f, back, true, -1f, true);
-            if (i < full) DrawCircle(at, 6f, color, true, -1f, true);
-            DrawCircle(at, 8.5f, line, false, 1.2f, true);
-        }
-        return x;
+        float now = Clock.Now;
+        static float Flash(float since) => Mathx.Clamp01(1f - (Clock.Now - since) / 0.3f);
+        Bar(new Vector2(40f, 40f), 420f, 20f, me.Health / me.Class.Health, Palette.Blood, health);
+        Bar(new Vector2(40f, 68f), 340f, 12f, me.Mana / me.Class.Mana, Mathx.Lerp(Palette.Mana, Colors.White, Flash(me.DryAt)));
+        // Red and restless while he is out of breath, white for a moment when he wants what he has no breath for.
+        Color breath = me.Breath.Spent ? Mathx.Lerp(Palette.Blood, Palette.Breath, 0.25f + 0.25f * Mathf.Sin(now * 14f)) : Palette.Breath;
+        Bar(new Vector2(40f, 88f), 340f, 12f, me.Breath.Left / me.Breath.Max, Mathx.Lerp(breath, Colors.White, Flash(me.RefusedAt)));
+        Bar(new Vector2(40f, 108f), 240f, 6f, me.UltimateCharge, Palette.Ember);
+        Stun(new Vector2(40f, 122f), 240f, me.Dazed, me.Action == PlayerAction.Stunned);
+        DrawIcons();
+
+        string allies = string.Join('\n', Player.All.Where(p => p != me).Select(p => $"Unblessed {p.Number + 1}   " + (p.IsDown ? $"FALLEN  {Mathf.CeilToInt(p.NearDeath)}" : Mathf.CeilToInt(p.Health).ToString())));
+        this.Words(allies, new Rect2(40f, 210f, 400f, 120f), 20, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Top);
     }
 
-    /// A stone for what his blade carries, then one for each element that gathers in him: the ring closes as it fills,
-    /// and once it has hold of him the stone burns down with the time that is left.
-    void Signs(Player me)
+    /// Only there while it says something. Full and flashing on whoever is stunned right now.
+    void Stun(Vector2 at, float wide, float share, bool stunned)
     {
-        float x = 78f;
-        if (me.Blade < Element.None)
-        {
-            Stone(new Vector2(x, 176f), Auras.Lamp(me.Blade), 1f);
-            x += 40f;
-        }
-        for (Element e = 0; e < Element.None; e++)
-        {
-            float left = me.Ails.Left(e) / Elements.Lasts(e), share = me.Ails.Share(e);
-            if (left <= 0f && share < 0.02f) continue;
-            var at = new Vector2(x, 176f);
-            Color color = Auras.Lamp(e);
-            DrawCircle(at, 12f, back, true, -1f, true);
-            if (left > 0f) DrawCircle(at, 8.5f, color, true, -1f, true);
-            DrawArc(at, 12f, -Mathf.Pi / 2f, -Mathf.Pi / 2f + Mathf.Tau * Mathx.Clamp01(left > 0f ? left : share), 32, color, 2.5f, true);
-            x += 34f;
-        }
+        if (!stunned && share <= 0.01f) return;
+        Bar(at, wide, 6f, stunned ? 1f : share, stunned ? Mathx.Lerp(Palette.Daze, Colors.White, 0.5f + 0.5f * Mathf.Sin(Clock.Now * 12f)) : Palette.Daze);
     }
 
-    void Stone(Vector2 at, Color color, float alpha)
+    /// at: the corner of its frame.
+    void Bar(Vector2 at, float wide, float high, float share, Color color, float behind = 0f)
     {
-        const float size = 13f;
-        Vector2[] Shape(float s) => new[] { at + Vector2.Up * s, at + Vector2.Right * s, at + Vector2.Down * s, at + Vector2.Left * s };
-        DrawColoredPolygon(Shape(size), back);
-        DrawColoredPolygon(Shape(size * 0.72f), color with { A = alpha });
+        DrawRect(new Rect2(at, wide + 6f, high + 6f), Palette.Shadow.Dim(0.85f));
+        at += Vector2.One * 3f;
+        share = Mathx.Clamp01(share);
+        if (behind > share) DrawRect(new Rect2(at, wide * Mathx.Clamp01(behind), high), Palette.Bone);
+        DrawRect(new Rect2(at, wide * share, high), color);
     }
 
-    void Bar(Rect2 place, float share, float behind, Color color, float alpha)
+    // ---------- what he looks at ----------
+
+    /// The ember in whoever he is locked on to, where his blow goes. Snaps shut when a new target or part is taken.
+    void TickMark(float dt)
     {
-        Color Seen(Color c) => c with { A = c.A * alpha };
-        DrawRect(place.Grow(2f), Seen(back));
-        if (behind > share) DrawRect(new Rect2(place.Position, place.Size with { X = place.Size.X * Mathx.Clamp01(behind) }), Seen(lost));
-        DrawRect(new Rect2(place.Position, place.Size with { X = place.Size.X * Mathx.Clamp01(share) }), Seen(color));
-        DrawRect(place.Grow(2f), Seen(line), false, 1.2f);
+        Foe target = Me?.Target;
+        if (target != null && !IsInstanceValid(target)) target = null;
+        Spot spot = target != null ? Me.Aimed : Spot.Body;
+        if (target != marked || spot != markedSpot) (marked, markedSpot, markAge) = (target, spot, 0f);
+        markSeen = target != null && !Me.Sighting && GetViewport().GetCamera3D() is Camera3D eye && !eye.IsPositionBehind(target.Aim(spot));
+        if (!markSeen) return;
+        markAge += dt;
+        float edge = Size.Y * 0.05f; // up close a head leaves the screen, the mark does not
+        mark = GetViewport().GetCamera3D().UnprojectPosition(target.Aim(spot)).Clamp(Vector2.One * edge, Size - Vector2.One * edge);
+    }
+
+    void DrawMark()
+    {
+        DrawSetTransform(mark, 0f, Vector2.One * (1f + 1.8f * Mathf.Exp(-12f * markAge) + 0.06f * Mathf.Sin(Clock.Now * 5f)));
+        this.Diamond(Vector2.Zero, 22f, Palette.Ember.Dim(0.25f));
+        this.Diamond(Vector2.Zero, 15f, Palette.Shadow);
+        this.Diamond(Vector2.Zero, 11f, Palette.Ember);
+        this.Diamond(Vector2.Zero, 5f, Colors.White);
+        // There is a head above, or feet below, to go for.
+        if (IsInstanceValid(marked))
+        {
+            if (markedSpot == Spot.Feet || markedSpot == Spot.Body && marked.Exposes(Spot.Head)) this.Diamond(Vector2.Up * 20f, 5f, Palette.Ember);
+            if (markedSpot == Spot.Head || markedSpot == Spot.Body && marked.Exposes(Spot.Feet)) this.Diamond(Vector2.Down * 20f, 5f, Palette.Ember);
+        }
+        DrawSetTransform(Vector2.Zero);
+    }
+
+    float spread = WideOpen, spreadPace, sight;
+
+    void TickSight(float dt)
+    {
+        bool aims = Me is { Sighting: true };
+        sight = Mathf.MoveToward(sight, aims ? 1f : 0f, dt * 8f);
+        if (aims) spread = Mathx.Damp(spread, Mathx.Lerp(WideOpen, Narrow, Me.Drawn), ref spreadPace, 0.05f, dt);
+    }
+
+    /// Four strokes around the middle of the picture. They close as he draws, and glow over a foe.
+    void DrawSight()
+    {
+        if (sight <= 0f) return;
+        Color color = (Me is { SightOn: true } ? Palette.Ember : Palette.Bone).Dim(0.9f * sight);
+        foreach (Vector2 way in new[] { Vector2.Right, Vector2.Left, Vector2.Up, Vector2.Down })
+        {
+            Vector2 at = Size * 0.5f + way * spread;
+            DrawLine(at - way * 5f, at + way * 5f, color, 2.5f);
+        }
+        DrawRect(new Rect2(Size * 0.5f - Vector2.One * 1.75f, 3.5f, 3.5f), color);
+    }
+
+    // ---------- the warlord ----------
+
+    string riteName = "";
+
+    /// It calls something out of the ground: its name stands over its bar for as long as this is called.
+    public void Chants(string name) => (riteName, rite) = (name, Mathf.Min(1f, rite + Clock.Delta * 5f));
+
+    void DrawBoss()
+    {
+        const float wide = 980f;
+        float left = (Size.X - wide) * 0.5f;
+        this.Words(boss.Genome.FullName, new Rect2(left, Size.Y - 162f, wide, 40f), 30, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Bottom);
+        Bar(new Vector2(left - 3f, Size.Y - 122f), wide, 16f, boss.Health / boss.MaxHealth, Palette.Blood, foe);
+        Stun(new Vector2(left - 3f, Size.Y - 96f), wide, boss.Dazed, boss.IsStunned);
+        rite = Mathf.MoveToward(rite, 0f, Clock.Delta * 2.5f);
+        this.Words(riteName, new Rect2(left, Size.Y - 212f, wide, 44f), 34, Palette.Ember.Dim(rite), HorizontalAlignment.Center, VerticalAlignment.Bottom, Paint.Italic);
+    }
+
+    // ---------- words across the screen ----------
+
+    string banner = "", under = "";
+    Color bannerColor;
+    float bannerLeft, bannerSeen, foundAge = 99f; // below zero: "power taken" has its moment first
+    BuffIcon taken;
+    Item found;
+
+    public void Banner(string title, string sub, Color color, float seconds, Strength? power = null)
+    {
+        (banner, under, bannerColor, bannerLeft) = (title, sub, color, seconds);
+        taken = power is Strength s ? new BuffIcon(s.ToString(), 76f) : null;
+    }
+
+    void Turned(RunPhase phase)
+    {
+        if (Director.Practice) return;
+        if (phase == RunPhase.Camp) Banner("THE UNBLESSED", "", Palette.Bone, 5f);
+        else if (phase == RunPhase.Lost) Banner("FORSAKEN", "No one is coming for you.", Palette.Blood, 9999f);
+        else if (phase == RunPhase.Won) Banner("STILL UNBLESSED", "Three crowns broken. The gods look away.", Palette.Ember, 9999f);
+        else if (phase == RunPhase.Hunt) bannerLeft = Mathf.Min(bannerLeft, 0.5f);
+    }
+
+    void Taken(string fallen, Strength power) => Banner("POWER TAKEN", "", Palette.Ember, 6f, power);
+
+    void Found(Item item) => (found, foundAge) = (item, -1.4f);
+
+    void TickBanner(float dt)
+    {
+        bannerLeft -= dt;
+        bannerSeen = Clear ? Mathf.MoveToward(bannerSeen, bannerLeft > 0f ? 1f : 0f, dt * 1.6f) : 0f;
+        taken?.Show(bannerSeen > 0f);
+        bool waited = foundAge < 0f;
+        foundAge += dt;
+        if (waited && foundAge >= 0f) Sfx.PlayFlat(Sound.Magic, 0.8f);
+    }
+
+    void DrawBanner()
+    {
+        if (bannerSeen <= 0f) return;
+        bool lone = under == "" && taken == null;
+        float grow = 1f + 0.04f * bannerSeen, high = lone ? 130f : 190f;
+        DrawSetTransform(Size * 0.5f, 0f, Vector2.One * grow);
+        DrawRect(new Rect2(-Size.X * 0.5f, (lone ? -285f : -250f) - high * 0.5f, Size.X, high), new Color(0f, 0f, 0f, 0.55f * bannerSeen));
+        this.Words(banner, new Rect2(-850f, -340f, 1700f, 110f), 84, bannerColor.Dim(bannerSeen), HorizontalAlignment.Center);
+        this.Words(under, new Rect2(-850f, -210f, 1700f, 40f), 28, Palette.Bone.Dim(bannerSeen), HorizontalAlignment.Center);
+        taken?.Draw(this, new Vector2(0f, -200f), bannerSeen);
+        DrawSetTransform(Vector2.Zero);
+    }
+
+    /// Comes out of the dark glowing, settles, and cools down to bone.
+    void DrawFound()
+    {
+        if (found == null || foundAge <= 0f || foundAge >= FoundTime) return;
+        float land = Mathf.Exp(-foundAge * 5f), alpha = Mathx.Smooth(0f, 1f, foundAge / 0.35f) * Mathx.Smooth(0f, 1f, (FoundTime - foundAge) / 1.2f);
+        Color color = Mathx.Lerp(Palette.Bone, Mathx.Lerp(Palette.Ember, Colors.White, land), Mathf.Exp(-foundAge * 0.9f));
+        DrawSetTransform(Size * 0.5f + Vector2.Up * 92f, 0f, Vector2.One * (1f + 0.45f * land + 0.01f * foundAge));
+        this.Words(found.Title, new Rect2(-850f, -45f, 1700f, 90f), 66, color.Dim(alpha), HorizontalAlignment.Center, VerticalAlignment.Center, Paint.Italic);
+        DrawSetTransform(Vector2.Zero);
+        this.Words(string.Join('\n', found.Lines), new Rect2(Size.X * 0.5f - 600f, Size.Y * 0.5f - 40f, 1200f, 200f), 30, Palette.Bone.Dim(alpha * Mathx.Smooth(0f, 1f, (foundAge - 0.5f) / 0.6f)), HorizontalAlignment.Center, VerticalAlignment.Top);
     }
 }

@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Soldiers/Soldier.cs" id="soldier"]
+[ext_resource type="Script" path="res://Scripts/Players/HeroRig.cs" id="rig"]
+[ext_resource type="PackedScene" path="res://Art/Hero/Models/Hero.glb" id="hero"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule"]
+radius = 0.35
+height = 1.95
+
+[node name="Soldier" type="CharacterBody3D"]
+collision_layer = 0
+collision_mask = 1
+floor_snap_length = 0.3
+script = ExtResource("soldier")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.005, 0)
+shape = SubResource("Capsule")
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("rig")
+
+[node name="Model" parent="Rig" instance=ExtResource("hero")]

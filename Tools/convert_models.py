@@ -1,5 +1,5 @@
 # Turns the Unity project's FBX models into .glb. Run by Blender:
-#   blender -b --factory-startup -P Tools/convert_models.py -- <unity Assets> <this project> [part of a name]
+#   blender -b --factory-startup -P Tools/convert_models.py -- <unity Assets> <this project> [part of a name, or several whole ones with commas]
 # Godot's X is the mirrored X of Unity, up is Y and +Z is ahead in both, which is exactly what glTF makes of the files.
 import bpy, sys, os, json
 from mathutils import Vector
@@ -77,10 +77,15 @@ def note(name, meshes):
     return pts
 
 
-def still(source, target, name):
-    if only not in name:
+def still(source, target, name, part='', small=False):
+    """part: only what is called like that. Pieces stay single. small: it stands in the open in its own size."""
+    if only and name not in only.split(',') and only not in name and only not in target:
         return
     meshes = load(source)
+    for o in list(meshes):
+        if not o.name.startswith(part):
+            meshes.remove(o)
+            bpy.data.objects.remove(o)
     for o in meshes:
         apply(o)
     for o in list(bpy.data.objects):
@@ -88,10 +93,13 @@ def still(source, target, name):
             bpy.data.objects.remove(o)
     for m in bpy.data.materials:
         m.name = m.name.split('.')[0]
-        if name in LARGE and m.name in HAS_LARGE:
+        if name in LARGE and not small and m.name in HAS_LARGE:
             m.name += 'Large'
     for o in meshes:
         lay(o.data)
+    if part == 'Piece':
+        note(name, meshes)
+        return save(target)
     if len(meshes) > 1:
         bpy.ops.object.select_all(action='DESELECT')
         for o in meshes:
@@ -100,14 +108,14 @@ def still(source, target, name):
         bpy.ops.object.join()
         meshes = [bpy.context.view_layer.objects.active]
     meshes[0].name = meshes[0].data.name = name
-    pts = note(name, meshes)
-    if name.startswith('Rock') or name == 'Tower':
+    pts = note(name, meshes) if not small else None
+    if not small and (name.startswith('Rock') or name == 'Tower'):
         report[name]['hull'] = hull(pts)
     save(target)
 
 
 def body(source, target, name, keep=None, rest=False):
-    if only not in name:
+    if only and name not in only.split(',') and only not in name:
         return
     meshes = load(source)
     for o in list(meshes):
@@ -137,15 +145,25 @@ def body(source, target, name, keep=None, rest=False):
 
 R = unity + '/Art/Ruins/Models/'
 for f in sorted(os.listdir(R)):
-    if f.endswith('.fbx'):
+    if f.endswith('.fbx') and f != 'Statue.fbx':  # that one breaks, see below
         still(R + f, f'{here}/Art/Ruins/Models/{f[:-4]}.glb', f[:-4])
-for n in ('Barrel', 'Crate', 'Urn'):
+for n in ('WallRuinA', 'WallRuinB', 'WallRuinC', 'ColumnBrokenA', 'ColumnBrokenB', 'Pedestal'):
+    still(f'{R}{n}.fbx', f'{here}/Art/Land/Models/{n}.glb', n, small=True)
+for n, f in dict(Barrel='Barrel', Crate='Crate', Urn='Urn', Statue='StatueBroken').items():
+    still(f'{unity}/Art/Props/{f}.fbx', f'{here}/Art/Props/{n}.glb', n, 'Whole')
+    still(f'{unity}/Art/Props/{f}.fbx', f'{here}/Art/Props/{n}Shards.glb', n + 'Shards', 'Piece')
+for n in ('TreeA', 'TreeB', 'TreeC'):
     still(f'{unity}/Art/Props/{n}.fbx', f'{here}/Art/Props/{n}.glb', n)
-for n in ('Sword', 'Shield'):
+still(f'{unity}/Art/Fiends/Growths/Link.fbx', f'{here}/Art/Props/ChainLink.glb', 'ChainLink')
+for n in ('Sword', 'Shield', 'Club', 'Morningstar', 'Ball', 'Bow', 'Arrow', 'Crossbow', 'Bolt'):
     still(f'{unity}/Art/Weapons/{n}.fbx', f'{here}/Art/Weapons/{n}.glb', n)
+still(f'{unity}/Art/Fiends/Growths/Link.fbx', f'{here}/Art/Weapons/Link.glb', 'Link')
+for n in ('Stump', 'ScrapA', 'ScrapB'):
+    still(f'{unity}/Art/Fiends/Gore/{n}.fbx', f'{here}/Art/Gore/{n}.glb', n)
 for n in ('Maul', 'Cleaver', 'Spear'):
     body(f'{unity}/Art/Fiends/Koloss/{n}.fbx', f'{here}/Art/Koloss/Models/{n}.glb', n, rest=True)
 body(f'{unity}/Art/Fiends/Koloss/Koloss.fbx', f'{here}/Art/Koloss/Models/Koloss.glb', 'Koloss', rest=True)
-OUTFIT = {'Chest00', 'Arms00_L', 'Arms00_R', 'Hips04', 'Legs00_L', 'Legs00_R', 'Hood00', 'Neck00', 'Head00', 'Under'}
-body('C:/ComfyUI/teile/entwurf_waffenrock/Unblessed_mit_Waffenrock.fbx', f'{here}/Art/Hero/Models/Hero.glb', 'Hero', keep=OUTFIT)
-json.dump(report, open(f'{here}/Tools/models{"_" + only if only else ""}.json', 'w'), indent=1)
+# Everything he can wear, see Scripts/Items/Wardrobe.cs. The game shows one piece of each kind.
+body('C:/ComfyUI/teile/entwurf_waffenrock/Unblessed_mit_Waffenrock.fbx', f'{here}/Art/Hero/Models/Hero.glb', 'Hero')
+body(f'{unity}/Art/UI/Title/Title.fbx', f'{here}/Art/Interface/Title/Title.glb', 'Title')
+json.dump(report, open(f'{here}/Tools/models{"_" + os.path.basename(only.split(",")[0]) if only else ""}.json', 'w'), indent=1)

@@ -1,16 +1,23 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://Art/Ruins/Models/Statue.glb" id="1"]
+[ext_resource type="Script" path="res://Scripts/World/Breakable.cs" id="1"]
+[ext_resource type="PackedScene" path="res://Art/Props/StatueShards.glb" id="2"]
+[ext_resource type="PackedScene" path="res://Art/Props/Statue.glb" id="3"]
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_1"]
-radius = 1.181818
-height = 5.636364
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 0.6175
+height = 3.1
 
 [node name="Statue" type="StaticBody3D"]
+script = ExtResource("1")
+Pieces = ExtResource("2")
+Of = 2
+Height = 3.1
+Wide = 0.65
+Below = 1
 
-[node name="Model" parent="." instance=ExtResource("1")]
-transform = Transform3D(1.818182, 0, 0, 0, 1.818182, 0, 0, 0, 1.818182, 0, 0, 0)
+[node name="Model" parent="." instance=ExtResource("3")]
 
 [node name="Shape" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.818182, 0)
-shape = SubResource("CylinderShape3D_1")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+shape = SubResource("CapsuleShape3D_1")

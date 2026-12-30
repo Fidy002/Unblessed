@@ -27,6 +27,8 @@ public sealed class SpareArmGrowth : Growth
     /// What it does right now goes at whoever stands behind it.
     public bool Backwards => blow >= 0 && Blows[blow].Behind;
 
+    public override IEnumerable<SpareLimb> Limbs => arms.ConvertAll(a => new SpareLimb(a.Upper, a.Fore, a.Hand));
+
     protected override void Grow(ref Rng rng)
     {
         // First the place, then the spot: otherwise nearly all would sit on the back, where most of the free skin is.
@@ -105,12 +107,16 @@ public sealed class SpareArmGrowth : Growth
         Color own = new Color(Rig.Flesh.R / flesh.R, Rig.Flesh.G / flesh.G, Rig.Flesh.B / flesh.B).SrgbToLinear();
         foreach (MeshInstance3D part in skin)
         {
-            if (Rig.Genome.Kind == Kind.Koloss)
+            if (SkinCoat.Clean(Rig))
             {
                 part.MaterialOverride = GD.Load<Material>("res://Art/Growths/Materials/ArmClean.tres");
                 part.SetInstanceShaderParameter("dye", Rig.Genome.Skin);
             }
-            else part.SetInstanceShaderParameter("tint", new Vector3(own.R, own.G, own.B));
+            else
+            {
+                part.SetInstanceShaderParameter("tint", new Vector3(own.R, own.G, own.B));
+                Rig.Coat?.Dress(part, (ShaderMaterial)part.Mesh.SurfaceGetMaterial(0), 0.1f);
+            }
             part.ExtraCullMargin = 6f;
         }
         var arm = new SpareArm(body, skin);

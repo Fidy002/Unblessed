@@ -262,6 +262,8 @@ public sealed partial class Hazards : Node3D
         Color core = White(b.Its.Core), rim = White(b.Its.Rim), dust = b.Its.Smoke;
         float r = b.Radius;
         bool burns = !b.Its.Pierces;
+        if (Multiplayer.IsServer() && Director.Instance is Director director)
+            while (Breakable.Underfoot(b.At, r) is Breakable thing) director.Smash(thing, b.At, true);
 
         // Twenty of them in one moment must not be twenty times as bright.
         crowd = Mathf.Max(0f, crowd - (Clock.Now - crowdAt) * 12f) + 1f;

@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://Art/Arenas/Textures/Shine_Color.png" id="1"]
+
+[resource]
+resource_name = "WaxRedLit"
+albedo_color = Color(0.3, 0.04, 0.03, 1)
+roughness = 0.45
+emission_enabled = true
+emission = Color(0.5, 0.07, 0.02, 1)
+emission_energy_multiplier = 1
+texture_filter = 5
+emission_operator = 1
+emission_texture = ExtResource("1")

@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Art/Shaders/relief.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://Art/Ruins/Textures/Paving_Color.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://Art/Ruins/Textures/Paving_ORM.png" id="3"]
+[ext_resource type="Texture2D" path="res://Art/Ruins/Textures/Paving_Normal.jpg" id="4"]
+[ext_resource type="Texture2D" path="res://Art/Ruins/Textures/Paving_Relief.png" id="5"]
+
+[resource]
+resource_name = "ChapelFloorLarge"
+shader = ExtResource("1")
+shader_parameter/tint = Color(1.2, 1.06, 0.88, 1)
+shader_parameter/colour_map = ExtResource("2")
+shader_parameter/orm_map = ExtResource("3")
+shader_parameter/normal_map = ExtResource("4")
+shader_parameter/relief_map = ExtResource("5")
+shader_parameter/tile = 2
+shader_parameter/bump = 1.25
+shader_parameter/depth = 0.05
+shader_parameter/wear = 0
+shader_parameter/vary = 0.5

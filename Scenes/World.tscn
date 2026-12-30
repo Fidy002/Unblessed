@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Arenas/FortressRuin.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://Scenes/Arenas/Chapel.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://Scenes/Arenas/Foundry.tscn" id="3"]
+[ext_resource type="Script" path="res://Scripts/World/World.cs" id="4"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Rock1.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Rock2.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Rock3.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Rock4.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Rock5.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Rock6.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/TreeA.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/TreeB.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/TreeC.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/WallRuinA.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/WallRuinB.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/WallRuinC.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/ColumnBrokenA.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/ColumnBrokenB.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Crate.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Barrel.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Urn.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/CampFire.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/Pedestal.tscn" id="23"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Statue.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/JumpPad.tscn" id="25"]
+[ext_resource type="Material" path="res://Art/Land/Cliff.tres" id="26"]
+[ext_resource type="Script" path="res://Scripts/World/Ground.cs" id="27"]
+[ext_resource type="Material" path="res://Art/Land/Ground.tres" id="28"]
+[ext_resource type="PackedScene" path="res://Scenes/Effects/Hollows.tscn" id="29"]
+[ext_resource type="Script" path="res://Scripts/World/Vermin.cs" id="30"]
+
+[node name="World" type="Node3D"]
+script = ExtResource("4")
+Styles = Array[PackedScene]([ExtResource("1"), ExtResource("2"), null, ExtResource("3")])
+Rocks = Array[PackedScene]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
+Trees = Array[PackedScene]([ExtResource("11"), ExtResource("12"), ExtResource("13")])
+Walls = Array[PackedScene]([ExtResource("14"), ExtResource("15"), ExtResource("16")])
+Columns = Array[PackedScene]([ExtResource("17"), ExtResource("18")])
+Clutter = Array[PackedScene]([ExtResource("19"), ExtResource("20"), ExtResource("21")])
+Fire = ExtResource("22")
+Pedestal = ExtResource("23")
+Statue = ExtResource("24")
+Pad = ExtResource("25")
+Rockface = ExtResource("26")
+
+[node name="Ground" type="Node3D" parent="."]
+script = ExtResource("27")
+Look = ExtResource("28")
+
+[node name="Hollows" parent="." instance=ExtResource("29")]
+
+[node name="Vermin" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("30")

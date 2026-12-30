@@ -3,8 +3,9 @@ using Godot;
 
 namespace Unblessed;
 
-/// Where the ground that is seen really lies. Bodies are carried by a plain flat slab, so that nobody stumbles over a joint;
+/// Where the ground that is seen really lies. In an arena bodies are carried by a plain flat slab, so that nobody stumbles over a joint;
 /// the stones drawn on it are up to a hand lower and the mud a little higher. Feet ask here.
+/// Elsewhere the ground is what it looks like.
 public static class Floor
 {
     public const uint Layer = 1; // everything that stands around in an arena, and its ground
@@ -18,11 +19,11 @@ public static class Floor
     public static bool Ray(Vector3 from, Vector3 to, out Vector3 at, out Vector3 normal, out GodotObject what)
     {
         at = to; normal = Vector3.Up; what = null;
-        Arena arena = Arena.Current;
-        if (arena == null) return false;
+        World world = World.Instance;
+        if (world == null) return false;
         query.From = from;
         query.To = to;
-        Godot.Collections.Dictionary hit = arena.GetWorld3D().DirectSpaceState.IntersectRay(query);
+        Godot.Collections.Dictionary hit = world.GetWorld3D().DirectSpaceState.IntersectRay(query);
         if (hit.Count == 0) return false;
         at = hit["position"].AsVector3();
         normal = hit["normal"].AsVector3();
@@ -37,8 +38,7 @@ public static class Floor
         height = at.Y;
         if (!Ray(at + Vector3.Up * above, at + Vector3.Down * below, out Vector3 hit, out _, out GodotObject what)) return false;
         height = hit.Y;
-        Arena arena = Arena.Current;
-        if (what == arena.Slab)
+        if (what is Node3D slab && slab.GetParent() is Arena arena && arena.Slab == slab)
         {
             Vector3 there = arena.ToLocal(hit);
             height += Relief(arena.GroundMap, there.X, there.Z);

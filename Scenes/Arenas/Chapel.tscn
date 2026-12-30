@@ -1,0 +1,1103 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Arena/Arena.cs" id="1"]
+[ext_resource type="PackedScene" path="res://Scenes/Effects/Beams.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/Paving.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/Soil.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://Scenes/Effects/Mist.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/Pier.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/ArchWaxed.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/ArchWhole.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/ArchStump.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/PierBroken.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/CandlesA.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/CandlesC.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/CandlesB.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/CandlesALarge.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/CandlesBLarge.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/CandlesCLarge.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/Window.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/WindowBroken.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/Portal.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Banner.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/TombOpen.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/Tomb.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/BlockB.tscn" id="23"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/BlockC.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/BlockA.tscn" id="25"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Rock5.tscn" id="26"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Rock2.tscn" id="27"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Rock4.tscn" id="28"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Rock1.tscn" id="29"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Rock3.tscn" id="30"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Pedestal.tscn" id="31"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Statue.tscn" id="32"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/PierChoir.tscn" id="33"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/ArchChoir.tscn" id="34"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/BellArch.tscn" id="35"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/CandleOrgan.tscn" id="36"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Bell.tscn" id="37"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Chapel/CandleWheel.tscn" id="38"]
+[ext_resource type="Script" path="res://Scripts/World/HangingChain.cs" id="39"]
+[ext_resource type="PackedScene" path="res://Art/Props/ChainLink.glb" id="40"]
+[ext_resource type="Material" path="res://Art/Ruins/Materials/Iron.tres" id="41"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Rampart.tscn" id="42"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/RampartHigh.tscn" id="43"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Urn.tscn" id="44"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Crate.tscn" id="45"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Barrel.tscn" id="46"]
+[ext_resource type="PackedScene" path="res://Scenes/Modules/Rock6.tscn" id="47"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/TreeB.tscn" id="48"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/TreeA.tscn" id="49"]
+[ext_resource type="PackedScene" path="res://Scenes/Land/TreeC.tscn" id="50"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_1"]
+radius = 60.7
+height = 2
+
+[node name="Chapel" type="Node3D"]
+script = ExtResource("1")
+GroundMap = "res://Art/Arenas/Chapel/Ground.bytes"
+
+[node name="Floor" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+shape = SubResource("CylinderShape3D_1")
+
+[node name="WarlordGate" type="Marker3D" parent="."]
+transform = Transform3D(-1, -0, 0, 0, 1, 0, -0, 0, -1, -0, 0.1, 49.09091)
+
+[node name="Beams" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.466036, 2.046601, 1.732568)
+
+[node name="Mirror" type="ReflectionProbe" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
+intensity = 0.8
+blend_distance = 8
+max_distance = 200
+size = Vector3(136, 60, 136)
+origin_offset = Vector3(0, -2.5, -20)
+enable_shadows = true
+ambient_mode = 0
+
+[node name="Ground" type="Node3D" parent="."]
+
+[node name="Paving" parent="Ground" instance=ExtResource("3")]
+transform = Transform3D(1.818182, 0, -0, -0, 1, 0, 0, 0, 1.818182, -0, 0, 0)
+
+[node name="Soil" parent="Ground" instance=ExtResource("4")]
+transform = Transform3D(1.818182, 0, -0, -0, 1, 0, 0, 0, 1.818182, -0, 0, 0)
+
+[node name="Mist" parent="Ground" instance=ExtResource("5")]
+transform = Transform3D(1, 0, -0, -0, 1, 0, 0, 0, 1, -0, 0.7, 0)
+
+[node name="Nave" type="Node3D" parent="."]
+
+[node name="Pier" parent="Nave" instance=ExtResource("6")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, 20, 0, -25.454546)
+
+[node name="ArchWaxed" parent="Nave" instance=ExtResource("7")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, 20, 0, -18.181818)
+
+[node name="Pier2" parent="Nave" instance=ExtResource("6")]
+transform = Transform3D(-1.818182, -0, 0, 0, 1.818182, 0, -0, 0, -1.818182, 20, 0, -10.909091)
+
+[node name="ArchWhole" parent="Nave" instance=ExtResource("8")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, 20, 0, -3.636364)
+
+[node name="Pier3" parent="Nave" instance=ExtResource("6")]
+transform = Transform3D(1.818182, 0, -0, -0, 1.818182, 0, 0, 0, 1.818182, 20, 0, 3.636364)
+
+[node name="ArchWaxed2" parent="Nave" instance=ExtResource("7")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, 20, 0, 10.909091)
+
+[node name="Pier4" parent="Nave" instance=ExtResource("6")]
+transform = Transform3D(-1.818182, -0, 0, 0, 1.818182, 0, -0, 0, -1.818182, 20, 0, 18.181818)
+
+[node name="ArchWhole2" parent="Nave" instance=ExtResource("8")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, 20, 0, 25.454546)
+
+[node name="Pier5" parent="Nave" instance=ExtResource("6")]
+transform = Transform3D(1.818182, 0, -0, -0, 1.818182, 0, 0, 0, 1.818182, 20, 0, 32.727272)
+
+[node name="Pier6" parent="Nave" instance=ExtResource("6")]
+transform = Transform3D(-1.818182, -0, 0, 0, 1.818182, 0, -0, 0, -1.818182, -20, 0, -25.454546)
+
+[node name="ArchWaxed3" parent="Nave" instance=ExtResource("7")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, -20, 0, -18.181818)
+
+[node name="Pier7" parent="Nave" instance=ExtResource("6")]
+transform = Transform3D(-0, -0, 1.818182, 0, 1.818182, 0, -1.818182, 0, -0, -20, 0, -10.909091)
+
+[node name="ArchStump" parent="Nave" instance=ExtResource("9")]
+transform = Transform3D(-0, 0, 1.818182, 0, 1.818182, -0, -1.818182, 0, -0, -20, 0, -3.636364)
+
+[node name="PierBroken" parent="Nave" instance=ExtResource("10")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, -20, 0, 3.636364)
+
+[node name="ArchStump2" parent="Nave" instance=ExtResource("9")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, -20, 0, 10.909091)
+
+[node name="Pier8" parent="Nave" instance=ExtResource("6")]
+transform = Transform3D(-1.818182, -0, 0, 0, 1.818182, 0, -0, 0, -1.818182, -20, 0, 18.181818)
+
+[node name="ArchWhole3" parent="Nave" instance=ExtResource("8")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, -20, 0, 25.454546)
+
+[node name="Pier9" parent="Nave" instance=ExtResource("6")]
+transform = Transform3D(-0, -0, 1.818182, 0, 1.818182, 0, -1.818182, 0, -0, -20, 0, 32.727272)
+
+[node name="Small" type="Node3D" parent="." groups=["detail"]]
+
+[node name="CandlesA" parent="Small" instance=ExtResource("11")]
+transform = Transform3D(0.949817, 0, -0.887608, -0, 1.3, 0, 0.887608, 0, 0.949817, 17.727274, 0, -24.730824)
+
+[node name="CandlesA2" parent="Small" instance=ExtResource("11")]
+transform = Transform3D(1.290645, -0, 0.155679, 0, 1.3, 0, -0.155679, 0, 1.290645, 17.727274, 0, 3.193734)
+
+[node name="CandlesC" parent="Small" instance=ExtResource("12")]
+transform = Transform3D(-0.031395, 0, -1.299621, -0, 1.3, 0, 1.299621, 0, -0.031395, 17.727274, 0, 32.33292)
+
+[node name="CandlesA3" parent="Small" instance=ExtResource("11")]
+transform = Transform3D(-1.026245, -0, 0.409691, 0, 1.105, 0, -0.409691, 0, -1.026245, 34.363636, 0, -25.818182)
+
+[node name="CandlesA4" parent="Small" instance=ExtResource("11")]
+transform = Transform3D(0.306792, -0, 1.061557, 0, 1.105, 0, -1.061557, 0, 0.306792, 34.363636, 0, 3.272727)
+
+[node name="CandlesC2" parent="Small" instance=ExtResource("12")]
+transform = Transform3D(1.112772, 0, -0.672116, -0, 1.3, 0, 0.672116, 0, 1.112772, -17.727274, 0, -11.635275)
+
+[node name="CandlesB" parent="Small" instance=ExtResource("13")]
+transform = Transform3D(0.84022, 0, -0.991983, -0, 1.3, 0, 0.991983, 0, 0.84022, -17.727274, 0, 18.791494)
+
+[node name="CandlesA5" parent="Small" instance=ExtResource("11")]
+transform = Transform3D(-0.35901, 0, -1.045054, -0, 1.105, 0, 1.045054, 0, -0.35901, -34.363636, 0, 3.272727)
+
+[node name="CandlesA6" parent="Small" instance=ExtResource("11")]
+transform = Transform3D(1.085251, -0, 0.207976, 0, 1.105, 0, -0.207976, 0, 1.085251, -34.363636, 0, 32.363636)
+
+[node name="CandlesC3" parent="Small" instance=ExtResource("12")]
+transform = Transform3D(1.3, 0, -0, -0, 1.3, 0, 0, 0, 1.3, 14.363637, 0, 52.000004)
+
+[node name="CandlesC4" parent="Small" instance=ExtResource("12")]
+transform = Transform3D(1.3, 0, -0, -0, 1.3, 0, 0, 0, 1.3, -14.363637, 0, 52.000004)
+
+[node name="CandlesC5" parent="Small" instance=ExtResource("12")]
+transform = Transform3D(1.3, 0, -0, -0, 1.3, 0, 0, 0, 1.3, 7.09091, 0.203636, -33.454544)
+
+[node name="CandlesB2" parent="Small" instance=ExtResource("13")]
+transform = Transform3D(0.444626, 0, -1.2216, -0, 1.3, 0, 1.2216, 0, 0.444626, 9.454545, 0.203636, -36.363636)
+
+[node name="CandlesB3" parent="Small" instance=ExtResource("13")]
+transform = Transform3D(-1.221601, -0, 0.444626, 0, 1.3, 0, -0.444626, 0, -1.221601, 19.81818, 0, -40.909092)
+
+[node name="CandlesC6" parent="Small" instance=ExtResource("12")]
+transform = Transform3D(1.3, 0, -0, -0, 1.3, 0, 0, 0, 1.3, -7.09091, 0.203636, -33.454544)
+
+[node name="CandlesB4" parent="Small" instance=ExtResource("13")]
+transform = Transform3D(0.444626, 0, -1.2216, -0, 1.3, 0, 1.2216, 0, 0.444626, -9.454545, 0.203636, -36.363636)
+
+[node name="CandlesB5" parent="Small" instance=ExtResource("13")]
+transform = Transform3D(-1.221601, -0, 0.444626, 0, 1.3, 0, -0.444626, 0, -1.221601, -19.81818, 0, -40.909092)
+
+[node name="CandlesA7" parent="Small" instance=ExtResource("14")]
+transform = Transform3D(1.099038, -0, 0.045994, 0, 1.1, 0, -0.045994, 0, 1.099038, 26.5, 0, -24.5)
+
+[node name="CandlesB6" parent="Small" instance=ExtResource("15")]
+transform = Transform3D(-0.22186, -0, 1.077394, 0, 1.1, 0, -1.077394, 0, -0.22186, 26.5, 0, -11.3)
+
+[node name="CandlesC7" parent="Small" instance=ExtResource("16")]
+transform = Transform3D(-1.096662, 0, -0.085632, -0, 1.1, 0, 0.085632, 0, -1.096662, 26.5, 0, 1.9)
+
+[node name="CandlesB7" parent="Small" instance=ExtResource("15")]
+transform = Transform3D(1.062718, 0, -0.283954, -0, 1.1, 0, 0.283954, 0, 1.062718, 26.5, 0, 28.3)
+
+[node name="CandlesC8" parent="Small" instance=ExtResource("16")]
+transform = Transform3D(-0.002525, -0, 1.099997, 0, 1.1, 0, -1.099997, 0, -0.002525, 26.5, 0, 41.5)
+
+[node name="CandlesA8" parent="Small" instance=ExtResource("14")]
+transform = Transform3D(-0.019276, -0, 1.099831, 0, 1.1, 0, -1.099831, 0, -0.019276, -26.5, 0, -24.5)
+
+[node name="CandlesB8" parent="Small" instance=ExtResource("15")]
+transform = Transform3D(-0.27123, -0, 1.066037, 0, 1.1, 0, -1.066037, 0, -0.27123, -26.5, 0, -11.3)
+
+[node name="CandlesC9" parent="Small" instance=ExtResource("16")]
+transform = Transform3D(-0.431901, 0, -1.011662, -0, 1.1, 0, 1.011662, 0, -0.431901, -26.5, 0, 1.9)
+
+[node name="CandlesB9" parent="Small" instance=ExtResource("15")]
+transform = Transform3D(1.061459, -0, 0.288627, 0, 1.1, 0, -0.288627, 0, 1.061459, -26.5, 0, 28.3)
+
+[node name="CandlesC10" parent="Small" instance=ExtResource("16")]
+transform = Transform3D(1.070888, -0, 0.251393, 0, 1.1, 0, -0.251393, 0, 1.070888, -26.5, 0, 41.5)
+
+[node name="CandlesA9" parent="Small" instance=ExtResource("14")]
+transform = Transform3D(-0.750046, 0, -1.061806, -0, 1.3, 0, 1.061806, 0, -0.750046, 0.365081, 0, -23.742134)
+
+[node name="CandlesB10" parent="Small" instance=ExtResource("15")]
+transform = Transform3D(-1.297771, -0, 0.076088, 0, 1.3, 0, -0.076088, 0, -1.297771, -11.550966, 0, -17.526459)
+
+[node name="CandlesC11" parent="Small" instance=ExtResource("16")]
+transform = Transform3D(-0.481824, -0, 1.207413, 0, 1.3, 0, -1.207413, 0, -0.481824, 21.861374, 0, -18.99572)
+
+[node name="CandlesC12" parent="Small" instance=ExtResource("16")]
+transform = Transform3D(0.992343, -0, 0.839794, 0, 1.3, 0, -0.839794, 0, 0.992343, -16.016878, 0, 44.424313)
+
+[node name="CandlesC13" parent="Small" instance=ExtResource("16")]
+transform = Transform3D(1.246121, -0, 0.370383, 0, 1.3, 0, -0.370383, 0, 1.246121, -1.607595, 0, 25.896812)
+
+[node name="CandlesC14" parent="Small" instance=ExtResource("16")]
+transform = Transform3D(1.207339, -0, 0.482009, 0, 1.3, 0, -0.482009, 0, 1.207339, -17.969004, 0, -32.109188)
+
+[node name="CandlesA10" parent="Small" instance=ExtResource("14")]
+transform = Transform3D(1.217189, 0, -0.456565, -0, 1.3, 0, 0.456565, 0, 1.217189, -23.042156, 0, -45.000805)
+
+[node name="CandlesB11" parent="Small" instance=ExtResource("15")]
+transform = Transform3D(-1.069128, -0, 0.739572, 0, 1.3, 0, -0.739572, 0, -1.069128, -44.28308, 0, -7.829593)
+
+[node name="Walls" type="Node3D" parent="."]
+
+[node name="Window" parent="Walls" instance=ExtResource("17")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, 36.363636, 0, -29.09091)
+
+[node name="WindowBroken" parent="Walls" instance=ExtResource("18")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, 36.363636, 0, -14.545455)
+
+[node name="Window2" parent="Walls" instance=ExtResource("17")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, 36.363636, 0, 0)
+
+[node name="Window3" parent="Walls" instance=ExtResource("17")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, 36.363636, 0, 14.545455)
+
+[node name="WindowBroken2" parent="Walls" instance=ExtResource("18")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, 36.363636, 0, 29.09091)
+
+[node name="WindowBroken3" parent="Walls" instance=ExtResource("18")]
+transform = Transform3D(-0, 0, 1.818182, 0, 1.818182, -0, -1.818182, 0, -0, -36.363636, 0, -29.09091)
+
+[node name="Window4" parent="Walls" instance=ExtResource("17")]
+transform = Transform3D(-0, 0, 1.818182, 0, 1.818182, -0, -1.818182, 0, -0, -36.363636, 0, -14.545455)
+
+[node name="Window5" parent="Walls" instance=ExtResource("17")]
+transform = Transform3D(-0, 0, 1.818182, 0, 1.818182, -0, -1.818182, 0, -0, -36.363636, 0, 0)
+
+[node name="WindowBroken4" parent="Walls" instance=ExtResource("18")]
+transform = Transform3D(-0, 0, 1.818182, 0, 1.818182, -0, -1.818182, 0, -0, -36.363636, 0, 14.545455)
+
+[node name="Window6" parent="Walls" instance=ExtResource("17")]
+transform = Transform3D(-0, 0, 1.818182, 0, 1.818182, -0, -1.818182, 0, -0, -36.363636, 0, 29.09091)
+
+[node name="Portal" parent="Walls" instance=ExtResource("19")]
+transform = Transform3D(-1.818182, -0, 0, 0, 1.818182, 0, -0, 0, -1.818182, -0, 0, 56.727276)
+
+[node name="Banner" parent="Walls" instance=ExtResource("20")]
+transform = Transform3D(-1, -0, 0, 0, 1, 0, -0, 0, -1, 10, 13.454546, 53.309093)
+
+[node name="Banner2" parent="Walls" instance=ExtResource("20")]
+transform = Transform3D(-1, -0, 0, 0, 1, 0, -0, 0, -1, -10, 13.454546, 53.309093)
+
+[node name="TombOpen" parent="Walls" instance=ExtResource("21")]
+transform = Transform3D(0.998456, 0, 0.055557, 0, 1, -0, -0.055557, 0, 0.998456, 28.5, 0, -26)
+
+[node name="Tomb" parent="Walls" instance=ExtResource("22")]
+transform = Transform3D(0.999979, 0, -0.006509, -0, 1, 0, 0.006509, 0, 0.999979, 28.5, 0, -12.8)
+
+[node name="Tomb2" parent="Walls" instance=ExtResource("22")]
+transform = Transform3D(0.999997, 0, 0.002478, 0, 1, -0, -0.002478, 0, 0.999997, 28.5, 0, 0.4)
+
+[node name="Tomb3" parent="Walls" instance=ExtResource("22")]
+transform = Transform3D(0.999862, 0, -0.016637, -0, 1, 0, 0.016637, 0, 0.999862, 28.5, 0, 26.8)
+
+[node name="Tomb4" parent="Walls" instance=ExtResource("22")]
+transform = Transform3D(0.999313, 0, 0.037072, 0, 1, -0, -0.037072, 0, 0.999313, 28.5, 0, 40)
+
+[node name="Tomb5" parent="Walls" instance=ExtResource("22")]
+transform = Transform3D(1, 0, 0.000794, 0, 1, -0, -0.000794, 0, 1, -28.5, 0, -26)
+
+[node name="TombOpen2" parent="Walls" instance=ExtResource("21")]
+transform = Transform3D(0.998269, 0, 0.058807, 0, 1, -0, -0.058807, 0, 0.998269, -28.5, 0, -12.8)
+
+[node name="Tomb6" parent="Walls" instance=ExtResource("22")]
+transform = Transform3D(0.999215, 0, 0.039617, 0, 1, -0, -0.039617, 0, 0.999215, -28.5, 0, 0.4)
+
+[node name="TombOpen3" parent="Walls" instance=ExtResource("21")]
+transform = Transform3D(0.997185, 0, -0.07498, -0, 1, 0, 0.07498, 0, 0.997185, -28.5, 0, 26.8)
+
+[node name="Tomb7" parent="Walls" instance=ExtResource("22")]
+transform = Transform3D(0.999945, 0, 0.01047, 0, 1, -0, -0.01047, 0, 0.999945, -28.5, 0, 40)
+
+[node name="Rubble" type="Node3D" parent="." groups=["detail"]]
+
+[node name="BlockB" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(1.113438, -0.099029, 0.269448, 0.137711, 1.131233, -0.153303, -0.251882, 0.180719, 1.107271, 39.365765, -0.145455, -13.567095)
+
+[node name="BlockB2" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-1.282247, -0.07688, -0.982641, -0.204988, 1.597915, 0.14247, 0.964092, 0.237502, -1.276624, 39.424473, -0.145455, -11.05815)
+
+[node name="BlockC" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(1.190728, -0.192326, -0.939794, 0.07148, 1.511641, -0.218788, 0.956605, 0.126444, 1.186151, 39.87954, -0.145455, -13.471452)
+
+[node name="BlockC2" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-1.141235, -0.04153, -1.156658, -0.030411, 1.624891, -0.028336, 1.157003, 0.001746, -1.141638, 38.46957, -0.145455, -11.51565)
+
+[node name="BlockA" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(1.239004, 0.007364, -0.883263, -0.101035, 1.512766, -0.129114, 0.877497, 0.163781, 1.232281, 38.452362, -0.145455, 31.356888)
+
+[node name="BlockC3" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(1.441037, -0.040491, -0.277925, 0.067004, 1.460429, 0.134641, 0.272749, -0.144838, 1.435305, 39.801598, -0.145455, 32.58785)
+
+[node name="BlockC4" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(1.300291, 0.094154, 0.874187, -0.193092, 1.553111, 0.119933, -0.857778, -0.20689, 1.298167, 41.044334, -0.145455, 31.732761)
+
+[node name="BlockA2" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.056979, 0.0797, -1.253755, -0.03734, 1.254597, 0.078056, 1.255731, 0.03369, 0.05921, 38.932148, -0.145455, 30.895824)
+
+[node name="BlockB3" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.40645, -0.063623, -1.091321, 0.004445, 1.164206, -0.069528, 1.093164, -0.02839, -0.405482, -24.989986, -0.145455, -1.405984)
+
+[node name="BlockC5" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.632633, 0.098909, 0.644391, -0.079155, 0.902926, -0.060881, -0.647114, -0.013751, 0.637417, -27.367863, -0.145455, -2.594793)
+
+[node name="BlockB4" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.7081, -0.01154, -0.724823, -0.003314, 1.013174, -0.019369, 0.724908, 0.015905, 0.707929, -27.019516, -0.145455, -1.733018)
+
+[node name="BlockA3" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.515902, -0.084478, 0.991657, 0.105589, 1.115312, 0.040081, -0.989632, 0.074959, 0.521234, -22.752174, -0.145455, -4.574979)
+
+[node name="BlockC6" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.3826, 0.001, -0.901262, -0.009041, 0.979065, -0.002752, 0.901217, 0.009398, 0.382592, -25.327871, -0.145455, -2.993583)
+
+[node name="BlockB5" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(1.571634, 0.096273, 0.326344, -0.105164, 1.604258, 0.033191, -0.323589, -0.053782, 1.57423, -26.31846, -0.145455, -5.437603)
+
+[node name="BlockA4" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(1.318847, 0.160484, 0.315293, -0.126885, 1.350511, -0.156658, -0.330249, 0.12201, 1.319307, -24.546724, -0.145455, -4.296773)
+
+[node name="BlockC7" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.129623, -0.024923, -1.555333, -0.04731, 1.560065, -0.021056, 1.554813, 0.045392, -0.130307, -23.479685, -0.145455, 8.558292)
+
+[node name="BlockC8" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-1.308975, 0.117207, -0.713647, 0.029339, 1.483095, 0.189765, 0.722613, 0.152099, -1.300439, -23.851196, -0.145455, 11.898355)
+
+[node name="BlockA5" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.894415, -0.068814, -0.963202, -0.080248, 1.303049, -0.167612, 0.962317, 0.172621, 0.88126, -23.878721, -0.145455, 11.572682)
+
+[node name="BlockC9" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.471447, 0.076494, 1.249035, -0.020356, 1.334091, -0.089387, -1.25121, -0.050527, -0.469174, -26.737354, -0.145455, 9.401718)
+
+[node name="BlockB6" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(1.285805, -0.01518, 0.932209, 0.006094, 1.588142, 0.017456, -0.932313, -0.010554, 1.285776, -26.036926, -0.145455, 9.617097)
+
+[node name="BlockA6" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(-1.06884, 0.037476, -0.459327, 0.076727, 1.158385, -0.084031, 0.454421, -0.107443, -1.06619, -26.227673, -0.145455, 12.449024)
+
+[node name="BlockC10" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.757189, 0.072741, -0.447758, -0.07289, 0.87944, 0.019609, 0.447734, 0.020154, 0.760422, -26.305218, -0.145455, 11.724253)
+
+[node name="BlockB7" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.70774, 0.043984, 0.644593, -0.036967, 0.951749, -0.105532, -0.645033, -0.102805, -0.701208, -40.61671, -0.145455, -27.999533)
+
+[node name="BlockB8" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-1.431663, 0.152562, 0.171769, 0.16259, 1.43876, 0.077282, -0.162309, 0.095567, -1.437693, -39.897858, -0.145455, -28.324768)
+
+[node name="BlockC11" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.622698, -0.056252, 0.956543, 0.030024, 1.14137, 0.047576, -0.957725, -0.000793, 0.623421, -40.564873, -0.145455, -26.197649)
+
+[node name="BlockB9" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-1.226826, 0.110306, -1.067082, 0.192709, 1.617356, -0.054368, 1.055318, -0.167108, -1.230574, -40.14613, -0.145455, -27.752918)
+
+[node name="BlockC12" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-1.190904, -0.085549, -0.842082, -0.052029, 1.458219, -0.074563, 0.844816, -0.030789, -1.191642, -37.262344, -0.145455, 16.481112)
+
+[node name="BlockC13" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.564872, -0.044975, 1.114225, -0.045431, 1.248914, 0.02738, -1.114207, -0.028123, -0.565997, -37.63141, -0.145455, 16.868591)
+
+[node name="BlockB10" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(1.374318, -0.153361, 0.869168, 0.097759, 1.625023, 0.132153, -0.877164, -0.059175, 1.376519, -39.427074, -0.145455, 17.28355)
+
+[node name="BlockC14" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.722656, -0.114631, 0.76342, -0.136761, 1.048188, 0.027931, -0.759767, -0.079647, -0.731158, -38.5987, -0.145455, 17.62376)
+
+[node name="BlockB11" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.605105, 0.052723, 0.91922, -0.033854, 1.100492, -0.040834, -0.920108, -0.005818, 0.606023, -34.29273, -0.145455, 42.413544)
+
+[node name="BlockB12" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.700336, 0.03249, 0.661206, -0.096591, 0.957253, 0.05527, -0.654919, -0.106438, 0.698907, -32.99289, -0.145455, 43.574722)
+
+[node name="BlockB13" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(1.156469, 0.002099, 0.366616, 0.052977, 1.199481, -0.173981, -0.362774, 0.181856, 1.143309, -32.91288, -0.145455, 44.482384)
+
+[node name="BlockB14" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.016284, 0.069978, 1.32323, -0.056074, 1.322181, -0.069233, -1.323892, -0.055141, 0.019209, -36.22631, -0.145455, 46.231686)
+
+[node name="BlockC15" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.974327, -0.012536, -0.008061, 0.01323, 0.970148, 0.090405, 0.006863, -0.090504, 0.970204, -33.458107, -0.145455, 42.82905)
+
+[node name="Rock5" parent="Rubble" instance=ExtResource("26")]
+transform = Transform3D(0.486608, -0, 0.471776, 0, 0.677761, 0, -0.471776, 0, 0.486608, -32.235004, -0.454545, 45.01851)
+
+[node name="Rock2" parent="Rubble" instance=ExtResource("27")]
+transform = Transform3D(-0.24395, -0, 0.818626, 0, 0.854201, 0, -0.818626, 0, -0.24395, -32.926014, -0.454545, 43.751434)
+
+[node name="BlockC16" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-1.103204, -0.093012, -0.285243, -0.12258, 1.131821, 0.105024, 0.273841, 0.131926, -1.102126, -48.80451, -0.145455, 23.939203)
+
+[node name="BlockC17" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.949833, 0.128157, -0.993685, -0.036695, 1.372776, 0.141973, 1.001243, -0.071265, 0.947866, -50.708862, -0.145455, 28.463936)
+
+[node name="BlockB15" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.80016, 0.083459, -0.751383, -0.053257, 1.097593, 0.0652, 0.754126, -0.01104, 0.801854, -49.868332, -0.145455, 27.479784)
+
+[node name="BlockC18" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.888337, 0.060043, 0.617451, 0.040482, 1.081735, -0.046949, -0.619041, -0.015423, -0.889126, -50.106716, -0.145455, 23.531996)
+
+[node name="BlockB16" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.955332, -0.084419, 0.183297, 0.092286, 0.971463, -0.033574, -0.179465, 0.050173, 0.958467, -51.167583, -0.145455, 26.188738)
+
+[node name="Rock4" parent="Rubble" instance=ExtResource("28")]
+transform = Transform3D(0.583663, 0, -0.544837, -0, 0.798442, 0, 0.544837, 0, 0.583663, -51.094677, -0.454545, 23.99309)
+
+[node name="Rock42" parent="Rubble" instance=ExtResource("28")]
+transform = Transform3D(-0.740293, -0, 0.31213, 0, 0.803404, 0, -0.31213, 0, -0.740293, -51.702656, -0.454545, 25.198833)
+
+[node name="BlockC19" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.196019, 0.079833, -1.498266, 0.051241, 1.510473, 0.073779, 1.499516, -0.04118, -0.198377, -49.933964, -0.145455, -24.08545)
+
+[node name="BlockC20" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.867458, -0.153535, -0.218765, 0.123665, 0.889235, -0.133724, 0.236934, 0.097991, 0.870732, -51.310715, -0.145455, -23.900648)
+
+[node name="BlockB17" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.28055, -0.116216, 1.636426, 0.077044, 1.657417, 0.130915, -1.638738, 0.097818, -0.274, -51.35245, -0.145455, -23.827583)
+
+[node name="BlockC21" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.875205, -0.04461, -0.867634, 0.129845, 1.224449, 0.068022, 0.859022, -0.139631, 0.873698, -51.968132, -0.145455, -26.513649)
+
+[node name="BlockA7" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(-1.376248, 0.112327, 0.653152, 0.121521, 1.522656, -0.005807, -0.651504, 0.046729, -1.380813, -53.04151, -0.145455, -22.069082)
+
+[node name="Rock52" parent="Rubble" instance=ExtResource("26")]
+transform = Transform3D(-0.561252, -0, 0.355313, 0, 0.664267, 0, -0.355313, 0, -0.561252, -51.243, -0.454545, -22.089592)
+
+[node name="Rock1" parent="Rubble" instance=ExtResource("29")]
+transform = Transform3D(0.169406, -0, 0.584732, 0, 0.608777, 0, -0.584732, 0, 0.169406, -53.08414, -0.454545, -23.306768)
+
+[node name="BlockC22" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.183954, 0.032484, 1.406156, 0.119462, 1.412646, -0.048262, -1.401449, 0.12468, 0.180458, 51.1976, -0.145455, -26.757664)
+
+[node name="BlockB18" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(1.10795, -0.099751, 0.285275, 0.084175, 1.143025, 0.07276, -0.290252, -0.049286, 1.110049, 49.539047, -0.145455, -26.666107)
+
+[node name="BlockC23" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(1.203478, -0.017556, 0.427583, 0.075068, 1.265097, -0.159344, -0.421307, 0.175264, 1.193012, 53.20038, -0.145455, -26.62315)
+
+[node name="BlockC24" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.601144, 0.044256, -0.800245, 0.059226, 1.000049, 0.010815, 0.799276, -0.040818, -0.602673, 48.331226, -0.145455, -26.396687)
+
+[node name="BlockA8" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.900234, 0.138023, -0.112922, -0.134013, 0.906997, 0.040234, 0.117653, -0.022978, 0.909864, 51.566223, -0.145455, -23.873293)
+
+[node name="Rock22" parent="Rubble" instance=ExtResource("27")]
+transform = Transform3D(0.054739, 0, -0.844943, -0, 0.846715, 0, 0.844943, 0, 0.054739, 53.165165, -0.454545, -26.844028)
+
+[node name="Rock53" parent="Rubble" instance=ExtResource("26")]
+transform = Transform3D(0.627231, 0, -0.323508, -0, 0.705745, 0, 0.323508, 0, 0.627231, 49.443848, -0.454545, -23.41798)
+
+[node name="BlockC25" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.744419, -0.229904, -1.005584, -0.12699, 1.251085, -0.192023, 1.023683, -0.011986, -0.755077, 48.738174, -0.145455, 23.983177)
+
+[node name="BlockA9" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(-0.08138, -0.070407, 0.984749, 0.13053, 0.978647, 0.080758, -0.978596, 0.136392, -0.07112, 50.428436, -0.145455, 28.808876)
+
+[node name="BlockB19" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.819837, -0.008664, -0.642179, -0.062443, 1.037489, 0.065721, 0.639195, 0.09024, -0.817245, 50.740894, -0.145455, 26.498642)
+
+[node name="BlockC26" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.879056, 0.045101, -0.15801, 0.05032, 0.89251, -0.025194, 0.156426, -0.033656, -0.879852, 53.016273, -0.145455, 23.675154)
+
+[node name="BlockC27" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.45015, 0.014675, -1.105784, -0.067215, 1.191313, 0.043173, 1.103837, 0.078527, -0.448315, 52.514263, -0.145455, 23.166666)
+
+[node name="Rock23" parent="Rubble" instance=ExtResource("27")]
+transform = Transform3D(-0.020209, 0, -0.816052, -0, 0.816303, 0, 0.816052, 0, -0.020209, 53.00319, -0.454545, 24.204824)
+
+[node name="Rock43" parent="Rubble" instance=ExtResource("28")]
+transform = Transform3D(0.575068, -0, 0.297228, 0, 0.647339, 0, -0.297228, 0, 0.575068, 52.336624, -0.454545, 26.523241)
+
+[node name="BlockA10" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(-0.371785, 0.010965, 0.62967, -0.050893, 0.728294, -0.042733, -0.627705, -0.065544, -0.369484, 32.104816, -0.08, -27.775208)
+
+[node name="BlockC28" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.006856, -0.006233, 0.862121, 0.041159, 0.861163, 0.006554, -0.861161, 0.041209, -0.00655, 30.880262, -0.08, -27.921482)
+
+[node name="BlockB20" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.038037, 0.088194, 0.654748, 0.02362, 0.655231, -0.089632, -0.660238, 0.028522, 0.034515, 30.891966, -0.08, -27.390013)
+
+[node name="BlockB21" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.143092, -0.047244, -0.707794, -0.057521, 0.7189, -0.059614, 0.707033, 0.068048, 0.138397, 32.426346, -0.08, -29.554365)
+
+[node name="BlockC29" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.535003, -0.01258, -0.37457, -0.007436, 0.652362, -0.032531, 0.374708, 0.030907, 0.534162, 31.611895, -0.08, -1.567414)
+
+[node name="BlockA11" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.476808, -0.011359, 0.739734, -0.071195, 0.875266, 0.059331, -0.736387, -0.091977, 0.473238, 31.668114, -0.08, -1.533376)
+
+[node name="BlockB22" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.933238, 0.041553, 0.170358, 0.016265, 0.939059, -0.13995, -0.174596, -0.134625, -0.92362, 32.720253, -0.08, -2.918036)
+
+[node name="BlockB23" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.627621, -0.077919, -0.685714, -0.085891, 0.928484, -0.026891, 0.684761, 0.045045, -0.631867, 31.594135, -0.08, -2.865233)
+
+[node name="BlockC30" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.946723, 0.084485, 0.164621, 0.065881, 0.95588, -0.11169, -0.172909, -0.098373, -0.9439, 31.980375, -0.08, 25.397865)
+
+[node name="BlockC31" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.869906, 0.055261, -0.117469, -0.044034, 0.874294, 0.085199, 0.122121, -0.078385, 0.867485, 31.573748, -0.08, 23.813637)
+
+[node name="BlockB24" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.79918, 0.018529, -0.417945, -0.035625, 0.900914, -0.02818, 0.416836, 0.041472, 0.798898, 30.685598, -0.08, 24.940548)
+
+[node name="BlockA12" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.093494, 0.012948, -0.73396, -0.006633, 0.739874, 0.012207, 0.734044, 0.005037, 0.093594, 30.085255, -0.08, 24.90882)
+
+[node name="BlockC32" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.168953, -0.08062, 0.598858, 0.030222, 0.622176, 0.075233, -0.603505, 0.008587, 0.17142, -32.531647, -0.08, -29.542871)
+
+[node name="BlockC33" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.606367, -0.174712, -0.825032, 0.148699, 1.022388, -0.107217, 0.830115, -0.05552, 0.62186, -31.365925, -0.08, -26.958422)
+
+[node name="BlockB25" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.751646, -0.048565, 0.713411, -0.129875, 1.027103, -0.066917, -0.703169, -0.137793, -0.750235, -30.72751, -0.08, -29.354536)
+
+[node name="BlockB26" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.550264, 0.042404, -0.288057, 0.025669, 0.620577, 0.042318, 0.290028, 0.025527, -0.550271, -32.2808, -0.08, -28.6949)
+
+[node name="BlockA13" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(-0.781404, 0.06401, 0.337601, 0.092157, 0.84699, 0.052712, -0.331027, 0.0847, -0.782248, -31.168219, -0.08, -2.235628)
+
+[node name="BlockC34" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.489527, 0.084033, -0.602744, 0.106446, 0.773441, 0.021379, 0.599192, -0.068748, -0.496227, -31.396088, -0.08, -2.511266)
+
+[node name="BlockB27" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.809398, 0.130899, 0.299739, -0.114565, 0.862804, -0.067431, -0.306354, 0.023184, 0.817137, -31.320265, -0.08, -3.590616)
+
+[node name="BlockC35" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.832287, 0.081527, -0.067149, -0.080156, 0.834881, 0.020145, 0.06878, -0.013569, 0.836028, -30.715036, -0.08, -3.371409)
+
+[node name="BlockB28" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.575063, -0.045669, 0.532837, -0.030187, 0.783957, 0.034613, -0.533938, 0.004864, -0.575835, -31.285381, -0.08, 23.70978)
+
+[node name="BlockA14" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.449373, 0.062219, 0.642628, 0.06071, 0.775422, -0.117529, -0.642773, 0.116737, 0.438172, -32.201363, -0.08, 24.15539)
+
+[node name="BlockB29" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.66758, 0.102958, -0.001628, 0.102822, 0.667107, 0.025737, 0.005531, 0.025188, -0.674983, -31.779085, -0.08, 23.263294)
+
+[node name="BlockC36" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-1.059369, 0.010482, -0.105372, 0.014608, 1.063756, -0.041048, 0.104879, -0.04229, -1.058625, -31.779116, -0.08, 25.818539)
+
+[node name="BlockC37" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.752924, -0.112429, -0.384797, -0.124554, 0.843849, -0.00284, 0.381044, 0.053681, -0.761266, 42.5931, -0.08, -9.990639)
+
+[node name="BlockC38" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.382159, -0.099264, 0.669516, 0.121128, 0.766484, 0.044502, -0.665907, 0.082455, 0.392325, 45.788696, -0.08, -9.218247)
+
+[node name="BlockA15" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.593719, 0.114602, -0.773462, -0.121533, 0.972894, 0.05086, 0.772403, 0.064989, 0.602535, 42.023384, -0.08, -9.63535)
+
+[node name="BlockB30" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.538986, 0.102154, 0.878684, -0.077363, 1.030441, -0.072343, -0.881212, -0.027982, 0.54379, 44.32767, -0.08, -8.593832)
+
+[node name="BlockA16" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.234747, -0.073272, 0.680439, 0.021593, 0.71979, 0.07006, -0.684032, -0.002424, 0.235726, 44.542126, -0.08, -11.039189)
+
+[node name="BlockA17" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.297429, -0.051344, -0.54372, -0.029446, 0.616714, -0.074345, 0.545344, 0.061302, 0.292528, 42.155087, -0.08, -10.42736)
+
+[node name="Rock12" parent="Rubble" instance=ExtResource("29")]
+transform = Transform3D(-0.462198, -0, 0.323906, 0, 0.564395, 0, -0.323906, 0, -0.462198, 45.200974, -0.25, -11.183796)
+
+[node name="BlockA18" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(-0.516207, 0.021792, 0.952281, 0.090908, 1.079313, 0.02458, -0.948182, 0.091616, -0.516082, 3.52945, -0.08, 27.961086)
+
+[node name="BlockB31" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.140124, -0.043227, -1.052872, 0.061428, 1.059998, -0.051694, 1.051967, -0.067655, -0.137226, 3.124643, -0.08, 26.951468)
+
+[node name="BlockB32" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.899171, 0.121803, -0.441167, -0.059159, 0.995332, 0.154229, 0.453833, -0.111581, 0.89418, 3.571497, -0.08, 26.194832)
+
+[node name="BlockC39" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.7734, -0.096094, -0.649145, -0.137213, 1.004852, 0.014727, 0.641714, 0.099046, -0.779208, 3.996617, -0.08, 25.419897)
+
+[node name="BlockA19" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.930579, 0.03276, 0.345165, -0.057853, 0.98944, 0.062067, -0.341855, -0.078269, 0.929085, 1.303357, -0.08, 24.08273)
+
+[node name="BlockB33" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.736859, -0.053133, 0.160821, -0.056309, 0.753922, -0.008913, -0.159737, -0.020664, -0.738719, 4.492768, -0.08, 24.877031)
+
+[node name="Rock44" parent="Rubble" instance=ExtResource("28")]
+transform = Transform3D(-0.276534, 0, -0.478656, -0, 0.552795, 0, 0.478656, 0, -0.276534, 2.526753, -0.25, 23.379875)
+
+[node name="BlockB34" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-1.042932, -0.108196, 0.144635, -0.088518, 1.044955, 0.143405, -0.157449, 0.129206, -1.038676, -43.92277, -0.08, 16.292023)
+
+[node name="BlockC40" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.976342, 0.052793, -0.152491, -0.07676, 0.974498, -0.154093, 0.141945, 0.163859, 0.965549, -43.076363, -0.08, 13.403592)
+
+[node name="BlockC41" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.510341, 0.094327, -0.654045, 0.127628, 0.824897, 0.019381, 0.64837, -0.088131, -0.518623, -41.963905, -0.08, 16.128475)
+
+[node name="BlockC42" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.523249, 0.003312, 0.443495, 0.060947, 0.679932, 0.06683, -0.4393, 0.090387, -0.518974, -44.2547, -0.08, 13.62842)
+
+[node name="BlockB35" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.844821, 0.008786, -0.564077, -0.040434, 1.014073, -0.044762, 0.562694, 0.059677, 0.84368, -42.703594, -0.08, 15.154923)
+
+[node name="BlockB36" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.751241, 0.015147, 0.072031, -0.019945, 0.752937, 0.049692, -0.070852, -0.051358, 0.749749, -43.58237, -0.08, 15.982147)
+
+[node name="BlockA20" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.798833, 0.133169, -0.414408, -0.140246, 0.898662, 0.018438, 0.412066, 0.047696, 0.809647, -42.28533, -0.08, 13.656445)
+
+[node name="BlockC43" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.172874, -0.092141, 0.638728, 0.06116, 0.660612, 0.078744, -0.642435, 0.038096, 0.179373, -19.391273, -0.08, -36.57391)
+
+[node name="BlockC44" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.898333, 0.102362, 0.072344, -0.112149, 0.890187, 0.133054, -0.055985, -0.140723, 0.894302, -18.946842, -0.08, -32.558212)
+
+[node name="BlockA21" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.588266, 0.112168, -0.615725, -0.11987, 0.849569, 0.040244, 0.614272, 0.058367, 0.597511, -19.50113, -0.08, -35.40497)
+
+[node name="BlockC45" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.642801, 0.122189, 0.882263, 0.026893, 1.08487, -0.169842, -0.890278, 0.120994, 0.631884, -19.348627, -0.08, -33.0231)
+
+[node name="BlockA22" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(-0.728107, -0.017269, 0.847673, 0.01056, 1.117078, 0.031828, -0.847783, 0.028746, -0.727616, -42.903725, -0.08, -12.007912)
+
+[node name="BlockB37" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.466293, -0.020703, -0.734865, -0.092709, 0.864929, 0.034459, 0.729288, 0.096715, -0.465479, -45.148785, -0.08, -12.672977)
+
+[node name="BlockC46" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.895809, -0.007089, -0.501341, 0.063808, 1.016519, -0.128388, 0.497315, -0.143195, -0.886589, -45.283344, -0.08, -12.97338)
+
+[node name="BlockC47" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-1.086243, -0.074343, 0.310933, -0.031772, 1.120922, 0.157013, -0.318115, 0.1419, -1.077403, -46.665115, -0.08, -10.228938)
+
+[node name="Rock13" parent="Rubble" instance=ExtResource("29")]
+transform = Transform3D(0.574486, -0, 0.064081, 0, 0.578049, 0, -0.064081, 0, 0.574486, -46.162563, -0.25, -9.671919)
+
+[node name="BlockA23" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.53296, 0.134472, 0.953315, -0.140191, 1.088865, -0.075217, -0.952491, -0.08502, 0.544492, -45.16666, -0.08, -26.159286)
+
+[node name="BlockC48" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.60982, 0.097493, -0.349521, 0.081542, 0.702857, 0.053782, 0.353583, 0.006055, -0.615218, -44.83151, -0.08, -24.969248)
+
+[node name="BlockA24" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.432393, 0.13085, -0.488212, -0.086401, 0.652161, 0.098269, 0.498004, -0.000464, 0.44094, -42.64989, -0.08, -24.953793)
+
+[node name="BlockA25" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.542339, 0.003121, 0.325641, -5.9e-05, 0.632572, -0.005964, -0.325656, 0.005082, 0.542315, -44.183872, -0.08, -25.369104)
+
+[node name="BlockB38" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.855261, 0.138992, 0.735839, -0.080053, 1.127588, -0.119943, -0.744559, 0.038421, 0.85814, -43.12747, -0.08, -25.551981)
+
+[node name="BlockA26" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.43414, -0.154141, -0.904873, 0.150781, 0.999357, -0.097894, 0.905439, -0.092514, 0.450171, -44.80935, -0.08, -25.623337)
+
+[node name="BlockA27" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(0.093975, 0.058233, 0.785079, -0.013609, 0.790655, -0.057018, -0.787118, -0.006717, 0.094717, -43.67194, -0.08, -24.87338)
+
+[node name="BlockC49" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.661495, -0.137922, 0.866277, -0.108616, 1.089514, 0.090525, -0.870437, -0.031138, -0.669629, 26.291302, -0.08, -39.192013)
+
+[node name="BlockB39" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.33058, 0.075312, 0.634463, 0.070165, 0.714317, -0.048232, -0.635052, 0.039718, -0.335602, 24.779905, -0.08, -39.444546)
+
+[node name="BlockA28" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(-0.578659, -0.042335, 0.866253, -0.10189, 1.037473, -0.01736, -0.861281, -0.094291, -0.579946, 25.979214, -0.08, -38.93304)
+
+[node name="BlockC50" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.589001, -0.15438, 0.916973, -0.078878, 1.089831, 0.132816, -0.926526, 0.00536, -0.594235, 23.999483, -0.08, -40.22998)
+
+[node name="BlockA29" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(-0.604065, 0.049921, -0.178431, 0.075315, 0.622096, -0.080925, 0.169285, -0.098636, -0.600698, 24.801897, -0.08, -40.738422)
+
+[node name="BlockC51" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.125379, -0.014324, 0.612908, -0.097107, 0.61816, -0.005418, -0.605336, -0.096197, -0.126078, 22.607449, -0.08, -38.972553)
+
+[node name="BlockB40" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.015532, 0.002178, 0.839151, -0.108172, 0.832287, -0.004162, -0.832153, -0.10823, -0.015122, 11.076906, -0.08, -25.357674)
+
+[node name="BlockB41" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.649074, -0.056998, -0.935835, -0.106893, 1.126291, -0.142737, 0.931455, 0.168971, 0.635745, 10.400116, -0.08, -26.070065)
+
+[node name="BlockC52" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.623165, 0.016409, 0.529225, 0.091976, 0.808266, 0.083242, -0.521429, 0.122961, -0.617798, 11.467503, -0.08, -25.38857)
+
+[node name="BlockB42" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.691277, 0.007624, 0.887941, 0.043086, 1.123673, -0.043192, -0.886928, 0.06053, 0.689969, 11.705131, -0.08, -27.373634)
+
+[node name="BlockC53" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.260227, 0.076093, 0.67145, -0.073123, 0.712121, -0.109042, -0.67178, -0.10699, -0.24823, -21.016449, -0.08, 43.390465)
+
+[node name="BlockB43" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.759478, 0.036808, 0.365099, 0.018825, 0.842029, -0.04573, -0.366466, -0.033028, -0.758993, -21.672857, -0.08, 42.341602)
+
+[node name="BlockC54" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(-0.084333, 0.019409, -0.748197, 0.030248, 0.752405, 0.016108, 0.747838, -0.028244, -0.085025, -19.900578, -0.08, 41.838303)
+
+[node name="BlockC55" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.138843, 0.069862, -1.009401, 0.064104, 1.016206, 0.079151, 1.009783, -0.074118, 0.133766, -22.09393, -0.08, 45.607788)
+
+[node name="BlockA30" parent="Rubble" instance=ExtResource("25")]
+transform = Transform3D(-0.906721, 0.08955, 0.262219, 0.131904, 0.928548, 0.139002, -0.243679, 0.169414, -0.900467, -19.898384, -0.08, 45.765545)
+
+[node name="BlockB44" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.610634, 0.108389, 0.481088, -0.112775, 0.776108, -0.031715, -0.480079, -0.044449, 0.619368, -19.2008, -0.08, 45.39413)
+
+[node name="Rock3" parent="Rubble" instance=ExtResource("30")]
+transform = Transform3D(0.595035, 0, -0.063995, -0, 0.598467, 0, 0.063995, 0, 0.595035, -20.775793, -0.25, 42.4202)
+
+[node name="BlockB45" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(-0.344704, -0.122432, 0.763825, -0.021203, 0.837407, 0.124658, -0.773284, 0.031615, -0.343905, -9.832254, -0.08, -24.098743)
+
+[node name="BlockC56" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.262107, -0.04106, 0.573176, 0.066027, 0.627963, 0.014792, -0.570839, 0.053781, 0.264891, -8.205758, -0.08, -20.122353)
+
+[node name="BlockB46" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.281992, 0.173602, -1.012014, -0.09596, 1.049347, 0.153268, 1.022302, 0.050612, 0.293541, -8.746511, -0.08, -21.6978)
+
+[node name="BlockC57" parent="Rubble" instance=ExtResource("24")]
+transform = Transform3D(0.902055, 0.135485, -0.621318, -0.062698, 1.092028, 0.1471, 0.63282, -0.084932, 0.900234, -7.311518, -0.08, -21.070538)
+
+[node name="BlockB47" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.140403, 0.041394, -1.006768, -0.071957, 1.014312, 0.031669, 1.005047, 0.066837, 0.142911, -7.906251, -0.08, -19.578495)
+
+[node name="BlockB48" parent="Rubble" instance=ExtResource("23")]
+transform = Transform3D(0.159215, 0.098457, -0.719072, -0.069536, 0.734854, 0.085221, 0.722443, 0.049032, 0.166674, -9.359421, -0.08, -20.27041)
+
+[node name="Rock54" parent="Rubble" instance=ExtResource("26")]
+transform = Transform3D(0.213604, -0, 0.322161, 0, 0.386541, 0, -0.322161, 0, 0.213604, -9.07321, -0.25, -21.460913)
+
+[node name="Statues" type="Node3D" parent="."]
+
+[node name="Pedestal" parent="Statues" instance=ExtResource("31")]
+transform = Transform3D(-0.939693, 0, -0.34202, -0, 1, 0, 0.34202, 0, -0.939693, 20.363636, 0, 52.363636)
+
+[node name="Statue" parent="Statues" instance=ExtResource("32")]
+transform = Transform3D(-1.708532, 0, -0.621855, -0, 1.818182, 0, 0.621855, 0, -1.708532, 20.363636, 2.272727, 52.363636)
+
+[node name="Pedestal2" parent="Statues" instance=ExtResource("31")]
+transform = Transform3D(-0.939693, -0, 0.34202, 0, 1, 0, -0.34202, 0, -0.939693, -20.363636, 0, 52.363636)
+
+[node name="Statue2" parent="Statues" instance=ExtResource("32")]
+transform = Transform3D(-1.708532, -0, 0.621855, 0, 1.818182, 0, -0.621855, 0, -1.708532, -20.363636, 2.272727, 52.363636)
+
+[node name="Choir" type="Node3D" parent="."]
+
+[node name="PierChoir" parent="Choir" instance=ExtResource("33")]
+transform = Transform3D(-0, -0, 1.818182, 0, 1.818182, 0, -1.818182, 0, -0, 17.272726, 0, -40.909092)
+
+[node name="ArchChoir" parent="Choir" instance=ExtResource("34")]
+transform = Transform3D(-0.424447, -0, 1.767946, 0, 1.818182, 0, -1.767946, 0, -0.424447, 16.33142, 0, -44.82992)
+
+[node name="PierChoir2" parent="Choir" instance=ExtResource("33")]
+transform = Transform3D(-0.825438, -0, 1.620012, 0, 1.818182, 0, -1.620012, 0, -0.825438, 15.390112, 0, -48.75075)
+
+[node name="ArchChoir2" parent="Choir" instance=ExtResource("34")]
+transform = Transform3D(-1.180815, -0, 1.382557, 0, 1.818182, 0, -1.382557, 0, -1.180815, 12.771386, 0, -51.81688)
+
+[node name="PierChoir3" parent="Choir" instance=ExtResource("33")]
+transform = Transform3D(-1.47094, -0, 1.0687, 0, 1.818182, 0, -1.0687, 0, -1.47094, 10.152653, 0, -54.883022)
+
+[node name="PierChoir4" parent="Choir" instance=ExtResource("33")]
+transform = Transform3D(-0, 0, -1.818182, -0, 1.818182, 0, 1.818182, 0, -0, -17.272726, 0, -40.909092)
+
+[node name="ArchChoir3" parent="Choir" instance=ExtResource("34")]
+transform = Transform3D(-0.424446, 0, -1.767945, -0, 1.818182, 0, 1.767945, 0, -0.424446, -16.33142, 0, -44.82992)
+
+[node name="PierChoir5" parent="Choir" instance=ExtResource("33")]
+transform = Transform3D(-0.825437, 0, -1.620012, -0, 1.818182, 0, 1.620012, 0, -0.825437, -15.390114, 0, -48.750744)
+
+[node name="ArchChoir4" parent="Choir" instance=ExtResource("34")]
+transform = Transform3D(-1.180815, 0, -1.382556, -0, 1.818182, 0, 1.382556, 0, -1.180815, -12.771384, 0, -51.816887)
+
+[node name="PierChoir6" parent="Choir" instance=ExtResource("33")]
+transform = Transform3D(-1.47094, 0, -1.0687, -0, 1.818182, 0, 1.0687, 0, -1.47094, -10.152654, 0, -54.883022)
+
+[node name="Heart" type="Node3D" parent="."]
+
+[node name="BellArch" parent="Heart" instance=ExtResource("35")]
+transform = Transform3D(1.818182, 0, -0, -0, 1.818182, 0, 0, 0, 1.818182, -0, -0.16, -40)
+
+[node name="CandleOrgan" parent="Heart" instance=ExtResource("36")]
+transform = Transform3D(1, 0, -0, -0, 1, 0, 0, 0, 1, -0, 0, -60)
+
+[node name="Bell" parent="Heart" instance=ExtResource("37")]
+transform = Transform3D(-1, -0, 0, 0, 1, 0, -0, 0, -1, -0, -0.16, -40)
+
+[node name="Chains" type="Node3D" parent="."]
+
+[node name="CandleWheel" parent="Chains" instance=ExtResource("38")]
+transform = Transform3D(1.818182, 0, -0, -0, 1.818182, 0, 0, 0, 1.818182, -0, 12.181818, -18.181818)
+
+[node name="HangingChain" type="MultiMeshInstance3D" parent="Chains"]
+transform = Transform3D(1, 0, -0, -0, 1, 0, 0, 0, 1, -0, 14.909091, -18.181818)
+script = ExtResource("39")
+LinkSize = 0.727273
+Slack = 0.05
+Link = ExtResource("40")
+Look = ExtResource("41")
+
+[node name="End" type="Marker3D" parent="Chains/HangingChain"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.636364, 8.545454, 0)
+
+[node name="HangingChain2" type="MultiMeshInstance3D" parent="Chains"]
+transform = Transform3D(1, 0, -0, -0, 1, 0, 0, 0, 1, -0, 14.909091, -18.181818)
+script = ExtResource("39")
+LinkSize = 0.727273
+Slack = 0.05
+Link = ExtResource("40")
+Look = ExtResource("41")
+
+[node name="End" type="Marker3D" parent="Chains/HangingChain2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.636364, 8.545454, 0)
+
+[node name="CandleWheel2" parent="Chains" instance=ExtResource("38")]
+transform = Transform3D(1.818182, 0, -0, -0, 1.818182, 0, 0, 0, 1.818182, -0, 12.181818, 25.454546)
+
+[node name="HangingChain3" type="MultiMeshInstance3D" parent="Chains"]
+transform = Transform3D(1, 0, -0, -0, 1, 0, 0, 0, 1, -0, 14.909091, 25.454546)
+script = ExtResource("39")
+LinkSize = 0.727273
+Slack = 0.05
+Link = ExtResource("40")
+Look = ExtResource("41")
+
+[node name="End" type="Marker3D" parent="Chains/HangingChain3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.636364, 8.545454, 0)
+
+[node name="HangingChain4" type="MultiMeshInstance3D" parent="Chains"]
+transform = Transform3D(1, 0, -0, -0, 1, 0, 0, 0, 1, -0, 14.909091, 25.454546)
+script = ExtResource("39")
+LinkSize = 0.727273
+Slack = 0.05
+Link = ExtResource("40")
+Look = ExtResource("41")
+
+[node name="End" type="Marker3D" parent="Chains/HangingChain4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.636364, 8.545454, 0)
+
+[node name="Climb" type="Node3D" parent="."]
+
+[node name="Rampart" parent="Climb" instance=ExtResource("42")]
+transform = Transform3D(-0, -0, 1, 0, 1, 0, -1, 0, -0, -57.1, 0, 3e-06)
+
+[node name="RampartHigh" parent="Climb" instance=ExtResource("43")]
+transform = Transform3D(-0, -0, 1, 0, 1, 0, -1, 0, -0, -58.01422, 0, 2.989465)
+
+[node name="Rampart2" parent="Climb" instance=ExtResource("42")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, -0, 0, 57.1, 0, 3e-06)
+
+[node name="RampartHigh2" parent="Climb" instance=ExtResource("43")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, -0, 0, 58.01422, 0, -2.989457)
+
+[node name="Rampart3" parent="Climb" instance=ExtResource("42")]
+transform = Transform3D(-0.406737, 0, -0.913545, -0, 1, 0, 0.913545, 0, -0.406737, 29.233456, 0, 13.015572)
+
+[node name="RampartHigh3" parent="Climb" instance=ExtResource("43")]
+transform = Transform3D(-0.406737, 0, -0.913545, -0, 1, 0, 0.913545, 0, -0.406737, 30.752102, 0, 11.940299)
+
+[node name="Around" type="Marker3D" parent="Climb" groups=["pillar"]]
+transform = Transform3D(1, 0, -0, -0, 1, 0, 0, 0, 1, 30.877836, 0, 13.747697)
+metadata/radius = 3.9
+
+[node name="Rampart4" parent="Climb" instance=ExtResource("42")]
+transform = Transform3D(-0.406737, -0, 0.913545, 0, 1, 0, -0.913545, 0, -0.406737, -29.233456, 0, 13.015572)
+
+[node name="RampartHigh4" parent="Climb" instance=ExtResource("43")]
+transform = Transform3D(-0.406737, -0, 0.913545, 0, 1, 0, -0.913545, 0, -0.406737, -29.450546, 0, 14.863645)
+
+[node name="Around2" type="Marker3D" parent="Climb" groups=["pillar"]]
+transform = Transform3D(1, 0, -0, -0, 1, 0, 0, 0, 1, -30.877836, 0, 13.747697)
+metadata/radius = 3.9
+
+[node name="Clutter" type="Node3D" parent="." groups=["detail"]]
+
+[node name="Urn" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(0.003333, -0, 1.007116, 0, 1.007121, 0, -1.007116, 0, 0.003333, -37.63291, -0.036364, 37.312214)
+
+[node name="Crate" parent="Clutter" instance=ExtResource("45")]
+transform = Transform3D(1.017392, -0, 0.336139, 0, 1.071483, 0, -0.336139, 0, 1.017392, -40.973946, -0.036364, 33.921333)
+
+[node name="Barrel" parent="Clutter" instance=ExtResource("46")]
+transform = Transform3D(0.305068, 0, -0.955876, -0, 1.003377, 0, 0.955876, 0, 0.305068, -43.361298, -0.036364, 35.115322)
+
+[node name="Barrel2" parent="Clutter" instance=ExtResource("46")]
+transform = Transform3D(-0.370428, 0, -0.931099, -0, 1.002079, 0, 0.931099, 0, -0.370428, -44.350636, -0.036364, -32.3464)
+
+[node name="Urn2" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(0.319023, 0, -1.060049, -0, 1.107014, 0, 1.060049, 0, 0.319023, -41.93209, -0.036364, -35.8722)
+
+[node name="Urn3" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(0.386031, -0, 0.850054, 0, 0.933601, 0, -0.850054, 0, 0.386031, 42.312237, -0.036364, -34.953987)
+
+[node name="Urn4" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(0.044648, 0, -0.952302, -0, 0.953348, 0, 0.952302, 0, 0.044648, 44.07471, -0.036364, -32.16026)
+
+[node name="Crate2" parent="Clutter" instance=ExtResource("45")]
+transform = Transform3D(1.084656, 0, -0.227095, -0, 1.108175, 0, 0.227095, 0, 1.084656, 41.9847, -0.036364, -34.601944)
+
+[node name="Urn5" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(0.997057, 0, -0.15908, -0, 1.009667, 0, 0.15908, 0, 0.997057, 40.602753, -0.036364, 35.54564)
+
+[node name="Urn6" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(0.882786, -0, 0.154319, 0, 0.896173, 0, -0.154319, 0, 0.882786, 40.311607, -0.036364, 35.85056)
+
+[node name="Barrel3" parent="Clutter" instance=ExtResource("46")]
+transform = Transform3D(1.07404, 0, -0.238746, -0, 1.100255, 0, 0.238746, 0, 1.07404, 39.200928, -0.036364, 35.30447)
+
+[node name="Crate3" parent="Clutter" instance=ExtResource("45")]
+transform = Transform3D(-0.979157, -0, 0.428098, 0, 1.068652, 0, -0.428098, 0, -0.979157, 5.460138, -0.02, -23.148579)
+
+[node name="Urn7" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(-0.935056, -0, 0.054656, 0, 0.936652, 0, -0.054656, 0, -0.935056, 4.233256, -0.02, -22.890196)
+
+[node name="Urn8" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(-0.382111, -0, 0.895436, 0, 0.973557, 0, -0.895436, 0, -0.382111, 3.806763, -0.02, -22.190302)
+
+[node name="Urn9" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(-0.812447, -0, 0.65373, 0, 1.0428, 0, -0.65373, 0, -0.812447, -19.629026, -0.02, 41.63313)
+
+[node name="Urn10" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(-0.084479, 0, -1.058644, -0, 1.062009, 0, 1.058644, 0, -0.084479, -19.845629, -0.02, 40.841606)
+
+[node name="Urn11" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(0.914932, 0, -0.331344, -0, 0.973082, 0, 0.331344, 0, 0.914932, -21.150747, -0.02, 40.743065)
+
+[node name="Crate4" parent="Clutter" instance=ExtResource("45")]
+transform = Transform3D(-0.688818, -0, 0.763788, 0, 1.028515, 0, -0.763788, 0, -0.688818, -21.314642, -0.02, 41.963547)
+
+[node name="Urn12" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(-0.847899, -0, 0.34836, 0, 0.916673, 0, -0.34836, 0, -0.847899, -15.890838, -0.02, -4.833066)
+
+[node name="Urn13" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(-1.098619, 0, -0.228249, -0, 1.122079, 0, 0.228249, 0, -1.098619, -15.162689, -0.02, -5.706049)
+
+[node name="Urn14" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(-0.037677, 0, -1.087046, -0, 1.087699, 0, 1.087046, 0, -0.037677, -15.255724, -0.02, -6.520062)
+
+[node name="Urn15" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(1.064949, 0, -0.408403, -0, 1.140575, 0, 0.408403, 0, 1.064949, -16.746593, -0.02, -6.901629)
+
+[node name="Crate5" parent="Clutter" instance=ExtResource("45")]
+transform = Transform3D(-0.516645, -0, 0.86364, 0, 1.006378, 0, -0.86364, 0, -0.516645, -16.91147, -0.02, -5.808653)
+
+[node name="Urn16" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(0.03854, 0, -1.005454, -0, 1.006193, 0, 1.005454, 0, 0.03854, 15.402633, -0.02, -20.884548)
+
+[node name="Barrel4" parent="Clutter" instance=ExtResource("46")]
+transform = Transform3D(0.476362, -0, 1.026503, 0, 1.131648, 0, -1.026503, 0, 0.476362, 14.962005, -0.02, -22.427425)
+
+[node name="Barrel5" parent="Clutter" instance=ExtResource("46")]
+transform = Transform3D(-0.97019, -0, 0.107537, 0, 0.976131, 0, -0.107537, 0, -0.97019, 14.281607, -0.02, -22.361286)
+
+[node name="Barrel6" parent="Clutter" instance=ExtResource("46")]
+transform = Transform3D(-0.405168, 0, -0.842741, -0, 0.935079, 0, 0.842741, 0, -0.405168, 13.339845, -0.02, -21.197895)
+
+[node name="Urn17" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(1.020782, 0, -0.026023, -0, 1.021114, 0, 0.026023, 0, 1.020782, 5.167589, -0.02, -16.72871)
+
+[node name="Barrel7" parent="Clutter" instance=ExtResource("46")]
+transform = Transform3D(-0.203704, 0, -0.944669, -0, 0.966383, 0, 0.944669, 0, -0.203704, 4.044495, -0.02, -16.914108)
+
+[node name="Crate6" parent="Clutter" instance=ExtResource("45")]
+transform = Transform3D(-0.185183, 0, -0.993494, -0, 1.010605, 0, 0.993494, 0, -0.185183, 4.174278, -0.02, -15.56285)
+
+[node name="Crate7" parent="Clutter" instance=ExtResource("45")]
+transform = Transform3D(0.201824, 0, -1.023314, -0, 1.043027, 0, 1.023314, 0, 0.201824, -10.732123, -0.02, -26.273262)
+
+[node name="Urn18" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(0.184918, 0, -1.117765, -0, 1.132958, 0, 1.117765, 0, 0.184918, -11.222246, -0.02, -28.096437)
+
+[node name="Urn19" parent="Clutter" instance=ExtResource("44")]
+transform = Transform3D(0.678547, 0, -0.789372, -0, 1.040929, 0, 0.789372, 0, 0.678547, -12.060815, -0.02, -27.906284)
+
+[node name="Barrel8" parent="Clutter" instance=ExtResource("46")]
+transform = Transform3D(-0.852826, 0, -0.737655, -0, 1.127585, 0, 0.737655, 0, -0.852826, -12.410014, -0.02, -26.694162)
+
+[node name="Barrel9" parent="Clutter" instance=ExtResource("46")]
+transform = Transform3D(1.124234, -0, 0.114516, 0, 1.130052, 0, -0.114516, 0, 1.124234, 12.412996, -0.02, 36.99918)
+
+[node name="Barrel10" parent="Clutter" instance=ExtResource("46")]
+transform = Transform3D(0.102717, -0, 0.926317, 0, 0.931994, 0, -0.926317, 0, 0.102717, 11.923548, -0.02, 36.162727)
+
+[node name="Crate8" parent="Clutter" instance=ExtResource("45")]
+transform = Transform3D(-0.957924, -0, 0.602509, 0, 1.131652, 0, -0.602509, 0, -0.957924, 10.972553, -0.02, 35.882057)
+
+[node name="Barrel11" parent="Clutter" instance=ExtResource("46")]
+transform = Transform3D(-0.789962, -0, 0.603315, 0, 0.993997, 0, -0.603315, 0, -0.789962, 10.344621, -0.02, 37.24364)
+
+[node name="Beyond" type="Node3D" parent="."]
+
+[node name="Rock45" parent="Beyond" instance=ExtResource("28")]
+transform = Transform3D(-1.662864, 0, 1.57837, 0, 2.292677, -0, -1.57837, 0, -1.662864, -49.016697, -0.636364, -47.932793)
+
+[node name="Rock32" parent="Beyond" instance=ExtResource("30")]
+transform = Transform3D(0.418691, 0, 1.19661, 0, 1.267745, -0, -1.19661, 0, 0.418691, 19.184002, -0.636364, -64.10051)
+
+[node name="Rock14" parent="Beyond" instance=ExtResource("29")]
+transform = Transform3D(0.089252, 0, -1.718016, 0, 1.720333, 0, 1.718016, -0, 0.089252, -35.778522, -0.636364, -59.33925)
+
+[node name="Rock33" parent="Beyond" instance=ExtResource("30")]
+transform = Transform3D(1.444606, 0, -0.831278, -0, 1.666706, 0, 0.831278, 0, 1.444606, 48.096863, -0.636364, -52.758205)
+
+[node name="Rock55" parent="Beyond" instance=ExtResource("26")]
+transform = Transform3D(0.258555, -0, 1.774397, 0, 1.793135, 0, -1.774397, 0, 0.258555, -42.995007, -0.636364, 58.49509)
+
+[node name="Rock15" parent="Beyond" instance=ExtResource("29")]
+transform = Transform3D(1.546034, 0, -0.171498, -0, 1.555516, 0, 0.171498, 0, 1.546034, 19.279957, -0.636364, -69.68397)
+
+[node name="Rock16" parent="Beyond" instance=ExtResource("29")]
+transform = Transform3D(1.868965, 0, -0.550636, 0, 1.948392, 0, 0.550636, -0, 1.868965, -20.499678, -0.636364, -67.7303)
+
+[node name="Rock6" parent="Beyond" instance=ExtResource("47")]
+transform = Transform3D(-0.148264, 0, 1.482491, 0, 1.489887, -0, -1.482491, 0, -0.148264, -53.675575, -0.636364, -43.456985)
+
+[node name="Rock56" parent="Beyond" instance=ExtResource("26")]
+transform = Transform3D(-2.594634, 0, -0.060105, 0, 2.59533, 0, 0.060105, -0, -2.594634, -49.9019, -0.636364, 46.927166)
+
+[node name="Rock24" parent="Beyond" instance=ExtResource("27")]
+transform = Transform3D(-0.69836, 0, 1.154918, 0, 1.349645, -0, -1.154918, 0, -0.69836, 40.18169, -0.636364, -57.55723)
+
+[node name="Rock34" parent="Beyond" instance=ExtResource("30")]
+transform = Transform3D(-0.047729, 0, -1.311354, 0, 1.312222, 0, 1.311354, -0, -0.047729, 57.175602, -0.636364, -43.28874)
+
+[node name="Rock17" parent="Beyond" instance=ExtResource("29")]
+transform = Transform3D(-2.16036, 0, -0.465768, 0, 2.209999, 0, 0.465768, -0, -2.16036, -56.96831, -0.636364, -38.946)
+
+[node name="Rock57" parent="Beyond" instance=ExtResource("26")]
+transform = Transform3D(-1.101309, 0, -2.121879, 0, 2.390659, 0, 2.121879, -0, -1.101309, 48.99616, -0.636364, -49.53361)
+
+[node name="TreeB" parent="Beyond" instance=ExtResource("48")]
+transform = Transform3D(-0.763194, 0, -1.294744, 0, 1.50294, 0, 1.294744, -0, -0.763194, 40.00129, -0.181818, -59.928097)
+
+[node name="TreeA" parent="Beyond" instance=ExtResource("49")]
+transform = Transform3D(-1.018413, 0, -0.840932, 0, 1.320731, 0, 0.840932, -0, -1.018413, 19.57909, -0.181818, -69.97706)
+
+[node name="TreeC" parent="Beyond" instance=ExtResource("50")]
+transform = Transform3D(-0.591382, 0, 1.598016, 0, 1.703933, -0, -1.598016, 0, -0.591382, 34.400013, -0.181818, -66.09928)
+
+[node name="TreeA2" parent="Beyond" instance=ExtResource("49")]
+transform = Transform3D(-1.130934, 0, 0.658808, 0, 1.308831, -0, -0.658808, 0, -1.130934, -60.96005, -0.181818, -30.906443)
+
+[node name="TreeB2" parent="Beyond" instance=ExtResource("48")]
+transform = Transform3D(0.769328, 0, 1.273639, 0, 1.487959, -0, -1.273639, 0, 0.769328, 53.420696, -0.181818, 40.593697)
+
+[node name="TreeA3" parent="Beyond" instance=ExtResource("49")]
+transform = Transform3D(-0.703077, -0, 1.009562, 0, 1.230257, 0, -1.009562, 0, -0.703077, -45.032093, -0.181818, 48.961792)
+
+[node name="TreeB3" parent="Beyond" instance=ExtResource("48")]
+transform = Transform3D(0.162101, 0, -1.690947, -0, 1.698699, 0, 1.690947, 0, 0.162101, 40.809444, -0.181818, 52.826736)
+
+[node name="TreeC2" parent="Beyond" instance=ExtResource("50")]
+transform = Transform3D(-1.210652, 0, -0.114012, 0, 1.216009, 0, 0.114012, -0, -1.210652, 64.95244, -0.181818, -24.257181)

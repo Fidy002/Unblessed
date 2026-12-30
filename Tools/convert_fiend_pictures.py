@@ -117,3 +117,6 @@ settings('Art/Growths/Textures/Arm_Shade.png')
 clean = open(here + '/Art/Koloss/Materials/Body.tres').read()
 for n in ('Zones.png', 'Normal.jpg', 'Shade.png', 'Glow.jpg'): clean = clean.replace('Koloss/Textures/Body_' + n, 'Growths/Textures/Arm_' + n)
 write('Art/Growths/Materials/ArmClean.tres', clean)
+
+# A Koloss under a coat wears the skin it was painted with, not the clean one.
+look('Koloss/Koloss_Body', 'Koloss', 'Painted', 5.)
