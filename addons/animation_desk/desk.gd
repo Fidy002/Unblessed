@@ -31,6 +31,8 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if bare == null:
+		return # this file was replaced while an older one was running
 	EditorInterface.get_selection().selection_changed.disconnect(_hold_joints)
 	_strip(false)
 	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, bare)
