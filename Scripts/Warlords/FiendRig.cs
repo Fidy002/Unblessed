@@ -10,6 +10,9 @@ namespace Unblessed;
 /// Clip times are set by hand, so a blow lands exactly in the window its AttackDef says.
 public sealed partial class FiendRig : Node3D, IHitStop
 {
+    /// All it plays. A file of that name in Animations/<kind> is played instead of the one from the library.
+    public static readonly string[] Clips = { "Sword_Idle", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Heavy_Combo" };
+
     static Strike StrikeOf(in AttackDef def) => def.Swing switch
     {
         Swing.Side => new Strike("Sword_Regular_A", 0f, 0.15f, 0.2f, 0.31f, 0.43f),
@@ -115,7 +118,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
         foreL = figure[Unblessed.Bone.LeftLowerArm]; foreR = figure[Unblessed.Bone.RightLowerArm];
         handL = figure[Unblessed.Bone.LeftHand]; handR = figure[Unblessed.Bone.RightHand];
         spine = new[] { figure[Unblessed.Bone.Spine], figure[Unblessed.Bone.Chest], figure[Unblessed.Bone.UpperChest] }.Where(j => j != null).ToArray();
-        mixer = new Mixer(g.Kind.ToString(), figure, "Sword_Idle", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Heavy_Combo");
+        mixer = new Mixer(g.Kind.ToString(), figure, Clips);
         figure.Stand(where, Mathx.Yaw(facing), size);
 
         Lead = new ArmLead(this, spine[^1]);

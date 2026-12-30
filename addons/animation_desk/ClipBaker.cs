@@ -1,0 +1,286 @@
+#if TOOLS
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace Unblessed;
+
+/// Writes the movements of a body as files that can be changed by hand in the editor, and the scene to do that in.
+/// What is there already is never written again: from then on the file belongs to whoever works on it.
+///   godot --headless --path . res://addons/animation_desk/Bake.tscn -- Hero
+///   godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Sword_Regular_A
+public sealed partial class ClipBaker : Node3D
+{
+    const float MostOff = 0.015f, MostTurned = 4f; // metres and degrees a movement may change by losing keys
+
+    public override void _Ready()
+    {
+        string[] args = OS.GetCmdlineUserArgs();
+        try { Bake(args[0], args.Skip(1).ToArray()); }
+        catch (Exception e) { GD.PrintErr(e); }
+        GetTree().Quit();
+    }
+
+    void Bake(string kind, string[] wanted)
+    {
+        bool hero = kind == "Hero";
+        var scene = GD.Load<PackedScene>($"res://Art/{kind}/Models/{kind}.glb");
+        Node model = scene.Instantiate();
+        AddChild(model);
+        var skeleton = (Skeleton3D)model.FindChildren("*", "Skeleton3D", true, false)[0];
+        string path = "Model/" + model.GetPathTo(skeleton);
+        var body = new Figure(skeleton);
+        string[] names = wanted.Length > 0 ? wanted : hero ? HeroRig.Clips(GD.Load<PlayerClass>("res://Data/Classes/Wanderer.tres")) : FiendRig.Clips;
+
+        DirAccess.MakeDirRecursiveAbsolute($"res://Animations/{kind}");
+        var known = new Dictionary<string, Clip>();
+        string[] sources = hero ? names.Concat(paces.Select(p => p.From)).ToArray() : names;
+        string[] missing = names.Where(n => !FileAccess.FileExists(ClipLibrary.FileOf(kind, n))).ToArray();
+        if (missing.Length > 0) ClipLibrary.FitAll(body, sources, known);
+        foreach (string name in names)
+        {
+            if (!missing.Contains(name)) { GD.Print("kept   ", name); continue; }
+            Animation made;
+            if (hero && paces.FirstOrDefault(p => p.Name == name) is { } pace)
+            {
+                Clip cycle = Shorten(known[pace.From], body, pace.Reach, pace.Bounce);
+                made = Halves(cycle, body, path, pace);
+                Tell(name, made, cycle, body, known[pace.From]);
+            }
+            else
+            {
+                made = Thin(known[name], body, path, name.EndsWith("_Loop") || name == "Sword_Idle");
+                Tell(name, made, known[name], body, null);
+            }
+            made.ResourceName = name;
+            Error error = ResourceSaver.Save(made, ClipLibrary.FileOf(kind, name));
+            if (error != Error.Ok) throw new InvalidOperationException(name + ": " + error);
+        }
+        Stage(kind, scene, body, path);
+    }
+
+    // ---------- the three paces ----------
+
+    /// From: the clip it is made of. Reach: how much of its step is left. Bounce: how much of its rise and fall.
+    sealed record Pace(string Name, string From, float Reach, float Bounce, float Seconds, int Keys);
+
+    static readonly Pace[] paces =
+    {
+        new("Walk", "Walk_Loop", 1f, 1f, 0.96f, 12),
+        new("Run", "Jog_Fwd_Loop", 0.6f, 0.7f, 0.72f, 14),
+        new("Sprint", "Sprint_Loop", 0.78f, 0.85f, 0.6f, 10)
+    };
+
+    /// The same movement with shorter steps: the feet keep their height and their turn, and the legs follow them.
+    static Clip Shorten(Clip clip, Figure body, float reach, float bounce)
+    {
+        if (reach == 1f && bounce == 1f) return clip;
+        var made = new Clip(clip.Name, clip.Length, clip.Bones);
+        Joint hips = body[Bone.Hips];
+        float middle = clip.Hips.Take(clip.Pictures - 1).Select(h => At(hips, h).Y).Average();
+        Vector3 At(Joint j, Vector3 local) => j.Parent.TransformPoint(local);
+        for (int p = 0; p < clip.Pictures; p++)
+        {
+            Pose(clip, body, p);
+            var legs = new[] { (Bone.LeftUpperLeg, Bone.LeftLowerLeg, Bone.LeftFoot), (Bone.RightUpperLeg, Bone.RightLowerLeg, Bone.RightFoot) };
+            Vector3 centre = hips.Position;
+            var goals = legs.Select(l => body[l.Item3].Position).Select(f => new Vector3(f.X, f.Y, centre.Z + (f.Z - centre.Z) * reach)).ToArray();
+            hips.Position = centre with { Y = middle + (centre.Y - middle) * bounce };
+            for (int l = 0; l < 2; l++)
+            {
+                Joint thigh = body[legs[l].Item1], calf = body[legs[l].Item2], foot = body[legs[l].Item3];
+                Quaternion sole = foot.Rotation;
+                Vector3 knee = Mathx.OnPlane(calf.Position - thigh.Position, foot.Position - thigh.Position);
+                if (knee.LengthSquared() < 1e-5f) knee = Mathx.Ahead;
+                TwoBone.Bend(thigh, calf, foot, goals[l], knee, 1f);
+                foot.Rotation = sole;
+            }
+            for (int i = 0; i < body.Joints.Length; i++) made.Turns[p * made.Bones + i] = body.Joints[i].LocalRotation;
+            made.Hips[p] = hips.LocalPosition;
+        }
+        return made;
+    }
+
+    /// The left step has its keys where the right one has them, and each is put where it helps most.
+    static Animation Halves(Clip clip, Figure body, string path, Pace pace)
+    {
+        int last = clip.Pictures - 1, half = last / 2;
+        var at = new SortedSet<int> { 0 };
+        Animation Made(IEnumerable<int> keys) => Write(clip, body, path, keys.Concat(keys.Select(k => k + half)).Select(p => (float)p / last).ToArray(), true, pace.Seconds);
+        while (at.Count * 2 < pace.Keys)
+        {
+            int best = Enumerable.Range(1, half - 1).Where(p => !at.Contains(p)).MinBy(p => Off(Made(at.Append(p).Order()), clip, body, false).Sum(o => o * o));
+            at.Add(best);
+        }
+        Animation made = Made(at);
+        made.Step = pace.Seconds / last;
+        return made;
+    }
+
+    static void Pose(Clip clip, Figure body, int picture)
+    {
+        body.Spread();
+        for (int i = 0; i < body.Joints.Length; i++) body.Joints[i].LocalRotation = clip.Turns[picture * clip.Bones + i];
+        body[Bone.Hips].LocalPosition = clip.Hips[picture];
+    }
+
+    // ---------- keys ----------
+
+    /// As few keys as it takes to look the same, and all bones have theirs at the same moments: whole poses, not a thicket.
+    static Animation Thin(Clip clip, Figure body, string path, bool loops)
+    {
+        int last = clip.Pictures - 1;
+        var at = new SortedSet<int> { 0 };
+        if (loops) { at.Add(last / 3); at.Add(last * 2 / 3); } else at.Add(last);
+        while (true)
+        {
+            Animation made = Write(clip, body, path, at.Select(p => (float)p / last).ToArray(), loops, clip.Length);
+            float[] off = Off(made, clip, body);
+            int worst = -1;
+            for (int p = 0; p <= last; p++) if (off[p] > 1f && !at.Contains(p) && !(loops && p == last) && (worst < 0 || off[p] > off[worst])) worst = p;
+            if (worst < 0) return made;
+            at.Add(worst);
+        }
+    }
+
+    /// For every picture how far the keys miss the movement. 1: as far as they may.
+    static float[] Off(Animation made, Clip clip, Figure body, bool toes = true)
+    {
+        Clip read = ClipLibrary.Read(clip.Name, made, body, clip.Pictures);
+        var off = new float[clip.Pictures];
+        var places = new Vector3[body.Joints.Length];
+        for (int p = 0; p < clip.Pictures; p++)
+        {
+            Pose(clip, body, p);
+            for (int i = 0; i < places.Length; i++) places[i] = body.Joints[i].Position;
+            Pose(read, body, p);
+            for (int i = 0; i < places.Length; i++)
+                if (toes || !body.Joints[i].Name.StartsWith("ball")) off[p] = Mathf.Max(off[p], Mathf.Max(places[i].DistanceTo(body.Joints[i].Position) / MostOff, Mathf.RadToDeg(clip.Turns[p * clip.Bones + i].AngleTo(read.Turns[p * clip.Bones + i])) / MostTurned));
+        }
+        return off;
+    }
+
+    /// at: the moments of the keys, 0 to 1. A loop needs none at its end: it runs on into the first one.
+    static Animation Write(Clip clip, Figure body, string path, float[] at, bool loops, float seconds)
+    {
+        var made = new Animation { Length = seconds, Step = 1f / Clip.Rate, LoopMode = loops ? Animation.LoopModeEnum.Linear : Animation.LoopModeEnum.None };
+        int Track(Animation.TrackType type, Joint joint)
+        {
+            int t = made.AddTrack(type);
+            made.TrackSetPath(t, $"{path}:{joint.Name}");
+            made.TrackSetInterpolationType(t, Animation.InterpolationType.Cubic);
+            made.TrackSetInterpolationLoopWrap(t, loops);
+            return t;
+        }
+        Joint hips = body[Bone.Hips];
+        int place = Track(Animation.TrackType.Position3D, hips);
+        foreach (float moment in at)
+        {
+            (int a, int b, float t) = clip.At(moment * clip.Length);
+            made.PositionTrackInsertKey(place, moment * seconds, clip.Hips[a].Lerp(clip.Hips[b], t));
+        }
+        for (int i = 0; i < body.Joints.Length; i++)
+        {
+            Quaternion rest = body.Skeleton.GetBoneRest(i).Basis.GetRotationQuaternion(), first = clip.Turns[i];
+            float most = 0f;
+            for (int p = 0; p < clip.Pictures; p++) most = Mathf.Max(most, first.AngleTo(clip.Turns[p * clip.Bones + i]));
+            bool still = most < 0.004f;
+            if (still && first.AngleTo(rest) < 0.004f) continue;
+            int track = Track(Animation.TrackType.Rotation3D, body.Joints[i]);
+            Quaternion before = first;
+            foreach (float moment in still ? at.Take(1) : at)
+            {
+                (int a, int b, float t) = clip.At(moment * clip.Length);
+                Quaternion turn = clip.Turns[a * clip.Bones + i].Slerp(clip.Turns[b * clip.Bones + i], t).Normalized();
+                if (turn.Dot(before) < 0f) turn = -turn;
+                made.RotationTrackInsertKey(track, moment * seconds, before = turn);
+            }
+        }
+        return made;
+    }
+
+    static void Tell(string name, Animation made, Clip clip, Figure body, Clip source)
+    {
+        float[] off = Off(made, clip, body);
+        int keys = Enumerable.Range(0, made.GetTrackCount()).Max(made.TrackGetKeyCount);
+        string stride = source == null ? "" : $", stride {ClipLibrary.StrideOf(source, body):0.00} -> {ClipLibrary.StrideOf(clip, body):0.00} -> {ClipLibrary.StrideOf(ClipLibrary.Read(name, made, body), body):0.00} m";
+        GD.Print($"wrote  {name}: {clip.Pictures} pictures, {keys} keys, {made.GetTrackCount()} tracks, off by at most {off.Max():0.0} of what is allowed{stride}");
+    }
+
+    // ---------- the scene to work in ----------
+
+    void Stage(string kind, PackedScene scene, Figure body, string path)
+    {
+        string file = $"res://Scenes/Animation/{kind}.tscn";
+        DirAccess.MakeDirRecursiveAbsolute("res://Scenes/Animation");
+        Node root;
+        if (FileAccess.FileExists(file)) root = GD.Load<PackedScene>(file).Instantiate(PackedScene.GenEditState.Main);
+        else
+        {
+            root = new Node3D { Name = kind };
+            Node model = scene.Instantiate(PackedScene.GenEditState.Instance);
+            model.Name = "Model";
+            root.AddChild(model);
+            model.Owner = root;
+            root.SetEditableInstance(model, true);
+            var parts = model.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToArray();
+            if (kind == "Hero")
+            {
+                new Wardrobe(parts).Wear(default);
+                var skeleton = root.GetNode<Skeleton3D>(path);
+                foreach (WeaponType type in WeaponType.All)
+                {
+                    var held = new HeldWeapon(type, body, this);
+                    Hang(root, skeleton, type.Model, held.Grip, type.ResourcePath.GetFile().GetBaseName(), type == WeaponType.All[0]);
+                    if (type.OffHand != null) Hang(root, skeleton, type.OffHand, held.Guard, "Shield", true);
+                    held.Free();
+                }
+            }
+            var player = new AnimationPlayer { Name = "Animations", RootNode = "..", ResetOnSave = true };
+            root.AddChild(player);
+            player.Owner = root;
+            player.AddAnimationLibrary("", new AnimationLibrary());
+        }
+        AnimationLibrary all = root.GetNode<AnimationPlayer>("Animations").GetAnimationLibrary("");
+        if (!all.HasAnimation("RESET")) all.AddAnimation("RESET", Rest(body, path));
+        foreach (string name in DirAccess.GetFilesAt($"res://Animations/{kind}").Where(f => f.EndsWith(".tres")).Select(f => f.GetBaseName()))
+            if (!all.HasAnimation(name)) all.AddAnimation(name, GD.Load<Animation>(ClipLibrary.FileOf(kind, name)));
+        var packed = new PackedScene();
+        packed.Pack(root);
+        GD.Print("scene  ", ResourceSaver.Save(packed, file));
+        root.Free();
+    }
+
+    static void Hang(Node root, Skeleton3D skeleton, PackedScene what, Joint at, string name, bool seen)
+    {
+        var bone = new BoneAttachment3D { Name = name, BoneName = at.Parent.Name, Visible = seen };
+        skeleton.AddChild(bone);
+        bone.Owner = root;
+        Node3D thing = what.Instantiate<Node3D>(PackedScene.GenEditState.Instance);
+        thing.Name = "Held";
+        thing.Transform = new Transform3D(new Basis(at.LocalRotation), at.LocalPosition);
+        bone.AddChild(thing);
+        thing.Owner = root;
+    }
+
+    /// Arms out, as the body was made. The editor puts it back like this before it saves, so no pose ends up in the scene.
+    static Animation Rest(Figure body, string path)
+    {
+        var made = new Animation { Length = 0.001f };
+        void Key(Animation.TrackType type, int bone, Action<int> add)
+        {
+            int t = made.AddTrack(type);
+            made.TrackSetPath(t, $"{path}:{body.Joints[bone].Name}");
+            add(t);
+        }
+        for (int i = 0; i < body.Joints.Length; i++)
+        {
+            Transform3D rest = body.Skeleton.GetBoneRest(i);
+            Key(Animation.TrackType.Position3D, i, t => made.PositionTrackInsertKey(t, 0, rest.Origin));
+            Key(Animation.TrackType.Rotation3D, i, t => made.RotationTrackInsertKey(t, 0, rest.Basis.GetRotationQuaternion()));
+        }
+        return made;
+    }
+}
+#endif

@@ -14,10 +14,10 @@ public sealed class Clip
     public readonly Quaternion[] Turns; // picture by picture, bone by bone, as the bone above sees it
     public readonly Vector3[] Hips;
 
-    public Clip(string name, float length, int bones)
+    public Clip(string name, float length, int bones, int pictures = 0)
     {
         Name = name; Length = length; Bones = bones;
-        Pictures = Mathf.Max(2, Mathf.CeilToInt(length * Rate) + 1);
+        Pictures = pictures > 0 ? pictures : Mathf.Max(2, Mathf.CeilToInt(length * Rate) + 1);
         Turns = new Quaternion[Pictures * bones];
         Hips = new Vector3[Pictures];
     }
@@ -45,13 +45,29 @@ public static class ClipLibrary
         ("thigh_l", "calf_l"), ("calf_l", "foot_l"), ("thigh_r", "calf_r"), ("calf_r", "foot_r")
     };
 
+    /// Movements made or reworked by hand lie here, one file each: <kind>/<clip>.tres. Where there is one, it is what is played.
+    public static string FileOf(string kind, string clip) => $"res://Animations/{kind}/{clip}.tres";
+
     /// kind: a name for this sort of body. clips: all it will ever play.
     public static Dictionary<string, Clip> For(string kind, Figure body, IReadOnlyList<string> clips)
     {
         if (fitted.TryGetValue(kind, out var known)) return known;
         known = new Dictionary<string, Clip>();
+        foreach (string name in clips)
+            if (!known.ContainsKey(name) && ResourceLoader.Exists(FileOf(kind, name))) known[name] = Read(name, GD.Load<Animation>(FileOf(kind, name)), body);
+        FitAll(body, clips, known);
+        foreach (string name in clips) if (!known.ContainsKey(name)) throw new ArgumentException("There is no clip " + name);
+        return fitted[kind] = known;
+    }
+
+    /// Those of the library that are not known yet.
+    public static void FitAll(Figure body, IReadOnlyList<string> clips, Dictionary<string, Clip> known)
+    {
         foreach (string source in sources)
         {
+            bool all = true;
+            foreach (string name in clips) all &= known.ContainsKey(name);
+            if (all) return;
             Node scene = GD.Load<PackedScene>(source).Instantiate();
             var player = (AnimationPlayer)scene.FindChildren("*", "AnimationPlayer", true, false)[0];
             var skeleton = (Skeleton3D)scene.FindChildren("*", "Skeleton3D", true, false)[0];
@@ -59,8 +75,68 @@ public static class ClipLibrary
                 if (!known.ContainsKey(name) && Find(player, name) is Animation movement) known[name] = Fit(name, movement, skeleton, body);
             scene.Free();
         }
-        foreach (string name in clips) if (!known.ContainsKey(name)) throw new ArgumentException("There is no clip " + name);
-        return fitted[kind] = known;
+    }
+
+    /// One that was made on this very body: nothing has to be fitted. Bones it does not move stay as they were made.
+    public static Clip Read(string name, Animation movement, Figure body, int pictures = 0)
+    {
+        int own = body.Joints.Length, hips = body.IndexOf(Bone.Hips), place = -1;
+        var turning = new int[own];
+        Array.Fill(turning, -1);
+        for (int t = 0; t < movement.GetTrackCount(); t++)
+        {
+            string bone = movement.TrackGetPath(t).GetConcatenatedSubNames();
+            int i = Array.FindIndex(body.Joints, j => j.Name == bone);
+            if (i < 0 || !movement.TrackIsEnabled(t) || movement.TrackGetKeyCount(t) == 0) continue;
+            if (movement.TrackGetType(t) == Animation.TrackType.Rotation3D) turning[i] = t;
+            else if (movement.TrackGetType(t) == Animation.TrackType.Position3D && i == hips) place = t;
+        }
+        var clip = new Clip(name, (float)movement.Length, own, pictures > 0 ? pictures : Mathf.CeilToInt(movement.Length * Clip.Rate * 2f) + 1);
+        for (int p = 0; p < clip.Pictures; p++)
+        {
+            double time = movement.Length * p / (clip.Pictures - 1);
+            for (int i = 0; i < own; i++)
+                clip.Turns[p * own + i] = (turning[i] >= 0 ? movement.RotationTrackInterpolate(turning[i], time) : body.Skeleton.GetBoneRest(i).Basis.GetRotationQuaternion()).Normalized();
+            clip.Hips[p] = place >= 0 ? movement.PositionTrackInterpolate(place, time) : body.Skeleton.GetBoneRest(hips).Origin;
+        }
+        return clip;
+    }
+
+    /// Metres one full cycle of steps covers: as fast as the foot on the ground goes back, the body goes ahead.
+    /// Taken from the movement itself, so the feet do not slide however it is changed.
+    public static float StrideOf(Clip clip, Figure body)
+    {
+        int[] soles = { body.IndexOf(Bone.LeftFoot), body.IndexOf(Bone.LeftToes), body.IndexOf(Bone.RightFoot), body.IndexOf(Bone.RightToes) };
+        int hips = body.IndexOf(Bone.Hips);
+        Vector3 At(int bone, int picture)
+        {
+            Vector3 at = Vector3.Zero;
+            for (int i = bone; i >= 0; i = body.Joints[i].Parent.Index)
+                at = clip.Turns[picture * clip.Bones + i] * at + (i == hips ? clip.Hips[picture] : body.Skeleton.GetBoneRest(i).Origin);
+            return at;
+        }
+        var height = new float[soles.Length, clip.Pictures];
+        var ahead = new float[soles.Length, clip.Pictures];
+        for (int s = 0; s < soles.Length; s++)
+            for (int p = 0; p < clip.Pictures; p++)
+            {
+                Vector3 at = At(soles[s], p);
+                (height[s, p], ahead[s, p]) = (at.Y - body.Rest[soles[s]].Origin.Y, at.Z);
+            }
+        float[] lowest = new float[soles.Length];
+        for (int s = 0; s < soles.Length; s++)
+        {
+            lowest[s] = float.MaxValue;
+            for (int p = 0; p < clip.Pictures; p++) lowest[s] = Mathf.Min(lowest[s], height[s, p]);
+        }
+        const float Down = 0.03f; // metres above the lowest it gets
+        var paces = new List<float>();
+        for (int p = 0; p < clip.Pictures - 1; p++)
+            for (int s = 0; s < soles.Length; s++)
+                if (height[s, p] < lowest[s] + Down && height[s, p + 1] < lowest[s] + Down && ahead[s, p] > ahead[s, p + 1]) paces.Add(ahead[s, p] - ahead[s, p + 1]);
+        if (paces.Count == 0) return 0f;
+        paces.Sort(); // a toe that just comes down or leaves is slower, one that slips is faster
+        return paces[(int)(paces.Count * 0.65f)] * (clip.Pictures - 1);
     }
 
     static Animation Find(AnimationPlayer player, string name)
@@ -146,7 +222,7 @@ public sealed class Mixer
     readonly Figure body;
     readonly Dictionary<string, int> index = new();
     readonly Clip[] clips;
-    readonly float[] times, wanted, weights;
+    readonly float[] times, wanted, weights, strides;
     readonly Vector4[] sum;
     readonly int hips;
 
@@ -159,11 +235,19 @@ public sealed class Mixer
         times = new float[clips.Length];
         wanted = new float[clips.Length];
         weights = new float[clips.Length];
+        strides = new float[clips.Length];
         sum = new Vector4[body.Joints.Length];
         hips = body.IndexOf(Bone.Hips);
     }
 
     public float Length(string clip) => clips[index[clip]].Length;
+    /// Metres one cycle of it covers.
+    public float Stride(string clip)
+    {
+        int i = index[clip];
+        if (strides[i] == 0f) strides[i] = Mathf.Max(ClipLibrary.StrideOf(clips[i], body), 1f);
+        return strides[i];
+    }
     public void Clear() => Array.Clear(wanted);
     public void Show(string clip, float time, float weight)
     {

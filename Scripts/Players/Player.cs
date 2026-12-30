@@ -687,7 +687,8 @@ public sealed partial class Player : CharacterBody3D
         }
         Turn(AimDirection(wish), Sighting ? 720f : 1200f, dt);
         // A slight tilt walks, a full one runs.
-        return wish * ((guarding ? Class.Guard : Sighting ? Type.Shot.Walk : tilt < WalkTilt ? Class.Run * 0.8f : Class.Run) * haste);
+        if (!guarding && !Sighting && tilt > 0.01f && tilt < WalkTilt) return wish / tilt * (Class.Walk * Mathx.Lerp(0.6f, 1f, tilt / WalkTilt * 1.4f) * haste);
+        return wish * ((guarding ? Class.Guard : Sighting ? Type.Shot.Walk : Class.Run) * haste);
     }
 
     float Cost(PlayerAction a) => a switch
