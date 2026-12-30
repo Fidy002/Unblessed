@@ -3,10 +3,6 @@ using Godot;
 
 namespace Unblessed;
 
-/// What the land around an arena is like. Terraces: great tables in steps, with graves on them. Needles: slender towers, from one to
-/// the next through the air. Sinks: a dead forest with holes in the ground.
-public enum Wild { Terraces, Needles, Sinks }
-
 /// Where the cliffs and jump pads of a WorldPlan are. Drawn from the same number, so that every machine has the same.
 /// Paths, camps and arenas stay clear of them: whoever does not climb still gets everywhere.
 public sealed class Wilderness
@@ -28,39 +24,22 @@ public sealed class Wilderness
 
     readonly WorldPlan plan;
     readonly List<Cliff> feet = new(); // those that stand on the ground themselves
-    readonly Wild[] around;            // by arena
     Rng rng;
 
     public Wilderness(WorldPlan plan)
     {
         this.plan = plan;
         rng = new Rng(plan.Seed ^ 0x3c6ef35f);
-        around = new Wild[plan.Arenas.Length];
-        int first = rng.Range(0, 3);
-        for (int i = 0; i < around.Length; i++) around[i] = (Wild)((first + i) % 3);
-        if (around.Length % 3 == 1) around[^1] = (Wild)((first + 1) % 3); // the last one lies beside the first again
-
         // The largest first, while there is room.
-        Terraces(8, Wild.Terraces);
-        Pits(9, Wild.Sinks);
-        Needles(28, Wild.Needles);
-        Terraces(2, Wild.Needles);
-        Needles(6, Wild.Sinks);
-        Pits(2, Wild.Terraces);
-        Outcrops(30);
+        for (int i = 0; i < plan.Arenas.Length; i++) Terraces(Land(i).Terraces, i);
+        for (int i = 0; i < plan.Arenas.Length; i++) Pits(Land(i).Pits, i);
+        for (int i = 0; i < plan.Arenas.Length; i++) Needles(Land(i).Needles, i);
+        for (int i = 0; i < plan.Arenas.Length; i++) Outcrops(Land(i).Outcrops, i);
     }
+
+    Biomes.Land Land(int region) => Biomes.Of(plan.Biomes[region]);
 
     // ---------- questions ----------
-
-    /// Which kind of land this is. The borders are not straight.
-    public Wild At(Vector2 at)
-    {
-        Vector2 bent = at + new Vector2(Perlin.Noise(at.X / 40f + 60f, at.Y / 40f + 90f) - 0.5f, Perlin.Noise(at.X / 40f + 160f, at.Y / 40f + 20f) - 0.5f) * 50f;
-        int nearest = 0;
-        for (int i = 1; i < plan.Arenas.Length; i++)
-            if ((plan.Arenas[i].Flat - bent).LengthSquared() < (plan.Arenas[nearest].Flat - bent).LengthSquared()) nearest = i;
-        return around[nearest];
-    }
 
     /// The ground as it is with all cliffs and pads, where it would be this high without them.
     public float Shape(Vector2 at, float height)
@@ -93,12 +72,12 @@ public sealed class Wilderness
     // ---------- cliffs ----------
 
     static Vector2 Way(float degrees) => new(-Mathf.Sin(degrees * Mathx.Rad), Mathf.Cos(degrees * Mathx.Rad));
-    Vector2 Anywhere() => Way(rng.Range(0f, 360f)) * (Mathf.Sqrt(rng.Range(0.015f, 1f)) * WorldPlan.Edge);
+    Vector2 Anywhere(int region) => plan.Arenas[region].Flat + Way(rng.Range(0f, 360f)) * (region == WorldPlan.Last ? rng.Range(WorldPlan.LastFoot, 230f) : rng.Range(Arena.Radius + 24f, 230f));
     float Ground(Vector2 at) => Shape(at, plan.Bare(at)); // with everything drawn so far
 
     bool Room(Vector2 at, float reach, float between)
     {
-        if (at.Length() + reach > WorldPlan.Edge - 8f || at.Length() < reach + 30f) return false;
+        if (at.Length() + reach > WorldPlan.Edge - 8f ) return false;
         if (plan.ToArena(at) < Arena.Radius + 20f + reach || plan.ToCamp(at) < 22f + reach) return false;
         foreach (Cliff other in feet) if ((other.Middle - at).Length() < other.Reach + reach + between) return false;
         // The paths wind: what counts is how close they come to the edge.
@@ -117,14 +96,14 @@ public sealed class Wilderness
     }
 
     /// Two or three steps, each of them no higher than one breath carries him.
-    void Terraces(int count, Wild where)
+    void Terraces(int count, int where)
     {
-        for (int tries = 0; tries < 1800 && count > 0; tries++)
+        for (int tries = 0; tries < 400 && count > 0; tries++)
         {
-            Vector2 at = Anywhere();
+            Vector2 at = Anywhere(where);
             // The longer it takes, the smaller it may be.
-            float radius = rng.Range(22f, Mathx.Lerp(31f, 23f, tries / 1400f));
-            if (At(at) != where || !Room(at, radius * 1.22f, 12f)) continue;
+            float radius = rng.Range(22f, Mathx.Lerp(31f, 23f, tries / 300f));
+            if (plan.Region(at) != where || !Room(at, radius * 1.22f, 12f)) continue;
             count--;
             Cliff table = Raise(at, radius, rng.Range(9.5f, 12f));
             Lift(table, null);
@@ -136,13 +115,13 @@ public sealed class Wilderness
         }
     }
 
-    void Pits(int count, Wild where)
+    void Pits(int count, int where)
     {
-        for (int tries = 0; tries < 1400 && count > 0; tries++)
+        for (int tries = 0; tries < 400 && count > 0; tries++)
         {
-            Vector2 at = Anywhere();
-            float radius = rng.Range(13f, Mathx.Lerp(20f, 14f, tries / 1000f));
-            if (At(at) != where || !Room(at, radius * 1.22f + Cliff.Cap, 14f)) continue;
+            Vector2 at = Anywhere(where);
+            float radius = rng.Range(13f, Mathx.Lerp(20f, 14f, tries / 300f));
+            if (plan.Region(at) != where || !Room(at, radius * 1.22f + Cliff.Cap, 14f)) continue;
             count--;
             Cliff pit = Raise(at, radius, -rng.Range(8f, 11f), true);
             Escape(pit);
@@ -150,16 +129,16 @@ public sealed class Wilderness
         }
     }
 
-    void Needles(int count, Wild where)
+    void Needles(int count, int where)
     {
         var mine = new List<Cliff>();
-        for (int tries = 0; tries < 5000 && mine.Count < count; tries++)
+        for (int tries = 0; tries < 1500 && mine.Count < count; tries++)
         {
             // In flocks, so that one can be reached from the other.
             bool joins = mine.Count > 0 && rng.Chance(0.75f);
-            Vector2 at = joins ? mine[rng.Range(0, mine.Count)].Middle + Way(rng.Range(0f, 360f)) * rng.Range(23f, 38f) : Anywhere();
+            Vector2 at = joins ? mine[rng.Range(0, mine.Count)].Middle + Way(rng.Range(0f, 360f)) * rng.Range(23f, 38f) : Anywhere(where);
             float radius = rng.Range(6.8f, 9f);
-            if (At(at) != where || !Room(at, radius * 1.22f, 7f)) continue;
+            if (plan.Region(at) != where || !Room(at, radius * 1.22f, 7f)) continue;
             mine.Add(Raise(at, radius, rng.Range(13f, 25f)));
         }
         var linked = new HashSet<(int, int)>();
@@ -186,14 +165,14 @@ public sealed class Wilderness
         }
     }
 
-    /// Low ones, all over the land.
-    void Outcrops(int count)
+    /// Low ones.
+    void Outcrops(int count, int where)
     {
-        for (int tries = 0; tries < 1800 && count > 0; tries++)
+        for (int tries = 0; tries < 400 && count > 0; tries++)
         {
-            Vector2 at = Anywhere();
+            Vector2 at = Anywhere(where);
             float radius = rng.Range(6.5f, 11.5f);
-            if (!Room(at, radius * 1.22f, 9f)) continue;
+            if (plan.Region(at) != where || !Room(at, radius * 1.22f, 9f)) continue;
             count--;
             Raise(at, radius, rng.Range(4.5f, 8f));
         }
