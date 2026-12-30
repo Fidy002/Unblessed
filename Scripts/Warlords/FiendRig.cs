@@ -11,7 +11,9 @@ namespace Unblessed;
 public sealed partial class FiendRig : WarlordBody
 {
     /// All it plays. A file of that name in Animations/<kind> is played instead of the one from the library.
-    public static readonly string[] Clips = { "Sword_Idle", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Heavy_Combo" };
+    public static readonly string[] Clips = { "Sword_Idle", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Heavy_Combo", "Thrust", "Kneel_Down", "Kneel_Loop" };
+    /// Only the Veil was born with arms that have something to do of their own.
+    public static string[] ClipsOf(string kind) => kind == nameof(Kind.Veil) ? Clips.Append(GrownArm.Gropes).ToArray() : Clips;
 
     static Strike StrikeOf(in AttackDef def) => def.Swing switch
     {
@@ -19,7 +21,7 @@ public sealed partial class FiendRig : WarlordBody
         Swing.Back => new Strike("Sword_Regular_B", 0.02f, 0.16f, 0.2f, 0.325f, 0.5f),
         // The clip itself turns it once around. Never turn the body as well: the two cancel each other out.
         Swing.Spin => new Strike("Sword_Heavy_Combo", 1.42f, 1.68f, 1.74f, 1.94f, 2.12f),
-        Swing.Thrust => new Strike("Sword_Regular_C", 0.78f, 0.78f, 0.78f, 0.8f, 1.6f), // see Stab()
+        Swing.Thrust => new Strike("Thrust", 0f, 0.56f, 0.9f, 1.1f, 2.1f), // see Aim()
         _ => new Strike("Sword_Heavy_Combo", 1.95f, 2.42f, 2.53f, 2.655f, 3.6f)
     };
 
@@ -51,7 +53,8 @@ public sealed partial class FiendRig : WarlordBody
     float facing; // degrees
     bool anew;
 
-    Joint[] spine;
+    Joint[] spine, arm; // arm: the one that thrusts
+    readonly Quaternion[] drawn = new Quaternion[3]; // how the clip holds that arm, seen from its feet
     Joint head, armL, armR, foreL, foreR, handL, handR;
     readonly List<GeometryInstance3D> blades = new();
     Shine shine;
@@ -111,8 +114,9 @@ public sealed partial class FiendRig : WarlordBody
         armL = figure[Unblessed.Bone.LeftUpperArm]; armR = figure[Unblessed.Bone.RightUpperArm];
         foreL = figure[Unblessed.Bone.LeftLowerArm]; foreR = figure[Unblessed.Bone.RightLowerArm];
         handL = figure[Unblessed.Bone.LeftHand]; handR = figure[Unblessed.Bone.RightHand];
+        arm = new[] { armR, foreR, handR };
         spine = new[] { figure[Unblessed.Bone.Spine], figure[Unblessed.Bone.Chest], figure[Unblessed.Bone.UpperChest] }.Where(j => j != null).ToArray();
-        mixer = new Mixer(g.Kind.ToString(), figure, Clips);
+        mixer = new Mixer(g.Kind.ToString(), figure, ClipsOf(g.Kind.ToString()));
         figure.Stand(where, Mathx.Yaw(facing), size);
 
         Lead = new ArmLead(this, spine[^1]);
@@ -122,14 +126,14 @@ public sealed partial class FiendRig : WarlordBody
             Joint Below(Joint of) => Array.Find(figure.Joints, j => j.Parent == of);
             Joint fore = Below(upper), hand = Below(fore);
             float side = figure.Root.InverseTransformPoint(upper.Position).X > 0f ? -1f : 1f;
-            return new GrownArm(Lead, upper, fore, hand, new[] { Below(hand) }, side, 0.05f + 0.07f * (i / 2) + (side < 0f ? 0.03f : 0f), 26f - 6f * (i / 2), i / 2 == 1, i * 1.9f);
+            return new GrownArm(Lead, mixer, upper, fore, hand, new[] { Below(hand) }, side, 0.05f + 0.07f * (i / 2) + (side < 0f ? 0.03f : 0f), 26f - 6f * (i / 2), i / 2 == 1);
         }).ToArray();
         Hold(g, 'r');
         if (g.Weapon == Weapon.TwinBlades) Hold(g, 'l');
         recoil = new Recoil(spine, head, armL, armR);
         footing = new Footing(figure);
         wade = Wade.Of(figure, size);
-        kneel = new Kneel(figure, spine, true) { Landed = () => Stomp(at + figure.Root.Forward * (0.3f * size), Mathx.Lerp(0.7f, 1.3f, Heft), false) };
+        kneel = new Kneel(figure, mixer, true) { Landed = () => Stomp(at + figure.Root.Forward * (0.3f * size), Mathx.Lerp(0.7f, 1.3f, Heft), false) };
         gait = new Gait(figure);
         stoop = new Stoop(figure, spine);
         momentum = new Momentum(figure);
@@ -357,14 +361,7 @@ public sealed partial class FiendRig : WarlordBody
         foreach (GeometryInstance3D blade in blades) blade.SetInstanceShaderParameter("heat", glow);
     }
 
-    void PlayAttack()
-    {
-        float when = strike.At(time, attack);
-        if (!Thrusting) { mixer.Show(strike.Clip, when, 1f); return; }
-        float gone = Mathx.Clamp01(Extended());
-        mixer.Show("Sword_Regular_A", 0.15f * Mathx.Smooth(0f, 1f, time / ((attack.Windup - attack.Hold) * 0.8f)), 1f - gone);
-        mixer.Show(strike.Clip, when, gone);
-    }
+    void PlayAttack() => mixer.Show(strike.Clip, strike.At(time, attack), 1f);
 
     void Walk(float dt)
     {
@@ -401,6 +398,7 @@ public sealed partial class FiendRig : WarlordBody
         Ground = Floor.Under(at, 0.5f, 14.5f, out float floor) ? floor : at.Y;
         if (dt <= 0f) return 0f; // the still of a hit
         momentum.Apply(dt);
+        for (int i = 0; i < drawn.Length; i++) drawn[i] = (figure.Root.Rotation.Inverse() * arm[i].Rotation).Normalized();
         Vector3 up = Vector3.Up, right = figure.Root.Right, ahead = figure.Root.Forward;
         float pace = velocity.Length();
         int foot = gait.Step(dt, at.Y, size, Heft, Mathx.Clamp01(pace / size), right);
@@ -416,7 +414,7 @@ public sealed partial class FiendRig : WarlordBody
         if (threat > 0.001f)
             for (int i = 0; i < weapons.Count; i++) TwoBone.Aim(weapons[i].It.Parent, weapons[i].Along, up + right * (i == 0 ? 0.45f : -0.45f), threat);
         Bend(dt, ahead, right);
-        Stab(dt);
+        Aim(dt);
         foreach (Weaponry w in weapons) KeepOffGround(w);
         recoil.Apply(passed);
         kneel.Apply(dt, Ground);
@@ -544,8 +542,8 @@ public sealed partial class FiendRig : WarlordBody
         bool blow = doing == Doing.Attack, arms = doing == Doing.Arms, above = blow && attack.Swing is Swing.Overhead or Swing.Cast, spins = blow && attack.Swing == Swing.Spin;
         float live = attack.Windup + attack.Active;
         bool down = blow && time < live + attack.Recovery * 0.45f && (!above || time > attack.Windup - 0.2f) || arms && time < live + attack.Recovery * 0.3f;
-        float knees = down ? 1f : above && time < attack.Windup ? 0.25f : 0f;
-        // An arm in its back strikes at whoever stands there: then it only goes into its knees. Turning around itself it stays more upright.
+        float knees = Thrusting ? 0f : down ? 1f : above && time < attack.Windup ? 0.25f : 0f;
+        // Its thrust goes down by itself, that is in the clip. An arm in its back strikes at whoever stands there: then it only goes into its knees. Turning around itself it stays more upright.
         stoop.Bow(dt, knees, knees * (arms && spare.Backwards ? 0f : spins ? 0.6f : 1f), above && down ? 0.12f : down ? 0.26f : 0.4f, size, ahead, right);
 
         if (blow) course = Course.At(time, attack); // cut short, it stays where it was until it has faded
@@ -576,30 +574,17 @@ public sealed partial class FiendRig : WarlordBody
         anew = false;
     }
 
-    /// No clip stabs. So the body goes from drawn back to a deep lunge, and arm and point go straight for the prey.
-    void Stab(float dt)
+    /// The thrust is a clip like any other. However bent its back is, the arm goes where it goes there, and once it lets go the point
+    /// makes for the knees of a man, as far out as its weapon reaches.
+    void Aim(float dt)
     {
         bool on = Thrusting && time < attack.Windup + attack.Active + attack.Recovery * 0.35f;
-        stab = Mathx.Damp(stab, on ? 1f : 0f, ref stabPace, on ? 0.18f : 0.3f, dt);
+        stab = Mathx.Damp(stab, on ? 1f : 0f, ref stabPace, on ? 0.12f : 0.3f, dt);
         if (stab < 0.002f) return;
-        Vector3 ahead = figure.Root.Forward, right = figure.Root.Right, shoulder = armR.Position;
-        float arm = armR.Position.DistanceTo(foreR.Position) + foreR.Position.DistanceTo(handR.Position);
-        // At the knees of a man, as far out as its weapon goes, and from a fist that is low itself: so all of the shaft comes down among them.
-        Vector3 goal = at + ahead * (Reach * 0.95f);
+        for (int i = 0; i < arm.Length; i++) arm[i].Rotation = Mathx.Between(arm[i].Rotation, figure.Root.Rotation * drawn[i], stab);
+        Vector3 goal = at + figure.Root.Forward * (Reach * 0.95f);
         goal.Y = Ground + 0.6f;
-        Vector3 back = shoulder - ahead * (0.5f * arm) + right * (0.25f * arm) + Vector3.Down * (0.55f * arm);
-        Vector3 hand = Mathx.Blend(back, shoulder + (ahead * 0.55f + Vector3.Down * 0.83f) * (0.97f * arm), Extended());
-        TwoBone.Bend(armR, foreR, handR, hand, right * 0.7f + Vector3.Down * 0.6f - ahead * 0.4f, stab);
-        TwoBone.Aim(handR, weapons[0].Along, (goal - hand).Normalized(), stab);
-    }
-
-    /// 0 drawn back, 1 stretched out. Just before it lets go it draws back a last bit further.
-    float Extended()
-    {
-        const float further = -0.12f;
-        if (time < attack.Windup) return further * Mathx.Smooth(0f, 1f, time / attack.Windup);
-        float left = 1f - Mathx.Clamp01((time - attack.Windup) / attack.Active);
-        return Mathx.Lerp(further, 1f, 1f - left * left);
+        TwoBone.Aim(handR, weapons[0].Along, (goal - handR.Position).Normalized(), stab * Mathx.Smooth(0f, 1f, Mathx.Inverse(attack.Windup * 0.7f, attack.Windup, time)));
     }
 
     void Spread(Joint upper, Joint fore, Joint hand, Vector3 side, Vector3 up, Vector3 ahead)

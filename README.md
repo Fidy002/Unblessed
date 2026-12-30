@@ -26,13 +26,22 @@ To test co-op on one PC, start two games: `-- --host` in one, `-- --join=127.0.0
 
 ## Changing a movement
 
-Every movement of the hero is a file in `Animations/Hero`, made on his own bones, and the game plays exactly these files. To change one:
+Every movement is a file in `Animations`, made on the very body that plays it, and the game plays exactly these files. To change one:
 
 `Godot --editor --path . -- --animation=Hero/Walk`
 
-This opens `Scenes/Animation/Hero.tscn` with that movement in the animation panel. Click a joint of the skeleton, turn it, press the key button, save. The eye at the end of the bar, or G, shows the body without bones and rings. The length of his steps is measured from the movement, so the feet keep up with him however it is changed.
+This opens `Scenes/Animation/Hero.tscn` with that movement in the animation panel. Click a joint of the skeleton, turn it, press the key button, save. The eye at the end of the bar, or G, shows the body without bones and rings.
 
-`addons/animation_desk/Bake.tscn` writes what is missing there from the animation library, and never touches a file that exists. Warlords play the library, fitted to their bones, until a file for them exists: `Godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Sword_Regular_A`
+| Folder | What is in there |
+| --- | --- |
+| `Hero` | everything he does, climbing, kicking off a wall, kneeling, bow and crossbow included |
+| `Bell` `Saint` `Root` `Wax` `Veil` `Koloss` | `Thrust`, `Kneel_Down`, `Kneel_Loop`, and `Extra_Arms` of the Veil. All else comes from the library until a file for it exists |
+| `Arm` | the arms that grow on warlords: five blows and what they do for themselves, on a right arm. A left one is its mirror image |
+| `Croucher` `Wolf` `Pilgrim` `Sexton` | everything they do |
+
+The game only lays on top what it cannot know beforehand: where somebody aims, how far away the wall or the ground is, how long the limbs of this one have grown, where a blow has to land. How far a step or a grip carries is measured from the movement, so feet and hands stay where they are however it is changed. The moments at which a blow is drawn back and strikes are fixed: `Strike` in the code says which seconds of the clip they are.
+
+`addons/animation_desk/Bake.tscn` writes what is missing there from the animation library, makes the scenes to work in, and never touches a movement that exists: `Godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Sword_Regular_A`
 
 Each machine decides about its own player, the host about the warlord and the hunt.
 
