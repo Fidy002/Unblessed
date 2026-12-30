@@ -182,8 +182,8 @@ msgstr "Linker Stick"
 msgid "Left Ctrl"
 msgstr "Strg links"
 
-msgid "Jump"
-msgstr "Springen"
+msgid "Jump, again on a wall"
+msgstr "Springen, an der Wand erneut"
 
 msgid "Space"
 msgstr "Leertaste"
