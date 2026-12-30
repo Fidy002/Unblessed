@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="Moveset" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/MovesetMove.cs" id="1_u0drc"]
+[ext_resource type="Script" path="res://Scripts/Data/Moveset.cs" id="2_02hnx"]
+
+[sub_resource type="Resource" id="Resource_6ngh7"]
+script = ExtResource("1_u0drc")
+Name = "TakeOff"
+Swing = 3
+Recovery = 0.5
+Damage = 10.0
+Lunge = 0.0
+Cuts = PackedStringArray("wing_r+wing_l")
+
+[sub_resource type="Resource" id="Resource_tmiba"]
+script = ExtResource("1_u0drc")
+Name = "Swoop"
+Swing = 2
+Recovery = 0.5
+Damage = 34.0
+Lunge = 0.0
+Heavy = true
+Cuts = PackedStringArray("talon_r+talon_l+right")
+
+[sub_resource type="Resource" id="Resource_4im4h"]
+script = ExtResource("1_u0drc")
+Name = "Rain"
+Swing = 5
+Recovery = 0.7
+Damage = 22.0
+Lunge = 0.0
+Heavy = true
+Art = 6
+Cuts = PackedStringArray("nothing")
+
+[sub_resource type="Resource" id="Resource_5m7kf"]
+script = ExtResource("1_u0drc")
+Name = "WingSlap"
+Recovery = 0.7
+Damage = 22.0
+Lunge = 1.4
+Cuts = PackedStringArray("wing_r")
+
+[sub_resource type="Resource" id="Resource_57wle"]
+script = ExtResource("1_u0drc")
+Name = "WingSlapBack"
+Swing = 4
+Recovery = 0.7
+Damage = 22.0
+Lunge = 1.4
+Cuts = PackedStringArray("wing_l")
+
+[sub_resource type="Resource" id="Resource_lssth"]
+script = ExtResource("1_u0drc")
+Name = "Gale"
+Swing = 1
+Recovery = 1.0
+Damage = 32.0
+Lunge = 0.6
+Heavy = true
+Shock = 4.0
+Cuts = PackedStringArray("wing_r+wing_l")
+
+[sub_resource type="Resource" id="Resource_8rx26"]
+script = ExtResource("1_u0drc")
+Name = "Pounce"
+Swing = 2
+Recovery = 1.0
+Damage = 30.0
+Lunge = 6.0
+Heavy = true
+Cuts = PackedStringArray("talon_r+talon_l")
+
+[resource]
+script = ExtResource("2_02hnx")
+Moves = [SubResource("Resource_6ngh7"), SubResource("Resource_tmiba"), SubResource("Resource_4im4h"), SubResource("Resource_5m7kf"), SubResource("Resource_57wle"), SubResource("Resource_lssth"), SubResource("Resource_8rx26")]
+Calm = PackedStringArray("WingSlap WingSlapBack:q", "WingSlapBack Gale:h", "Pounce WingSlap:q", "Gale", "WingSlap:h Pounce")
+Furious = PackedStringArray("WingSlap WingSlapBack:q WingSlap:q Gale:h", "Pounce Gale:q WingSlapBack", "WingSlap:q Pounce Gale:l")
+Air = PackedStringArray("Rain")

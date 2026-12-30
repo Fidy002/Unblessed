@@ -25,6 +25,7 @@ public sealed partial class ClipBaker : Node3D
 
     void Bake(string kind, string[] wanted)
     {
+        if (kind == "Trials") { TrialBodies.Make(this, StageTrial); return; }
         if (Enum.TryParse(kind, out StrayKind stray)) { StageStray(stray); return; }
         bool hero = kind == "Hero", arm = kind == "Arm";
         var scene = GD.Load<PackedScene>(arm ? "res://Art/Growths/Models/ArmR.glb" : $"res://Art/{kind}/Models/{kind}.glb");
@@ -246,6 +247,23 @@ public sealed partial class ClipBaker : Node3D
                 foreach (MeshInstance3D part in parts) part.Visible = !part.Name.ToString().StartsWith("Head") || part.Name == mask;
                 Hang(root, root.GetNode<Skeleton3D>(path), GD.Load<PackedScene>(kind == "Koloss" ? "res://Art/Koloss/Models/Cleaver.glb" : "res://Art/Arms/Models/Cleaver.glb"), FiendRig.Grip(body, 'r'), "Weapon", true);
             }
+        }
+        Fill(kind, root, body, path);
+    }
+
+    void StageTrial(string kind, Node model, Figure body, string path)
+    {
+        string file = $"res://Scenes/Animation/{kind}.tscn";
+        Node root;
+        if (FileAccess.FileExists(file)) root = GD.Load<PackedScene>(file).Instantiate(PackedScene.GenEditState.Main);
+        else
+        {
+            root = new Node3D { Name = kind };
+            Node seen = GD.Load<PackedScene>($"res://Art/Trials/{kind}.tscn").Instantiate(PackedScene.GenEditState.Instance);
+            seen.Name = "Model";
+            root.AddChild(seen);
+            seen.Owner = root;
+            root.SetEditableInstance(seen, true);
         }
         Fill(kind, root, body, path);
     }

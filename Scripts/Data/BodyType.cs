@@ -36,6 +36,8 @@ public sealed partial class BodyType : Resource
     /// From the hips to the neck: what gives when it is struck.
     [Export] public string[] Spine = Array.Empty<string>();
     [Export] public BodyLeg[] Legs = Array.Empty<BodyLeg>();
+    /// Times as large as itself is what it holds.
+    [Export] public float Arms = 1f;
     [Export] public BodyGrip[] Grips = Array.Empty<BodyGrip>();
     [Export] public BodyPart[] Flesh = Array.Empty<BodyPart>();
     /// Where it is open while it is down, seen from this bone.
@@ -84,37 +86,4 @@ public sealed partial class BodyType : Resource
     public static BodyType Of(Kind kind) => (int)kind >= first && (int)kind - first < All.Count ? All[(int)kind - first] : null;
     public Kind Kind => (Kind)(first + Array.IndexOf((BodyType[])All, this));
     public static BodyType Called(string name) => Array.Find((BodyType[])All, b => b.Name == name);
-}
-
-/// A leg: two bones and what stands on the ground, and the way its knee goes if it is stretched so far that nobody can tell.
-[GlobalClass]
-public sealed partial class BodyLeg : Resource
-{
-    [Export] public string Upper = "", Lower = "", Foot = "";
-    [Export] public Vector3 Knee = new(0f, 0f, 1f);
-    /// Metres of the model around it that nobody walks through.
-    [Export] public float Thick = 0.15f;
-}
-
-/// Something it can strike with, or hold what it strikes with.
-[GlobalClass]
-public sealed partial class BodyGrip : Resource
-{
-    [Export] public string Name = "", Bone = "";
-    [Export] public GripKind Kind;
-    /// Of the bone: where it begins to cut, and where it ends. In metres of the model, as is how thick it is.
-    [Export] public Vector3 Heel, Tip;
-    [Export] public float Thick = 0.1f;
-}
-
-/// Where it can be hit: from one bone to another, and so much beyond it.
-[GlobalClass]
-public sealed partial class BodyPart : Resource
-{
-    [Export] public string From = "", To = "";
-    [Export] public float Radius = 0.15f, Beyond = 1f;
-    /// Whether that counts as its head or its feet.
-    [Export] public Spot Spot;
-    /// Its middle is where a blow goes that is aimed at nothing else.
-    [Export] public bool Core;
 }
