@@ -3,7 +3,7 @@ using Godot;
 namespace Unblessed;
 
 /// The class choice as a page of the menus, as Fidy has drawn it: the seven from ClassChoice above, and below them the perks, the weapon and the
-/// stats of the one looked at. Left and right go from one to the next, A takes the one looked at, up and down change its weapon. With the mouse: point, click, wheel.
+/// stats of the one looked at. Left and right go from one to the next, A takes the one looked at. With the mouse: point, click.
 public sealed partial class ClassPage : Control
 {
     const string Scene = "res://Scenes/ClassChoice.tscn";
@@ -17,7 +17,6 @@ public sealed partial class ClassPage : Control
     SubViewport film;
     WeaponPicture weapon;
     HeldStep steps;
-    float turned; // -1 to 1: the arrow that has just been used
 
     public ClassPage() { } // in a menu, which looks after the way back
     /// Laid over the scene itself, when that is all there is.
@@ -56,19 +55,10 @@ public sealed partial class ClassPage : Control
         (weapon.Position, weapon.Size) = (new Vector2(Size.X * 0.5f - 230f, Top + Heads + 8f), new Vector2(460f, Low - Heads - 74f));
         if (stands == null || Loading.Runs) return;
         weapon.Show(Classes.WeaponOf(stands.Seen.Class));
-        turned = Mathf.MoveToward(turned, 0f, Clock.Real * 4f);
         float Held(Key one) => Input.IsPhysicalKeyPressed(one) ? 1f : 0f;
         Vector2I step = steps.Tick(Pads.Cross(true) + new Vector2(Held(Key.Right) - Held(Key.Left), Held(Key.Down) - Held(Key.Up)), Clock.Real);
         if (step.X != 0) { stands.Step(step.X); Sfx.PlayFlat(Sound.Move, 0.5f); }
-        if (step.Y != 0) Turn(step.Y);
         if (Alone && (Input.IsActionJustPressed("ui_cancel") || Input.IsActionJustPressed("menu"))) Loading.Title();
-    }
-
-    void Turn(int by)
-    {
-        Classes.Change(stands.Seen.Class, by);
-        turned = by;
-        Sfx.PlayFlat(Sound.Move, 0.5f);
     }
 
     public override void _GuiInput(InputEvent now)
@@ -80,9 +70,7 @@ public sealed partial class ClassPage : Control
             Vector2 on = film == null ? mouse.Position : mouse.Position * film.Size / picture.Size;
             if (now is InputEventMouseMotion moved && moved.Relative != Vector2.Zero && !below && stands.Point(on)) Sfx.PlayFlat(Sound.Move, 0.5f);
             if (now is not InputEventMouseButton { Pressed: true } button) return;
-            if (button.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown) Turn(button.ButtonIndex == MouseButton.WheelUp ? -1 : 1);
-            else if (button.ButtonIndex == MouseButton.Left && !below) { stands.Point(on); Take(); }
-            else if (button.ButtonIndex == MouseButton.Left && Mathf.Abs(mouse.Position.X - Size.X * 0.5f) < 300f) Turn(mouse.Position.X < Size.X * 0.5f ? -1 : 1);
+            if (button.ButtonIndex == MouseButton.Left && !below) { stands.Point(on); Take(); }
             AcceptEvent();
         }
         else if (now.IsActionPressed("ui_accept")) { Take(); AcceptEvent(); }
@@ -113,21 +101,14 @@ public sealed partial class ClassPage : Control
         }
 
         if (stands == null) return;
-        ClassFigure seen = stands.Seen;
-        this.Words(Classes.WeaponOf(seen.Class).Title.Told(), new Rect2(middle - 220f, Size.Y - 58f, 440f, 44f), 32, Palette.Bone, HorizontalAlignment.Center);
-        Arrow(-1); Arrow(1);
+        Classes.Kind seen = Classes.Of(stands.Seen.Class);
+        this.Words(seen.Weapon.Told(), new Rect2(middle - 220f, Size.Y - 58f, 440f, 44f), 32, Palette.Bone, HorizontalAlignment.Center);
         float line = Top + Heads + 22f;
-        foreach ((string what, int much) in new[] { ("DEX", seen.Dexterity), ("STR", seen.Strength), ("MAG", seen.Magic) })
+        foreach ((string what, int much) in new[] { ("DEX", seen.Dex), ("STR", seen.Str), ("MAG", seen.Mag) })
         {
             this.Words(what.Told(), new Rect2(right, line, 200f, 60f), 40, Palette.Cloth);
             this.Words(much.ToString(), new Rect2(right + 200f, line, 90f, 60f), 46, Palette.Bone, HorizontalAlignment.Right);
             line += 84f;
-        }
-
-        void Arrow(int way)
-        {
-            float used = Mathf.Max(0f, turned * way), x = middle + 262f, y = Size.Y - 36f + way * (9f + 4f * used);
-            DrawColoredPolygon(new[] { new Vector2(x - 11f, y), new Vector2(x + 11f, y), new Vector2(x, y + way * 11f) }, Mathx.Lerp(Palette.Iron, Palette.Ember, used));
         }
     }
 }

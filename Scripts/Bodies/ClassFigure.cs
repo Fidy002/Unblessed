@@ -14,10 +14,6 @@ public sealed partial class ClassFigure : Node3D
     /// As in Data/Statures.
     [Export] public string Class = "";
 
-    /// Shown in the class choice. They do nothing in the game yet.
-    [ExportGroup("Stats")]
-    [Export] public int Dexterity = 5, Strength = 8, Magic = 8;
-
     AnimationPlayer moves;
     Skeleton3D bones;
     HeroRig hero;

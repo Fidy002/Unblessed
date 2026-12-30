@@ -57,6 +57,7 @@ public sealed partial class Player
         Gains = gifts.Set = Stash.Mine.Gained;
         Deepen();
         gifts.Begin();
+        if (Mine) Classes.NewRun();
         GainElement(gifts.Birthmark());
         if (Gains.Has(BoonKind.OldPower)) GainPower((Strength)Chance.Range(0, TraitText.StrengthCount));
         PutOn(Classes.Look());

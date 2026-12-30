@@ -12,11 +12,11 @@ public static class Classes
     /// The one switch. False: Appearance is back in both menus, and he looks as he has dressed himself there.
     public static readonly bool On = true;
 
-    const string Doll = "Mannequin ", Kept = "user://class.cfg", Part = "chosen", Weapons = "weapons";
+    const string Doll = "Mannequin ", Kept = "user://class.cfg", Part = "chosen";
 
     static bool read;
     static string name = "";
-    static readonly Dictionary<string, string> given = new(); // the titles of the weapons he has chosen, by class
+    static string found = ""; // the title of a weapon he has put on in this run
 
     /// The name of the class, as in Data/Statures. Empty: he has not chosen yet.
     public static string Chosen { get { Read(); return name; } }
@@ -25,42 +25,34 @@ public static class Classes
     {
         Read();
         name = one;
+        found = "";
         Save();
     }
 
     /// The white dolls and the white things they hold are for the admin mode. Otherwise every class wears the hero, as he is dressed.
-    public static bool Dolls => Stash.Mine.Admin;
+    public static bool Dolls => Draft.On;
 
-    /// What each class has in its hands until he gives it something else, by the title of the weapon in Data/Weapons. As in Fidy's picture where the
-    /// game has that weapon, otherwise the nearest there is: Wrath waits for a hammer, Pride for magic, Lust for daggers and Sloth for katanas.
-    static readonly Dictionary<string, string> Usual = new()
+    /// Weapon: the title of one in Data/Weapons, the only one this class fights with. The stats are only shown so far, they change no blow yet.
+    public readonly record struct Kind(string Weapon, int Dex, int Str, int Mag);
+
+    /// This is the one place to change them. What a class lives by is 8, the rest 5, until there are real numbers.
+    static readonly Dictionary<string, Kind> kinds = new()
     {
-        ["Greed"] = "Sword and shield", ["Wrath"] = "Club", ["Envy"] = "Bow", ["Pride"] = "Crossbow", ["Gluttony"] = "Morning star", ["Lust"] = "Sword and shield", ["Sloth"] = "Sword and shield"
+        ["Greed"] = new("Sword and shield", 8, 8, 8),
+        ["Wrath"] = new("Club", 5, 8, 5),
+        ["Envy"] = new("Bow", 8, 5, 5),
+        ["Pride"] = new("Sword and shield", 5, 5, 8),
+        ["Gluttony"] = new("Morning star", 5, 8, 8),
+        ["Lust"] = new("Sword and shield", 8, 5, 8),
+        ["Sloth"] = new("Sword and shield", 8, 8, 5)
     };
 
-    /// The weapon of this class.
-    public static WeaponType WeaponOf(string one)
-    {
-        Read();
-        return WeaponType.Called(given.GetValueOrDefault(one, "")) ?? WeaponType.Called(Usual.GetValueOrDefault(one, "")) ?? WeaponType.All[0];
-    }
+    public static Kind Of(string one) => kinds.GetValueOrDefault(one, kinds["Greed"]);
+    public static WeaponType WeaponOf(string one) => WeaponType.Called(Of(one).Weapon) ?? WeaponType.All[0];
 
-    /// The next one for this class, or the one before. If he plays it, that counts at once.
-    public static void Change(string one, int by)
-    {
-        IReadOnlyList<WeaponType> all = WeaponType.All; // every one there is has its blows
-        given[one] = all[(WeaponOf(one).Number + by + all.Count) % all.Count].Title;
-        Save();
-    }
-
-    /// He has put on something he has just found. If it is a weapon, his class fights with that one from now on.
-    public static void Found(Item item)
-    {
-        Read();
-        if (item.Slot != Slot.Weapon || name == "") return;
-        given[name] = item.Title;
-        Save();
-    }
+    /// He has put on something he has just found. A weapon he fights with until this run is over, then with that of his class again.
+    public static void Found(Item item) { if (item.Slot == Slot.Weapon) found = item.Title; }
+    public static void NewRun() => found = "";
 
     /// What he looks like in the game.
     public static Look Look()
@@ -74,7 +66,7 @@ public static class Classes
         }
         on = on.Where(i => i.Slot != Slot.Figure).ToList();
         if (Dolls && name != "") Put(Slot.Figure, Doll + name);
-        if (name != "") Put(Slot.Weapon, WeaponOf(name).Title);
+        if (name != "") Put(Slot.Weapon, found != "" ? found : WeaponOf(name).Title);
         return Wardrobe.Dress(on);
     }
 
@@ -85,14 +77,12 @@ public static class Classes
         var file = new ConfigFile();
         if (file.Load(Kept) != Error.Ok) return;
         name = file.GetValue(Part, "body", "").AsString().TrimPrefix(Doll); // once it was the title of the doll
-        if (file.HasSection(Weapons)) foreach (string one in file.GetSectionKeys(Weapons)) given[one] = file.GetValue(Weapons, one, "").AsString();
     }
 
     static void Save()
     {
         var file = new ConfigFile();
         file.SetValue(Part, "body", name);
-        foreach ((string one, string title) in given) file.SetValue(Weapons, one, title);
         if (file.Save(Kept) is not Error.Ok and var why) GD.PushWarning($"The chosen class could not be saved: {why}");
     }
 }
