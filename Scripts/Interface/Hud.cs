@@ -38,14 +38,13 @@ public sealed partial class Hud : Control
         entrance.SetAnchorsPreset(LayoutPreset.FullRect);
         Director.Instance.PowerTaken += Taken;
         Director.Instance.ItemFound += Found;
-        Session.Instance.Changed += Begins;
+        Director.Instance.PhaseChanged += Turned;
         MakeIcons();
     }
 
     public override void _ExitTree()
     {
         if (Instance == this) Instance = null;
-        Session.Instance.Changed -= Begins;
         Hold(false);
     }
 
@@ -235,7 +234,13 @@ public sealed partial class Hud : Control
         taken = power is Strength s ? new BuffIcon(s.ToString(), 76f) : null;
     }
 
-    void Begins(string why) { if (Session.Instance.Runs && !Director.Practice) Banner("THE UNBLESSED", "", Palette.Bone, 5f); }
+    void Turned(RunPhase phase)
+    {
+        if (Director.Practice) return;
+        if (phase == RunPhase.Camp) Banner("THE UNBLESSED", "", Palette.Bone, 5f);
+        else if (phase == RunPhase.Lost) Banner("FORSAKEN", "", Palette.Blood, 9999f);
+        else if (phase == RunPhase.Won) Banner("STILL UNBLESSED", "", Palette.Ember, 9999f);
+    }
 
     void Taken(string fallen, Strength power) => Banner("POWER TAKEN", "", Palette.Ember, 6f, power);
 

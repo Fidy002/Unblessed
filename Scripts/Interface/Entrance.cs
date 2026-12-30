@@ -125,7 +125,7 @@ public sealed partial class Entrance : Control
         Vector3 chest = spot + Vector3.Up * (height * 0.62f);
         Vector3 across = Mathx.Cross(Vector3.Up, (chest - eye).Normalized()); // the way to the right of the picture
         Quaternion look = Mathx.Look(chest - across * (height * 0.5f) - eye, Vector3.Up); // it stands on the right, its name on the left
-        Vector3 at = Arena.Current?.Bell is Bell bell ? Around(bell.GlobalPosition, before, eye, there, ref side) : before.Lerp(eye, there);
+        Vector3 at = Bell.Nearest(spot) is Bell bell ? Around(bell.GlobalPosition, before, eye, there, ref side) : before.Lerp(eye, there);
         view.Place(at, viewBefore.Slerp(look, there));
     }
 

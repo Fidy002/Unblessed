@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Arenas/Chapel/CandleWheel.glb" id="1"]
+[ext_resource type="Script" path="res://Scripts/Arena/FireLight.cs" id="2"]
+
+[node name="CandleWheel" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+
+[node name="Glow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0, 0.75, 0)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 85.95042
+light_specular = 0.5
+omni_range = 25.454546
+omni_attenuation = 2
+shadow_enabled = false
+script = ExtResource("2")
+distance_fade_enabled = true
+distance_fade_begin = 127.27273
+distance_fade_length = 30

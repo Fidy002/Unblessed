@@ -212,10 +212,10 @@ public sealed partial class Player
     {
         if (!IsInstanceValid(this) || !IsInsideTree()) return true;
         var one = new Capsule[1];
-        if (Arena.Current?.Bell is Bell bell)
+        if (Bell.Nearest(GlobalPosition) is Bell bell)
         {
             one[0] = bell.Bronze;
-            if (trace.Touches(one, Arrow.Thick, out Vector3 dent)) { Director.Instance.StrikeBell(GlobalPosition, dent, heavy); return true; }
+            if (trace.Touches(one, Arrow.Thick, out Vector3 dent)) { Director.Instance.StrikeBell(bell, GlobalPosition, dent, heavy); return true; }
         }
         foreach (Player ally in All)
         {

@@ -63,6 +63,8 @@ public sealed partial class Warlord : Foe
     Mind mind = Mind.Intro;
     Player prey;
     AttackDef current;
+    int home; // the number of its arena
+    Arena Home => World.Instance.Arenas[home];
     Vector3 leapFrom, leapTo, post; // post: where it waits while nobody is there
     float kneels, outOfReach, mindTime, circleFor, circleSide = 1f, fall, reel, steady, telling;
     readonly Daze daze = new();
@@ -76,8 +78,9 @@ public sealed partial class Warlord : Foe
     bool Enraged => Health < MaxHealth * 0.5f;
 
     /// The same on every machine, right after it has been made. players: how many it has to hold its own against.
-    public void Prepare(int seed, int tier, int players, Vector3 at, float yaw)
+    public void Prepare(int seed, int tier, int players, Vector3 at, float yaw, int arena)
     {
+        home = arena;
         Genome = WarlordGenome.Create(seed, tier);
         Position = toldAt = at;
         Yaw = toldYaw = yaw;
@@ -109,7 +112,7 @@ public sealed partial class Warlord : Foe
 
     public override void _Ready()
     {
-        post = GlobalPosition.Lerp(Arena.Current.GlobalPosition, 0.35f);
+        post = GlobalPosition.Lerp(Home.GlobalPosition, 0.35f);
         AddChild(Rig = new FiendRig());
         Rig.Build(Genome, GlobalPosition, Yaw);
         Rig.Swept = Judge;
@@ -381,7 +384,7 @@ public sealed partial class Warlord : Foe
                     break;
 
                 case Mind.Approach:
-                    Turn(Arena.Current.Around(GlobalPosition, toward, distance, Radius), turn, dt);
+                    Turn(Pillars.Around(GlobalPosition, toward, distance, Radius), turn, dt);
                     // Across the wide arena it comes running.
                     velocity = Ahead * (Genome.MoveSpeed * Mathx.Lerp(1f, 1.8f, Mathx.Inverse(13f, 24f, distance)));
                     if (outOfReach > 1.2f && distance < 14f && !Rooted) StartLeap(prey.GlobalPosition);
@@ -425,7 +428,7 @@ public sealed partial class Warlord : Foe
             Vector3 back = (post - GlobalPosition).Flat();
             if (back.Length() > 1.5f)
             {
-                Turn(Arena.Current.Around(GlobalPosition, back.Normalized(), back.Length(), Radius), 90f, dt);
+                Turn(Pillars.Around(GlobalPosition, back.Normalized(), back.Length(), Radius), 90f, dt);
                 velocity = Ahead * Genome.MoveSpeed;
             }
         }
@@ -524,7 +527,7 @@ public sealed partial class Warlord : Foe
         Rpc(MethodName.AttackRpc, WarlordMoves.LeapIndex, (int)Timing.Straight, false, Enraged, false, 0f);
     }
 
-    static bool Within(Player p) => (p.GlobalPosition - Arena.Current.GlobalPosition).Flat().Length() < Arena.Radius;
+    bool Within(Player p) => Home.Holds(p.GlobalPosition);
 
     Player ChoosePrey()
     {

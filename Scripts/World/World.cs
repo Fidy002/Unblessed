@@ -1,0 +1,206 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+namespace Unblessed;
+
+/// Raises the land of a WorldPlan: its ground, the arenas and camps on it, and everything that lies and grows between them.
+/// A new one for every run. Every machine builds it for itself, from the seed the host sends.
+public sealed partial class World : Node3D
+{
+    [Export] public PackedScene[] Styles; // one of each ArenaStyle
+    [Export] public PackedScene[] Rocks, Trees, Walls, Columns, Clutter; // clutter breaks
+    [Export] public PackedScene Fire, Pedestal, Statue, Pad;
+    [Export] public Material Rockface;
+
+    public static World Instance { get; private set; }
+
+    /// A new land lies there.
+    public event Action Raised;
+
+    public WorldPlan Plan { get; private set; }
+    public Arena[] Arenas { get; private set; } = Array.Empty<Arena>();
+    public Ground Ground { get; private set; }
+    /// Nothing in it has been broken yet.
+    public bool Fresh { get; set; }
+    /// What the title shows: an arena with its bell in the middle, for that is what the camera circles.
+    public Vector3 TitleView
+    {
+        get
+        {
+            foreach (Arena a in Arenas) if (a.Bell.GlobalPosition.DistanceSquaredTo(a.GlobalPosition) < 1f) return a.GlobalPosition;
+            return Arenas.Length > 0 ? Arenas[0].GlobalPosition : Vector3.Zero;
+        }
+    }
+
+    Node3D root;
+    Breakable[] things = Array.Empty<Breakable>();
+    Rng rng;
+
+    public override void _EnterTree() => Instance = this;
+    public override void _ExitTree() { if (Instance == this) Instance = null; }
+
+    public override void _Ready()
+    {
+        Ground = GetNode<Ground>("Ground");
+        Raise(Chance.Range(1, int.MaxValue));
+    }
+
+    /// Whatever can be broken, by the number the host knows it by.
+    public Breakable Thing(int number) => number >= 0 && number < things.Length && IsInstanceValid(things[number]) ? things[number] : null;
+
+    /// Where the player with that number begins, and which way he looks.
+    public (Vector3 at, float yaw) StartOf(int number)
+    {
+        Vector3 at = Plan.Start.At + Mathx.Way(Plan.Start.Turn + number * 90f) * -4f;
+        at.Y = Ground.Height(at.X, at.Z) + 0.15f;
+        // The first of the bells is in sight.
+        return (at, Mathx.YawOf((Plan.Arenas[0].At - at).Flat()));
+    }
+
+    public void Raise(int seed)
+    {
+        if (Plan != null && Plan.Seed == seed && Fresh) return;
+        if (root != null) { RemoveChild(root); root.QueueFree(); }
+        Plan = new WorldPlan(seed);
+        rng = new Rng(seed ^ 0x5bd1e995);
+        Ground.Raise(Plan);
+        AddChild(root = new Node3D { Name = "Land" });
+        Cliffs();
+        Fence();
+        Arenas = new Arena[Plan.Arenas.Length];
+        for (int i = 0; i < Arenas.Length; i++)
+        {
+            WorldPlan.Place place = Plan.Arenas[i];
+            Arenas[i] = (Arena)Put(Styles[(int)Plan.Styles[i]], new Transform3D(new Basis(Mathx.Yaw(place.Turn)), place.At));
+            Arenas[i].Settle(i);
+            // What the last visitors left at the ways in.
+            foreach (float side in new[] { 90f, 180f, 270f })
+                for (int k = rng.Range(2, 5); k > 0; k--)
+                    Drop(place.At + Mathx.Way(place.Turn + side + rng.Range(5f, 9f) * (rng.Value < 0.5f ? -1f : 1f)) * rng.Range(Arena.Radius + 3f, Arena.Radius + 8f));
+        }
+        Camp(Plan.Start, false);
+        foreach (WorldPlan.Place camp in Plan.Camps) Camp(camp, true);
+        Wilds();
+
+        var found = new List<Breakable>();
+        Pillars.Forget();
+        Gather(root, found);
+        things = found.ToArray();
+        for (int i = 0; i < things.Length; i++) things[i].Number = i;
+        Fresh = true;
+        Raised?.Invoke();
+    }
+
+    static void Gather(Node node, List<Breakable> found)
+    {
+        if (node is Breakable thing) found.Add(thing);
+        if (node is Node3D place && node.IsInGroup(Pillars.Group)) Pillars.Add(place);
+        foreach (Node child in node.GetChildren()) Gather(child, found);
+    }
+
+    // ---------- ground ----------
+
+    /// The faces of the rock, and the bells at their feet that throw one up.
+    void Cliffs()
+    {
+        foreach (Cliff rockface in Plan.Wilds.Cliffs)
+        {
+            ArrayMesh wall = CliffWall.Build(rockface, Plan, out Vector3[] faces);
+            wall.SurfaceSetMaterial(0, Rockface);
+            var shape = new ConcavePolygonShape3D { Data = faces };
+            var cliff = new StaticBody3D { CollisionLayer = Floor.Layer, CollisionMask = 0 };
+            cliff.AddChild(new MeshInstance3D { Mesh = wall });
+            cliff.AddChild(new CollisionShape3D { Shape = shape });
+            root.AddChild(cliff);
+        }
+        foreach (Wilderness.Pad pad in Plan.Wilds.Pads) ((JumpPad)Put(Pad, new Transform3D(new Basis(Mathx.Yaw(Mathx.YawOf(pad.Throw.Flat()))), pad.At))).Throw = pad.Throw;
+    }
+
+    /// Whoever climbs the mountains all the same ends at a wall he does not see.
+    void Fence()
+    {
+        const int sides = 40;
+        const float away = WorldPlan.Edge + 21f;
+        var fence = new StaticBody3D { Name = "Fence", CollisionLayer = Floor.Layer, CollisionMask = 0 };
+        var wall = new BoxShape3D { Size = new Vector3(2f * away * Mathf.Tan(Mathf.Pi / sides) + 2f, 200f, 3f) };
+        for (int i = 0; i < sides; i++)
+        {
+            float turn = i * 360f / sides;
+            fence.AddChild(new CollisionShape3D { Shape = wall, Transform = new Transform3D(new Basis(Mathx.Yaw(turn)), Mathx.Way(turn) * away + Vector3.Up * 40f) });
+        }
+        root.AddChild(fence);
+    }
+
+    // ---------- what stands on it ----------
+
+    Node3D Put(PackedScene what, Transform3D where)
+    {
+        var node = what.Instantiate<Node3D>();
+        node.Transform = where;
+        root.AddChild(node);
+        return node;
+    }
+
+    Node3D Put(PackedScene what, Vector3 at, float turn, float scale = 1f, float sunk = 0f, float lean = 0f)
+    {
+        at.Y = Plan.Height(at.X, at.Z) - sunk;
+        Quaternion way = Mathx.Yaw(turn) * Mathx.Around(Mathx.Right, rng.Range(-lean, lean)) * Mathx.Around(Mathx.Ahead, rng.Range(-lean, lean));
+        return Put(what, new Transform3D(new Basis(way).Scaled(Vector3.One * scale), at));
+    }
+
+    void Drop(Vector3 at) => Put(Clutter[rng.Range(0, Clutter.Length)], at, rng.Range(0f, 360f), rng.Range(0.88f, 1.12f), 0.03f);
+
+    /// A fire, a piece of old wall against the wind, and what people carry with them.
+    void Camp(WorldPlan.Place place, bool ruin)
+    {
+        Put(Fire, place.At, 0f);
+        Vector3 Beside(float angle, float away) => place.At + Mathx.Way(angle) * away;
+        if (ruin)
+        {
+            float back = place.Turn;
+            Put(Walls[rng.Range(0, Walls.Length)], Beside(back, 7.5f), back + 180f, 1f, 0.5f);
+            Put(Columns[rng.Range(0, Columns.Length)], Beside(back + rng.Range(70f, 120f), rng.Range(6f, 8f)), rng.Range(0f, 360f), 1f, 0.15f, 3f);
+        }
+        for (int i = rng.Range(4, 8); i > 0; i--) Drop(Beside(place.Turn + rng.Range(-75f, 75f), rng.Range(3.4f, 5.6f)));
+    }
+
+    /// How often what stands in each kind of land: rocks, trees, columns, walls, statues, and the rest is clutter.
+    static readonly Dictionary<Wild, float[]> growth = new()
+    {
+        [Wild.Terraces] = new[] { 0.4f, 0.16f, 0.16f, 0.14f, 0.09f },
+        [Wild.Needles] = new[] { 0.76f, 0.08f, 0.05f, 0.05f, 0.03f },
+        [Wild.Sinks] = new[] { 0.2f, 0.71f, 0.02f, 0.03f, 0.02f }
+    };
+
+    void Wilds()
+    {
+        for (int i = 0; i < 1100; i++)
+        {
+            var at = new Vector2(rng.Range(-1f, 1f), rng.Range(-1f, 1f)) * (WorldPlan.Edge + 8f);
+            if (at.Length() > WorldPlan.Edge + 8f || Plan.ToArena(at) < Arena.Radius + 15f || Plan.ToCamp(at) < 13f) continue;
+            float free = Plan.OffPath(at);
+            var here = new Vector3(at.X, 0f, at.Y);
+            float kind = rng.Value, turn = rng.Range(0f, 360f);
+            float[] share = growth[Plan.Wilds.At(at)];
+            int what = 0;
+            while (what < share.Length && kind >= share[what]) kind -= share[what++];
+            if (what == 0)
+            {
+                float scale = Mathx.Lerp(0.5f, 2.6f, Mathf.Pow(rng.Value, 2.2f));
+                if (scale > 0.9f && free < 0.9f || !Plan.Wilds.Free(at, scale)) continue; // nothing big in the way
+                Put(Rocks[rng.Range(0, Rocks.Length)], here, turn, scale, 0.25f * scale, 12f);
+            }
+            else if (free < 0.7f || !Plan.Wilds.Free(at, what == 3 ? 2.5f : 1f)) continue;
+            else if (what == 1) Put(Trees[rng.Range(0, Trees.Length)], here, turn, rng.Range(0.8f, 1.35f), 0f, 5f);
+            else if (what == 2) Put(Columns[rng.Range(0, Columns.Length)], here, turn, 1f, 0.3f, 7f);
+            else if (what == 3) Put(Walls[rng.Range(0, Walls.Length)], here, turn, 1f, 0.8f, 3f);
+            else if (what == 4)
+            {
+                Node3D foot = Put(Pedestal, here, turn, 1f, 0.15f);
+                Put(Statue, foot.Transform.Translated(Vector3.Up * 1.25f));
+            }
+            else for (int k = 0; k < 3; k++) Drop(here + Mathx.Way(turn + k * 120f) * 0.85f);
+        }
+    }
+}
