@@ -23,6 +23,8 @@ public abstract partial class Foe : CharacterBody3D
     /// It is after somebody. The view does not lock on to anything else by itself.
     public virtual bool Hunts => true;
     public abstract float Radius { get; }
+    /// What men are pushed out of, if one circle around its middle is not what stands there.
+    public virtual IReadOnlyList<(Vector3 at, float radius)> Posts => System.Array.Empty<(Vector3, float)>();
     /// Where it can be hit right now.
     public abstract IReadOnlyList<Capsule> Flesh { get; }
     public abstract IHitStop Struck { get; }

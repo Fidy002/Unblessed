@@ -1,8 +1,8 @@
 using Godot;
 namespace Unblessed;
 
-/// What a god made of a man. Each has a prefab of the same name in Resources/Fiends.
-public enum Kind : byte { Bell, Saint, Root, Wax, Veil, Koloss }
+/// What a god made of a man, or of a beast. Each has a folder of the same name in Art, and a breed: see Breed.
+public enum Kind : byte { Bell, Saint, Root, Wax, Veil, Koloss, Lamb }
 /// What a Koloss wears in place of a face.
 public enum Mask : byte { Bell, Furnace, Sun, Skull, Diver, Comb }
 public enum Weapon : byte { Cleaver, Maul, Spear, TwinBlades }

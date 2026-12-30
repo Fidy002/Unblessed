@@ -96,7 +96,7 @@ public sealed partial class Director : Node
         // Each kind once, for its clips have to be fitted to its bones.
         foreach (Kind kind in System.Enum.GetValues<Kind>())
         {
-            var rig = new FiendRig();
+            WarlordBody rig = Breed.Of(kind).Body();
             AddChild(rig);
             rig.Build(WarlordGenome.Create(WarlordGenome.Find(1, 0, kind, Weapon.Maul), 0), Vector3.Down * 60f, 0f);
             rig.QueueFree();
