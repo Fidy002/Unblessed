@@ -2,6 +2,7 @@
 # From then on the .tres and .tscn files are the truth and are changed in Godot. Running this again overwrites them.
 import json, math
 from scene_files import *
+from wall_shapes import wall_shapes
 models = json.load(open(here + '/Tools/models.json'))
 layout = json.load(open(here + '/Tools/arena_layout.json'))
 
@@ -132,7 +133,7 @@ FIXED = {n: (L, L, L) for n in ('ColumnDrum', 'GreatChain', 'GreatChainFallen', 
 for i in layout['items']:  # the exact ones
     if i['kind'] in FIXED or i['kind'].startswith('Wall') or i['kind'] in ('Gate', 'Mud', 'Paving', 'Torch'): FIXED[i['kind']] = tuple(i['s'])
 box = lambda c, s: ('box', c, s)
-SHAPES = {**{n: [box((0, 5, -1.27), (7.45, 10, 2.54))] for n in ('WallA', 'WallB', 'WallRuinA', 'WallRuinB', 'WallRuinC', 'Gate')},
+SHAPES = {**{n: [('hull', p) for p in wall_shapes(n)] for n in ('WallA', 'WallB', 'WallRuinA', 'WallRuinB', 'WallRuinC', 'Gate')},
           'Column': [box((0, .28, 0), (1.75, .56, 1.75)), ('capsule', (0, 3.4, 0), .58, 6.8)], 'ColumnBrokenA': [box((0, .28, 0), (1.75, .56, 1.75)), ('capsule', (0, 1.4, 0), .58, 2.8)], 'ColumnBrokenB': [box((0, .28, 0), (1.75, .56, 1.75)), ('capsule', (0, 2.4, 0), .58, 4.8)],
           'ColumnDrum': [box((0, .5, 0), (1.2, 1, 1))], 'Pedestal': [box((0, .62, 0), (1.8, 1.24, 1.8))], 'Rampart': [box((0, 1.1, -1.7), (6.4, 2.2, 3.4))], 'RampartHigh': [box((0, 2.05, -1.4), (3.2, 4.1, 2.8))],
           'Crate': [box((0, .475, 0), (.96, .95, .96))], 'Barrel': [('cylinder', (0, .56, 0), .43, 1.12)], 'Urn': [('cylinder', (0, .45, 0), .34, .9)], 'Statue': [('cylinder', (0, 1.55, 0), .65, 3.1)],
