@@ -153,6 +153,17 @@ public sealed partial class HeroRig : Node3D, IHitStop
         return false;
     }
 
+    float faded;
+
+    /// Lets him vanish with all he wears and holds, 0 to 1, for an eye that is too close to him. His shadow stays.
+    public void Fade(float share)
+    {
+        if (share < 0.005f) share = 0f;
+        if (share == faded) return;
+        faded = share;
+        foreach (Node part in FindChildren("*", "GeometryInstance3D", true, false)) ((GeometryInstance3D)part).Transparency = share;
+    }
+
     public override void _ExitTree()
     {
         if (IsInstanceValid(slash)) slash.QueueFree();
