@@ -9,11 +9,11 @@ A co-op action game about hunting gigantic warlords. Made with Godot 4.8 (.NET) 
 3. Press F5. A controller is recommended.
 
 To test co-op on one PC, start two games: `-- --host` in one, `-- --join=127.0.0.1` in the other. Only the window in front listens to the controller. The game uses UDP port 7777.
-`-- --alone --hunt` goes straight into a fight, `-- --alone --fort` to the fort in the snow, `-- --test` within seconds to the test area, `-- --classes` to the seven classes side by side, `-- --training` to the training ground, `-- --host-training` there with others. F3 shows the frame rate.
+`-- --alone --hunt` goes straight into a fight, `-- --alone --fort` to the fort in the snow, `-- --classes` to the seven classes side by side, `-- --training` within seconds to the training ground without the island (`--test` and `--lab` mean the same), `-- --host-training` there with others. F3 shows the frame rate.
 
 ## Test area
 
-`Scenes/TestArea.tscn` is a plain piece of ground with a sandbag, a wall, an edge, a slope and stairs, without the island. Open it and press F6, start with `-- --test`, or choose it in the title menu while the admin mode is on (Controls, `Admin mode`). Its pieces under `Land` can be pulled about in the editor, the markers `Start`, `Sandbag` and `Open` say where the hero begins, where the sandbag hangs and where foes come. Y with View, or Tab, gives the controller to the panel that calls bosses and small enemies; View alone, or M, puts everything back. Class and weapon are changed in the menu under Class choice. The first foe of each kind takes a moment, as it is only read then.
+`Scenes/TestArea.tscn`, the training ground, is a plain piece of ground with a sandbag, a wall, an edge, a slope and stairs, without the island. Open it and press F6, start with `-- --training`, or choose Training ground in the title menu. The title itself lies over it as well: the island is only raised for a hunt. With guests the host calls the foes. Its pieces under `Land` can be pulled about in the editor, the markers `Start`, `Sandbag` and `Open` say where the hero begins, where the sandbag hangs and where foes come. Y with View, or Tab, gives the controller to the panel that calls bosses and small enemies; View alone, or M, puts everything back. Class and weapon are changed in the menu under Class choice. The first foe of each kind takes a moment, as it is only read then.
 
 ## Where things are
 
@@ -82,7 +82,7 @@ In the import settings of the model `generate_lods` stays off: thinned out, skir
 
 ### Class choice
 
-`Scenes/ClassChoice.tscn` shows all seven side by side, posed like Fidy's picture of them. It is in the title menu, and in the test area, the boss lab and the training ground in the menu there as well, where a change shows at once. Left and right go through the seven, A takes one: that doll is then played, with embers at its feet in the choice. Up and down change the weapon, among all in `Data/Weapons`. By itself it starts with F6 or `-- --classes`.
+`Scenes/ClassChoice.tscn` shows all seven side by side, posed like Fidy's picture of them. It is in the title menu, and on the training ground in the menu there as well, where a change shows at once. Left and right go through the seven, A takes one: that doll is then played, with embers at its feet in the choice. Up and down change the weapon, among all in `Data/Weapons`. By itself it starts with F6 or `-- --classes`.
 
 It stands in for Appearance for now. `Classes.On` in `Scripts/Items/Classes.cs` is the one switch that brings Appearance back; found items and boons are the same either way. The admin mode is under Controls meanwhile. Where each one stands and how large it is there are the nodes under `Classes`, how it is seen is `Camera`.
 

@@ -24,20 +24,11 @@ msgstr "Aussehen"
 msgid "Who you are, and what the others see of you."
 msgstr "Wer du bist, und was die anderen von dir sehen."
 
-msgid "Boss lab"
-msgstr "Boss-Labor"
-
-msgid "Call whichever warlord you like, as often as you like."
-msgstr "Ruf jeden Kriegsherrn, sooft du willst."
-
 msgid "Training ground"
 msgstr "Übungsplatz"
 
 msgid "Host the training ground"
 msgstr "Zum Übungsplatz rufen"
-
-msgid "Test area"
-msgstr "Testbereich"
 
 msgid "A small place to try things out. It is there within seconds."
 msgstr "Ein kleiner Ort zum Ausprobieren. In Sekunden geladen."
@@ -971,15 +962,6 @@ msgstr "der roten Knochen"
 
 # ---------- Boss lab ----------
 
-msgid "BOSS LAB"
-msgstr "BOSS-LABOR"
-
-msgid "Random warlord"
-msgstr "Zufälliger Kriegsherr"
-
-msgid "The same once more"
-msgstr "Derselbe noch einmal"
-
 msgid "Kind"
 msgstr "Art"
 
@@ -991,9 +973,6 @@ msgstr "beliebig"
 
 msgid "bare"
 msgstr "nackt"
-
-msgid "(no Koloss)"
-msgstr "(kein Koloss)"
 
 msgid "Place in the run"
 msgstr "Stelle in der Jagd"
@@ -1010,29 +989,17 @@ msgstr "Heile mich"
 msgid "Send them all away"
 msgstr "Schick alle fort"
 
-msgid "Next arena"
-msgstr "Nächste Arena"
-
 msgid "□  Place     ○  Play"
 msgstr "□  Rufen     ○  Spielen"
-
-msgid "△ + Share  Lab"
-msgstr "△ + Share  Labor"
 
 msgid "Click  Place     Tab  Play"
 msgstr "Klick  Rufen     Tab  Spielen"
 
-msgid "Tab  Lab"
-msgstr "Tab  Labor"
-
 msgid "X  Place     B  Play"
 msgstr "X  Rufen     B  Spielen"
 
-msgid "Y + View  Lab"
-msgstr "Y + Ansicht  Labor"
-
-msgid "TEST AREA"
-msgstr "TESTBEREICH"
+msgid "TRAINING GROUND"
+msgstr "ÜBUNGSPLATZ"
 
 msgid "Small enemy"
 msgstr "Kleiner Gegner"

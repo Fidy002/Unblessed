@@ -6,14 +6,14 @@ namespace Unblessed;
 
 /// The title screen and the menu in the middle of a game: pages of plain words over the ruin, made for a controller.
 /// Started with "-- --alone", "-- --host" or "-- --join=address" the game goes straight on; with "--hunt" the bell has already rung.
-/// "-- --test" and "-- --classes" do not even come here, see Start.
+/// "-- --training", "-- --test" and "-- --lab" all go to the training ground. "-- --classes" does not even come here, see Start.
 public sealed partial class Title : Control
 {
     enum Page { Title, Together, Look, Pause, Controls }
 
     const string Remembered = "user://join.txt";
     const float Left = 150f, Drop = 140f; // the word in wax is taller than the plain headings
-    const float Tight = 47f, Tighter = 42f; // from line to line on the title page, and with one more for the admin mode
+    const float Tight = 47f; // from line to line on the title page
     static bool started;
 
     /// He is in the menu, or still holds the button that closed it: that press is not meant for the game.
@@ -30,7 +30,6 @@ public sealed partial class Title : Control
     Page page;
     bool wanted;
     MenuEntry change, leave; // on the page in the middle of a game
-    MenuEntry test; // on the title page, only in admin mode
     string hint = "", status = "";
     HeldStep steps;
 
@@ -51,12 +50,10 @@ public sealed partial class Title : Control
         Entry(Page.Title, 1, "Hunt together", "With friends, over the network.", () => Turn(Page.Together));
         if (Classes.On) Entry(Page.Title, 2, "Class choice", "", () => Turn(Page.Look));
         else Entry(Page.Title, 2, "Appearance", "Who you are, and what the others see of you.", () => Turn(Page.Look), () => Stash.Mine.AnyNew);
-        Entry(Page.Title, 3, "Boss lab", "Call whichever warlord you like, as often as you like.", Lab);
-        Entry(Page.Title, 4, "Training ground", "", Train);
-        test = Entry(Page.Title, 5, "Test area", "A small place to try things out. It is there within seconds.", Loading.Test);
-        Entry(Page.Title, 6, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
+        Entry(Page.Title, 3, "Training ground", "A small place to try things out. It is there within seconds.", Train);
+        Entry(Page.Title, 4, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
         pages[Page.Title].AddChild(new MenuEntry { Words = "Language", Value = () => Tongue.Name, Does = Tongue.Next, Chosen = () => hint = "" });
-        Entry(Page.Title, 8, "Quit", "The gods will not notice.", () => GetTree().Quit());
+        Entry(Page.Title, 6, "Quit", "The gods will not notice.", () => GetTree().Quit());
 
         Entry(Page.Together, 0, "Host a hunt", "Others join with your IP address. Port 7777 (UDP).", () => Host(false));
         Entry(Page.Together, 1, "Join a hunt", "Enter the host's address below first.", Join);
@@ -90,8 +87,7 @@ public sealed partial class Title : Control
         foreach (string order in OS.GetCmdlineUserArgs())
         {
             if (order == "--alone") Alone();
-            else if (order == "--lab") Lab();
-            else if (order == "--training") Train();
+            else if (order is "--training" or "--test" or "--lab") Train();
             else if (order == "--host-training") Host(true);
             else if (order == "--host") Host(false);
             else if (order.StartsWith("--join")) { if (order.Contains('=')) address.Text = order[(order.IndexOf('=') + 1)..]; Join(); }
@@ -101,27 +97,14 @@ public sealed partial class Title : Control
 
     // Every way into the game goes behind the loading screen.
 
-    static void Alone() => Loading.Behind(Session.Instance.Alone);
+    static void Alone() => Loading.Hunt(Session.Instance.Alone);
 
-    void Lab() => Loading.Behind(() =>
-    {
-        AddSibling(new BossLab());
-        Session.Instance.Alone();
-    });
-
-    static void Train() => Loading.Behind(() =>
-    {
-        Director.Instance.AddSibling(new TrainingGround());
-        Session.Instance.Alone();
-    });
+    static void Train() => Loading.Training(Session.Instance.Alone);
 
     static void Host(bool training)
     {
-        if (Session.Instance.Open()) Loading.Behind(() =>
-        {
-            if (training) Director.Instance.AddSibling(new TrainingGround());
-            Session.Instance.Host();
-        });
+        if (!Session.Instance.Open()) return;
+        if (training) Loading.Training(Session.Instance.Host); else Loading.Hunt(Session.Instance.Host);
     }
 
     void Join()
@@ -173,16 +156,15 @@ public sealed partial class Title : Control
         GetViewport().GuiReleaseFocus(); // the first entry of the page is picked next
     }
 
-    /// The lines of the title page, one below the other. In admin mode there is one more.
+    /// The lines of the title page, one below the other.
     void Arrange()
     {
-        test.Visible = Stash.Mine.Admin;
-        float high = test.Visible ? Tighter : Tight, top = RowTop(Page.Title, 0);
+        float top = RowTop(Page.Title, 0);
         foreach (Node child in pages[Page.Title].GetChildren())
         {
             if (child is not MenuEntry { Visible: true } line) continue;
-            (line.Position, line.Size) = (new Vector2(Left, top), new Vector2(560f, high - 6f));
-            top += high;
+            (line.Position, line.Size) = (new Vector2(Left, top), new Vector2(560f, Tight - 6f));
+            top += Tight;
         }
     }
 
