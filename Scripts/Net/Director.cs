@@ -51,6 +51,7 @@ public sealed partial class Director : Node
         AddChild(rig);
         rig.Build(WarlordGenome.Create(WarlordGenome.Find(1, 0, Kind.Koloss, Weapon.Maul), 0), Vector3.Down * 60f, 0f);
         rig.QueueFree();
+        Camps.Instance?.Rehearse();
     }
 
     // ---------- who is there ----------

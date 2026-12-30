@@ -30,7 +30,7 @@ public sealed partial class Aura : Node3D
     }
 
     /// size: of the one who wears it, 1 for a man.
-    public void Step(float dt, HurtBody flesh, in Edge blade, float size, bool shows)
+    public void Step(float dt, IFlesh flesh, in Edge blade, float size, bool shows)
     {
         Camera3D eye = GetViewport().GetCamera3D();
         if (!shows || eye == null || eye.GlobalPosition.DistanceTo(blade.Heel) > Seen)
@@ -68,7 +68,7 @@ public sealed partial class Aura : Node3D
         Auras.Breathe(Carries, edge.Heel.Lerp(edge.Tip, Chance.Value) + away * (0.03f * size), away, size);
     }
 
-    void Body(float dt, HurtBody flesh, float size)
+    void Body(float dt, IFlesh flesh, float size)
     {
         IReadOnlyList<Capsule> parts = null;
         for (Element e = 0; e < Element.None; e++)
