@@ -39,6 +39,7 @@ public static class Dust
     /// force: about 0.3 for a light step, 1 for a giant's, 2 for a landing.
     public static void Burst(Vector3 at, float force)
     {
+        if (Sea.Depth(at) > 0.03f) { Splash.Burst(at, Vector3.Zero, force); return; }
         Prepare();
         float half = force * 0.5f, turn = Chance.Range(0f, 360f);
         int count = Mathf.RoundToInt(Mathx.Lerp(5f, 26f, half));
@@ -59,6 +60,7 @@ public static class Dust
     /// One breath of it, where something tears along the ground.
     public static void Puff(Vector3 at, Vector3 speed, float size)
     {
+        if (Sea.Depth(at) > 0.03f) return;
         Prepare();
         puffs.Throw(at, speed, size, Chance.Range(0.6f, 1.2f));
     }

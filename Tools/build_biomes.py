@@ -198,6 +198,19 @@ if wants('sound'):
             s = s + body * np.minimum(p / .9, 1) ** 2 * np.exp(-p / 1.7) * (.55 + .12 * k % .3) + hiss * np.minimum(p / 1.5, 1) ** 2 * np.exp(-p / 2.1) * .26
         sides.append(s)
     s = np.stack(sides, 1)
+    # Splashes: a slap, the drops that rain back, and bubbles.
+    os.makedirs(f'{here}/Sounds/Splash', exist_ok=True)
+    for k in range(5):
+        m = int(rate * .75)
+        t2, f2 = np.arange(m) / rate, np.fft.rfftfreq(m, 1 / rate)
+        def burst(low, high): x = np.fft.irfft(np.fft.rfft(rng.normal(size=m)) * np.exp(-(f2 / high) ** 2) * (1 - np.exp(-(f2 / low) ** 2)), m); return x / x.std()
+        x = burst(150, 1300) * np.minimum(t2 / .006, 1) * np.exp(-t2 / .075) + burst(900, 6000) * .4 * np.minimum(t2 / .03, 1) * np.exp(-t2 / .16)
+        for _ in range(14):
+            at, pitch, long2 = rng.uniform(.04, .5), rng.uniform(420, 1500), rng.uniform(.012, .035)
+            p = np.maximum(t2 - at, 0)
+            x += .5 * (1 - at) * np.sin(2 * np.pi * (pitch * p + pitch * 5 * p ** 2)) * np.exp(-p / long2) * (t2 > at)
+        x *= np.minimum((.75 - t2) / .1, 1)
+        wavfile.write(f'{here}/Sounds/Splash/Splash_{k + 1}.wav', rate, (np.tanh(x / np.abs(x).max() * 1.4) * .75 * 32767).astype(np.int16))
     wavfile.write(f'{here}/Music/Surf.wav', rate, (np.tanh(s / np.abs(s).max() * 1.6) * .8 * 32767).astype(np.int16))
 
 if wants('models'):
