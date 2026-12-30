@@ -10,6 +10,9 @@ namespace Unblessed;
 /// Clip times are set by hand, so a blow lands exactly in the window its AttackDef says.
 public sealed partial class FiendRig : Node3D, IHitStop
 {
+    /// All it plays. A file of that name in Animations/<kind> is played instead of the one from the library.
+    public static readonly string[] Clips = { "Sword_Idle", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Heavy_Combo" };
+
     static Strike StrikeOf(in AttackDef def) => def.Swing switch
     {
         Swing.Side => new Strike("Sword_Regular_A", 0f, 0.15f, 0.2f, 0.31f, 0.43f),
@@ -115,7 +118,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
         foreL = figure[Unblessed.Bone.LeftLowerArm]; foreR = figure[Unblessed.Bone.RightLowerArm];
         handL = figure[Unblessed.Bone.LeftHand]; handR = figure[Unblessed.Bone.RightHand];
         spine = new[] { figure[Unblessed.Bone.Spine], figure[Unblessed.Bone.Chest], figure[Unblessed.Bone.UpperChest] }.Where(j => j != null).ToArray();
-        mixer = new Mixer(g.Kind.ToString(), figure, "Sword_Idle", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Heavy_Combo");
+        mixer = new Mixer(g.Kind.ToString(), figure, Clips);
         figure.Stand(where, Mathx.Yaw(facing), size);
 
         Lead = new ArmLead(this, spine[^1]);
@@ -172,18 +175,23 @@ public sealed partial class FiendRig : Node3D, IHitStop
     }
 
     /// The grip runs from the little finger to the index finger, and the edge leads with the knuckles.
-    void Hold(WarlordGenome g, char side)
+    public static Joint Grip(Figure figure, char side)
     {
         Vector3 Rest(string name) => figure.Rest[figure.Find(name).Index].Origin;
-        Joint fist = side == 'r' ? handR : handL;
+        Joint fist = figure.Find("hand_" + side);
         Transform3D hand = figure.Rest[fist.Index];
         Vector3 up = (Rest("index_01_" + side) - Rest("pinky_01_" + side)).Normalized(), along = (Rest("middle_01_" + side) - hand.Origin).Normalized();
         Quaternion turned = Mathx.Look(Mathx.Cross(-along, up), up), from = hand.Basis.GetRotationQuaternion().Inverse();
-        var held = new Joint("weapon", fist)
+        return new Joint("weapon", fist)
         {
             LocalPosition = from * (hand.Origin.Lerp(Rest("middle_01_" + side), 0.85f) + Vector3.Down * 0.035f - hand.Origin),
             LocalRotation = from * turned
         };
+    }
+
+    void Hold(WarlordGenome g, char side)
+    {
+        Joint held = Grip(figure, side);
         // A Koloss carries weapons of its own.
         steel = GD.Load<PackedScene>($"res://Art/{(g.Kind == Kind.Koloss ? "Koloss" : "Arms")}/Models/{(g.Weapon == Weapon.TwinBlades ? "Blade" : g.Weapon)}.glb");
         Node3D weapon = steel.Instantiate<Node3D>();
@@ -379,7 +387,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
         }
         yaw = Mathx.Damp(yaw, Mathf.Clamp(turn, -80f, 80f), ref yawPace, 0.18f, dt);
         float moving = Mathx.Smooth(0f, 1f, speed / WalkPace), jog = Mathx.Smooth(0f, 1f, Mathx.Inverse(WalkPace * 1.2f, JogPace * 0.8f, speed));
-        phase = Mathx.Repeat(phase + direction * speed / Mathx.Lerp(WalkStride, JogStride, jog) * dt, 1f);
+        phase = Mathx.Repeat(phase + direction * speed / Mathx.Lerp(mixer.Stride("Walk_Loop", WalkStride), mixer.Stride("Jog_Fwd_Loop", JogStride), jog) * dt, 1f);
         mixer.Loop("Sword_Idle", Clock.Now * 0.8f, 1f - moving);
         mixer.Show("Walk_Loop", phase * mixer.Length("Walk_Loop"), moving * (1f - jog));
         mixer.Show("Jog_Fwd_Loop", phase * mixer.Length("Jog_Fwd_Loop"), moving * jog);

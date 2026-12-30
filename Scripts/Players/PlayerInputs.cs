@@ -17,7 +17,7 @@ public sealed partial class PlayerInputs : Node
 
     /// The boss lab has the controls: the mouse is free, and of the controller only sticks, shoulders and triggers are his.
     public static bool Lent { get; set; }
-    static bool Taken(StringName action) => Lent && (action == "jump" || action == "dodge" || action == "skill" || action == "flask" || action == "mana_flask" || action == "item_left" || action == "item_right"
+    static bool Taken(StringName action) => WorldMap.Open && (action == "strong" || action == "aim") || Lent && (action == "jump" || action == "dodge" || action == "skill" || action == "flask" || action == "mana_flask" || action == "item_left" || action == "item_right"
         || Glyphs.Now == Glyphs.Device.Keyboard && (action == "light" || action == "guard"));
 
     /// False while a menu is open, a warlord makes its entrance or another window is in front.
@@ -49,7 +49,8 @@ public sealed partial class PlayerInputs : Node
 
     /// x: to the right, y: ahead.
     public Vector2 Move => Listens ? Input.GetVector("move_left", "move_right", "move_back", "move_forward") : Vector2.Zero;
-    Vector2 Stick => Listens ? Input.GetVector("look_left", "look_right", "look_down", "look_up") : Vector2.Zero;
+    /// The large map takes the right stick for itself.
+    Vector2 Stick => Listens && !WorldMap.Open ? Input.GetVector("look_left", "look_right", "look_down", "look_up") : Vector2.Zero;
 
     /// Degrees to turn in this picture.
     public Vector2 Look()
@@ -57,7 +58,7 @@ public sealed partial class PlayerInputs : Node
         Vector2 stick = Stick, by = new Vector2(mouse.X, -mouse.Y) * MouseTurn;
         mouse = Vector2.Zero;
         // Gentle near the centre, fast at the rim.
-        return (Listens ? by : Vector2.Zero) + new Vector2(stick.X * StickTurn, stick.Y * StickTilt) * (stick.Length() * Clock.Delta);
+        return (Listens && !WorldMap.Open ? by : Vector2.Zero) + new Vector2(stick.X * StickTurn, stick.Y * StickTilt) * (stick.Length() * Clock.Delta);
     }
 
     /// A short push of the right stick. x: 1 right, -1 left, to the next enemy; also the mouse wheel.
@@ -65,7 +66,7 @@ public sealed partial class PlayerInputs : Node
     public Vector2I Flick()
     {
         Vector2 stick = Stick;
-        int turned = Lent ? 0 : wheel;
+        int turned = Lent || WorldMap.Open ? 0 : wheel;
         wheel = 0;
         bool far = stick.Length() > 0.75f, fresh = far && !flicked;
         flicked = far || flicked && stick.Length() > 0.35f;

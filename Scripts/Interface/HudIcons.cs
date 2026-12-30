@@ -4,7 +4,7 @@ using Godot;
 namespace Unblessed;
 
 /// What he carries and what is upon him: Defiance under his bars, then whatever works for a while. In the lower left corner the cross of the
-/// controller with what it uses, health flask up, mana flask down, an item to either side, and over it the powers he took.
+/// controller with what it uses, health flask up, mana flask down, an item to either side, and over it the powers he has.
 public sealed partial class Hud
 {
     const float IconSize = 52f, IconStep = 62f;

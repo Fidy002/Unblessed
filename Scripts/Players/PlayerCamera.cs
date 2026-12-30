@@ -45,8 +45,20 @@ public sealed partial class PlayerCamera : Camera3D
         if (Player.Local != null) return;
         turning += (float)delta * 2.5f;
         Quaternion view = Mathx.Aim(3f, 150f + turning);
-        Vector3 pivot = (World.Instance?.TitleView ?? Vector3.Zero) + Vector3.Up * (4f * Arena.Larger);
+        Vector3 pivot = TitleView + Vector3.Up * (4f * Arena.Larger);
         Place(pivot + view * (Mathx.Right * (-5f * Arena.Larger) - Mathx.Ahead * (15.5f * Arena.Larger)), view);
+    }
+
+    /// An arena that has room around its bell, so that no wall gets in the way of the turn.
+    static Vector3 TitleView
+    {
+        get
+        {
+            if (World.Instance is not { Arenas.Length: > 0 } world) return Vector3.Zero;
+            for (int i = world.Arenas.Length - 1; i >= 0; i--)
+                if (world.Arenas[i].Bell.GlobalPosition.DistanceTo(world.Arenas[i].GlobalPosition) < 25f) return world.Arenas[i].Bell.GlobalPosition;
+            return world.Arenas[0].GlobalPosition;
+        }
     }
 
     public void Face(float newYaw) { yaw = newYaw; pitch = 12f; }

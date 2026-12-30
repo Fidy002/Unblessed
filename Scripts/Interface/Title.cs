@@ -37,13 +37,13 @@ public sealed partial class Title : Control
         {
             var sheet = new Control { MouseFilter = MouseFilterEnum.Ignore };
             AddChild(pages[one] = sheet);
-            sheet.SetAnchorsPreset(LayoutPreset.FullRect);
+            sheet.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         }
         AddChild(words = new Control { MouseFilter = MouseFilterEnum.Ignore });
-        words.SetAnchorsPreset(LayoutPreset.FullRect);
+        words.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         words.Draw += Headings;
 
-        Entry(Page.Title, 0, "Hunt alone", "Three warlords, and no one to raise you.", Session.Instance.Alone);
+        Entry(Page.Title, 0, "Hunt alone", "Seven warlords, and no one to raise you.", Session.Instance.Alone);
         Entry(Page.Title, 1, "Hunt together", "With friends, over the network.", () => Turn(Page.Together));
         Entry(Page.Title, 2, "Appearance", "Who you are, and what the others see of you.", () => Turn(Page.Look), () => Stash.Mine.AnyNew);
         Entry(Page.Title, 3, "Boss lab", "Call whichever warlord you like, as often as you like.", Lab);
@@ -110,7 +110,7 @@ public sealed partial class Title : Control
     {
         wanted = open;
         MouseFilter = open ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
-        Input.MouseMode = open ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+        Trial.Mouse(open ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured);
         if (open) { Open = true; Turn(Home); }
         else GetViewport().GuiReleaseFocus();
     }
@@ -236,10 +236,12 @@ public sealed partial class Title : Control
         new[] { "Element of the blade", "Y + LB", "\u25B3 + L1", "E + Right mouse" },
         new[] { "Roll, hold to sprint", "B", "\u25CB", "Left Shift" },
         new[] { "Sprint", "Left stick", "L3", "Left Ctrl" },
-        new[] { "Jump", "A", "\u2715", "Space" },
+        new[] { "Jump, again on a wall", "A", "\u2715", "Space" },
         new[] { "Climb a wall", "Hold A + left stick", "Hold \u2715 + left stick", "Hold Space + WASD" },
         new[] { "Health / mana flask", "D-pad up / down", "D-pad up / down", "R / V" },
         new[] { "Interact", "Y", "\u25B3", "E" },
+        new[] { "Map", "View", "Share", "M" },
+        new[] { "Zoom / move the map", "RT, LT / right stick", "R2, L2 / right stick", "Wheel / mouse" },
         new[] { "Lock-on off / on", "Press right stick", "R3", "Q" },
         new[] { "Next enemy", "R stick left / right", "R stick left / right", "Mouse wheel" },
         new[] { "Aim at head / feet", "R stick up / down", "R stick up / down", "T / G" },
@@ -250,9 +252,9 @@ public sealed partial class Title : Control
 
     void Table()
     {
-        const float wide = 1090f, line = 42f;
+        const float wide = 1090f, line = 37f;
         Control on = pages[Page.Controls];
-        var corner = new Vector2(on.Size.X - 70f - wide, 190f);
+        var corner = new Vector2(on.Size.X - 70f - wide, 180f);
         on.DrawRect(new Rect2(corner, wide, 90f + buttons.Length * line), Palette.Shadow.Dark(0.5f, 0.88f));
         for (int c = 0; c < columns.Length; c++)
         {

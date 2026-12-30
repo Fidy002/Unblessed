@@ -113,10 +113,10 @@ public static class Boons
         // Bells
         new(BoonKind.Toll, 6f, "+{0}% damage for 40 s after a bell calls", Slot.Hood, Slot.Neck),
         new(BoonKind.TollArt, 20f, "A bell's call charges the ultimate {0}%", Slot.Hood, Slot.Neck, Slot.Cape),
-        // Powers
+        // Warlords. The names are in the saved games.
         new(BoonKind.OldPower, 0f, Once, false, "Start with a warlord's power", Slot.Head, Slot.Cape),
-        new(BoonKind.Hoard, 2f, "+{0}% damage for each power you carry", Slot.Shoulders, Slot.Cape),
-        new(BoonKind.TwicePower, 12f, "{0}% chance to take a power twice", Slot.Cape, Slot.Head),
+        new(BoonKind.Hoard, 2f, "+{0}% damage for each warlord slain", Slot.Shoulders, Slot.Cape),
+        new(BoonKind.TwicePower, 12f, "{0}% chance that a warlord leaves one more item", Slot.Cape, Slot.Head),
         new(BoonKind.NotYet, 0f, Once, false, "Survive one deadly blow until you rest", Slot.Chest, Slot.Hood),
         // Together
         new(BoonKind.Shelter, 5f, MostRank, true, "Blows hurt allies beside you {0}% less", Slot.Shoulders, Slot.Chest, Slot.Cape),

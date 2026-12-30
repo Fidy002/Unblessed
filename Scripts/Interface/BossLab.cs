@@ -6,7 +6,7 @@ using Godot;
 namespace Unblessed;
 
 /// Warlords at the press of a button. No run, nobody stays dead. The title menu makes one and it goes when its game ends.
-/// Tab or View gives the mouse, the cross and A, B, X to this panel or back to the game. Sticks, shoulders and triggers play on all the while.
+/// Tab, or Y with View, gives the mouse, the cross and A, B, X to this panel or back to the game. Sticks, shoulders and triggers play on all the while.
 /// On a controller: the cross moves and changes, A confirms, X calls a warlord to where the view points, B goes back to the game.
 public sealed partial class BossLab : Control
 {
@@ -46,7 +46,7 @@ public sealed partial class BossLab : Control
 
     public override void _Ready()
     {
-        SetAnchorsPreset(LayoutPreset.FullRect);
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         void Add(Func<string> words, Action<int> does, bool choice = false) => rows.Add(new Row { Words = words, Does = does, Choice = choice });
         Add(() => "Random warlord", _ => CallAhead(Next()));
@@ -63,7 +63,7 @@ public sealed partial class BossLab : Control
 
         float high = 96f + rows.Count * Line + 150f;
         AddChild(panel = new Control { Visible = false });
-        panel.SetAnchorsPreset(LayoutPreset.CenterRight);
+        panel.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight);
         panel.OffsetLeft = -20f - Wide;
         panel.OffsetRight = -20f;
         panel.OffsetTop = 90f - high * 0.5f;
@@ -90,16 +90,12 @@ public sealed partial class BossLab : Control
             Enter(0);
         }
         bool menu = Title.Open;
-        if (!menu && Input.IsActionJustPressed("lab")) free = !free;
+        if (!menu && (Input.IsActionJustPressed("lab") || Input.IsActionPressed("event") && Input.IsActionJustPressed("map"))) free = !free;
         else if (!menu && free) Steer();
         else steps = default;
         // Given back once they are let go, or the press that closed the panel would also be a roll.
         PlayerInputs.Lent = free || PlayerInputs.Lent && (Pads.Cross(false) != Vector2.Zero || Pads.Down(JoyButton.A) || Pads.Down(JoyButton.B) || Pads.Down(JoyButton.X));
-        if (!menu)
-        {
-            Input.MouseModeEnum wanted = free ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
-            if (Input.MouseMode != wanted) Input.MouseMode = wanted;
-        }
+        if (!menu) Trial.Mouse(free ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured);
         fallen = me.IsDown ? fallen + Clock.Delta : 0f;
         if (fallen > 2f) me.Raise();
 
@@ -224,9 +220,9 @@ public sealed partial class BossLab : Control
         panel.Words("BOSS LAB", new Rect2(16f, 12f, Wide - 32f, 36f), 30, Palette.Ember);
         panel.Words(Glyphs.Now switch
         {
-            Glyphs.Device.PlayStation => free ? "\u25A1  Place     \u25CB  Play" : "Share  Lab",
+            Glyphs.Device.PlayStation => free ? "\u25A1  Place     \u25CB  Play" : "\u25B3 + Share  Lab",
             Glyphs.Device.Keyboard => free ? "Click  Place     Tab  Play" : "Tab  Lab",
-            _ => free ? "X  Place     B  Play" : "View  Lab"
+            _ => free ? "X  Place     B  Play" : "Y + View  Lab"
         }, new Rect2(16f, 50f, Wide - 32f, 26f), 19, Palette.Bone);
         for (int i = 0; i < rows.Count; i++)
         {
