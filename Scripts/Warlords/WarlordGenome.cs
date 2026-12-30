@@ -9,6 +9,7 @@ public sealed class WarlordGenome
     public int Seed, Tier;
     public string Name, Epithet, Quirk, Taunt;
     public Kind Kind;
+    public Breed Breed => Unblessed.Breed.Of(Kind);
     public Weapon Weapon;
     public Strength[] Strengths;
     public Weakness Weakness;
@@ -34,13 +35,8 @@ public sealed class WarlordGenome
     /// How heavily it treads: 0 for the slightest of them, 1 for the heaviest.
     public float Heft => Mathx.Inverse(1.2f * Giant, 2.3f * Giant, Height * Bulk);
     public string FullName => Name + " " + Epithet.Told();
-    /// Which parts of it are worth a blow of their own. A bell for a head leaves nothing to strike at there.
-    public bool Exposes(Spot spot) => spot switch
-    {
-        Spot.Head => Kind is Kind.Saint or Kind.Wax or Kind.Koloss,
-        Spot.Feet => Kind is Kind.Bell or Kind.Root or Kind.Koloss,
-        _ => true
-    };
+    /// Which parts of it are worth a blow of their own.
+    public bool Exposes(Spot spot) => Breed.Exposes(this, spot);
     public bool Has(Strength s) => System.Array.IndexOf(Strengths, s) >= 0;
 
     static readonly string[] Starts = { "Ald", "Ser", "Mor", "Cael", "Ith", "Vesp", "Ans", "Oth", "Lum", "Bene", "Cor", "Isen", "Sanc", "Hal" };
@@ -91,7 +87,8 @@ public sealed class WarlordGenome
         g.MaxHealth = 260f * g.Bulk * (1f + 0.35f * Climb(tier));
         g.MoveSpeed = 5f / Mathx.Lerp(1f, g.Bulk, 0.7f) * Mathx.Lerp(1f, 0.88f, g.Heft);
         g.DamageScale = Mathx.Lerp(1f, g.Bulk, 0.5f) * (1f + 0.15f * Climb(tier));
-        g.Rite = new Rite(seed, Own(g));
+        g.Rite = new Rite(seed, g.Breed.Own ?? Own(g));
+        g.Breed.Temper(g);
         return g;
     }
 
@@ -122,10 +119,10 @@ public sealed class WarlordGenome
         return all;
     }
 
-    /// The next seed that grows one like this. Null: any will do. A Koloss never carries twin blades: then only the kind counts.
+    /// The next seed that grows one like this. Null: any will do. A Koloss never carries twin blades, and some carry nothing: then only the kind counts.
     public static int Find(int seed, int tier, Kind? kind, Weapon? weapon)
     {
-        if (kind == Kind.Koloss && weapon == Weapon.TwinBlades) weapon = null;
+        if (kind == Kind.Koloss && weapon == Weapon.TwinBlades || kind is Kind some && !Breed.Of(some).Armed) weapon = null;
         for (int i = 0; i < 5000; i++, seed = unchecked(seed + 1) & int.MaxValue)
         {
             WarlordGenome g = Create(seed, tier);
@@ -141,6 +138,7 @@ public sealed class WarlordGenome
 
     static void Shape(WarlordGenome g, ref Rng rng)
     {
+        if (g.Breed.Shape(g, ref rng)) return;
         switch (g.Kind)
         {
             case Kind.Bell:
