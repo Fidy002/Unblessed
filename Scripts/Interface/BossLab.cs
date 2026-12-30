@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Godot;
 
 namespace Unblessed;
 
 /// Warlords at the press of a button. No run, nobody stays dead. The title menu makes one and it goes when its game ends.
 /// Tab, or Y with View, gives the mouse, the cross and A, B, X to this panel or back to the game. Sticks, shoulders and triggers play on all the while.
+/// In the test area it also calls small enemies, and View alone, or M, puts everything back.
 /// On a controller: the cross moves and changes, A confirms, X calls a warlord to where the view points, B goes back to the game.
 public sealed partial class BossLab : Control
 {
@@ -24,12 +26,17 @@ public sealed partial class BossLab : Control
     static readonly Color rest = new(0.16f, 0.15f, 0.16f, 0.9f), picked = new(0.42f, 0.2f, 0.1f), pressed = new(0.7f, 0.32f, 0.12f);
     static readonly Kind[] real = Enum.GetValues<Kind>(), kinds = real.Concat(BodyType.All.Select(b => b.Kind)).ToArray();
 
+    /// All small enemies there are: the strays, and soldiers by what they hold.
+    static readonly (bool soldier, int what)[] small = Enum.GetValues<StrayKind>().Select(k => (false, (int)k)).Concat(Enum.GetValues<WeaponKind>().Select(w => (true, (int)w))).ToArray();
+    static readonly HashSet<string> met = new(); // what has been read already
+
     readonly List<Row> rows = new();
     Control panel;
     HeldStep steps;
     Kind? kind;
     Weapon? weapon;
-    int focus, tier = 1, seed, arena;
+    int focus, tier = 1, seed, arena, minor;
+    int minors = -1; // the first of the lines about small enemies. -1: there are none
     bool free = true, placed;
     float fallen, here;
 
@@ -56,10 +63,18 @@ public sealed partial class BossLab : Control
         Add(() => Choice("Skin", SkinCoat.Wanted is CoatKind worn ? worn == CoatKind.None ? "bare" : worn.ToString() : "any"), by => SkinCoat.Wanted = Step(Enum.GetValues<CoatKind>(), SkinCoat.Wanted, by), true);
         Add(() => Choice("Place in the run", (tier + 1).ToString()), by => tier = (tier + by + Director.WarlordsPerRun) % Director.WarlordsPerRun, true);
         Add(() => Choice("Nothing hurts me", Player.Unhurt ? "yes" : "no"), _ => Player.Unhurt = !Player.Unhurt, true);
+        if (Tests)
+        {
+            free = false; // first of all he looks around
+            minors = rows.Count;
+            Add(() => $"{"Small enemy".Told()}   <  {Called(small[minor])}  >", by => minor = (minor + by + small.Length) % small.Length, true);
+            Add(() => "Call the small enemy".Told(), _ => { Vector3 at = Before(); CallSmall(at); });
+        }
         Add(() => "Rite, now".Told(), _ => Last?.CallRite());
         Add(() => "Heal me".Told(), _ => Player.Local.Rest());
         Add(() => "Send them all away".Told(), _ => Director.Instance.Clear());
-        Add(() => "Next arena".Told(), _ => { Director.Instance.Clear(); Enter(arena + 1); });
+        if (Tests) Add(() => "Put everything back".Told(), _ => TestArea.Reset());
+        else Add(() => "Next arena".Told(), _ => { Director.Instance.Clear(); Enter(arena + 1); });
 
         float high = 96f + rows.Count * Line + 150f;
         AddChild(panel = new Control { Visible = false });
@@ -72,6 +87,8 @@ public sealed partial class BossLab : Control
         panel.GuiInput += Point;
     }
 
+    static bool Tests => TestArea.Instance != null;
+    static string Called((bool soldier, int what) one) => one.soldier ? "Soldier".Told() + ", " + ((WeaponKind)one.what).ToString().Told() : ((StrayKind)one.what).ToString().Told();
     static string Choice(string what, string now) => $"{what.Told()}   <  {now.Told()}  >";
 
     /// The next or the last of these, and between the two ends: any.
@@ -89,10 +106,11 @@ public sealed partial class BossLab : Control
         if (!placed && here > 0.1f)
         {
             placed = true;
-            Enter(0);
+            if (!Tests) Enter(0);
         }
         bool menu = Title.Open || Loading.Runs;
         if (!menu && (Input.IsActionJustPressed("lab") || Input.IsActionPressed("event") && Input.IsActionJustPressed("map"))) free = !free;
+        else if (!menu && Tests && Input.IsActionJustPressed("map")) TestArea.Reset();
         else if (!menu && free) Steer();
         else steps = default;
         // Given back once they are let go, or the press that closed the panel would also be a roll.
@@ -143,24 +161,58 @@ public sealed partial class BossLab : Control
 
     void Click(Vector2 screen)
     {
-        if (Player.Local != null && Ground(screen, out Vector3 at)) Call(Next(), at);
+        if (Player.Local == null || !Ground(screen, out Vector3 at)) return;
+        // Whichever the chosen line is about.
+        if (minors >= 0 && (focus == minors || focus == minors + 1)) CallSmall(at); else Call(Next(), at);
     }
 
+    void CallAhead(int which) => Call(which, Before());
+
     /// Where there is room: a few steps before the player, towards the middle of the arena.
-    void CallAhead(int which)
+    Vector3 Before()
     {
         Player me = Player.Local;
-        Vector3 from = me.GlobalPosition, to = (World.Instance.Arenas[arena].GlobalPosition - from).Flat();
+        Vector3 from = me.GlobalPosition, to = ((TestArea.Instance?.Middle ?? World.Instance.Arenas[arena].GlobalPosition) - from).Flat();
         Vector3 at = from + (to.Length() > 6f ? to.Normalized() : me.Ahead) * 8f;
         if (Floor.Under(at, 3f, 10f, out float ground)) at.Y = ground;
-        Call(which, at);
+        return at;
     }
+
+    /// The way from there to the player.
+    static float Facing(Vector3 at) => (Player.Local.GlobalPosition - at).Flat() is var to && to.LengthSquared() > 0.1f ? Mathx.YawOf(to) : 0f;
 
     void Call(int which, Vector3 at)
     {
-        Vector3 to = (Player.Local.GlobalPosition - at).Flat();
-        Director.Instance.Call(which, tier, at + Vector3.Up * 0.1f, to.LengthSquared() > 0.1f ? Mathx.YawOf(to) : 0f);
-        Dust.Burst(at, 1.4f);
+        Kind its = WarlordGenome.Create(which, tier).Kind;
+        int place = tier;
+        Bring("warlord " + its, Director.Fetch(its), () =>
+        {
+            Director.Instance.Call(which, place, at + Vector3.Up * 0.1f, Facing(at));
+            Dust.Burst(at, 1.4f);
+        });
+    }
+
+    void CallSmall(Vector3 at)
+    {
+        (bool soldier, int what) = small[minor];
+        int place = tier;
+        Bring(soldier + " " + what, soldier ? Camps.Instance.Armour() : Array.Empty<Task>(), () =>
+        {
+            Camps.Instance.Call(soldier, what, place, SkinCoat.Wanted ?? CoatKind.None, at + Vector3.Up * 0.15f, Facing(at));
+            Dust.Burst(at, 0.7f);
+        });
+    }
+
+    /// On the island everything has been read long ago. In the test area the first of each kind comes from behind the loading screen.
+    static void Bring(string what, IEnumerable<Task> files, Action comes)
+    {
+        if (Tests && met.Add(what)) Loading.Behind(() => First(files, comes)); else comes();
+    }
+
+    static IEnumerable<Task> First(IEnumerable<Task> files, Action comes)
+    {
+        foreach (Task step in files) yield return step;
+        comes();
     }
 
     // ---------- the panel ----------
@@ -219,9 +271,12 @@ public sealed partial class BossLab : Control
     void Lay()
     {
         panel.DrawRect(new Rect2(Vector2.Zero, panel.Size), new Color(0.03f, 0.03f, 0.04f, 0.82f));
-        panel.Words("BOSS LAB".Told(), new Rect2(16f, 12f, Wide - 32f, 36f), 30, Palette.Ember);
+        panel.Words((Tests ? "TEST AREA" : "BOSS LAB").Told(), new Rect2(16f, 12f, Wide - 32f, 36f), 30, Palette.Ember);
         panel.Words((Glyphs.Now switch
         {
+            Glyphs.Device.PlayStation when Tests && !free => "\u25B3 + Share  Lab     Share  Put back",
+            Glyphs.Device.Keyboard when Tests && !free => "Tab  Lab     M  Put back",
+            Glyphs.Device.Xbox when Tests && !free => "Y + View  Lab     View  Put back",
             Glyphs.Device.PlayStation => free ? "\u25A1  Place     \u25CB  Play" : "\u25B3 + Share  Lab",
             Glyphs.Device.Keyboard => free ? "Click  Place     Tab  Play" : "Tab  Lab",
             _ => free ? "X  Place     B  Play" : "Y + View  Lab"

@@ -1284,7 +1284,7 @@ public sealed partial class Player : CharacterBody3D
     /// A new run: to the fire where every one of them begins, with nothing gained yet. On his own machine.
     public void StartOver()
     {
-        (Vector3 at, float yaw) = World.Instance.StartOf(Number);
+        (Vector3 at, float yaw) = World.Beginning(Number);
         Place(at, yaw);
         Grasp(false);
         BeginRun(true);

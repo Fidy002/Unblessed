@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -26,6 +27,18 @@ public sealed partial class Blood : Node3D
 
     /// Before the first drop flows. All stains exist from the start, unseen: making one costs far more than moving it.
     public static void Prepare() => _ = Here;
+
+    /// All of it is gone, but for what sticks to somebody.
+    public static void Clear()
+    {
+        if (!IsInstanceValid(shared)) return;
+        shared.springs.Clear();
+        shared.puddles.Clear();
+        shared.drops.Clear();
+        shared.mist.Clear();
+        foreach (ref Stain stain in shared.all.AsSpan()) { stain.Decal.Visible = false; stain.Age = stain.Grow + 1f; }
+        foreach (Node scrap in shared.GetChildren()) if (scrap is Remnant) scrap.QueueFree();
+    }
 
     public override void _Ready()
     {

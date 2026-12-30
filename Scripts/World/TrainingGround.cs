@@ -2,7 +2,7 @@ using Godot;
 
 namespace Unblessed;
 
-/// A place to try out blows, weapons and elements in peace: an arena without its guardian, and in it a sandbag that takes everything.
+/// A place to try out blows, weapons and elements in peace: an arena without its guardian, or the test area, and in it a sandbag that takes everything.
 /// Whoever stands still for a moment is whole again and has all he needs. The title makes one, for guests the Director does. Goes when the game ends.
 public sealed partial class TrainingGround : Node
 {
@@ -39,6 +39,7 @@ public sealed partial class TrainingGround : Node
     /// The sandbag hangs on the way into the first arena and looks at whoever comes in. The host hangs it up.
     void Enter(Player me)
     {
+        if (TestArea.Instance is { } small) { Director.Instance.Hang(small.Sandbag.at, small.Sandbag.yaw); return; } // he stands where he should
         Arena arena = World.Instance.Arenas[0];
         Vector3 ahead = (arena.GlobalBasis * Mathx.Ahead).Flat().Normalized();
         Vector3 at = OnGround(arena.GlobalPosition - ahead * (12f * Arena.Larger));
