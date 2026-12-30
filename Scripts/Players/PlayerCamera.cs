@@ -39,7 +39,7 @@ public sealed partial class PlayerCamera : Camera3D
         if (Player.Local != null) return;
         turning += (float)delta * 2.5f;
         Quaternion view = Mathx.Aim(3f, 150f + turning);
-        Vector3 pivot = Vector3.Up * (4f * Arena.Larger);
+        Vector3 pivot = (World.Instance?.TitleView ?? Vector3.Zero) + Vector3.Up * (4f * Arena.Larger);
         Place(pivot + view * (Mathx.Right * (-5f * Arena.Larger) - Mathx.Ahead * (15.5f * Arena.Larger)), view);
     }
 

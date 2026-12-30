@@ -11,7 +11,8 @@ public sealed partial class Player : CharacterBody3D
     const float WalkTilt = 0.5f;
     const float DodgeTime = 0.55f, InvulnerableFrom = 0.03f, DodgeSafeTo = 0.38f;
     const float TapTime = 0.22f, ChargeMin = 0.2f, ChargeFull = 0.85f, GuardCounterWindow = 0.7f;
-    const float Gravity = 22f, JumpVelocity = 7.6f;
+    public const float Gravity = 22f;
+    const float JumpVelocity = 7.6f;
     const float FlaskTime = 1.1f, FlaskAt = 0.7f;
     const float SpeedUp = 55f, SlowDown = 45f, AirSteer = 10f; // metres per second, per second
     const float RollOut = 0.42f; // from here a roll flows into whatever comes next
@@ -562,6 +563,7 @@ public sealed partial class Player : CharacterBody3D
                 return travel;
 
             case PlayerAction.Dodge:
+                if (Breakable.Underfoot(GlobalPosition, Wide + 0.35f) is Breakable crate) Director.Instance.Smash(crate, GlobalPosition - travel, false);
                 if (actionTime >= RollOut && TryBuffered(wish)) return Started();
                 if (actionTime >= DodgeTime || actionTime >= RollOut && wish.LengthSquared() > 0.1f) Begin(PlayerAction.Free);
                 return travel * (Class.Roll * Mathx.Clamp01(1.25f - actionTime / DodgeTime));
@@ -759,12 +761,19 @@ public sealed partial class Player : CharacterBody3D
             if (blade.Touches(foe.Flesh, thick, out Vector3 at)) Wound(foe, at, foe.SpotAt(at));
         }
 
-        Bell bell = Arena.Current?.Bell;
+        // Things that break: several may be in the way.
+        while (Breakable.Struck(blade, thick, GlobalPosition) is Breakable thing)
+        {
+            Director.Instance.Smash(thing, GlobalPosition, attack.Heavy);
+            if (thing.Hard) Jar(0.07f, 0.4f);
+        }
+
+        Bell bell = Arena.Nearest(GlobalPosition)?.Bell;
         if (bell != null && !struck.Contains(bell) && Meets(blade, bell.Bronze, out Vector3 dent))
         {
             struck.Add(bell);
             Jar(attack.Heavy ? 0.2f : 0.11f, attack.Heavy ? 1.1f : 0.55f);
-            Director.Instance.StrikeBell(GlobalPosition, dent, attack.Heavy);
+            Director.Instance.StrikeBell(bell, GlobalPosition, dent, attack.Heavy);
         }
 
         // Fallen allies are raised the hard way.
@@ -976,13 +985,22 @@ public sealed partial class Player : CharacterBody3D
         Begin(PlayerAction.Free);
     }
 
-    /// The host sets everybody back to the start.
-    [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    public void StartOverRpc()
+    /// Something throws him into the air. velocity: metres per second. False: he cannot be thrown just now.
+    public bool Launch(Vector3 velocity)
     {
-        int by = Multiplayer.GetRemoteSenderId();
-        if (!Mine || by > 1) return;
-        (Vector3 at, float yaw) = Arena.Current.StartOf(Number);
+        if (!Mine || fall > 5f || Action is PlayerAction.Down or PlayerAction.Stunned or PlayerAction.Finisher or PlayerAction.Climb or PlayerAction.Cling) return false;
+        travel = pace = velocity.Flat();
+        Begin(PlayerAction.Jump);
+        fall = velocity.Y;
+        bufferLeft = 0f;
+        if (travel.LengthSquared() > 0.01f) Yaw = Mathx.YawOf(travel);
+        return true;
+    }
+
+    /// A new run: to the fire where every one of them begins, with nothing gained yet. On his own machine.
+    public void StartOver()
+    {
+        (Vector3 at, float yaw) = World.Instance.StartOf(Number);
         GlobalPosition = at;
         Yaw = yaw;
         fall = 0f;

@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Arenas/Chapel/CandleOrgan.glb" id="1"]
+[ext_resource type="Script" path="res://Scripts/Arena/FireLight.cs" id="2"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
+size = Vector3(20.727272, 12.727273, 4.727272)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_2"]
+radius = 3.636364
+height = 21.818182
+
+[node name="CandleOrgan" type="StaticBody3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0, 6.363637, -0.727273)
+shape = SubResource("BoxShape3D_1")
+
+[node name="Shape2" type="CollisionShape3D" parent="."]
+transform = Transform3D(-0, -1, 0, 1, -0, -0, 0, 0, 1, -0, 1.636364, 0)
+shape = SubResource("CapsuleShape3D_2")
+
+[node name="Foot" type="Marker3D" parent="." groups=["pillar"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.727273, 0, 0.01)
+metadata/radius = 4.363637
+
+[node name="Foot2" type="Marker3D" parent="." groups=["pillar"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0, 0, 0.01)
+metadata/radius = 4.363637
+
+[node name="Foot3" type="Marker3D" parent="." groups=["pillar"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.727273, 0, 0.01)
+metadata/radius = 4.363637
+
+[node name="Glow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0, 13.090909, 8.363636)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 66
+light_specular = 0.5
+omni_range = 44
+omni_attenuation = 2
+shadow_enabled = false
+script = ExtResource("2")
+distance_fade_enabled = true
+distance_fade_begin = 220
+distance_fade_length = 30
+
+[node name="Glow2" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 7.636363, 7.272728)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 23
+light_specular = 0.5
+omni_range = 20
+omni_attenuation = 2
+shadow_enabled = false
+script = ExtResource("2")
+distance_fade_enabled = true
+distance_fade_begin = 100
+distance_fade_length = 30
+
+[node name="Glow3" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 7.636363, 7.272728)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 23
+light_specular = 0.5
+omni_range = 20
+omni_attenuation = 2
+shadow_enabled = false
+script = ExtResource("2")
+distance_fade_enabled = true
+distance_fade_begin = 100
+distance_fade_length = 30
