@@ -3,17 +3,12 @@ using Godot;
 
 namespace Unblessed;
 
-/// The pelt over the upper edge of the cape, from shoulder to shoulder. It is laid on the cloth anew with every picture, so it
-/// sits wherever the cape sits and moves with it; its hairs lag behind him a little. The fur shader draws them.
+/// The pelt over his cape: a closed ring around the neck, over both shoulders, chest and back. FurFit has measured how it lies on
+/// what he wears. With every picture it goes along with his bones, is lifted wherever the cloth would come through, and
+/// its hairs lag behind him a little. The fur shader draws them.
 public sealed partial class FurCollar : MeshInstance3D
 {
     [ExportGroup("Cut, in metres")]
-    /// How far it reaches down his back.
-    [Export] public float Wide = 0.17f;
-    /// How thick it is rolled over the edge.
-    [Export] public float Roll = 0.026f;
-    /// How far it hangs over at the shoulders.
-    [Export] public float Over = 0.035f;
     /// Length of the hairs.
     [Export] public float Hair = 0.06f;
     /// More are finer and cost more.
@@ -27,27 +22,40 @@ public sealed partial class FurCollar : MeshInstance3D
     /// 1: they come back without swinging on.
     [Export(PropertyHint.Range, "0,1")] public float Calm = 0.65f;
 
-    const int Ends = 3, Across = CapeCloth.Sheet.Wide + 2 * Ends, Round = 5, Down = 9, Along = Round + Down, Count = Across * Along;
+    const int Around = FurFit.Around, Along = FurFit.Along, Count = FurFit.Count;
+    const float Clear = 0.007f, Reach = 0.04f, Most = 0.06f; // metres: above the cloth, how far one place of it lifts it, and how high at the most
 
     struct Root { public Vector3 At, Normal, Comb; public float Hair; }
 
     readonly Root[] roots = new Root[Count];
-    readonly Vector3[] skin = new Vector3[Count], even = new Vector3[Count];
+    readonly Vector3[] skin = new Vector3[Count], even = new Vector3[Count], normals = new Vector3[Count];
+    readonly float[] lift = new float[Count], spread = new float[Count];
     readonly float[] told = new float[Count * 3 * 4];
     readonly byte[] bytes = new byte[Count * 3 * 16];
+    Figure body;
+    FurFit fit;
+    Transform3D[] moved;
     Image picture;
     ImageTexture table;
     Vector3 bend, bending;
-    float rowsPerMetre;
-    bool woven;
+    readonly int[] clothHome = new int[CapeCloth.Sheet.Side];
 
-    /// length: of the cape, from collar to hem.
-    public void Grow(float length) => rowsPerMetre = (CapeCloth.Sheet.High - 1) / length;
+    /// Where its skin is right now, as the cape sees it.
+    public Vector3[] Places => skin;
 
-    /// The cloth has just been drawn. pace: of his shoulders, in metres per second. fresh: he was put here.
-    public void Follow(CapeCloth cloth, Vector3 pace, float dt, bool fresh)
+    /// He has something else on.
+    public void Grow(Figure on, FurFit measured)
     {
-        new Pelt { Sheet = cloth.Points, Normals = cloth.Normals, Skin = skin, Even = even, Roots = roots, Rows = Wide * rowsPerMetre, Roll = Roll, Over = Over, Hair = Hair }.Execute();
+        body = on;
+        fit = measured;
+        moved = new Transform3D[fit.Bones.Length];
+        Weave();
+    }
+
+    /// The cloth has just been drawn. from: what its places are counted from. pace: of his shoulders, in metres per second. fresh: he was put here.
+    public void Follow(CapeCloth cloth, Vector3 from, Vector3 pace, float dt, bool fresh)
+    {
+        Lay(cloth, from, fresh);
         Vector3 wanted = Mathx.Clamp(pace * -Blown, 0.55f);
         if (fresh) (bend, bending) = (Vector3.Zero, Vector3.Zero);
         for (float left = Mathf.Min(dt, 0.05f); left > 0f; left -= 1f / 120f)
@@ -70,14 +78,106 @@ public sealed partial class FurCollar : MeshInstance3D
         {
             picture = Image.CreateFromData(Count, 3, false, Image.Format.Rgbaf, bytes);
             table = ImageTexture.CreateFromImage(picture);
+            MaterialOverride = (Material)MaterialOverride.Duplicate();
+            ((ShaderMaterial)MaterialOverride).SetShaderParameter("roots", table);
         }
         else
         {
             picture.SetData(Count, 3, false, Image.Format.Rgbaf, bytes);
             table.Update(picture);
         }
-        if (!woven) Weave();
         ((ShaderMaterial)MaterialOverride).SetShaderParameter("bend", bend);
+    }
+
+    static int Beside(int i, int by) => i / Around * Around + (i % Around + by + Around) % Around;
+
+    void Lay(CapeCloth cloth, Vector3 from, bool fresh)
+    {
+        for (int b = 0; b < moved.Length; b++)
+        {
+            moved[b] = body.Joints[fit.Bones[b]].World * fit.Back[b];
+            moved[b].Origin -= from;
+        }
+        for (int i = 0; i < Count; i++) skin[i] = Taken(fit.Places[i], fit.Shares, i);
+        // Thick hide does not follow every small fold.
+        for (int i = Around; i < Count - Around; i++)
+            even[i] = skin[i] * 0.5f + (skin[Beside(i, -1)] + skin[Beside(i, 1)] + skin[i - Around] + skin[i + Around]) * 0.125f;
+        Array.Copy(even, Around, skin, Around, Count - 2 * Around);
+
+        // Where the cloth is above it, or almost, it lifts the pelt, and what is next to that place a little too.
+        Face();
+        if (fresh) Find(cloth.Points);
+        Array.Clear(lift);
+        for (int k = 0; k < clothHome.Length; k++) if (clothHome[k] > 0) Lift(cloth.Points[k], clothHome[k]);
+        for (int round = 0; round < 3; round++)
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                float around = (lift[Beside(i, -1)] + lift[Beside(i, 1)] + lift[i < Around ? i : i - Around] + lift[i >= Count - Around ? i : i + Around]) * 0.25f;
+                spread[i] = Mathf.Max(lift[i], around);
+            }
+            Array.Copy(spread, lift, Count);
+        }
+        for (int i = 0; i < Count; i++) skin[i] += normals[i] * lift[i];
+        Face();
+
+        for (int i = 0; i < Count; i++)
+        {
+            int a = i / Around;
+            Vector3 comb = (skin[a < Along - 1 ? i + Around : i] - skin[a > 0 ? i - Around : i]).Normalized();
+            // Short where it touches neck and hood.
+            roots[i] = new Root { At = skin[i], Normal = normals[i], Comb = comb, Hair = Hair * Mathx.Lerp(0.3f, 1f, a / 5f) };
+        }
+    }
+
+    Vector3 Taken(Vector3 p, float[] shares, int i)
+    {
+        Vector3 sum = Vector3.Zero;
+        for (int b = 0; b < moved.Length; b++)
+        {
+            float share = shares[i * moved.Length + b];
+            if (share > 0.001f) sum += moved[b] * p * share;
+        }
+        return sum;
+    }
+
+    void Face()
+    {
+        for (int i = 0; i < Count; i++)
+        {
+            Vector3 across = skin[Beside(i, 1)] - skin[Beside(i, -1)], down = skin[i >= Count - Around ? i : i + Around] - skin[i < Around ? i : i - Around];
+            normals[i] = Mathx.Cross(down, across).Normalized();
+        }
+    }
+
+    void Lift(Vector3 p, int home)
+    {
+        for (int r = -1; r <= 1; r++)
+            for (int c = -1; c <= 1; c++)
+            {
+                int i = Beside(home, c) + r * Around;
+                if (i < 0 || i >= Count) continue;
+                Vector3 off = p - skin[i];
+                float high = off.Dot(normals[i]), need = high + Clear;
+                if (need <= lift[i] || need > Most) continue;
+                float share = 1f - (off.LengthSquared() - high * high) / (Reach * Reach);
+                if (share > 0f) lift[i] = Mathf.Max(lift[i], need * Mathf.Min(1f, share * 1.6f));
+            }
+    }
+
+    /// Next to which place of the pelt the cloth lies.
+    void Find(Vector3[] points)
+    {
+        for (int k = 0; k < clothHome.Length; k++)
+        {
+            float near = 0.06f * 0.06f;
+            clothHome[k] = 0;
+            for (int i = Around; i < Count - Around; i++)
+            {
+                float sq = skin[i].DistanceSquaredTo(points[k]);
+                if (sq < near) { near = sq; clothHome[k] = i; }
+            }
+        }
     }
 
     void Put(int pixel, Vector3 v, float w)
@@ -88,120 +188,40 @@ public sealed partial class FurCollar : MeshInstance3D
     /// The same net many times over, the highest first: what it hides need not be drawn. Where a point lies the shader looks up.
     void Weave()
     {
-        woven = true;
-        var uv = new Vector2[Count * Shells];
-        var layer = new Vector2[Count * Shells];
-        for (int a = 0; a < Along; a++)
-            for (int c = 0; c < Across; c++)
-            {
-                int i = a * Across + c;
-                uv[i].X = c == 0 ? 0f : uv[i - 1].X + skin[Mid(c - 1)].DistanceTo(skin[Mid(c)]);
-                uv[i].Y = a == 0 ? 0f : uv[i - Across].Y + skin[(a - 1) * Across + Across / 2].DistanceTo(skin[a * Across + Across / 2]);
-            }
-        var corners = new int[(Across - 1) * (Along - 1) * 6 * Shells];
+        const int wide = Around + 1, count = wide * Along; // the last column is the first one again, one round of hair further on
+        const float tile = 0.2f; // as in the shader
+        var uv = new Vector2[count * Shells];
+        var layer = new Vector2[count * Shells];
+        var corners = new int[Around * (Along - 1) * 6 * Shells];
         int k = 0;
         for (int l = 0; l < Shells; l++)
         {
             float high = 1f - l / (Shells - 1f);
-            int from = l * Count;
-            for (int i = 0; i < Count; i++)
-            {
-                uv[from + i] = uv[i];
-                layer[from + i] = new Vector2(i, high);
-            }
-            for (int a = 0; a < Along - 1; a++)
-                for (int c = 0; c < Across - 1; c++)
+            int from = l * count;
+            for (int a = 0; a < Along; a++)
+                for (int c = 0; c < wide; c++)
                 {
-                    int i = from + a * Across + c;
-                    corners[k++] = i; corners[k++] = i + 1; corners[k++] = i + Across;
-                    corners[k++] = i + 1; corners[k++] = i + Across + 1; corners[k++] = i + Across;
+                    int i = from + a * wide + c;
+                    uv[i] = new Vector2(c * FurFit.Turns / (float)Around, fit.Tiles[a]) * tile;
+                    layer[i] = new Vector2(a * Around + c % Around, high);
+                }
+            for (int a = 0; a < Along - 1; a++)
+                for (int c = 0; c < Around; c++)
+                {
+                    int i = from + a * wide + c;
+                    corners[k++] = i; corners[k++] = i + wide; corners[k++] = i + 1;
+                    corners[k++] = i + 1; corners[k++] = i + wide; corners[k++] = i + wide + 1;
                 }
         }
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
-        arrays[(int)Mesh.ArrayType.Vertex] = new Vector3[Count * Shells];
+        arrays[(int)Mesh.ArrayType.Vertex] = new Vector3[count * Shells];
         arrays[(int)Mesh.ArrayType.TexUV] = uv;
         arrays[(int)Mesh.ArrayType.TexUV2] = layer;
         arrays[(int)Mesh.ArrayType.Index] = corners;
         var mesh = new ArrayMesh();
         mesh.Fill(arrays);
-        mesh.CustomAabb = new Aabb(Vector3.One * -0.8f, Vector3.One * 1.6f);
+        mesh.CustomAabb = new Aabb(Vector3.One * -0.9f, Vector3.One * 1.8f);
         Mesh = mesh;
-        MaterialOverride = (Material)MaterialOverride.Duplicate();
-        ((ShaderMaterial)MaterialOverride).SetShaderParameter("roots", table);
-
-        static int Mid(int c) => (Round + 2) * Across + c;
-    }
-
-    /// From the inner side over the edge of the collar and down the back, at both ends rounded off over the shoulders.
-    struct Pelt
-    {
-        const int Wide = CapeCloth.Sheet.Wide;
-        public Vector3[] Sheet, Normals;
-        public Vector3[] Skin, Even;
-        public Root[] Roots;
-        public float Rows, Roll, Over, Hair;
-
-        public void Execute()
-        {
-            for (int c = 0; c < Wide; c++)
-            {
-                float side = Mathf.Abs(c / (Wide - 1f) * 2f - 1f);
-                // Its lower edge is not cut straight, and it gets narrower towards the shoulders.
-                float rows = Rows * (1f - 0.22f * side * side + 0.07f * Mathf.Sin(c * 0.55f) + 0.05f * Mathf.Sin(c * 1.27f + 1f));
-                Vector3 top = Sheet[c], n = Normals[c], up = (Sheet[c] - Sheet[2 * Wide + c]).Normalized();
-                Vector3 middle = top - n * (Roll * 0.45f);
-                for (int a = 0; a < Round; a++)
-                {
-                    float turn = Mathx.Lerp(2.7f, 0.35f, a / (Round - 1f));
-                    Skin[a * Across + Ends + c] = middle + (n * Mathf.Cos(turn) + up * Mathf.Sin(turn)) * Roll;
-                }
-                for (int d = 0; d < Down; d++)
-                {
-                    float t = (d + 0.4f) / (Down - 0.6f), at = t * rows;
-                    int r = (int)at;
-                    Vector3 place = Mathx.Lerp(Sheet[r * Wide + c], Sheet[(r + 1) * Wide + c], at - r), out_ = Mathx.Lerp(Normals[r * Wide + c], Normals[(r + 1) * Wide + c], at - r).Normalized();
-                    Skin[(Round + d) * Across + Ends + c] = place + out_ * (Mathx.Lerp(Roll * 0.55f, 0.004f, t * t) + 0.3f * Roll * Mathf.Sin(t * Mathf.Pi));
-                }
-            }
-            // Thick hide does not follow every small fold of the cloth.
-            for (int round = 0; round < 3; round++)
-            {
-                for (int a = 0; a < Along; a++)
-                    for (int c = Ends; c < Across - Ends; c++)
-                    {
-                        int i = a * Across + c;
-                        Even[i] = c == Ends || c == Across - Ends - 1 ? Skin[i] : (Skin[i - 1] + Skin[i] * 2f + Skin[i + 1]) * 0.25f;
-                    }
-                for (int a = 0; a < Along; a++)
-                    for (int c = Ends; c < Across - Ends; c++) Skin[a * Across + c] = Even[a * Across + c];
-            }
-            for (int a = 0; a < Along; a++) { End(a, Ends, -1); End(a, Across - Ends - 1, 1); }
-
-            for (int a = 0; a < Along; a++)
-                for (int c = 0; c < Across; c++)
-                {
-                    int i = a * Across + c;
-                    Vector3 across = Skin[c < Across - 1 ? i + 1 : i] - Skin[c > 0 ? i - 1 : i], down = Skin[a < Along - 1 ? i + Across : i] - Skin[a > 0 ? i - Across : i];
-                    Vector3 n = Mathx.Cross(across, down).Normalized();
-                    float side = c / (Across - 1f) * 2f - 1f;
-                    // Combed down his back and, further out, over his shoulders. Short where it touches neck and hood.
-                    Vector3 comb = (down.Normalized() + across.Normalized() * (0.55f * side * side * side)).Normalized();
-                    float inner = Mathx.Clamp01(a / (Round - 1f)), edge = Mathx.Clamp01((Along - 1 - a) / 2f);
-                    Roots[i] = new Root { At = Skin[i], Normal = n, Comb = comb, Hair = Hair * Mathx.Lerp(0.45f, 1f, inner) * Mathx.Lerp(0.8f, 1f, edge) };
-                }
-        }
-
-        void End(int a, int from, int way)
-        {
-            int i = a * Across + from;
-            Vector3 last = Skin[i], out_ = (last - Skin[i - 2 * way]).Normalized(), down = Skin[(a < Along - 1 ? a + 1 : a) * Across + from] - Skin[(a > 0 ? a - 1 : a) * Across + from];
-            Vector3 n = way * Mathx.Cross(out_, down).Normalized();
-            for (int k = 1; k <= Ends; k++)
-            {
-                float turn = k * 0.5f * Mathf.Pi / Ends;
-                Skin[i + k * way] = last + out_ * (Over * Mathf.Sin(turn)) - n * (Over * 0.8f * (1f - Mathf.Cos(turn)));
-            }
-        }
     }
 }
