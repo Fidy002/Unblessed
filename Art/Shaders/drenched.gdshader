@@ -39,8 +39,9 @@ void fragment() {
 			vec3 p = rest * blood_metres;
 			Blood b = arm ? blood_at(vec3(p.y, -abs(p.x), p.z), vec3(px.y, -sign(p.x) * px.x, px.z), vec3(py.y, -sign(p.x) * py.x, py.z), much, above) : blood_at(p, px, py, much, above);
 			colour = blood_colour(colour, b);
+			SPECULAR = mix(SPECULAR, blood_shine, b.cover);
 			stuff.g = blood_rough(stuff.g, b);
-			stuff.b *= 1.0 - b.cover * mix(0.55, 0.95, b.thick);
+			stuff.b *= 1.0 - b.cover * mix(0.5, 0.97, b.film);
 			stuff.r = mix(stuff.r, 1.0, b.cover * b.thick * 0.6);
 			normal = normalize(mix(normal, NORMAL, b.cover * b.thick * 0.6)); // it fills the weave
 			normal = blood_bend(vx, vy, normal, b.slope);

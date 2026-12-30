@@ -3,6 +3,7 @@ render_mode skip_vertex_transform, cull_disabled, depth_draw_never, shadows_disa
 #include "motes.gdshaderinc"
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform float soft = 0.4;
+uniform float clear = 0.0; // how much light from behind comes through
 
 void vertex() {
 	VERTEX = mote(VERTEX.xy, MODEL_MATRIX[3].xyz, COLOR.rgb, INSTANCE_CUSTOM, VIEW_MATRIX);
@@ -20,4 +21,5 @@ void fragment() {
 	ALBEDO = c.rgb * tint.rgb * dye;
 	ALPHA = c.a * tint.a * dense * room;
 	ROUGHNESS = 1.0;
+	BACKLIGHT = ALBEDO * clear;
 }

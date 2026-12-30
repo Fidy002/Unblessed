@@ -1219,18 +1219,20 @@ public sealed partial class Player : CharacterBody3D
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void GushRpc(Vector3 at, Vector3 push) => Blood.Burst(at, push, 1.5f);
 
-    const float GutFrom = 1.6f, GutChance = 0.5f; // times the size of a man: only what is larger has guts that long
+    /// Whoever is smaller has no guts to speak of.
+    public const float GutFrom = 1.6f; // times the size of a man
+    const float GutChance = 0.5f;
 
-    /// Next to him something has been torn to pieces. size: how much larger than a man it was. Now and then a piece of its gut stays on
-    /// him, never two at once. His own machine rolls for it, the others are told.
+    /// Next to him something has been torn to pieces. size: how much larger than a man it was. Now and then a piece of its gut flies at
+    /// him and stays there, never two at once. His own machine rolls for it, the others are told.
     public void Gutted(Vector3 at, float size)
     {
         if (!Mine || IsDown || blood.Hangs || size < GutFrom || (at - GlobalPosition).Flat().Length() > 1.5f * size + 1.5f || Chance.Value > GutChance) return;
-        Rpc(MethodName.GutRpc, Chance.Range(0, (int)BowelPlace.Neck + 1), Chance.Range(0, int.MaxValue));
+        Rpc(MethodName.GutRpc, Chance.Range(0, (int)BowelPlace.Neck + 1), Chance.Range(0, int.MaxValue), at);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void GutRpc(int place, int seed) => blood.Hang((BowelPlace)place, seed);
+    void GutRpc(int place, int seed, Vector3 from) => blood.Hang((BowelPlace)place, seed, from);
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void WashRpc() => blood.Wash();
