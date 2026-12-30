@@ -65,6 +65,8 @@ public sealed partial class Drenched : Node3D
         cape.MaterialOverride = capeLook = (ShaderMaterial)cape.MaterialOverride.Duplicate();
         capeLook.SetShaderParameter("blood_pattern", Pattern);
         capeLook.SetShaderParameter("blood_cloth", clothNet);
+        BloodLook.Now.On(capeLook);
+        BloodLook.Now.On(cape.Fur.Look);
         cloth.Looks.Add(capeLook);
         pelt = new BloodCoat(FurFit.Count);
         cape.Fur.Soaked = pelt;
@@ -138,6 +140,7 @@ public sealed partial class Drenched : Node3D
             if (was.NormalEnabled) look.SetShaderParameter("normal_map", was.NormalTexture);
             look.SetShaderParameter("bump", was.NormalEnabled ? was.NormalScale : 0f);
             look.SetShaderParameter("blood_pattern", Pattern);
+            BloodLook.Now.On(look);
             look.SetShaderParameter("blood_cells", piece.Net);
             look.SetShaderParameter("blood_from", piece.Map.From);
             look.SetShaderParameter("blood_room", piece.Map.Room);
@@ -162,14 +165,14 @@ public sealed partial class Drenched : Node3D
         }
     }
 
-    /// Whether a piece of gut hangs on him already.
-    public bool Hangs => bowel.Hangs;
-    /// It has landed on him. seed: the same on every machine, and so is the way it lies.
-    public void Hang(BowelPlace place, int seed)
+    /// Whether a piece of gut hangs on him already, or the last one still lies there.
+    public bool Hangs => bowel.Any;
+    /// It comes flying from there and stays on him. seed: the same on every machine, and so is the way it lies.
+    public void Hang(BowelPlace place, int seed, Vector3 from)
     {
         if (Hangs || body == null) return;
         Pose();
-        bowel.Hang(place, seed, figure, body.Map, moved, cape);
+        bowel.Hang(place, seed, from, figure, body.Map, moved, cape);
     }
 
     /// Clean again, at once.
@@ -203,7 +206,7 @@ public sealed partial class Drenched : Node3D
             Pose();
             clots.Step(dt, figure, body.Map, moved, cape, ground);
         }
-        if (Hangs)
+        if (bowel.Any)
         {
             Pose();
             bowel.Step(dt, figure, body.Map, moved, cape, ground);
@@ -222,17 +225,19 @@ public sealed partial class Drenched : Node3D
         if (body == null) return;
         Pose();
         BloodMap map = body.Map;
-        int spot = -1;
-        float most = 0f;
+        // Clots stick where most of it lands, but not all in one place: each place draws, and those with the best draws get one.
+        int clotted = Mathf.Min(Mathf.FloorToInt(0.8f + gush.Force * 4f + Chance.Value), spots.Length);
+        Array.Clear(draws);
         for (int i = 0; i < map.Count; i++)
         {
             float gain = gush.On(map.Place(i, moved), map.Turned(i, moved));
             body.Coat.Add(i, gain);
-            float drawn = gain * Chance.Value; // clots stick where most of it lands, but not all in one place
-            if (drawn > most) (most, spot) = (drawn, i);
-            if (gain > 0.12f && Chance.Value < 0.004f * gush.Force) clots.Stick(i, map, moved, cape);
+            if (gain < 0.08f) continue;
+            float drawn = Mathf.Pow(Chance.Value, 0.2f / gain);
+            int spot = i;
+            for (int k = 0; k < clotted; k++) if (drawn > draws[k]) (draws[k], spots[k], drawn, spot) = (drawn, spot, draws[k], spots[k]);
         }
-        if (spot >= 0 && Chance.Value < 0.25f + gush.Force * 0.6f) clots.Stick(spot, map, moved, cape);
+        for (int k = 0; k < clotted; k++) if (draws[k] > 0f) clots.Stick(spots[k], map, moved, cape);
         body.Changed = true;
 
         foreach (Piece piece in held)
@@ -255,6 +260,8 @@ public sealed partial class Drenched : Node3D
     }
 
     bool clothChanged;
+    readonly float[] draws = new float[9];
+    readonly int[] spots = new int[9];
 
     /// Whatever has changed goes to the shaders.
     void Tell()

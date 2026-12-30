@@ -198,11 +198,26 @@ public sealed class BloodMap
         return sum;
     }
 
-    /// The place at rest that is closest to there.
-    public int Nearest(Vector3 rest)
+    /// What he wears over place i there, or i itself. Whatever sticks to him must not be hidden below his clothes.
+    public int Outer(int i)
     {
-        int best = 0;
-        for (int i = 1; i < At.Length; i++) if (At[i].DistanceSquaredTo(rest) < At[best].DistanceSquaredTo(rest)) best = i;
+        Vector3 from = At[i], way = Way[i];
+        int best = i;
+        float most = 0.015f;
+        for (int k = 0; k < At.Length; k++)
+        {
+            Vector3 off = At[k] - from;
+            float up = off.Dot(way);
+            if (up > most && up < 0.12f && (off - way * up).LengthSquared() < 0.035f * 0.035f && Way[k].Dot(way) > 0.3f) (most, best) = (up, k);
+        }
         return best;
+    }
+
+    /// How much of its way place i goes along with these bones.
+    public float With(int i, int[] bones)
+    {
+        float sum = 0f;
+        for (int k = i * Most; k < i * Most + Most; k++) if (Array.IndexOf(bones, Bones[k]) >= 0) sum += Shares[k];
+        return sum;
     }
 }

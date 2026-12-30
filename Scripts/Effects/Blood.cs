@@ -10,6 +10,7 @@ public sealed partial class Blood : Node3D
 {
     const int MostStains = 90;
     const string Art = "res://Art/Gore/";
+    static readonly Color Painted = new(0.31f, 0.081f, 0.079f); // the mean colour of the pictures of stains
     struct Stain { public Decal Decal; public float Full, Age, Grow, Snow; } // Snow: metres of it that lie on the ground there
     struct Spring { public Corpse Of; public Joint On; public Vector3 At, Way; public float Force, Left, Whole, Owed; }
     struct Puddle { public Corpse Of; public Joint Under; public float Size, Wait; }
@@ -46,8 +47,12 @@ public sealed partial class Blood : Node3D
         scraps = new[] { GD.Load<PackedScene>(Art + "ScrapA.glb"), GD.Load<PackedScene>(Art + "ScrapB.glb") };
         AddChild(drops = new Motes(1500, false, Stage.Texture<Texture2D>("BloodDrop")) { Gravity = 9.81f, Streak = 0.022f, Lands = Land });
         AddChild(mist = new Motes(150, false, Stage.Texture<Texture2D>("Mist")) { Gravity = 2.45f, Grows = 4.7f, Tint = new Color(1f, 1f, 1f, 0.55f) });
-        Paint(drops, new Color(0.42f, 0.012f, 0.012f)).SetShaderParameter("soft", 0.01f);
-        Paint(mist, new Color(0.34f, 0.015f, 0.015f));
+        BloodLook look = BloodLook.Now;
+        Paint(drops, (look.Thin.SrgbToLinear() * 2.3f).LinearToSrgb()).SetShaderParameter("soft", 0.01f);
+        drops.Look.SetShaderParameter("clear", 1.5f);
+        Paint(mist, (look.Thin.SrgbToLinear() * 2f).LinearToSrgb()); // light goes through what flies
+        foreach (string flesh in new[] { "Gore", "Clot" }) look.On(GD.Load<ShaderMaterial>(Art + flesh + ".tres"));
+        Color stain = look.Over(Painted, 0.1f);
         string[] kinds = { "Blood_A", "Blood_B", "Blood_C", "Blood_D" };
         for (int i = 0; i < all.Length; i++)
         {
@@ -55,7 +60,7 @@ public sealed partial class Blood : Node3D
             var decal = new Decal
             {
                 TextureAlbedo = Stage.Texture<Texture2D>(kind), TextureNormal = Stage.Texture<Texture2D>(kind + "_Normal"), Visible = false,
-                DistanceFadeEnabled = true, DistanceFadeBegin = 36f, DistanceFadeLength = 9f, UpperFade = 0.2f, LowerFade = 0.2f, CullMask = 1
+                Modulate = stain, DistanceFadeEnabled = true, DistanceFadeBegin = 36f, DistanceFadeLength = 9f, UpperFade = 0.04f, LowerFade = 0.04f, CullMask = 1
             };
             AddChild(decal);
             all[i] = new Stain { Decal = decal, Age = 1f };

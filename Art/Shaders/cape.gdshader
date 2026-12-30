@@ -43,7 +43,7 @@ void fragment() {
 		Blood b = blood_at(p, vec3(dFdx(UV) * vec2(0.9, -1.3), 0.0), vec3(dFdy(UV) * vec2(0.9, -1.3), 0.0), much, above);
 		ALBEDO = blood_colour(ALBEDO, b);
 		ROUGHNESS = blood_rough(ROUGHNESS, b);
-		SPECULAR = 0.5 * b.cover;
+		SPECULAR = blood_shine * b.cover;
 		NORMAL = blood_bend(dFdx(VERTEX), dFdy(VERTEX), NORMAL, b.slope);
 	}
 }

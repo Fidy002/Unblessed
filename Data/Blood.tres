@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BloodLook" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/BloodLook.cs" id="look"]
+
+[resource]
+script = ExtResource("look")
+Thin = Color(0.19, 0.03, 0.021, 1)
+Thick = Color(0.08, 0.015, 0.012, 1)
+Rough = 0.52
+Shine = 0.35
+Through = 0.6
+GutStays = Vector2(8, 15)
+GutLies = 8.0
