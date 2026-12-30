@@ -168,12 +168,12 @@ Damage = 120.0
 Lunge = 0.0
 Heavy = true
 Breath = 0.0
-Clip = "Sword_Heavy_Combo"
-From = 0.31
-Draw = 0.31
-Hit = 0.32
-HitEnd = 0.33
-To = 0.34
+Clip = "Finisher"
+From = 0.0
+Draw = 0.45
+Hit = 0.72
+HitEnd = 1.47
+To = 2.32
 Rest = ""
 
 [sub_resource type="Resource" id="DashAttack"]

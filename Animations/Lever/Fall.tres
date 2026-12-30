@@ -1,0 +1,23 @@
+[gd_resource type="Animation" format=3]
+
+[resource]
+resource_name = "Fall"
+length = 1.113
+step = 0.05
+markers = [{
+"color": Color(1, 0.2, 0.15, 1),
+"name": &"down",
+"time": 0.502
+}]
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Arm:rotation")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0.000, 0.058, 0.142, 0.425, 0.717, 0.850, 1.113),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-1.0472, 0, 0), Vector3(-0.9170, 0, 0), Vector3(-0.6698, 0, 0), Vector3(0.0945, 0, 0), Vector3(0.2696, 0, 0), Vector3(0.2683, 0, 0), Vector3(0.2624, 0, 0)]
+}

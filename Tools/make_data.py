@@ -12,7 +12,7 @@ MOVES = [
     ("GuardCounter", "Overhead", .24, .14, .45, 46, 1.4, 1, 26, "Sword_Regular_C", .4, .53, .6, .73, 1.45, ""),
     ("JumpAttack", "Overhead", .24, .15, .45, 38, 0, 1, 26, H, 2.27, 2.45, 2.53, 2.655, 3.75, ""),
     # The windup ends with the blade in the belly. It stays there, is turned, and torn out at the end of Active.
-    ("Finisher", "Thrust", .72, .75, .85, 120, 0, 1, 0, H, .31, .31, .32, .33, .34, ""),
+    ("Finisher", "Thrust", .72, .75, .85, 120, 0, 1, 0, "Finisher", 0, .45, .72, 1.47, 2.32, ""),
     ("DashAttack", "Side", .2, .14, .42, 26, 3, 0, 18, "Sword_Dash", .08, .22, .275, .39, 1.35, ""),
 ]
 SKILL = ("Skill", "Spin", .32, .24, .5, 48, 4.5, 1, 28, H, 1.42, 1.64, 1.74, 1.94, 2.12, "")

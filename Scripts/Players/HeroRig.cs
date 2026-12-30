@@ -17,7 +17,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     {
         "Idle_Loop", "Walk", "Run", "Sprint", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01", "ClimbUp_1m",
         "Sword_Idle", "Sword_Block", "Sword_Attack", "Climb_Up", "Climb_Down", "Climb_Left", "Climb_Right", "Climb_Hang", "WallKick_L", "WallKick_R",
-        "Kneel_Down", "Kneel_Loop", Pulls
+        "Kneel_Down", "Kneel_Loop", Pulls, Carries
     };
 
     Figure figure;
@@ -41,7 +41,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     float facing;
 
     Joint chest, head, armR;
-    int[] leftArm;
+    int[] leftArm, rightArm;
 
     /// Where he can be hit.
     public HurtBody Flesh { get; private set; }
@@ -89,6 +89,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         AddChild(corpse = new Corpse(figure, 1f, 1f));
         upperBody = figure.Joints.Where(j => Under(j, figure[Bone.Spine])).Select(j => j.Index).ToArray();
         leftArm = figure.Joints.Where(j => Under(j, figure[Bone.LeftShoulder])).Select(j => j.Index).ToArray();
+        rightArm = figure.Joints.Where(j => Under(j, figure[Bone.RightShoulder])).Select(j => j.Index).ToArray();
 
         cape = GetNodeOrNull<Cape>("Cape"); // soldiers have none
         if (cape != null)
@@ -451,8 +452,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
     Func<Vector3> wound;
     float grip, gripPace, tear, tearPace;
 
-    /// Draws back, drives the blade into this point, leans in and turns it, and tears it out upwards. Timed by the move:
-    /// Windup until it is in, Active until it comes out.
+    /// Draws back, drives the blade into this point, leans in and turns it, and tears it out upwards: all that is the clip Finisher.
+    /// Timed by the move: Windup until it is in, Active until it comes out.
     public void Finish(WeaponMove move, in AttackDef def, Func<Vector3> where)
     {
         wound = where;
@@ -463,6 +464,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         tear = tearPace = 0f;
     }
 
+    /// No clip knows where the wound is: as long as the blade is in, his hand goes with it.
     void Thrust(float dt)
     {
         float inside = attack.Windup, away = attack.Windup + attack.Active;
@@ -470,27 +472,20 @@ public sealed partial class HeroRig : Node3D, IHitStop
         grip = Mathx.Damp(grip, on ? 1f : 0f, ref gripPace, on ? 0.09f : 0.17f, dt);
         if (grip < 0.002f || wound == null) return;
 
-        // 0 drawn back, 1 in to the hilt. It gathers for a moment, then goes in at once.
         float drive = Mathx.Smooth(0f, 1f, Mathx.Inverse(inside - 0.13f, inside + 0.03f, actionTime));
-        float draw = Mathx.Smooth(0f, 1f, Mathx.Inverse(0.05f, inside - 0.16f, actionTime));
-        float turn = Mathx.Smooth(0f, 1f, Mathx.Inverse(inside + 0.22f, away - 0.18f, actionTime));
+        float deeper = Mathx.Smooth(0f, 1f, Mathx.Inverse(inside + 0.22f, away - 0.18f, actionTime));
         tear = Mathx.Damp(tear, !finishing || actionTime > away - 0.05f ? 1f : 0f, ref tearPace, 0.06f, dt);
 
-        Vector3 ahead = Mathx.Way(facing), right = Mathx.Yaw(facing) * Mathx.Right, up = Vector3.Up;
-        float lean = Mathx.Lerp(-8f * draw, 26f + 6f * turn, drive) * (1f - tear) - 14f * tear;
-        chest.Rotation = Mathx.Turn(grip * lean, right) * Mathx.Turn(grip * (Mathx.Lerp(28f * draw, -24f, drive) * (1f - tear) + 26f * tear), up) * chest.Rotation;
-
+        Vector3 right = Mathx.Yaw(facing) * Mathx.Right, up = Vector3.Up;
         Limb arm = limbs[1];
-        Vector3 shoulder = arm.Upper.Position, goal = wound(), aim = (goal - shoulder).Normalized();
-        float length = arm.Length;
-        Vector3 back = shoulder - ahead * (0.45f * length) + right * (0.35f * length) + Vector3.Down * (0.45f * length);
-        Vector3 sunk = goal - aim * Mathx.Lerp(0.3f, 0.22f, turn), high = shoulder + ahead * (0.45f * length) + right * (0.45f * length) + up * (0.7f * length);
-        TwoBone.Bend(arm.Upper, arm.Lower, arm.End, back.Lerp(sunk, drive).Lerp(high, tear), right * 0.8f + Vector3.Down * 0.6f, grip);
-        Vector3 thrust = Mathx.Arc(aim, (up + right * 0.6f - ahead * 0.15f).Normalized(), tear);
+        Vector3 goal = wound(), aim = (goal - arm.Upper.Position).Normalized();
+        float holds = grip * drive * (1f - tear);
+        TwoBone.Bend(arm.Upper, arm.Lower, arm.End, goal - aim * Mathx.Lerp(0.3f, 0.22f, deeper), right * 0.8f + Vector3.Down * 0.6f, holds);
         // An archer does it with an arrow.
-        if (stance != null) { held.ShowArrow(true); held.Lay(arm.End.Position - thrust * 0.35f, thrust); }
-        else TwoBone.Aim(arm.End, Along, thrust, grip);
-        arm.End.Rotation = Mathx.Turn(75f * turn * (1f - tear) * grip, aim) * arm.End.Rotation;
+        if (stance == null) { TwoBone.Aim(arm.End, Along, aim, holds); return; }
+        Vector3 thrust = Mathx.Arc(aim, (up + right * 0.6f - Mathx.Way(facing) * 0.15f).Normalized(), tear);
+        held.ShowArrow(true);
+        held.Lay(arm.End.Position - thrust * 0.35f, thrust);
     }
 
     // ---------- climbing ----------

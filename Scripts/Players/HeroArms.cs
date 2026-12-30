@@ -73,20 +73,16 @@ public sealed partial class HeroRig
         palmOut = inverse * (Rest("middle_01_l") - wrist.Origin).Normalized();
     }
 
+    const string Carries = "Shoulder_Loop";
+
     /// Too heavy to be carried in front of him: it rests on his shoulder until he needs it, and then the left hand helps.
     void Shoulder(float dt)
     {
         bool heavy = Type.Hands == Hands.Both, works = striking || charging || blocking;
         shouldered = Mathx.Damp(shouldered, heavy && actionClip == null && !works && !clinging && kneel.Share < 0.1f ? 1f : 0f, ref shoulderedPace, 0.13f, dt);
         helps = Mathx.Damp(helps, heavy && works ? 1f : 0f, ref helpsPace, works ? 0.08f : 0.14f, dt);
-        Vector3 ahead = Mathx.Way(facing), right = Mathx.Yaw(facing) * Mathx.Right, up = Vector3.Up;
-        if (shouldered > 0.002f)
-        {
-            Limb arm = limbs[1];
-            Vector3 hand = arm.Upper.Position + (ahead * 0.46f + right * 0.1f - up * 0.34f) * arm.Length;
-            TwoBone.Bend(arm.Upper, arm.Lower, arm.End, hand, right * 0.6f - up * 0.9f - ahead * 0.2f, shouldered);
-            TwoBone.Aim(arm.End, Along, -ahead * 0.72f + up * 0.6f + right * 0.16f, shouldered);
-        }
+        Vector3 right = Mathx.Yaw(facing) * Mathx.Right, up = Vector3.Up;
+        mixer.Over(Carries, Mathx.Repeat(Clock.Now, mixer.Length(Carries)), shouldered, rightArm);
         if (helps > 0.002f)
         {
             Limb arm = limbs[0];
