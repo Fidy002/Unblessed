@@ -33,11 +33,13 @@ public sealed partial class PlayerCamera : Camera3D
     /// Seconds: to come closer before stone gets there, to wait and then to go back again, and to move above or beside him.
     [Export] public float Closes = 0.12f, Waits = 0.25f, Opens = 0.45f, Dodges = 0.22f;
 
-    const float GiantNear = 34f; // metres
+    const float GiantNear = 34f, Over = 0.9f; // metres
     const float FreeAgain = 0.45f; // seconds in which the view finds its full speed after tearing loose, or its hold on an enemy after aiming
 
     float yaw, pitch = 12f, freedom = 1f, loom, loomPace, near = 1f, nearPace, turning, hold = 1f, aim, aimPace, closer = 1f;
     float lift, liftPace, side, sidePace, liftGoal, sideGoal, calm, open = 1f, openPace, waits, unseen, unseenPace; // lift, side: degrees the eye has moved above and beside him
+    float raised, raisedPace; // metres above where it would be, because there is no room behind him
+    bool leaps; // on its way past something that stood in between all at once
     float? recentre;
     Elastic band;
     Vector3 shake, shakePace;
@@ -142,14 +144,22 @@ public sealed partial class PlayerCamera : Camera3D
         float room = Room(hand, back), soon = room;
         // Stone that will soon be in the way draws it closer beforehand, so that it does not have to leap.
         foreach (float beside in ahead) soon = Mathf.Min(soon, Mathx.Lerp(Room(hand, Behind(tilt, turned, lift, side + beside) * full), 1f, Mathf.Abs(beside) / 30f));
-        if (soon < near) { near = Mathx.Damp(near, soon, ref nearPace, Closes, dt); waits = Waits; }
+        if (soon < near) { near = Mathx.Damp(near, soon, ref nearPace, leaps ? 0.5f * Closes : Closes, dt); waits = Waits; }
         else if ((waits -= dt) <= 0f) near = Mathx.Damp(near, soon, ref nearPace, Opens, dt);
         else nearPace = 0f;
-        if (room < near) { near = room; nearPace = 0f; }
+        // Along a wall it never gets behind stone. If a column passes all at once it takes a moment, or the picture would jump.
+        leaps = room < near && (leaps || (near - room) * full > 0.4f) && !Shuts(hand + back * near);
+        if (room < near && !leaps) { near = room; nearPace = 0f; }
 
+        // Hardly any room behind him: over his head instead of in it.
         Vector3 at = hand + back * near;
+        float beyond = (at - player).Flat().Length(), over = beyond < Over ? player.Y + 1.7f + Mathf.Sqrt(Over * Over - beyond * beyond) - at.Y : 0f;
+        over = over > 0f ? over * Room(at, Vector3.Up * over) : 0f;
+        raised = Mathx.Damp(raised, over, ref raisedPace, over > raised ? 0.05f : Opens, dt);
+        if (raised > over) raised = Mathf.Min(raised, raised * Room(at, Vector3.Up * raised));
+        at += Vector3.Up * raised;
         float away = Away(at, player);
-        unseen = Mathx.Damp(unseen, 1f - Mathx.Clamp01((away - Gone) / (Fades - Gone)), ref unseenPace, 0.08f, dt);
+        unseen = Mathx.Damp(unseen, 1f - Mathx.Clamp01((away - Gone) / (Fades - Gone)), ref unseenPace, away < Gone ? 0.03f : 0.08f, dt);
         Player.Local?.Fade(unseen);
         // From above it looks down a little, so that he does not drop out of the picture. Not while he aims.
         view = Mathx.Aim(Mathf.Min(tilt + Mathf.Min(lift * 0.3f, 22f) * (1f - aim) * (1f - 0.6f * loom), Mathf.Max(tilt, 80f)), turned);
@@ -211,6 +221,15 @@ public sealed partial class PlayerCamera : Camera3D
     readonly PhysicsShapeQueryParameters3D ask = new() { Shape = new SphereShape3D { Radius = 0.2f }, CollisionMask = Floor.Layer };
     readonly System.Collections.Generic.Dictionary<ulong, bool> small = new();
     readonly Godot.Collections.Array<Rid> passed = new();
+
+    /// Inside a wall that hides what lies behind it: seen from in there everything would be gone.
+    bool Shuts(Vector3 at)
+    {
+        var point = new PhysicsPointQueryParameters3D { Position = at, CollisionMask = Floor.Layer };
+        foreach (Godot.Collections.Dictionary hit in GetWorld3D().DirectSpaceState.IntersectPoint(point, 4))
+            if (hit["collider"].AsGodotObject() is Node thing && thing.FindChildren("*", "OccluderInstance3D", true, false).Count > 0) return true;
+        return false;
+    }
 
     bool Blocked(Vector3 at)
     {
