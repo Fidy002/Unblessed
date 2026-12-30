@@ -8,7 +8,7 @@ namespace Unblessed;
 /// Whatever carries a light stands for itself.
 public sealed partial class Grove : Node3D
 {
-    const float Square = 32f, Close = 50f, Gone = 260f; // metres; from the second on the simple models are enough, and those that have none are lost in the haze at the third
+    const float Square = 48f, Close = 62f, Gone = 260f; // metres; from the second on the simple models are enough, and those that have none are lost in the haze at the third
 
     /// One thing, taken apart: its meshes from near and from afar, and what one bumps into.
     sealed class Kind
