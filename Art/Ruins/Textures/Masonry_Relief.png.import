@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bt571omg7i4ro"
-path.s3tc="res://.godot/imported/Masonry_Depth.png-55c9bd451e14a4f470fe04e588453dc0.s3tc.ctex"
+uid="uid://cm50tfpvl43y7"
+path.bptc="res://.godot/imported/Masonry_Relief.png-aeb1d65a28002e728541db81f6883942.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,13 +11,13 @@ metadata={
 
 [deps]
 
-source_file="res://Art/Ruins/Textures/Masonry_Depth.png"
-dest_files=["res://.godot/imported/Masonry_Depth.png-55c9bd451e14a4f470fe04e588453dc0.s3tc.ctex"]
+source_file="res://Art/Ruins/Textures/Masonry_Relief.png"
+dest_files=["res://.godot/imported/Masonry_Relief.png-aeb1d65a28002e728541db81f6883942.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbehiovxk3bud"
-path.s3tc="res://.godot/imported/Bell_Color.jpg-7a7cb3d3f3f1654bde5eee00440ec8f9.s3tc.ctex"
+path.bptc="res://.godot/imported/Bell_Color.jpg-7a7cb3d3f3f1654bde5eee00440ec8f9.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://Art/Ruins/Textures/Bell_Color.jpg"
-dest_files=["res://.godot/imported/Bell_Color.jpg-7a7cb3d3f3f1654bde5eee00440ec8f9.s3tc.ctex"]
+dest_files=["res://.godot/imported/Bell_Color.jpg-7a7cb3d3f3f1654bde5eee00440ec8f9.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

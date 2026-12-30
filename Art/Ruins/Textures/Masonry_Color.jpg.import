@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c77lir8dtgt0e"
-path.s3tc="res://.godot/imported/Masonry_Color.jpg-5614cbe953d3a656922466e2682c5d43.s3tc.ctex"
+path.bptc="res://.godot/imported/Masonry_Color.jpg-5614cbe953d3a656922466e2682c5d43.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://Art/Ruins/Textures/Masonry_Color.jpg"
-dest_files=["res://.godot/imported/Masonry_Color.jpg-5614cbe953d3a656922466e2682c5d43.s3tc.ctex"]
+dest_files=["res://.godot/imported/Masonry_Color.jpg-5614cbe953d3a656922466e2682c5d43.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

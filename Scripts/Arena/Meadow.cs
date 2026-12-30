@@ -32,7 +32,7 @@ public sealed partial class Meadow : Node3D
     /// 0 to 1: how much of the stone is overgrown.
     [Export(PropertyHint.Range, "0,1")] public float Overgrown = 0.42f;
 
-    const float Piece = 12f; // metres
+    const float Piece = 10f; // metres
 
     readonly Trample trample = new();
     readonly byte[] told = new byte[Trample.Cells * Trample.Cells * 4];
@@ -81,7 +81,7 @@ public sealed partial class Meadow : Node3D
         float away = middle.Length();
         if (away - Piece > Reach || away + Piece < From) return;
         var rng = new Rng(unchecked((int)(middle.X * 7f) * 7919 + (int)(middle.Z * 7f) * 104729 + kind * 131));
-        var places = new List<Transform3D>();
+        List<Transform3D> within = new(), without = new();
         for (int i = Mathf.RoundToInt(s.Dense * Piece * Piece); i > 0; i--)
         {
             float x = middle.X + rng.Range(-0.5f, 0.5f) * Piece, z = middle.Z + rng.Range(-0.5f, 0.5f) * Piece, dice = rng.Value, size = rng.Range(s.Small, s.Large), turn = rng.Range(0f, Mathf.Tau);
@@ -89,8 +89,15 @@ public sealed partial class Meadow : Node3D
             if (dice >= much) continue;
             if (s.Share < 1f && 0.5f + 0.5f * noise.GetNoise2D(x / s.Patch + kind * 31f, z / s.Patch) > s.Share) continue;
             bool outside = x * x + z * z > Stones * Stones;
-            places.Add(new Transform3D(new Basis(Vector3.Up, turn).Scaled(Vector3.One * (size * (outside ? 1f : 0.55f + 0.35f * much))), new Vector3(x - middle.X, outside ? Height(x, z) : 0f, z - middle.Z)));
+            (outside ? without : within).Add(new Transform3D(new Basis(Vector3.Up, turn).Scaled(Vector3.One * (size * (outside ? 1f : 0.55f + 0.35f * much))), new Vector3(x - middle.X, outside ? Height(x, z) : 0f, z - middle.Z)));
         }
+        // Apart, so that the walls can hide what grows behind them.
+        Plant(s, tuft, middle, within);
+        Plant(s, tuft, middle, without);
+    }
+
+    void Plant(Sown s, ArrayMesh tuft, Vector3 middle, List<Transform3D> places)
+    {
         if (places.Count == 0) return;
         var all = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = tuft, InstanceCount = places.Count };
         for (int i = 0; i < places.Count; i++) all.SetInstanceTransform(i, places[i]);

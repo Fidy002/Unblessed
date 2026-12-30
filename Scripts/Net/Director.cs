@@ -47,6 +47,9 @@ public sealed partial class Director : Node
     /// Everything a giant needs is read now and not in the moment it steps through the gate.
     void Rehearse()
     {
+        Kept.Folder("res://Art/Koloss/Models/", ".glb");
+        Kept.Folder("res://Art/Effects/", ".png", ".tres");
+        Kept.Folder("res://Art/Shaders/", ".gdshader");
         var rig = new FiendRig();
         AddChild(rig);
         rig.Build(WarlordGenome.Create(WarlordGenome.Find(1, 0, Kind.Koloss, Weapon.Maul), 0), Vector3.Down * 60f, 0f);
