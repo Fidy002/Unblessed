@@ -18,7 +18,11 @@ public sealed class Flail
     readonly Node3D ball;
     readonly Node3D[] links = new Node3D[Links];
     readonly Transform3D[] places = new Transform3D[Links];
-    readonly float length, drop, radius;
+    readonly WeaponType type;
+    float Size => weapon.Grip.Scale; // whoever is larger has a longer chain
+    float length => type.Chain * Size;
+    float drop => type.Drop * Size;
+    float radius => type.Radius * Size;
 
     Vector3 at, pace, eyeWas, alongWas;
     Transform3D ballPlace = Transform3D.Identity;
@@ -31,8 +35,7 @@ public sealed class Flail
     public Flail(HeldWeapon weapon)
     {
         this.weapon = weapon;
-        WeaponType type = weapon.Type;
-        (length, drop, radius) = (type.Chain, type.Drop, type.Radius);
+        type = weapon.Type;
         weapon.Body.AddChild(ball = new Node3D());
         Node3D look = type.Ball.Instantiate<Node3D>();
         ball.AddChild(look);
@@ -47,7 +50,7 @@ public sealed class Flail
             Vector3 size = mesh.Mesh.GetAabb().Size;
             float longest = Mathf.Max(size.X, Mathf.Max(size.Y, size.Z));
             Vector3 axis = size.X >= longest ? Vector3.Right : size.Y >= longest ? Vector3.Up : Mathx.Ahead;
-            link.Transform = new Transform3D(new Basis(Mathx.FromTo(axis, Mathx.Ahead)).Scaled(Vector3.One * (length / Links * 1.42f / longest)), Vector3.Zero);
+            link.Transform = new Transform3D(new Basis(Mathx.FromTo(axis, Mathx.Ahead)).Scaled(Vector3.One * (type.Chain / Links * 1.42f / longest)), Vector3.Zero);
         }
     }
 
@@ -66,7 +69,7 @@ public sealed class Flail
     public void Swing(float dt, float drag, bool whirls, Vector3 feet, Quaternion facing)
     {
         Vector3 from = Eye, along = weapon.Along;
-        if (!there || (from - eyeWas).LengthSquared() > 9f) { at = from + Vector3.Down * Whole; pace = Vector3.Zero; (eyeWas, alongWas, there) = (from, along, true); }
+        if (!there || (from - eyeWas).LengthSquared() > 9f * Size * Size) { at = from + Vector3.Down * Whole; pace = Vector3.Zero; (eyeWas, alongWas, there) = (from, along, true); }
         if (dt <= 0f) { Hang(from); return; }
         float wanted = whirls ? 1f : drag;
         pull = Mathx.Damp(pull, wanted, ref pullPace, wanted > pull ? 0.03f : 0.12f, dt);
@@ -90,7 +93,7 @@ public sealed class Flail
 
             Vector3 next = tied + Mathx.Clamp(at + pace * each - tied, Whole);
             if (least > 0f && (next - tied).LengthSquared() < least * least) next = tied + (next - tied).Normalized() * least;
-            next = Outside(next, feet, 1f - Mathx.Inverse(0.45f, 0.9f, pull));
+            next = Outside(next, feet, Size, 1f - Mathx.Inverse(0.45f, 0.9f, pull));
             pace = (next - at) / each;
             at = next;
         }
@@ -99,12 +102,12 @@ public sealed class Flail
     }
 
     /// It knocks against his legs instead of hanging in them, and lies on the ground rather than under it.
-    static Vector3 Outside(Vector3 at, Vector3 feet, float share)
+    static Vector3 Outside(Vector3 at, Vector3 feet, float size, float share)
     {
-        const float room = 0.34f;
+        float room = 0.34f * size;
         Vector3 off = at - feet;
-        bool beside = off.Y < 1.9f;
-        if (off.Y < 0.12f) at.Y = feet.Y + 0.12f;
+        bool beside = off.Y < 1.9f * size;
+        if (off.Y < 0.12f * size) at.Y = feet.Y + 0.12f * size;
         off.Y = 0f;
         if (beside && off.LengthSquared() < room * room && off.LengthSquared() > 1e-6f) at += off.Normalized() * ((room - off.Length()) * share);
         return at;

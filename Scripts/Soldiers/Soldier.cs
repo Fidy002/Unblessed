@@ -74,13 +74,34 @@ public sealed partial class Soldier : Foe
     {
         Rig = GetNode<HeroRig>("Rig");
         var kind = (PlayerClass)GD.Load<PlayerClass>("res://Data/Classes/Wanderer.tres").Duplicate();
-        kind.Weapon = WeaponType.Called(Genome.Holds.ToString());
+        kind.Weapon = Genome.Holds >= WeaponKind.Cleaver ? WeaponType.OfFoes(Genome.Holds.ToString()) : WeaponType.Called(Genome.Holds.ToString());
         Look look = Wardrobe.Of(Wears);
         Rig.Build(kind, dull, GlobalPosition, Yaw, look);
         Rig.Swept = Judge;
+        Measure();
         armour = Rig.Voice(false);
         armour.Dress(Wardrobe.Worn(look));
         AddChild(aura = new Aura());
+    }
+
+    public override void _ExitTree()
+    {
+        base._ExitTree();
+        Rig?.PutAway();
+    }
+
+    /// How far what he has learnt reaches is seen from the movement.
+    void Measure()
+    {
+        if (Genome.Blows[0].Learnt == null) return;
+        Rig.Learn(Array.ConvertAll(Genome.Blows, b => b.Learnt.Way.Clip));
+        for (int i = 0; i < Genome.Blows.Length; i++)
+        {
+            SoldierBlow b = Genome.Blows[i];
+            float far = Rig.Meets(b.Learnt, 0f);
+            if (far <= 0f) far = Rig.Type.Tip + 0.6f;
+            Genome.Blows[i] = new SoldierBlow(b.Learnt, b.Def, b.Cuts, b.Next, b.Def.Lunge > 2.5f ? far + 0.4f : 0f, far + 0.2f + 0.8f * b.Def.Lunge);
+        }
     }
 
     public override void _Process(double delta)
@@ -93,6 +114,7 @@ public sealed partial class Soldier : Foe
         if (Genome.Shoots) Rig.AimWay = Sight();
         if (showing) ShowBlow(dt);
         Rig.Step(dt, GlobalPosition, Yaw);
+        Rig.StepSecond(dt);
         if (!dead) armour.Step(dt, GlobalPosition);
         aura.Ailing = dead ? 0 : Ailing;
         aura.Step(dt, Rig.Flesh, new Edge(Rig.Flesh.Middle(Spot.Body), Rig.Flesh.Middle(Spot.Body)), 1f, !dead);
@@ -164,7 +186,7 @@ public sealed partial class Soldier : Foe
         showing = true;
         judged = false;
         armour.Begin(blow.Move, blow.Def.Heavy);
-        if (!blow.Shoots) { Rig.Attack(Rig.Type.Show(blow.Move), blow.Def); return; }
+        if (!blow.Shoots) { Rig.Attack(blow.Shown ?? Rig.Type.Show(blow.Move), blow.Def); return; }
         Rig.Draw(blow.Def.Windup * 0.25f, blow.Def.Windup * 0.45f);
         Sfx.Play(Sound.Draw, GlobalPosition, 0.6f);
     }
@@ -347,7 +369,7 @@ public sealed partial class Soldier : Foe
                 if (follows && mindTime > def.Windup + def.Active + 0.2f * def.Recovery)
                 {
                     follows = false;
-                    int second = Array.FindIndex(Genome.Blows, b => b.Follows);
+                    int second = blow.Next >= 0 ? blow.Next : Array.FindIndex(Genome.Blows, b => b.Follows);
                     if (second >= 0 && distance < Genome.Blows[second].Most) { StartAttack(second); break; }
                 }
                 if (mindTime < def.Duration) break;

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/WeaponType.cs" id="type"]
+[ext_resource type="PackedScene" path="res://Art/Arms/Held/Cleaver.tscn" id="steel"]
+
+[resource]
+script = ExtResource("type")
+Title = "Cleaver"
+Model = ExtResource("steel")
+Hands = 1
+Heel = 0.15
+Tip = 1.1
+Thickness = 0.1
+Pitch = 0.9

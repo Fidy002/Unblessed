@@ -5,7 +5,8 @@ namespace Unblessed;
 public enum Kind : byte { Bell, Saint, Root, Wax, Veil, Koloss }
 /// What a Koloss wears in place of a face.
 public enum Mask : byte { Bell, Furnace, Sun, Skull, Diver, Comb }
-public enum Weapon : byte { Cleaver, Maul, Spear, TwinBlades }
+/// The first ones are swung, see Arming.Swung; the last two shoot.
+public enum Weapon : byte { Cleaver, Maul, Spear, TwinBlades, Morningstar, Bow, Crossbow }
 
 /// Strengths double as loot: whoever fells the warlord takes the power.
 public enum Strength : byte { Ironhide, Frenzied, Bloodthirsty, Thunderous, Relentless, Unshakable }

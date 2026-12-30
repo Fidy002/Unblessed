@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="Moveset" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/MovesetMove.cs" id="1_ev2fc"]
+[ext_resource type="Script" path="res://Scripts/Data/Moveset.cs" id="2_xu06w"]
+
+[sub_resource type="Resource" id="Resource_jagat"]
+script = ExtResource("1_ev2fc")
+Name = "Shot"
+Swing = 2
+Recovery = 0.7
+Damage = 24.0
+Lunge = 0.0
+Art = 5
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_dno8r"]
+script = ExtResource("1_ev2fc")
+Name = "Fan"
+Swing = 2
+Recovery = 1.0
+Damage = 24.0
+Lunge = 0.0
+Heavy = true
+Art = 11
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_thryk"]
+script = ExtResource("1_ev2fc")
+Name = "Rain"
+Swing = 5
+Recovery = 1.0
+Damage = 24.0
+Lunge = 0.0
+Heavy = true
+Art = 6
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_kldhe"]
+script = ExtResource("1_ev2fc")
+Name = "Bash"
+Recovery = 0.75
+Damage = 20.0
+Lunge = 1.6
+Cuts = PackedStringArray("right")
+
+[sub_resource type="Resource" id="Resource_hpbft"]
+script = ExtResource("1_ev2fc")
+Name = "BashBack"
+Swing = 4
+Recovery = 0.7
+Damage = 18.0
+Lunge = 1.4
+Cuts = PackedStringArray("right")
+
+[resource]
+script = ExtResource("2_xu06w")
+Moves = [SubResource("Resource_jagat"), SubResource("Resource_dno8r"), SubResource("Resource_thryk"), SubResource("Resource_kldhe"), SubResource("Resource_hpbft")]
+Calm = PackedStringArray("Shot Shot:q", "Shot Shot:q Shot:h", "Fan Shot:q", "Rain Shot:h", "Bash BashBack:q", "Bash:h Shot", "BashBack Bash:q Fan", "Shot:l Fan")
+Furious = PackedStringArray("Shot Shot:q Shot:q Fan:h", "Rain Fan Shot:q", "Bash BashBack:q Fan:q Shot:h")

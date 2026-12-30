@@ -50,7 +50,7 @@ public static class ClipLibrary
     public static string FileOf(string kind, string clip) => $"res://Animations/{kind}/{clip}.tres";
 
     /// A blow of a moveset, <moveset>/<blow>, is made once for everybody who has hands, on the mannequin of the library.
-    public static string Shared(string clip) => $"res://Animations/Movesets/{clip}.tres";
+    public static string Shared(string clip) => $"res://Animations/Movesets/{clip.Split('@')[0]}.tres"; // behind the @: with which hand, see Shares
 
     /// What is played: that of this very kind, before the one for everybody. Null: there is none but perhaps in the library.
     public static string Path(string kind, string clip) =>
@@ -71,7 +71,7 @@ public static class ClipLibrary
         {
             Node scene = GD.Load<PackedScene>(sources[0]).Instantiate();
             var skeleton = (Skeleton3D)scene.FindChildren("*", "Skeleton3D", true, false)[0];
-            foreach (string name in shared) known[name] = Fit(name, GD.Load<Animation>(Shared(name)), skeleton, body, 2f);
+            foreach (string name in shared) known[name] = Shares.Special(name, body) ? Shares.Fit(name, GD.Load<Animation>(Shared(name)), body, known) : Fit(name, GD.Load<Animation>(Shared(name)), skeleton, body, 2f);
             scene.Free();
         }
         FitAll(body, clips, known);
@@ -246,8 +246,8 @@ public sealed class Mixer
 {
     readonly Figure body;
     readonly Dictionary<string, int> index = new();
-    readonly Clip[] clips;
-    readonly float[] times, wanted, weights, strides;
+    Clip[] clips;
+    float[] times, wanted, weights, strides;
     readonly Vector4[] sum;
     readonly int hips;
 
@@ -263,6 +263,20 @@ public sealed class Mixer
         strides = new float[clips.Length];
         sum = new Vector4[body.Joints.Length];
         hips = body.IndexOf(Bone.Hips);
+    }
+
+    /// More than it was made with. kind: as in the beginning.
+    public void Learn(string kind, params string[] names)
+    {
+        names = Array.FindAll(names, n => !index.ContainsKey(n));
+        Dictionary<string, Clip> all = ClipLibrary.For(kind, body, names);
+        int had = clips.Length, now = had + names.Length;
+        Array.Resize(ref clips, now);
+        Array.Resize(ref times, now);
+        Array.Resize(ref wanted, now);
+        Array.Resize(ref weights, now);
+        Array.Resize(ref strides, now);
+        for (int i = 0; i < names.Length; i++) { clips[had + i] = all[names[i]]; index[names[i]] = had + i; }
     }
 
     public Clip Clip(string clip) => clips[index[clip]];

@@ -388,7 +388,7 @@ public sealed partial class Warlord : Foe
         if (Multiplayer.IsServer() && IsAlive) // whatever stands in the way of its steel falls to pieces
             while (Breakable.Struck(blade, thickness, GlobalPosition) is Breakable thing) Director.Instance.Smash(thing, GlobalPosition, true);
         Player me = Player.Local;
-        if (!judged && IsAlive && me != null && blade.Touches(me.Flesh.Parts, thickness, out Vector3 at)) Hurt(me, at, Genome.Weapon != Weapon.Maul && !ArmMoves.Is(shownMove));
+        if (!judged && IsAlive && me != null && blade.Touches(me.Flesh.Parts, thickness, out Vector3 at)) Hurt(me, at, Arming.Cuts(Genome.Weapon) && !ArmMoves.Is(shownMove));
     }
 
     void ShockPasses(Shock shock)
@@ -789,7 +789,7 @@ public sealed partial class Warlord : Foe
     void Aim()
     {
         Art art = WarlordMoves.ArtOf(Genome, row[beat].Move);
-        if (aimed || loosed || art is not (Art.Hurl or Art.Javelin or Art.Crescent or Art.Charge)) return;
+        if (aimed || loosed || art is not (Art.Hurl or Art.Javelin or Art.Fan or Art.Crescent or Art.Charge)) return;
         float release = WarlordMoves.Release(current), notice = Mathf.Min(0.95f, release * 0.8f);
         if (mindTime < release - notice) return;
         aimed = true;
@@ -804,7 +804,7 @@ public sealed partial class Warlord : Foe
     {
         Vector3 there = prey.GlobalPosition;
         float distance = (there - GlobalPosition).Flat().Length();
-        float flight = art switch { Art.Javelin => distance / JavelinSpeed, Art.Boulder => BoulderFlies(distance), Art.Crescent => distance / CrescentSpeed, _ => 0f };
+        float flight = art switch { Art.Javelin or Art.Fan => distance / JavelinSpeed, Art.Boulder => BoulderFlies(distance), Art.Crescent => distance / CrescentSpeed, _ => 0f };
         there += preyPace * ((flight + wait) * 0.75f);
         if (art is Art.Hail or Art.Rite) return there;
         // It cannot throw at what it has its back to.

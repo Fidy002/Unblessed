@@ -48,7 +48,8 @@ public sealed class School
     public readonly Stroke Leap, Rite;
 
     /// Those of a body, and those of what it holds. Their movements say how long each blow takes, so they are read from there.
-    public School(string body, params (string folder, Moveset set)[] sets)
+    /// hand: only this one strikes them, and grip is what that is called. Null: whichever the moveset says.
+    public School(string body, params (string folder, Moveset set, string hand, string grip)[] sets)
     {
         var moves = new List<Move>();
         var names = new List<string>();
@@ -57,13 +58,14 @@ public sealed class School
         var furious = new List<Beat[]>();
         var saddle = new List<Beat[]>();
         var air = new List<Beat[]>();
-        foreach ((string folder, Moveset set) in sets)
+        var mixed = new List<Beat>();
+        foreach ((string folder, Moveset set, string hand, string grip) in sets)
         {
             int first = moves.Count;
             foreach (MovesetMove m in set.Moves)
             {
-                string clip = folder + m.Name;
-                var stroke = new Stroke(clip, GD.Load<Animation>(ClipLibrary.Path(body, clip) ?? throw new ArgumentException("There is no movement " + clip + " for " + body)), m.Cuts);
+                string clip = folder + m.Name + (hand == null ? "" : "@" + hand);
+                var stroke = new Stroke(clip, GD.Load<Animation>(ClipLibrary.Path(body, clip) ?? throw new ArgumentException("There is no movement " + clip + " for " + body)), grip == null ? m.Cuts : new[] { grip });
                 strokes.Add(stroke);
                 names.Add(m.Name);
                 moves.Add(new Move(new AttackDef(m.Swing, stroke.Way.Hit, stroke.Way.HitEnd - stroke.Way.Hit, m.Recovery, m.Damage, m.Lunge, m.Heavy, m.Shock), m.Art, m.Bearing));
@@ -76,6 +78,7 @@ public sealed class School
                 return new Beat(first + at, halves.Length == 1 ? Timing.Straight : TimingOf(halves[1][0]));
             }), longest);
             foreach (string row in set.Calm) calm.Add(Words(row, LongestCalm));
+            for (int i = 0; hand != null && i < set.Calm.Length; i++) mixed.Insert(Math.Min(mixed.Count, i * (Array.FindIndex(sets, s => s.hand == hand) + 1)), Words(set.Calm[i], LongestCalm)[0]);
             foreach (string row in set.Furious) furious.Add(Words(row, LongestFurious));
             foreach (string row in set.Saddle) saddle.Add(Words(row, LongestCalm));
             foreach (string row in set.Air) air.Add(Words(row, LongestCalm));
@@ -85,6 +88,8 @@ public sealed class School
         Bearings = moves.ConvertAll(m => m.Bearing).ToArray();
         Names = names.ToArray();
         Strokes = strokes.ToArray();
+        // With several arms one of them strikes right after another.
+        for (int i = 0; sets.Length > 2 && i < mixed.Count; i++) calm.Add(new[] { mixed[i], new Beat(mixed[(i + 1) % mixed.Count].Move, Timing.Quick) });
         Calm = calm.Count;
         calm.AddRange(furious);
         Rows = calm.ToArray();
@@ -93,7 +98,8 @@ public sealed class School
         Stroke Either(string name)
         {
             string clip = ClipLibrary.Path(body, name) != null ? name : sets[^1].folder + name;
-            return new Stroke(clip, GD.Load<Animation>(ClipLibrary.Path(body, clip) ?? throw new ArgumentException("There is no movement " + clip + " for " + body)), new[] { "nothing" });
+            if (ClipLibrary.Path(body, clip) == null) return null; // nothing small ever does
+            return new Stroke(clip, GD.Load<Animation>(ClipLibrary.Path(body, clip)), new[] { "nothing" });
         }
         (Leap, Rite) = (Either("Leap"), Either("Rite"));
     }

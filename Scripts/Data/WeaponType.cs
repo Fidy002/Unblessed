@@ -5,8 +5,8 @@ using Godot;
 namespace Unblessed;
 
 /// Either: a shield in the other hand, or both on the grip. One: nothing in the other. Both: too heavy for one.
-/// Bow: held in the left, drawn with the right. Crossbow: held in the right, on the left.
-public enum Hands : byte { Either, One, Both, Bow, Crossbow }
+/// Bow: held in the left, drawn with the right. Crossbow: held in the right, on the left. Pair: OffHand is a second blade.
+public enum Hands : byte { Either, One, Both, Bow, Crossbow, Pair }
 
 /// All there is to know about one type of weapon. A new one is a new file in Data/Weapons, and nothing else.
 /// Whatever move it does not have is that of his class, or the sword's.
@@ -88,5 +88,7 @@ public sealed partial class WeaponType : Resource
 
     /// name: its title, or that of its file.
     public static WeaponType Called(string name) => Array.Find((WeaponType[])All, w => w.Title.Equals(name, StringComparison.OrdinalIgnoreCase) || w.ResourcePath.GetFile().GetBaseName().Equals(name, StringComparison.OrdinalIgnoreCase));
+    /// One no player ever finds, in the folder FoeWeapons.
+    public static WeaponType OfFoes(string name) => Kept.File<WeaponType>("res://Data/FoeWeapons/" + name + ".tres");
     public int Number => Mathf.Max(0, Array.IndexOf((WeaponType[])All, this));
 }

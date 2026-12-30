@@ -36,7 +36,7 @@ public class Breed
     public virtual School School(WarlordGenome g)
     {
         if (schools.TryGetValue((g.Kind, g.Weapon), out School known)) return known;
-        return schools[(g.Kind, g.Weapon)] = new School(g.Kind.ToString(), (g.Weapon + "/", Moveset.Of(g.Weapon)));
+        return schools[(g.Kind, g.Weapon)] = new School(g.Kind.ToString(), (g.Weapon + "/", Moveset.Of(g.Weapon), null, null));
     }
     readonly Dictionary<(Kind, Weapon), School> schools = new();
 
