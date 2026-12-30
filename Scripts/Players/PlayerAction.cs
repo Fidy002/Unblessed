@@ -5,8 +5,11 @@ public enum PlayerAction : byte
 {
     Free, Light1, Light2, Light3, Charge, Heavy, Heavy2, ChargedHeavy, GuardCounter, JumpAttack, DashAttack, Skill,
     Jump, Fall, Dodge, Flask, Stagger, Stunned, Down,
-    Defiance, Ultimate, Finisher, Cling, Climb
+    Defiance, Ultimate, Finisher, Cling, Climb, Item
 }
+
+/// What he carries in his belt.
+public enum PlayerItem : byte { EmberOil, GraveSalt }
 
 public static class PlayerMoves
 {

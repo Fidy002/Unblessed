@@ -18,6 +18,10 @@ public sealed partial class Camps : Node
     /// How many warlords lie dead. The more, the harder those who come from now on.
     public int Tier { get; set; }
 
+    static PackedScene guard;
+    static PackedScene Guard => guard ??= GD.Load<PackedScene>("res://Scenes/Actors/Soldier.tscn");
+    readonly List<Material> armour = new(); // held, or it would be read anew for every patrol
+
     MultiplayerSpawner spawner;
     Node packs;
     Fire[] fires = Array.Empty<Fire>();
@@ -107,7 +111,7 @@ public sealed partial class Camps : Node
         float turn = say[10].AsSingle();
         if (say[1].AsBool())
         {
-            var soldier = GD.Load<PackedScene>("res://Scenes/Actors/Soldier.tscn").Instantiate<Soldier>();
+            var soldier = Guard.Instantiate<Soldier>();
             soldier.Name = "Soldier" + say[0].AsInt32();
             soldier.Prepare(seed, tier, players, number, fire, (WeaponKind)what, at, turn);
             return soldier;
@@ -134,5 +138,7 @@ public sealed partial class Camps : Node
             rig.Build(StrayGenome.Create(i + 1, 0, (StrayKind)i), coats[i], Vector3.Down * 60f, 0f);
             rig.QueueFree();
         }
+        foreach (string piece in Soldier.Wears) armour.Add(Wardrobe.Cloth(piece));
+        Guard.Instantiate().Free();
     }
 }

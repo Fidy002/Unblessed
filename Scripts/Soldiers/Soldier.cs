@@ -19,7 +19,7 @@ public sealed partial class Soldier : Foe
     const float Told = 1f / 30f, ToldAtRest = 0.5f; // seconds between two messages about where he is
 
     /// What they wear until they have armour of their own.
-    static readonly string[] wears = { "Head11", "Chest03", "Shoulders03", "Arms03", "Hips03", "Legs03" };
+    public static readonly string[] Wears = { "Head11", "Chest03", "Shoulders03", "Arms03", "Hips03", "Legs03" };
     static readonly Color dull = new(0.55f, 0.5f, 0.42f);
 
     public SoldierGenome Genome { get; private set; }
@@ -74,7 +74,7 @@ public sealed partial class Soldier : Foe
         Rig = GetNode<HeroRig>("Rig");
         var kind = (PlayerClass)GD.Load<PlayerClass>("res://Data/Classes/Wanderer.tres").Duplicate();
         kind.Weapon = WeaponType.Called(Genome.Holds.ToString());
-        Look look = Wardrobe.Of(wears);
+        Look look = Wardrobe.Of(Wears);
         Rig.Build(kind, dull, GlobalPosition, Yaw, look);
         Rig.Swept = Judge;
         armour = Rig.Voice(false);
@@ -190,7 +190,7 @@ public sealed partial class Soldier : Foe
             if (me == null || me.IsDown || !trace.Touches(me.Flesh.Parts, 0.07f, out Vector3 at)) return false;
             return me.TakeBlow(def, true, from, at, Element.None, 0f) || !me.IsRolling && me.Action != PlayerAction.Ultimate;
         }
-        Arrow.Shoot(Rig.Type.Shot, from, from, velocity, Genome.ArrowDrop, Element.None, false, null, Meets, false);
+        Arrow.Shoot(Rig.Type.Shot, from, from, velocity, Element.None, false, null, Meets, false);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
