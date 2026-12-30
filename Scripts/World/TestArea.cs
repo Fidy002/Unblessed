@@ -15,11 +15,25 @@ public sealed partial class TestArea : Node3D
     public override void _EnterTree() => Instance = this;
     public override void _ExitTree() { if (Instance == this) Instance = null; }
 
+    /// It is shown in plain blocks.
+    public bool Drafted { get; private set; }
+
     public override void _Ready()
     {
+        Drafted = Draft.On;
+        if (!Drafted) Clad(GetNode("Land"), "");
         Pillars.Forget(); // those of the last land
         foreach (Node piece in GetTree().GetNodesInGroup(Pillars.Group)) if (piece is Node3D stands) Pillars.Add(stands);
         if (!Loading.Runs) Loading.Training(Session.Instance.Alone);
+    }
+
+    /// There are only blocks here, so they get the stone of the ruins laid over them. piece: which one this belongs to.
+    static void Clad(Node node, string piece)
+    {
+        if (node.SceneFilePath.StartsWith("res://Scenes/Blocks/")) piece = node.Name;
+        if (node is MeshInstance3D mesh)
+            mesh.MaterialOverride = GD.Load<Material>("res://Art/Ruins/Materials/" + (piece == "" || piece.StartsWith("Floor") || piece.StartsWith("Sill") ? "PavingAround" : piece.StartsWith("Boulder") ? "RockAround" : "MasonryAround") + ".tres");
+        foreach (Node child in node.GetChildren()) Clad(child, piece);
     }
 
     (Vector3 at, float yaw) Place(string marker)

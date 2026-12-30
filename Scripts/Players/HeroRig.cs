@@ -139,7 +139,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     Wardrobe wardrobe;
     Color dye;
     string cutFor;
-    bool spotless; // he has a jointed doll on: no blood stays on it, and what it holds is white
+    bool spotless; // he has a jointed doll on: no blood stays on it, and what it holds may be white
     Look built; // the look he was given last
     static readonly Dictionary<string, CapeFit> fits = new(); // whoever wears the same pieces shares one
 
@@ -323,7 +323,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
             corpse.Rise();
             Rest();
             Shape(Wardrobe.StatureOf(built));
-            if (held.Plain != spotless) TakeAgain();
+            if (held.Plain != White) TakeAgain();
             cape?.Lay();
             Take(waits); // he may have been given another one while he lay there
             waits = null;

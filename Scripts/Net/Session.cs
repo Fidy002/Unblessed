@@ -45,22 +45,23 @@ public sealed partial class Session : Node
 
     // Before a guest is let in he has to stand in the same scene as the host, or nothing of what he is told arrives.
 
-    /// Host, to whoever knocks: training ground or hunt, and which land.
+    /// Host, to whoever knocks: training ground or hunt, which land, and whether it is all dolls and blocks.
     void Tell(long peer)
     {
         BearWith(peer);
         if (!Multiplayer.IsServer()) return;
         var net = (SceneMultiplayer)Multiplayer;
-        net.SendAuth((int)peer, BitConverter.GetBytes(World.Instance?.Plan.Seed ?? 0));
+        net.SendAuth((int)peer, [.. BitConverter.GetBytes(World.Instance?.Plan.Seed ?? 0), (byte)(Draft.On ? 1 : 0)]);
         net.CompleteAuth((int)peer);
     }
 
     /// Guest: goes there, and then in. 0: the training ground.
     void Told(long peer, byte[] what)
     {
-        if (Multiplayer.IsServer() || what.Length != 4) return;
+        if (Multiplayer.IsServer() || what.Length != 5) return;
         int seed = BitConverter.ToInt32(what);
-        if (seed == 0) Loading.Training(Knock); else Loading.Hunt(Knock, seed);
+        bool draft = what[4] != 0;
+        if (seed == 0) Loading.Training(Knock, draft); else Loading.Hunt(Knock, seed, draft);
     }
 
     void Knock()

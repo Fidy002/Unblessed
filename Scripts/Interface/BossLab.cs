@@ -9,7 +9,7 @@ namespace Unblessed;
 /// Warlords at the press of a button. No run, nobody stays dead. Part of Scenes/TestArea.tscn. With guests only the host has it.
 /// Tab, or Y with View, gives the mouse, the cross and A, B, X to this panel or back to the game. Sticks, shoulders and triggers play on all the while.
 /// On a controller: the cross moves and changes, A confirms, X calls a warlord to where the view points, B goes back to the game.
-/// There is one boss at a time: whoever is chosen takes the place of the one before, all dolls in Data/Bodies first. It can be told to strike
+/// There is one boss at a time: whoever is chosen takes the place of the one before, in admin mode all dolls in Data/Bodies first. It can be told to strike
 /// one certain blow, and calls small enemies. View alone, or M, puts everything back. While the game goes on, Y held, or E, makes the cross, or the arrow keys,
 /// change the boss (left, right), start the same fight again (up) and make it strike the chosen blow (down).
 public sealed partial class BossLab : Control
@@ -32,7 +32,7 @@ public sealed partial class BossLab : Control
     /// All small enemies there are: the strays, and soldiers by what they hold.
     static readonly (bool soldier, int what)[] small = Enum.GetValues<StrayKind>().Select(k => (false, (int)k)).Concat(Enum.GetValues<WeaponKind>().Select(w => (true, (int)w))).ToArray();
     /// Those that make a boss here. What only comes on somebody's chain comes with him.
-    static readonly Kind[] bosses = BodyType.All.Where(b => !b.Led).Select(b => b.Kind).Concat(real).ToArray();
+    readonly Kind[] bosses = BodyType.All.Where(b => !b.Led && (Cast.Dolls || !b.Trial)).Select(b => b.Kind).Concat(real).ToArray();
     static readonly HashSet<string> met = new(); // what has been read already
     /// Called one after the other by themselves: "-- --training --foe=TrialGiant,TrialBeast", files in Data/Bodies.
     static readonly Queue<string> asked = new(OS.GetCmdlineUserArgs().Where(a => a.StartsWith("--foe=")).SelectMany(a => a["--foe=".Length..].Split(',')));
@@ -40,7 +40,7 @@ public sealed partial class BossLab : Control
     readonly List<Row> rows = new();
     Control panel;
     HeldStep steps;
-    Kind? kind = bosses[0];
+    Kind? kind;
     Weapon? weapon = default(Weapon);
     int focus, tier = 1, seed, minor, blow;
     int minors; // the line about small enemies
@@ -62,6 +62,7 @@ public sealed partial class BossLab : Control
 
     public override void _Ready()
     {
+        kind = bosses[0];
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         void Add(string words, Action does) => rows.Add(new Row { Words = () => words.Told(), Does = _ => does() });

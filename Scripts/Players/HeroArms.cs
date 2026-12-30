@@ -22,6 +22,9 @@ public sealed partial class HeroRig
     /// The weapon in his hand.
     public WeaponType Type { get; private set; }
 
+    /// Dolls hold white ones, but only where everything else is white as well.
+    bool White => spotless && Draft.On;
+
     /// The same one, made anew: his hands are others now, or he holds white ones.
     void TakeAgain()
     {
@@ -38,7 +41,7 @@ public sealed partial class HeroRig
         stowed = false;
         held?.Free();
         Type = type;
-        held = new HeldWeapon(type, figure, this, plain: spotless) { Guards = !twoHanded };
+        held = new HeldWeapon(type, figure, this, plain: White) { Guards = !twoHanded };
         stance?.Rest();
         stance = Stance.For(type, figure, mixer);
         if (stance != null) stance.Raised = share => fitting?.Hands(held, share);

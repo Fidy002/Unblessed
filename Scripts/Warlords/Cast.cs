@@ -3,17 +3,18 @@ using System.Linq;
 
 namespace Unblessed;
 
-/// Who comes in a hunt. For now white jointed dolls play every part, so that movement, timing and hits can be made right on them first.
+/// Who comes in a hunt. In admin mode white jointed dolls play every part, so that movement, timing and hits can be made right on them first.
 public static class Cast
 {
-    /// The one switch. False: the warlords, strays and armoured soldiers of before are back, just as they were.
-    public static readonly bool Dolls = true;
+    /// False: the warlords, strays and armoured soldiers with all their looks.
+    public static bool Dolls => Draft.On;
 
     /// The doll at the seventh bell. It guards no other, so that nobody has seen anything like it before.
     const string Crowned = "TrialGiant";
 
     /// What soldiers have on: pieces of the Wardrobe, by their materials.
-    public static readonly string[] Wears = Dolls ? new[] { "Figure01" } : Soldier.Armour;
+    public static string[] Wears => Dolls ? doll : Soldier.Armour;
+    static readonly string[] doll = { "Figure01" };
 
     static BodyType[] bosses;
     /// Every doll of a boss there is. A new one needs nothing here: it is a trial in Data/Bodies whose model comes from Tools/build_dolls.py.
