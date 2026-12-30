@@ -192,7 +192,8 @@ class Doll:
             s = q @ along
             d = drawn(s, q @ side, q @ over, table, power)
             d = both(d, both(table[0][0] - s, s - table[-1][0], 0.01), 0.03)
-            for c, r in hollows: d = without(d, ball(p, np.array(c), r + GAP), 0.006)
+            skin = d
+            for c, r in hollows: d = socket(d, skin, ball(p, np.array(c), r + GAP), 0.006, 0.035)
             return more(p, d) if more else d
         most = max(max(r[1:4]) for r in table) + 0.03
         ends = np.stack([a + along * table[0][0], a + along * table[-1][0]])
@@ -469,8 +470,8 @@ def manylegged():
     W, T = d['spine_01'], d['tail_1']
     hips = [d[f'{leg}_l_upper'] for leg in ('front', 'mid', 'hind')]
     def room(p, q):
-        x = np.abs(p[:, :1]) * [1, 0, 0] + p * [0, 1, 1]
-        for h in hips: q = without(q, ball(x, h, 0.098 + GAP), 0.008)
+        x, skin = np.abs(p[:, :1]) * [1, 0, 0] + p * [0, 1, 1], q
+        for h in hips: q = socket(q, skin, ball(x, h, 0.098 + GAP), 0.008, 0.03)
         return q
     d.trunk('pelvis', (0, 0.96, -0.6), (0, 1.0, 0.6), [(0.02, 0.06, 0.06, 0.06), (0.08, 0.13, 0.11, 0.11), (0.22, 0.20, 0.14, 0.15), (0.42, 0.205, 0.145, 0.16), (0.6, 0.215, 0.15, 0.17), (0.8, 0.21, 0.155, 0.17), (1.0, 0.205, 0.15, 0.16), (1.12, 0.15, 0.10, 0.12), (1.18, 0.07, 0.05, 0.06)],
             [(W, 0.10), (T, 0.075)], more=room)
@@ -512,7 +513,7 @@ def beast(name='TrialBeast', horned=True):
         d.bone(f'{leg}_*_lower', f'{leg}_*_upper', 0, -0.58, 0)
         d.bone(f'{leg}_*_foot', f'{leg}_*_lower', 0, -0.54, 0)
     fore, hind = d['front_l_upper'], d['hind_l_upper']
-    room = lambda c, r, d_, p: without(d_, ball(np.abs(p[:, :1]) * [1, 0, 0] + p * [0, 1, 1], c, r), 0.012)
+    room = lambda c, r, d_, p: socket(d_, d_, ball(np.abs(p[:, :1]) * [1, 0, 0] + p * [0, 1, 1], c, r), 0.012, 0.035)
     WAIST, RIBS, NECK = d['spine'], d['chest'], d['neck_1']
     # Along its back: loins, belly, chest, with a ball between each two.
     d.trunk('pelvis', (0, 1.25, -1.0), (0, 1.27, 0), [(0.0, 0.05, 0.07, 0.05), (0.06, 0.13, 0.16, 0.13), (0.2, 0.215, 0.235, 0.20), (0.4, 0.235, 0.255, 0.225), (0.62, 0.22, 0.25, 0.22), (0.8, 0.205, 0.235, 0.225), (0.93, 0.19, 0.21, 0.21)],

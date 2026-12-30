@@ -56,6 +56,12 @@ def without(a, b, k=0.004): return both(a, -b, k)
 def ball(p, c, r): return far(p - c) - r
 
 
+def socket(d, skin, hole, k=0.004, deep=0.018):
+    """Room for a joint, but no deeper than this below the skin of the piece: behind it is solid, so nobody looks inside, however far the joint
+    is turned out of it."""
+    return without(d, both(hole, -skin - deep, 0.004), k)
+
+
 def egg(p, c, r):
     q = (p - c) / r
     k = np.maximum(far(q), 1e-6)
@@ -250,12 +256,12 @@ def pelvis(p):
     d = both(d, 0.985 - p[:, 1], 0.02)
     # Its brim is lower in front and behind than over the hips.
     brim = 1.134 + 1.5 * p[:, 0] ** 2 + 0.15 * np.maximum(-p[:, 2] - 0.03, 0)
-    d = both(d, p[:, 1] - brim, 0.018)
-    d = without(d, ball(p, WAIST, R['waist'] + GAP), 0.004)
+    skin = d = both(d, p[:, 1] - brim, 0.018)
+    d = socket(d, skin, ball(p, WAIST, R['waist'] + GAP))
     q = np.abs(p[:, :1]) * [1, 0, 0] + p * [0, 1, 1]
-    d = without(d, pill(q, HIP, HIP + vec(0.08, -0.02, 0), R['hip'] + 0.006, 0.074), 0.008)
+    d = socket(d, skin, pill(q, HIP, HIP + vec(0.08, -0.02, 0), R['hip'] + 0.006, 0.074), 0.008, 0.026)
     # The fold of the groin: room for the thigh when it comes up.
-    return without(d, pill(q, HIP + vec(0.012, -0.03, 0.045), HIP + vec(0.09, -0.012, 0.05), 0.066, 0.078), 0.02)
+    return socket(d, skin, pill(q, HIP + vec(0.012, -0.03, 0.045), HIP + vec(0.09, -0.012, 0.05), 0.066, 0.078), 0.02, 0.026)
 
 
 put('pelvis', net(pelvis, (-0.19, 0.95, -0.18), (0.19, 1.24, 0.12), 0.003, 0.08 * FINER), WHITE)
@@ -267,9 +273,8 @@ def belly(p):
         (1.190, 0.070, 0.055, 0.050, 0, -0.008), (1.215, 0.103, 0.079, 0.070, 0, -0.006), (1.250, 0.120, 0.092, 0.081, 0, -0.003), (1.290, 0.122, 0.095, 0.083, 0, 0.0),
         (1.330, 0.115, 0.091, 0.081, 0, 0.003), (1.365, 0.098, 0.080, 0.073, 0, 0.005), (1.395, 0.075, 0.062, 0.058, 0, 0.007)], 2.25)
     d = both(d, 1.208 + 1.2 * p[:, 0] ** 2 - p[:, 1], 0.030)
-    d = both(d, p[:, 1] - 1.368 + 1.6 * p[:, 0] ** 2, 0.030)
-    d = without(d, ball(p, WAIST, R['waist'] + GAP), 0.004)
-    return without(d, ball(p, RIBS, R['ribs'] + GAP), 0.004)
+    skin = d = both(d, p[:, 1] - 1.368 + 1.6 * p[:, 0] ** 2, 0.030)
+    return socket(socket(d, skin, ball(p, WAIST, R['waist'] + GAP)), skin, ball(p, RIBS, R['ribs'] + GAP))
 
 
 put('spine_02', net(belly, (-0.15, 1.17, -0.12), (0.15, 1.42, 0.13), 0.003, 0.08 * FINER), WHITE)
@@ -308,12 +313,11 @@ def chest(p):
     arch = 0.5 + 0.5 * np.tanh(p[:, 2] / 0.03)
     brim = 1.392 + arch * 0.026 * np.exp(-(x / 0.062) ** 2) - 0.022 * np.clip(x / 0.15, 0, 1) ** 2
     d = both(d, brim - p[:, 1], 0.028)
-    d = both(d, p[:, 1] - 1.668, 0.012)
-    d = without(d, ball(p, RIBS, R['ribs'] + 0.005), 0.004)
-    d = without(d, ball(p, NECK, R['neck'] + GAP), 0.004)
-    q = np.abs(p[:, :1]) * [1, 0, 0] + p * [0, 1, 1]
-    d = without(d, yoke(q, 0.003), 0.005)
-    return without(d, ball(q, SHOULDER, R['shoulder'] + 0.014), 0.012)
+    skin = d = both(d, p[:, 1] - 1.668, 0.012)
+    d = socket(d, skin, ball(p, RIBS, R['ribs'] + 0.005))
+    d = socket(d, skin, ball(p, NECK, R['neck'] + GAP))
+    # Collarbone and shoulder have no dent of their own, they simply go on inside: they move about, and would leave it open.
+    return d
 
 
 put('spine_03', net(chest, (-0.2, 1.31, -0.15), (0.2, 1.72, 0.15), 0.003, 0.08 * FINER), WHITE)
@@ -581,7 +585,7 @@ class Stature:
 
     def warp(self, bone, p):
         stem, tail = (bone[:-2], bone[-2:]) if bone[-2:] in ('_l', '_r') else (bone, '')
-        near = dict(pelvis=('spine_01', 'thigh_l', 'thigh_r'), spine_02=('spine_01', 'spine_03'), spine_03=('spine_03', 'neck_01', 'upperarm_l', 'upperarm_r'), clavicle=('upperarm',), neck_01=() if self.NeckGirth > 1 else ('neck_01', 'Head'), Head=('Head',),
+        near = dict(pelvis=('spine_01', 'thigh_l', 'thigh_r'), spine_02=('spine_01', 'spine_03'), spine_03=('spine_03', 'neck_01'), clavicle=('upperarm',), neck_01=() if self.NeckGirth > 1 else ('neck_01', 'Head'), Head=('Head',),
                     hand=('hand',), foot=('foot',)).get(stem, ())
         sizes = dict(spine_01=R['waist'], spine_03=R['ribs'], neck_01=R['neck'], Head=R['skull'], thigh=R['hip'], calf=R['knee'], foot=R['ankle'], upperarm=R['shoulder'], lowerarm=R['elbow'], hand=R['wrist'])
         q = self.between(bone, p)
@@ -629,9 +633,9 @@ class Stature:
         def field(p):
             d = egg(p, c, self.belly)
             back = egg(p, self.at['spine_02'] + vec(0, 0, -0.01), vec(0.122 * self.Waist, 0.15 * self.Trunk, 0.10 * self.WaistDepth))
-            d = either(d, back, 0.05)
-            d = without(d, ball(p, a, R['waist'] * self.balls['spine_01'] + GAP), 0.004)
-            return without(d, ball(p, b, R['ribs'] * self.balls['spine_03'] + GAP), 0.004)
+            skin = d = either(d, back, 0.05)
+            d = socket(d, skin, ball(p, a, R['waist'] * self.balls['spine_01'] + GAP))
+            return socket(d, skin, ball(p, b, R['ribs'] * self.balls['spine_03'] + GAP))
         wide = self.belly.max() + 0.08
         points, normals, faces = net(field, c - wide, c + wide, 0.0055, 0.2)
         x, y, z = (points[faces[:, i]] for i in range(3))
