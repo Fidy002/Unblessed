@@ -12,7 +12,15 @@ public sealed class Flail
     const float Drag = 19f; // how hard the haft takes it along at the height of a blow. Less: it comes later and flies on further
     const float Calm = 0.3f; // how soon it stops swinging around the haft. 1: at once
     const float WhirlSpeed = 15f; // radians per second
+    const float Low = 0.12f; // metres of its middle above the ground it lies on
     const int Links = 10;
+
+    /// How it behaves. Giant: a ball as heavy as a boulder. It comes round late, flies on far, turns slowly over the head, and lies where it fell.
+    readonly record struct Nature(float Drag, float Calm, float WhirlSpeed, float Air, float Loose, float Rub, float Ball);
+    static readonly Nature Usual = new(Drag, Calm, WhirlSpeed, 1.6f, 0.12f, 0f, 1f), Giant = new(12.5f, 0.22f, 8.5f, 0.8f, 0.35f, 7f, 1.25f);
+    Nature nature = Usual;
+    /// From now on it is swung by a giant.
+    public void Grow() => nature = Giant;
 
     readonly HeldWeapon weapon;
     readonly Node3D ball;
@@ -21,8 +29,8 @@ public sealed class Flail
     readonly WeaponType type;
     float Size => weapon.Grip.Scale; // whoever is larger has a longer chain
     float length => type.Chain * Size;
-    float drop => type.Drop * Size;
-    float radius => type.Radius * Size;
+    float drop => type.Drop * Size * nature.Ball;
+    float radius => type.Radius * Size * nature.Ball;
 
     Vector3 at, pace, eyeWas, alongWas;
     Transform3D ballPlace = Transform3D.Identity;
@@ -72,10 +80,10 @@ public sealed class Flail
         if (!there || (from - eyeWas).LengthSquared() > 9f * Size * Size) { at = from + Vector3.Down * Whole; pace = Vector3.Zero; (eyeWas, alongWas, there) = (from, along, true); }
         if (dt <= 0f) { Hang(from); return; }
         float wanted = whirls ? 1f : drag;
-        pull = Mathx.Damp(pull, wanted, ref pullPace, wanted > pull ? 0.03f : 0.12f, dt);
+        pull = Mathx.Damp(pull, wanted, ref pullPace, wanted > pull ? 0.03f : nature.Loose, dt);
         whirl = Mathx.Damp(whirl, whirls ? 1f : 0f, ref whirlPace, whirls ? 0.12f : 0.06f, dt);
 
-        float stiff = Drag * pull, least = Whole * Mathx.Clamp01(pull * 2.5f);
+        float stiff = nature.Drag * pull, least = Whole * Mathx.Clamp01(pull * 2.5f);
         Vector3 hand = (from - eyeWas) / dt, right = facing * Mathx.Right, ahead = facing * Mathx.Ahead;
         // In small steps along the way the hand has come, so that it swings the same at every frame rate.
         int steps = Mathf.Clamp(Mathf.CeilToInt(dt * 240f), 1, 24);
@@ -83,18 +91,19 @@ public sealed class Flail
         for (int i = 1; i <= steps; i++)
         {
             Vector3 tied = eyeWas.Lerp(from, (float)i / steps), lead = Mathx.Arc(alongWas, along, (float)i / steps);
-            angle = Mathx.Repeat(angle + WhirlSpeed * each, Mathf.Tau);
+            angle = Mathx.Repeat(angle + nature.WhirlSpeed * each, Mathf.Tau);
             if (whirl > 0.001f) lead = Mathx.Arc(lead, (right * Mathf.Cos(angle) - ahead * Mathf.Sin(angle) + Vector3.Up * 0.25f).Normalized(), whirl);
 
             Vector3 way = (at - tied).Normalized(), across = Mathx.OnPlane(lead, way).Normalized();
             float off = Mathf.Min(Mathx.Angle(way, lead) * Mathx.Rad, 1.6f);
-            Vector3 push = across * (stiff * stiff * Whole * off) - Mathx.OnPlane(pace - hand, way) * (2f * Calm * stiff);
-            pace += (push + Vector3.Down * Heavy - pace * 1.6f) * each;
+            Vector3 push = across * (stiff * stiff * Whole * off) - Mathx.OnPlane(pace - hand, way) * (2f * nature.Calm * stiff);
+            pace += (push + Vector3.Down * Heavy - pace * nature.Air) * each;
 
             Vector3 next = tied + Mathx.Clamp(at + pace * each - tied, Whole);
             if (least > 0f && (next - tied).LengthSquared() < least * least) next = tied + (next - tied).Normalized() * least;
-            next = Outside(next, feet, Size, 1f - Mathx.Inverse(0.45f, 0.9f, pull));
+            next = Outside(next, feet, Size, nature.Ball, 1f - Mathx.Inverse(0.45f, 0.9f, pull));
             pace = (next - at) / each;
+            if (next.Y <= feet.Y + Low * Size * nature.Ball) pace *= Mathf.Exp(-nature.Rub * each);
             at = next;
         }
         (eyeWas, alongWas) = (from, along);
@@ -102,12 +111,12 @@ public sealed class Flail
     }
 
     /// It knocks against his legs instead of hanging in them, and lies on the ground rather than under it.
-    static Vector3 Outside(Vector3 at, Vector3 feet, float size, float share)
+    static Vector3 Outside(Vector3 at, Vector3 feet, float size, float ball, float share)
     {
         float room = 0.34f * size;
         Vector3 off = at - feet;
         bool beside = off.Y < 1.9f * size;
-        if (off.Y < 0.12f * size) at.Y = feet.Y + 0.12f * size;
+        if (off.Y < Low * size * ball) at.Y = feet.Y + Low * size * ball;
         off.Y = 0f;
         if (beside && off.LengthSquared() < room * room && off.LengthSquared() > 1e-6f) at += off.Normalized() * ((room - off.Length()) * share);
         return at;
@@ -136,7 +145,7 @@ public sealed class Flail
     public void Show(float scale)
     {
         if (!there) return;
-        ball.GlobalTransform = ballPlace.ScaledLocal(Vector3.One * scale);
+        ball.GlobalTransform = ballPlace.ScaledLocal(Vector3.One * (scale * nature.Ball));
         for (int i = 0; i < Links; i++) links[i].GlobalTransform = places[i].ScaledLocal(Vector3.One * scale);
     }
 }

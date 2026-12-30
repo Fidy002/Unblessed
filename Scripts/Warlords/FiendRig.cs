@@ -197,6 +197,7 @@ public sealed partial class FiendRig : WarlordBody
         if (Arming.Moves(g.Weapon))
         {
             var tool = new Wielded(new HeldWeapon(WeaponType.Called(g.Weapon.ToString()), figure, this), handR);
+            tool.Grow();
             carried.Add(tool.Held.Body);
             weapons.Add(new Weaponry(tool));
             return;
