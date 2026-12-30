@@ -233,7 +233,9 @@ public sealed partial class Warlord : Foe
         Measure(players);
         Awake = true;
         roused = now ? Clock.Now : -100f;
-        if (now) Rig.Threaten(IntroTime - 0.2f);
+        if (!now) return;
+        Rig.Threaten(IntroTime - 0.2f);
+        if (Player.Local is Player me && me.GlobalPosition.DistanceTo(GlobalPosition) < Entrance.Far) me.Meets();
     }
     int tierNow, playersNow = 1;
 

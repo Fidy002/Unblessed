@@ -110,7 +110,7 @@ public static class Boons
         new(BoonKind.Climber, 20f, "Climbing costs {0}% less stamina", Slot.Legs, Slot.Arms),
         new(BoonKind.OffTheWall, 9f, "+{0}% damage for 8 s after climbing", Slot.Legs, Slot.Shoulders),
         // Bells
-        new(BoonKind.Toll, 6f, "+{0}% damage for 40 s after a bell calls", Slot.Hood, Slot.Neck),
+        new(BoonKind.Toll, 6f, "A bell's call: +{0}% damage for 40 s against the next warlord", Slot.Hood, Slot.Neck),
         new(BoonKind.TollArt, 20f, "A bell's call charges the ultimate {0}%", Slot.Hood, Slot.Neck, Slot.Cape),
         // Warlords. The names are in the saved games.
         new(BoonKind.OldPower, 0f, Once, false, "Start with a warlord's power", Slot.Head, Slot.Cape),

@@ -642,8 +642,8 @@ msgstr "Klettern kostet {0} % weniger Ausdauer"
 msgid "+{0}% damage for 8 s after climbing"
 msgstr "+{0} % Schaden für 8 s nach dem Klettern"
 
-msgid "+{0}% damage for 40 s after a bell calls"
-msgstr "+{0} % Schaden für 40 s nach einem Glockenruf"
+msgid "A bell's call: +{0}% damage for 40 s against the next warlord"
+msgstr "Glockenruf: 40 s lang +{0} % Schaden am nächsten Kriegsherrn"
 
 msgid "A bell's call charges the ultimate {0}%"
 msgstr "Ein Glockenruf lädt die höchste Kunst um {0} %"

@@ -9,7 +9,7 @@ public sealed partial class Entrance : Control
     /// Seconds: flying there, standing still, flying back. The first and the last together must stay under Warlord.IntroTime,
     /// or it would fight before the players can.
     const float FlyIn = 1.2f, StandStill = 3f, FlyOut = 0.85f;
-    const float Far = 90f; // metres: somebody else has roused it
+    public const float Far = 90f; // metres: somebody else has roused it
 
     static Warlord entering;
     static float time;
