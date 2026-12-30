@@ -1701,7 +1701,7 @@ transform = Transform3D(0.767703, 0, 0.503342, 0, 0.917998, -0, -0.503342, 0, 0.
 transform = Transform3D(-0.768394, -0, 0.480455, 0, 0.906237, 0, -0.480455, 0, -0.768394, 34.070557, -0.02, 2.983983)
 
 [node name="Rock111" parent="Beyond" instance=ExtResource("29")]
-transform = Transform3D(-0.94495, -0, 1.184388, 0, 1.515159, 0, -1.184388, 0, -0.94495, -1.841683, -0.636364, 66.931404)
+transform = Transform3D(-0.94495, -0, 1.184388, 0, 1.515159, 0, -1.184388, 0, -0.94495, -9.2, -0.636364, 68.6)
 
 [node name="FirePit" parent="Heart" instance=ExtResource("43")]
 transform = Transform3D(1, 0, -0, -0, 1, 0, 0, 0, 1, -0, 0.149091, -22)

@@ -22,6 +22,8 @@ public sealed partial class Arena : Node3D
 
     public Node3D Slab { get; private set; }
     public Bell Bell { get; private set; }
+    /// The grille in its gate. Null: it has none.
+    public Portcullis Gate { get; private set; }
     public readonly List<FireLight> Fires = new();
     /// Around the seat of the last one, null everywhere else.
     Ban ban;
@@ -81,6 +83,7 @@ public sealed partial class Arena : Node3D
     {
         small |= node.IsInGroup(Details);
         if (node is Bell bell) Bell = bell;
+        if (node is Portcullis gate) (Gate = gate).Number = Number;
         if (node is FireLight fire) Fires.Add(fire);
         if (small && node is GeometryInstance3D part && part.VisibilityRangeEnd == 0f) part.VisibilityRangeEnd = Seen;
         foreach (Node child in node.GetChildren()) Gather(child, small);

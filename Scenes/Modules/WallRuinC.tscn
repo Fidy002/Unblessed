@@ -2,11 +2,62 @@
 
 [ext_resource type="PackedScene" path="res://Art/Ruins/Models/WallRuinC.glb" id="1"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
-size = Vector3(13.884091, 18.181819, 4.618182)
-
 [sub_resource type="BoxOccluder3D" id="Hides"]
 size = Vector3(14.1, 7.700, 0.4)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_1"]
+points = PackedVector3Array(-6.942, 0, 0, -6.942, 12.891, 0, -6.942, 12.891, -1.545, -6.942, 0, -1.545, -4.23, 0, 0, -4.23, 12.891, 0, -4.23, 12.891, -1.545, -4.23, 0, -1.545)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_2"]
+points = PackedVector3Array(-4.23, 0, 0, -4.23, 11.982, 0, -4.23, 11.982, -1.545, -4.23, 0, -1.545, -3.112, 0, 0, -3.112, 11.982, 0, -3.112, 11.982, -1.545, -3.112, 0, -1.545)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_3"]
+points = PackedVector3Array(-3.112, 0, 0, -3.112, 8.727, 0, -3.112, 8.727, -1.545, -3.112, 0, -1.545, -2.18, 0, 0, -2.18, 8.727, 0, -2.18, 8.727, -1.545, -2.18, 0, -1.545)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_4"]
+points = PackedVector3Array(-2.18, 0, 0, -2.18, 7.055, 0, -2.18, 7.055, -1.545, -2.18, 0, -1.545, -0.895, 0, 0, -0.895, 7.055, 0, -0.895, 7.055, -1.545, -0.895, 0, -1.545)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_5"]
+points = PackedVector3Array(-0.895, 0, 0, -0.895, 9.273, 0, -0.895, 9.273, -1.545, -0.895, 0, -1.545, 0.335, 0, 0, 0.335, 9.273, 0, 0.335, 9.273, -1.545, 0.335, 0, -1.545)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_6"]
+points = PackedVector3Array(0.335, 0, 0, 0.335, 11.982, 0, 0.335, 11.982, -1.545, 0.335, 0, -1.545, 1.36, 0, 0, 1.36, 11.982, 0, 1.36, 11.982, -1.545, 1.36, 0, -1.545)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_7"]
+points = PackedVector3Array(1.36, 0, 0, 1.36, 12.891, 0, 1.36, 12.891, -1.545, 1.36, 0, -1.545, 3.038, 0, 0, 3.038, 12.891, 0, 3.038, 12.891, -1.545, 3.038, 0, -1.545)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_8"]
+points = PackedVector3Array(3.038, 0, 0, 3.038, 12.545, 0, 3.038, 12.545, -1.545, 3.038, 0, -1.545, 4.435, 0, 0, 4.435, 12.545, 0, 4.435, 12.545, -1.545, 4.435, 0, -1.545)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_9"]
+points = PackedVector3Array(4.435, 0, 0, 4.435, 12.891, 0, 4.435, 12.891, -1.545, 4.435, 0, -1.545, 6.094, 0, 0, 6.094, 12.891, 0, 6.094, 12.891, -1.545, 6.094, 0, -1.545)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_10"]
+points = PackedVector3Array(6.094, 0, 0, 6.094, 12.545, 0, 6.094, 12.545, -1.545, 6.094, 0, -1.545, 6.942, 0, 0, 6.942, 12.545, 0, 6.942, 12.545, -1.545, 6.942, 0, -1.545)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_11"]
+points = PackedVector3Array(-6.942, 0, -1.545, -6.942, 13.109, -1.545, -6.942, 13.109, -2.94, -6.942, 0, -4.635, -6.094, 0, -1.545, -6.094, 13.109, -1.545, -6.094, 13.109, -2.94, -6.094, 0, -4.635)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_12"]
+points = PackedVector3Array(-6.094, 0, -1.545, -6.094, 13.6, -1.545, -6.094, 13.6, -2.94, -6.094, 0, -4.635, -4.342, 0, -1.545, -4.342, 13.6, -1.545, -4.342, 13.6, -2.94, -4.342, 0, -4.635)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_13"]
+points = PackedVector3Array(-4.342, 0, -1.545, -4.342, 11.982, -1.545, -4.342, 11.982, -3.057, -4.342, 0, -4.635, -3.112, 0, -1.545, -3.112, 11.982, -1.545, -3.112, 11.982, -3.057, -3.112, 0, -4.635)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_14"]
+points = PackedVector3Array(-3.112, 0, -1.545, -3.112, 8.727, -1.545, -3.112, 8.727, -3.486, -3.112, 0, -4.635, -2.18, 0, -1.545, -2.18, 8.727, -1.545, -2.18, 8.727, -3.486, -2.18, 0, -4.635)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_15"]
+points = PackedVector3Array(-2.18, 0, -1.545, -2.18, 8.164, -1.545, -2.18, 8.164, -3.56, -2.18, 0, -4.635, -0.895, 0, -1.545, -0.895, 8.164, -1.545, -0.895, 8.164, -3.56, -0.895, 0, -4.635)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_16"]
+points = PackedVector3Array(-0.895, 0, -1.545, -0.895, 9.273, -1.545, -0.895, 9.273, -3.414, -0.895, 0, -4.635, 0.335, 0, -1.545, 0.335, 9.273, -1.545, 0.335, 9.273, -3.414, 0.335, 0, -4.635)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_17"]
+points = PackedVector3Array(0.335, 0, -1.545, 0.335, 10.927, -1.545, 0.335, 10.927, -3.196, 0.335, 0, -4.635, 1.36, 0, -1.545, 1.36, 10.927, -1.545, 1.36, 10.927, -3.196, 1.36, 0, -4.635)
+
+[sub_resource type="ConvexPolygonShape3D" id="Hull_18"]
+points = PackedVector3Array(1.36, 0, -1.545, 1.36, 13.636, -1.545, 1.36, 13.636, -2.94, 1.36, 0, -4.635, 6.942, 0, -1.545, 6.942, 13.636, -1.545, 6.942, 13.636, -2.94, 6.942, 0, -4.635)
 
 [node name="WallRuinC" type="StaticBody3D"]
 
@@ -14,8 +65,58 @@ size = Vector3(14.1, 7.700, 0.4)
 transform = Transform3D(1.863636, 0, 0, 0, 1.818182, 0, 0, 0, 1.818182, 0, 0, 0)
 
 [node name="Shape" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.090909, -2.309091)
-shape = SubResource("BoxShape3D_1")
+shape = SubResource("Hull_1")
+
+[node name="Shape2" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_2")
+
+[node name="Shape3" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_3")
+
+[node name="Shape4" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_4")
+
+[node name="Shape5" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_5")
+
+[node name="Shape6" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_6")
+
+[node name="Shape7" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_7")
+
+[node name="Shape8" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_8")
+
+[node name="Shape9" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_9")
+
+[node name="Shape10" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_10")
+
+[node name="Shape11" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_11")
+
+[node name="Shape12" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_12")
+
+[node name="Shape13" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_13")
+
+[node name="Shape14" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_14")
+
+[node name="Shape15" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_15")
+
+[node name="Shape16" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_16")
+
+[node name="Shape17" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_17")
+
+[node name="Shape18" type="CollisionShape3D" parent="."]
+shape = SubResource("Hull_18")
 
 [node name="Hides" type="OccluderInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 3.850, -0.45)

@@ -138,7 +138,7 @@ public sealed partial class Player : CharacterBody3D
 
     void Refresh()
     {
-        Health = Class.Health;
+        Health = MostHealth;
         Flasks = MostFlasks;
         gifts.Rest();
         System.Array.Fill(items, MostItems);
@@ -147,7 +147,7 @@ public sealed partial class Player : CharacterBody3D
         skillLeft = defianceLeft = 0f;
         ManaFlasks = Class.ManaFlasks;
         FillQuiver();
-        Mana = Class.Mana;
+        Mana = MostMana;
         drained = false;
         Ails.Clear();
         daze.Clear();
@@ -213,6 +213,11 @@ public sealed partial class Player : CharacterBody3D
             case PlayerAction.Dodge: rig.Dodge(DodgeTime); Sfx.Play(Sound.Dodge, at, 0.5f); break;
             case PlayerAction.Flask: rig.Drink(FlaskTime); Sfx.Play(Sound.Heal, at, 0.6f); break;
             case PlayerAction.Item: rig.Drink(ItemTime); Sfx.Play(Sound.Item, at, 0.6f); break;
+            case PlayerAction.Pull:
+                Lever pulled = Portcullis.Pulled(at);
+                rig.Pull(PullTime, () => IsInstanceValid(pulled) ? pulled.Grip : GlobalPosition + Ahead * 0.5f + Vector3.Up * 1.2f);
+                Sfx.Play(Sound.Grab, at, 0.5f);
+                break;
             case PlayerAction.Stagger:
                 rig.Stagger(blownAway.LengthSquared() > 0.01f ? blownAway : -Ahead, blownAway.Length() > 5f, 0.5f);
                 Sfx.Play(Sound.Hurt, at);
@@ -244,7 +249,7 @@ public sealed partial class Player : CharacterBody3D
         skillLeft -= dt;
         defianceLeft -= dt;
         if (Type.Shot != null) quiver = Mathf.Min(Type.Shot.Most, quiver + dt / Type.Shot.Back);
-        if (!IsDown) Mana = Mathf.Min(Class.Mana, Mana + Class.ManaBack * dt);
+        if (!IsDown) Mana = Mathf.Min(MostMana, Mana + Class.ManaBack * dt);
         OilLeft = Mathf.Max(0f, OilLeft - dt);
         daze.Tick(dt);
         gifts.Tick(dt);
@@ -373,6 +378,28 @@ public sealed partial class Player : CharacterBody3D
         return Mathx.Clamp(way / Mathf.Max(0.32f - actionTime, 0.08f), 7f);
     }
 
+    // ---------- levers ----------
+
+    const float PullAt = 0.45f, PullTime = 1.5f; // seconds: his hand is on it, and he is done
+
+    Lever lever;
+
+    /// The lever that a tap of the event button would pull now, or null.
+    public Lever Handy => Action != PlayerAction.Free || Director.Instance.CanRiseAgain || Spoils.Instance?.Near != null ? null : Portcullis.Near(GlobalPosition);
+
+    Vector3 PullStep(Vector3 wish, float dt)
+    {
+        if (actionTime >= PullTime || !IsInstanceValid(lever)) { Begin(PlayerAction.Free); return Vector3.Zero; }
+        Turn(lever.Way, 720f, dt);
+        if (!applied && actionTime >= PullAt)
+        {
+            applied = true;
+            Director.Instance.Raise(lever.GetParent<Portcullis>());
+        }
+        if (actionTime > PullAt + 0.35f && TryBuffered(wish)) return Started();
+        return Mathx.Clamp((lever.Stand - GlobalPosition).Flat() / Mathf.Max(PullAt - actionTime, 0.1f), 4.5f);
+    }
+
     // ---------- climbing ----------
 
     Vector3 climbFrom, climbHang, climbTo;
@@ -399,14 +426,18 @@ public sealed partial class Player : CharacterBody3D
 
     static readonly PhysicsShapeQueryParameters3D room = new() { Shape = new CapsuleShape3D { Radius = Wide * 0.9f, Height = High - 0.12f }, CollisionMask = Floor.Layer };
 
+    /// Where he looks for room on a ledge: metres behind its edge, and to the side, past a merlon or the end of a wall.
+    static readonly (float depth, float aside)[] Holds = { (0.55f, 0f), (0.4f, 0f), (0.55f, 0.4f), (0.55f, -0.4f), (0.4f, 0.4f), (0.4f, -0.4f) };
+
     /// A top to that wall which he can reach, and with room to stand on. rush: metres per second he rises, or falls.
     /// pushes: he is steered onto it, so he may as well fly over the edge if he rises that high by himself.
     bool TryLedge(Vector3 wall, Vector3 normal, float rush, bool pushes)
     {
         Vector3 into = Into(normal), here = GlobalPosition;
-        foreach (float depth in new[] { 0.55f, 0.4f })
+        Vector3 along = Mathx.Cross(Vector3.Up, into);
+        foreach ((float depth, float aside) in Holds)
         {
-            Vector3 above = wall + into * depth;
+            Vector3 above = wall + into * depth + along * aside;
             above.Y = here.Y + LedgeMax;
             if (!Floor.Ray(above, above + Vector3.Down * (LedgeMax - LedgeMin), out Vector3 top, out Vector3 flat, out _) || flat.Y < 0.8f) continue;
             room.Transform = new Transform3D(Basis.Identity, top + Vector3.Up * (High * 0.5f + 0.06f));
@@ -415,7 +446,7 @@ public sealed partial class Player : CharacterBody3D
             climbFrom = here;
             climbTo = top + Vector3.Up * 0.03f;
             climbInto = into;
-            climbHang = wall - into * (Wide + 0.05f);
+            climbHang = wall + along * aside - into * (Wide + 0.05f);
             // Still rising he does not sink back to hang on his arms first.
             climbHang.Y = Mathf.Clamp(here.Y + Mathf.Max(rush, 0f) * ClimbPull * 0.4f, top.Y - HangBelow, top.Y - 0.35f);
             climbRush = Mathf.Clamp(rush, -4f, 3f * Mathf.Max(climbHang.Y - here.Y, 0f) / ClimbPull);
@@ -503,6 +534,9 @@ public sealed partial class Player : CharacterBody3D
         }
         else GlobalPosition = climbHang.Lerp(climbTo, Mathx.Clamp01((actionTime - ClimbPull) / ClimbOver));
         if (actionTime < ClimbPull + ClimbOver) return;
+        fall = 0f;
+        // Only a cornice, and the wall goes on: so does he.
+        if (Mathx.Dot(wish, climbInto) > 0.3f && TryGrab(wish, input.Held("jump"))) return;
         fall = -2f;
         unsupported = 0f;
         kicks = 0;
@@ -563,6 +597,7 @@ public sealed partial class Player : CharacterBody3D
     {
         // Event is a modifier: held, the other buttons mean something else.
         bool held = input.Held("event");
+        Spoils.Instance?.Choose(this, input, held, System.Array.Exists(modified, input.Held), dt);
         // Tapped on its own it takes what lies before him.
         if (held)
         {
@@ -571,7 +606,7 @@ public sealed partial class Player : CharacterBody3D
         }
         else
         {
-            if (eventHeld > 0f && eventHeld < TapTime) Spoils.Instance?.Tapped(this);
+            if (eventHeld > 0f && eventHeld < TapTime) { if (Handy != null) Buffer(PlayerAction.Pull); else Spoils.Instance?.Tapped(this); }
             eventHeld = 0f;
         }
         if (input.Pressed("light"))
@@ -701,7 +736,7 @@ public sealed partial class Player : CharacterBody3D
                 if (!applied && actionTime >= FlaskAt)
                 {
                     applied = true;
-                    if (drinksMana) { ManaFlasks--; Mana = Mathf.Min(Class.Mana, Mana + Class.ManaFlaskGives); }
+                    if (drinksMana) { ManaFlasks--; Mana = Mathf.Min(MostMana, Mana + Class.ManaFlaskGives); }
                     else { Flasks--; Mend(Class.FlaskHeals * (Gains.Has(BoonKind.SmallSips) ? Boons.SipShare : 1f)); MendAll(Gains.Value(BoonKind.SharedFlask), false); }
                 }
                 if (actionTime >= FlaskTime) Begin(PlayerAction.Free);
@@ -711,6 +746,9 @@ public sealed partial class Player : CharacterBody3D
                 if (!applied && actionTime >= ItemAt) UseItem();
                 if (actionTime >= ItemTime) Begin(PlayerAction.Free);
                 return wish * 1.4f;
+
+            case PlayerAction.Pull:
+                return PullStep(wish, dt);
 
             case PlayerAction.Stagger:
                 float gone = Mathx.Clamp01(actionTime / staggerTime);
@@ -780,12 +818,13 @@ public sealed partial class Player : CharacterBody3D
         if (PlayerMoves.IsAirborne(Action) && next is not (PlayerAction.JumpAttack or PlayerAction.Item or PlayerAction.Draw)) return false;
         bool possible = next switch
         {
-            PlayerAction.Flask => wantsMana ? ManaFlasks > 0 && Mana < Class.Mana : Flasks > 0 && Health < Class.Health,
+            PlayerAction.Flask => wantsMana ? ManaFlasks > 0 && Mana < MostMana : Flasks > 0 && Health < MostHealth,
             PlayerAction.Defiance => Class.Defiance != null && defianceLeft <= 0f && Mana >= Class.Defiance.Mana,
             PlayerAction.Ultimate => Class.Ultimate != null && UltimateCharge >= 1f && Mana >= Class.Ultimate.Mana,
             PlayerAction.Item => Count(wantedItem) > 0,
             PlayerAction.Finisher => Finishable != null && IsOnFloor(),
             PlayerAction.Jump => !Rooted,
+            PlayerAction.Pull => Handy != null && IsOnFloor(),
             PlayerAction.Skill => Class.Skill != null && skillLeft <= 0f && Mana >= Class.Skill.Mana && (Type.Shot == null || Arrows > 0),
             PlayerAction.Draw => Type.Shot != null && Arrows > 0,
             PlayerAction.Charge => true,
@@ -818,6 +857,7 @@ public sealed partial class Player : CharacterBody3D
             case PlayerAction.Ultimate: UltimateCharge = 0f; SpendMana(Class.Ultimate.Mana); break;
             case PlayerAction.Finisher: victim = Finishable; break;
             case PlayerAction.Item: usedItem = wantedItem; break;
+            case PlayerAction.Pull: lever = Handy; break;
             case PlayerAction.Flask: drinksMana = wantsMana; break;
             case PlayerAction.Jump:
                 travel = wish * (surging || dashing ? Class.Sprint : Class.Run);
@@ -1178,7 +1218,7 @@ public sealed partial class Player : CharacterBody3D
         if (!Mine || !IsDown) return;
         NearDeath = Mathf.Max(0f, NearDeath - damage);
         if (NearDeath > 0f) return;
-        Health = Class.Health * 0.4f;
+        Health = MostHealth * 0.4f;
         Breath.Fill();
         Begin(PlayerAction.Free);
     }

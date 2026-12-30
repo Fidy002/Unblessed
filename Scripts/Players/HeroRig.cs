@@ -17,7 +17,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     {
         "Idle_Loop", "Walk", "Run", "Sprint", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01", "ClimbUp_1m",
         "Sword_Idle", "Sword_Block", "Sword_Attack", "Climb_Up", "Climb_Down", "Climb_Left", "Climb_Right", "Climb_Hang", "WallKick_L", "WallKick_R",
-        "Kneel_Down", "Kneel_Loop"
+        "Kneel_Down", "Kneel_Loop", Pulls
     };
 
     Figure figure;
@@ -61,6 +61,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         facing = yawNow;
         Node model = GetNode("Model");
         figure = new Figure((Skeleton3D)model.FindChildren("*", "Skeleton3D", true, false)[0]);
+        if (HasNode("Cape")) Wardrobe.Bring(figure); // soldiers never wear it
         var parts = model.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToArray();
         foreach (MeshInstance3D part in parts) part.ExtraCullMargin = 2f;
         wardrobe = new Wardrobe(parts);
@@ -413,6 +414,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
             footing.Apply(dt, 1f, !clinging && wallBlend < 0.1f && kneel.Share < 0.1f);
             PushOff(dt);
             Touch(dt);
+            Haul(dt);
             held.Flail?.Swing(dt, Drag(), charging, at, Mathx.Yaw(facing));
             momentum.Remember();
         }

@@ -23,7 +23,7 @@ void vertex() {
 	float h = UV2.y;
 	vec4 at = texelFetch(roots, ivec2(i, 0), 0);
 	vec3 n = texelFetch(roots, ivec2(i, 1), 0).xyz, comb = texelFetch(roots, ivec2(i, 2), 0).xyz;
-	float breeze = sin(TIME * 1.7 + UV.x * 9.0 + UV.y * 5.0) * 0.6 + sin(TIME * 2.9 - UV.x * 14.0) * 0.4;
+	float breeze = sin(TIME * 1.7 + at.x * 9.0 + at.y * 5.0) * 0.6 + sin(TIME * 2.9 - at.z * 14.0) * 0.4;
 	// It stands up at the root, lies down with the stroke and hangs a little.
 	vec3 way = n * stand + comb * (0.45 + 0.5 * h) + (bend + comb * breeze * 0.05 + vec3(0.0, -0.22, 0.0)) * h;
 	way += n * max(0.0, 0.3 - dot(way, n)); // never into the skin

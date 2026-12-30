@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image
 from scene_files import *
 from unity_prefabs import Unity, walk, turned
+from wall_shapes import wall_shapes
 
 unity = Unity(sys.argv[1])
 A = unity.assets + '/Art/'
@@ -325,7 +326,7 @@ for n in ('WallRuinA', 'WallRuinB', 'WallRuinC', 'ColumnBrokenA', 'ColumnBrokenB
     f = File()
     f.node(n, 'StaticBody3D', **({} if n[0] == 'W' else dict(groups=['pillar'], **{'metadata/radius': 1.2 if n == 'Pedestal' else 1.})))
     f.node('Model', None, '.', scene=f'Art/Land/Models/{n}.glb')
-    if n[0] == 'W': shapes = [('Box', (0, 5, -1.27), dict(size=(7.45, 10, 2.54)))]
+    if n[0] == 'W': shapes = [('ConvexPolygon', (0, 0, 0), dict(points='PackedVector3Array(' + ', '.join(num(v) for q in piece for v in q) + ')')) for piece in wall_shapes(n, True)]
     elif n == 'Pedestal': shapes = [('Box', (0, .62, 0), dict(size=(1.8, 1.24, 1.8)))]
     else: shapes = [('Box', (0, .28, 0), dict(size=(1.75, .56, 1.75))), ('Capsule', (0, 1.4 if n[-1] == 'A' else 2.4, 0), dict(radius=.58, height=2.8 if n[-1] == 'A' else 4.8))]
     for k, (kind, at, props) in enumerate(shapes): f.node(f'Shape{k + 1 if k else ""}', 'CollisionShape3D', '.', transform=place(at), shape=f.make(kind + 'Shape3D', **props))

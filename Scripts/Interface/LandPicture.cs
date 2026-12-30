@@ -10,7 +10,7 @@ public static class LandPicture
 {
     const int Small = 768, Large = 2048; // pixels
 
-    static Task<Image> drawing;
+    static Task<byte[]> drawing;
     static WorldPlan shown; // the land it is about
     static bool sharp;      // that is what is being drawn
 
@@ -27,7 +27,8 @@ public static class LandPicture
             if (drawing.IsFaulted) GD.PushError(drawing.Exception.ToString());
             else if (shown == World.Instance?.Plan)
             {
-                Fine = ImageTexture.CreateFromImage(drawing.Result);
+                int side = sharp ? Large : Small;
+                Fine = ImageTexture.CreateFromImage(Image.CreateFromData(side, side, true, Image.Format.Rgb8, drawing.Result));
                 if (!sharp) Rough = Fine;
             }
             drawing = null;
@@ -48,7 +49,8 @@ public static class LandPicture
     }
 
     /// Every biome in its own colour, slopes by the light that falls on them, paths and arenas pale, or dark where the land itself is pale. North is down in it, as z is.
-    static Image Draw(WorldPlan plan, int side)
+    /// Only dots, for the engine is not to be touched from here: a start has crashed over that.
+    static byte[] Draw(WorldPlan plan, int side)
     {
         float step = WorldPlan.Size / side;
         var heights = new float[(side + 1) * (side + 1)];
@@ -75,8 +77,27 @@ public static class LandPicture
                 if (plan.Coast.Out(at) > -45f) color = Mathx.Lerp(color, Mathx.Lerp(new Color(0.2f, 0.33f, 0.35f), new Color(0.06f, 0.12f, 0.15f), Mathx.Inverse(Coast.Sea, Coast.Sea - 3f, heights[here])), Mathx.Inverse(Coast.Sea + 0.5f, Coast.Sea - 0.3f, heights[here]));
                 (dots[dot], dots[dot + 1], dots[dot + 2]) = ((byte)color.R8, (byte)color.G8, (byte)color.B8);
             }
-        Image image = Image.CreateFromData(side, side, false, Image.Format.Rgb8, dots);
-        image.GenerateMipmaps();
-        return image;
+        return Smaller(dots, side);
+    }
+
+    /// It, and after it the same at half the size, and again, down to a single dot. That is how the engine keeps a picture for far away.
+    static byte[] Smaller(byte[] dots, int side)
+    {
+        int all = 0;
+        for (int s = side; ; s >>= 1) { all += s * s * 3; if (s == 1) break; }
+        Array.Resize(ref dots, all);
+        for (int from = 0; side > 1; side >>= 1)
+        {
+            int to = from + side * side * 3, half = side >> 1;
+            for (int z = 0; z < half; z++)
+                for (int x = 0; x < half; x++)
+                    for (int c = 0; c < 3; c++)
+                    {
+                        int a = from + (z * 2 * side + x * 2) * 3 + c, b = a + side * 3;
+                        dots[to + (z * half + x) * 3 + c] = (byte)((dots[a] + dots[a + 3] + dots[b] + dots[b + 3] + 2) >> 2);
+                    }
+            from = to;
+        }
+        return dots;
     }
 }

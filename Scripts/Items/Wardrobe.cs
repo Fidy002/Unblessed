@@ -18,9 +18,12 @@ public sealed class Wardrobe
     public sealed record Part(Slot Slot, string Title, string Mesh, string Cloth, Stuff Sounds, bool Earned, bool Rare = false)
     {
         public WeaponType Weapon { get; init; }
+        /// Only in admin mode: it is never found.
+        public bool Secret { get; init; }
     }
 
     const string Materials = "res://Art/Hero/Materials/", Weapons = "res://Data/Weapons/";
+    const string GodotHead = "Hood99";
     const int Nothing = 255; // in a look: this slot is empty
 
     // ---------- all there is ----------
@@ -71,6 +74,7 @@ public sealed class Wardrobe
             foreach ((string cloth, string its, bool rare) in variants)
                 if (cloth.StartsWith(piece + "~")) yield return new Part(slot, its, piece, cloth, sounds, true, rare);
         }
+        yield return new Part(Slot.Hood, "Godot head", GodotHead, GodotHead, 0, true) { Secret = true };
         yield return new Part(Slot.Cape, "Cloak", "", "", Stuff.Cloth, false);
         // The one he starts with first.
         var start = GD.Load<PlayerClass>("res://Data/Classes/Wanderer.tres").Weapon;
@@ -131,6 +135,17 @@ public sealed class Wardrobe
 
     public Wardrobe(IEnumerable<MeshInstance3D> body) => meshes = body.ToArray();
 
+    /// The Godot head is not in Hero.glb but in a file of its own, made on him as he stands at rest. It hangs on his skull.
+    public static void Bring(Figure figure)
+    {
+        Node model = GD.Load<PackedScene>("res://Art/Training/GodotHead.glb").Instantiate();
+        var skin = new Skin();
+        skin.AddNamedBind(figure[Bone.Head].Name, figure.Rest[figure.IndexOf(Bone.Head)].AffineInverse());
+        Mesh mesh = ((MeshInstance3D)model.FindChildren("*", "MeshInstance3D", true, false)[0]).Mesh;
+        figure.Skeleton.AddChild(new MeshInstance3D { Name = GodotHead, Mesh = mesh, Skin = skin, Skeleton = "..", Visible = false });
+        model.Free();
+    }
+
     static string PieceOf(Node mesh) => mesh.Name.ToString().Split('_')[0];
 
     public static Material Cloth(string name) => GD.Load<Material>(Materials + name + ".tres");
@@ -145,12 +160,12 @@ public sealed class Wardrobe
     public bool Wear(Look look)
     {
         var on = Worn(look).Where(p => p.Mesh != "").ToDictionary(p => p.Mesh);
-        bool changed = false;
+        bool changed = false, masked = on.ContainsKey(GodotHead); // no other face looks out of it
         foreach (MeshInstance3D mesh in meshes)
         {
             string piece = PieceOf(mesh);
             if (piece == "Under") continue;
-            bool shown = on.TryGetValue(piece, out Part part);
+            bool shown = on.TryGetValue(piece, out Part part) && !(masked && part.Slot == Slot.Head);
             changed |= mesh.Visible != shown;
             mesh.Visible = shown;
             mesh.MaterialOverride = shown ? Woven(part.Cloth) : null;

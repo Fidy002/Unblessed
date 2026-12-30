@@ -27,6 +27,8 @@ public sealed class CapeFit
     public readonly float[] Lift = new float[CapeCloth.Held * CapeCloth.Columns]; // how much further out than the collar what he wears reaches
     /// How far behind the chest bone the cloth ends when it lies flat on his back.
     public float Depth;
+    /// The pelt over it.
+    public readonly FurFit Fur;
 
     readonly Figure body;
 
@@ -44,8 +46,32 @@ public sealed class CapeFit
         HipMiddle = hip.InverseTransformPoint(pelvis);
         List<Piece> pieces = parts.Select(p => Skin(body, p)).ToList();
         Collar(pieces, chest, right, up, back, length);
-        Wrap(pieces.Where(p => !bare(p.Name)).ToList(), chest, hip, pelvis, right, up, back);
+        List<Piece> under = pieces.Where(p => !bare(p.Name)).ToList();
+        Wrap(under, chest, hip, pelvis, right, up, back);
+        Fur = new FurFit(body, under.Select(p => (p.At, p.Corners, p.Bones, p.Weights)), Held(chest, back), right, up, back);
     }
+
+    /// The outer side of the cloth where it is held, close enough together that nothing fits between. It goes with his chest and his shoulders.
+    IEnumerable<(Vector3, int, float, int)> Held(Joint chest, Vector3 back)
+    {
+        const int wide = CapeCloth.Columns, close = 4;
+        Vector3 At(int r, int c)
+        {
+            float at = c / (wide - 1f) * (Stitches - 1);
+            int k = Mathf.Min((int)at, Stitches - 2);
+            return chest.TransformPoint(Yoke[r * Stitches + k].Lerp(Yoke[r * Stitches + k + 1], at - k)) + back * (Lift[r * wide + c] + CapeCloth.Thickness * 1.1f + 0.012f * r);
+        }
+        for (int r = 0; r < CapeCloth.Held - 1; r++)
+            for (int k = 0; k <= close; k++)
+                for (int c = 0; c < wide; c++)
+                {
+                    float side = c / (wide - 1f) * 2f - 1f;
+                    yield return (At(r, c).Lerp(At(r + 1, c), (float)k / close), chest.Index, 1f - OnShoulder(side), body[side < 0f ? Bone.LeftShoulder : Bone.RightShoulder].Index);
+                }
+    }
+
+    /// How much of the cloth's upper edge goes with his shoulder. side: -1 to 1, from end to end.
+    public static float OnShoulder(float side) => 0.7f * Mathx.Smooth(0f, 1f, Mathx.Inverse(0.3f, 1f, Mathf.Abs(side)));
 
     // ---------- the surface ----------
 

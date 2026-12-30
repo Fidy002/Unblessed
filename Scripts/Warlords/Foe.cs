@@ -166,6 +166,17 @@ public abstract partial class Foe : CharacterBody3D
         if (by != Multiplayer.GetUniqueId()) Flinch(from, at, heavy, (GlobalPosition - from).Normalized());
     }
 
+    /// Host. Takes this from its life. Whoever struck sees how much it was.
+    /// critical: no blow is that yet. Whoever settles when one is says so here, and its number turns red.
+    protected void Lose(float damage, Vector3 at, int by, bool critical = false)
+    {
+        Vigour = Mathf.Max(0f, Vigour - damage);
+        if (by == Multiplayer.GetUniqueId() || System.Array.IndexOf(Multiplayer.GetPeers(), by) >= 0) RpcId(by, MethodName.DealtRpc, damage, critical, at);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void DealtRpc(float damage, bool critical, Vector3 at) => DamageNumbers.Show(damage, critical, at);
+
     /// Host. It has been hit.
     protected abstract void Suffer(float damage, bool heavy, Spot spot, Vector3 from, Vector3 at, int by);
 

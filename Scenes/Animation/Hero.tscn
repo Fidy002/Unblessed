@@ -26,6 +26,7 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Climb_Down.tres" id="20_3oldl"]
 [ext_resource type="Animation" path="res://Animations/Hero/Idle_Shield_Loop.tres" id="20_10qjb"]
 [ext_resource type="Animation" path="res://Animations/Hero/Jump_Start.tres" id="21_3oldl"]
+[ext_resource type="Animation" path="res://Animations/Hero/Interact.tres" id="21_foj0x"]
 [ext_resource type="Animation" path="res://Animations/Hero/Climb_Hang.tres" id="21_7c41v"]
 [ext_resource type="Animation" path="res://Animations/Hero/Roll.tres" id="22_7c41v"]
 [ext_resource type="Animation" path="res://Animations/Hero/Climb_Left.tres" id="22_diseh"]
@@ -986,6 +987,7 @@ _data = {
 &"Hit_Head": ExtResource("18_oqhf3"),
 &"Idle_Loop": ExtResource("19_e0k40"),
 &"Idle_Shield_Loop": ExtResource("20_10qjb"),
+&"Interact": ExtResource("21_foj0x"),
 &"Jump_Start": ExtResource("21_3oldl"),
 &"Kneel_Down": ExtResource("34_2bdcm"),
 &"Kneel_Loop": ExtResource("35_ktqok"),

@@ -1,43 +1,84 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
 namespace Unblessed;
 
-/// One piece a warlord has left behind. It flies out of the body, and then hangs in its own light above the ground, slowly turning.
+/// What has been left behind: one piece, or a sign for several of which he may take one. It flies out of the body, and then hangs in its own light above the ground, slowly turning.
+/// As long as it lies there all of it glows in the colour of its rarity, a sign in that of the rarest in it; worn it looks as it always does.
 public sealed partial class Loot : Node3D
 {
     const float FlyTime = 0.95f, Clear = 0.3f; // seconds; metres between it and the ground
 
-    public Item Item { get; init; }
+    /// The rarest first.
+    public IReadOnlyList<Item> Items { get; init; }
+    public bool IsChoice => Items.Count > 1;
+    /// Which of them he has chosen.
+    public int Pick { get; set; }
+    public Item Item => Items[Pick];
+    public Rarity Rarity => Items[0].Rarity;
     public Vector3 From { get; init; }
     public Vector3 To { get; init; }
     /// Lies there and can be taken.
     public bool Rests => age >= FlyTime;
+    /// Its middle.
+    public Vector3 Heart => piece.GlobalPosition;
 
-    readonly Node3D piece = new();
+    readonly List<StandardMaterial3D> glowing = new();
+    Node3D piece;
     OmniLight3D lamp;
     StandardMaterial3D shine;
+    Color color;
     float age, tall = 0.5f, embers;
 
     public override void _Ready()
     {
-        AddChild(piece);
+        color = Palette.Of(Rarity);
+        if (IsChoice)
+        {
+            AddChild(piece = new Node3D());
+            piece.AddChild(new MeshInstance3D { Mesh = LootSign.Mesh });
+            tall = LootSign.Mesh.GetAabb().Size.Y * 0.5f;
+        }
+        else
+        {
+            AddChild(piece = Model(Item, out Vector3 size));
+            tall = size.Y * 0.5f;
+        }
+        foreach (MeshInstance3D mesh in Meshes(piece)) mesh.MaterialOverride = Glow(mesh);
         GlobalPosition = From;
-        Show(Wardrobe.Parts.FirstOrDefault(p => p.Slot == Item.Slot && p.Title == Item.Title));
-        AddChild(lamp = new OmniLight3D { LightColor = Palette.Ember, OmniRange = 6f, OmniAttenuation = 2f, LightEnergy = 0f });
+        AddChild(lamp = new OmniLight3D { LightColor = color, OmniRange = 6f, OmniAttenuation = 2f, LightEnergy = 0f });
         shine = new StandardMaterial3D
         {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, BlendMode = BaseMaterial3D.BlendModeEnum.Add,
-            BillboardMode = BaseMaterial3D.BillboardModeEnum.FixedY, CullMode = BaseMaterial3D.CullModeEnum.Disabled, DisableFog = true, AlbedoTexture = Pillar, AlbedoColor = Colors.Black
+            // Laid over what is behind it and not added to it: on snow and before a bright sky nothing would be left of its colour.
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            BillboardMode = BaseMaterial3D.BillboardModeEnum.FixedY, CullMode = BaseMaterial3D.CullModeEnum.Disabled, DisableFog = true, AlbedoTexture = Pillar, AlbedoColor = color.Dim(0f)
         };
         AddChild(new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(0.9f, 5f) }, MaterialOverride = shine, Position = Vector3.Up * 2.4f, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         _Process(0);
     }
 
-    /// What it looks like: the very piece he will wear.
-    void Show(Wardrobe.Part part)
+    static IEnumerable<MeshInstance3D> Meshes(Node of) => of.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>();
+
+    /// All of it in one colour, only its folds and dents are left.
+    StandardMaterial3D Glow(MeshInstance3D mesh)
     {
-        if (part == null) return;
+        var own = (mesh.MaterialOverride ?? mesh.GetActiveMaterial(0)) as BaseMaterial3D;
+        var glow = new StandardMaterial3D
+        {
+            AlbedoColor = color, Roughness = 0.6f, MetallicSpecular = 0.2f, EmissionEnabled = true, Emission = color, DisableFog = true,
+            NormalEnabled = own is { NormalEnabled: true }, NormalTexture = own?.NormalTexture, NormalScale = own?.NormalScale ?? 1f, CullMode = own?.CullMode ?? BaseMaterial3D.CullModeEnum.Disabled
+        };
+        glowing.Add(glow);
+        return glow;
+    }
+
+    /// The very piece he will wear, around its own middle. Empty if there is no such part.
+    public static Node3D Model(Item item, out Vector3 size)
+    {
+        var piece = new Node3D();
+        size = Vector3.One;
+        if (Wardrobe.Parts.FirstOrDefault(p => p.Slot == item.Slot && p.Title == item.Title) is not { } part) return piece;
         if (part.Weapon is { } weapon)
         {
             Node3D body = weapon.Model.Instantiate<Node3D>();
@@ -54,20 +95,20 @@ public sealed partial class Loot : Node3D
                     piece.AddChild(new MeshInstance3D { Mesh = worn.Mesh, MaterialOverride = Wardrobe.Cloth(cloth) });
             hero.Free();
         }
-        // It turns around its own middle.
         Aabb? all = null;
-        foreach (MeshInstance3D mesh in piece.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>())
+        foreach (MeshInstance3D mesh in Meshes(piece))
         {
-            Aabb box = Within(mesh) * mesh.GetAabb();
+            Aabb box = Within(piece, mesh) * mesh.GetAabb();
             all = all?.Merge(box) ?? box;
         }
-        if (all is not { } whole) return;
+        if (all is not { } whole) return piece;
         foreach (Node3D child in piece.GetChildren().Cast<Node3D>()) child.Position -= whole.GetCenter();
-        tall = whole.Size.Y * 0.5f;
+        size = whole.Size;
+        return piece;
     }
 
     /// Where it lies in the piece.
-    Transform3D Within(Node3D part)
+    static Transform3D Within(Node3D piece, Node3D part)
     {
         Transform3D at = part.Transform;
         for (Node up = part.GetParent(); up is Node3D body && body != piece; up = up.GetParent()) at = body.Transform * at;
@@ -84,7 +125,8 @@ public sealed partial class Loot : Node3D
         piece.Quaternion = Mathx.Yaw(age * 40f + To.Z * 60f) * Mathx.Aim(720f * (1f - share) * (1f - share), 0f);
         lamp.Position = piece.Position + Vector3.Up * 0.3f;
         lamp.LightEnergy = Mathx.Lerp(0.8f, 2.6f, there) * (0.93f + 0.07f * Mathf.Sin(Clock.Now * 5.3f + To.X * 9f));
-        shine.AlbedoColor = Palette.Ember * (0.5f * there);
+        foreach (StandardMaterial3D glow in glowing) glow.EmissionEnergyMultiplier = 1.5f + 0.35f * Mathf.Sin(Clock.Now * 2.6f + To.X);
+        shine.AlbedoColor = (color * 1.5f) with { A = 0.6f * there };
         if (before < FlyTime && age >= FlyTime)
         {
             Dust.Burst(To, 0.35f);
@@ -92,7 +134,7 @@ public sealed partial class Loot : Node3D
         }
         if (there <= 0f || (embers -= dt) > 0f) return;
         embers = Chance.Range(0.12f, 0.35f);
-        Sparks.Rise(To + new Vector3(Chance.Range(-0.35f, 0.35f), 0.1f, Chance.Range(-0.35f, 0.35f)));
+        Sparks.Rise(To + new Vector3(Chance.Range(-0.35f, 0.35f), 0.1f, Chance.Range(-0.35f, 0.35f)), color);
     }
 
     static Texture2D pillar;

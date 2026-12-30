@@ -30,6 +30,12 @@ msgstr "Boss-Labor"
 msgid "Call whichever warlord you like, as often as you like."
 msgstr "Ruf jeden Kriegsherrn, sooft du willst."
 
+msgid "Training ground"
+msgstr "Übungsplatz"
+
+msgid "Host the training ground"
+msgstr "Zum Übungsplatz rufen"
+
 msgid "Controls"
 msgstr "Steuerung"
 
@@ -262,8 +268,14 @@ msgstr "Steuerkreuz ← / →"
 msgid "Rise again"
 msgstr "Erneut erheben"
 
+msgid "Open"
+msgstr "Öffnen"
+
 msgid "Take"
 msgstr "Aufheben"
+
+msgid "Hold to take"
+msgstr "Halten: Nehmen"
 
 msgid "Wear"
 msgstr "Anlegen"
@@ -329,6 +341,9 @@ msgstr "Dem Zufall überlassen"
 
 msgid "As you were"
 msgstr "Wie du einst warst"
+
+msgid "Godot head"
+msgstr "Godot-Kopf"
 
 msgid "Admin mode"
 msgstr "Admin-Modus"
@@ -671,6 +686,18 @@ msgstr "+{0} % Schaden für 15 s, wenn ein Gefährte fällt"
 
 msgid "+{0}% damage beside an ally"
 msgstr "+{0} % Schaden neben einem Gefährten"
+
+msgid "+{0} health"
+msgstr "+{0} Leben"
+
+msgid "+{0} mana"
+msgstr "+{0} Mana"
+
+msgid "+{0} stamina"
+msgstr "+{0} Ausdauer"
+
+msgid "+{0}% damage"
+msgstr "+{0} % Schaden"
 
 # ---------- Warlords: epithets ----------
 

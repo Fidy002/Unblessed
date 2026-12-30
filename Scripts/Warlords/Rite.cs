@@ -7,10 +7,10 @@ namespace Unblessed;
 public readonly struct Bang
 {
     public readonly float At;       // seconds after the weapon has come down: from then on the ground shows it
-    public readonly Vector3 Place;  // metres. Seen from the warlord, +Z ahead; or from its prey, wherever that is by then
-    public readonly bool Follows;   // from its prey
+    public readonly Vector3 Place;  // metres. Seen from the warlord, +Z ahead; or from its mark, +Z away from the warlord
+    public readonly bool Marked;    // from the mark: where its prey stood when the verse began. It does not move any more after that
     public readonly float Radius;
-    public Bang(float at, Vector3 place, float radius, bool follows = false) { At = at; Place = place; Radius = radius; Follows = follows; }
+    public Bang(float at, Vector3 place, float radius, bool marked = false) { At = at; Place = place; Radius = radius; Marked = marked; }
 }
 
 /// The one attack that only this warlord has. Drawn from its seed: an element, and verses, each a figure of explosions
@@ -18,6 +18,11 @@ public readonly struct Bang
 public sealed class Rite
 {
     public enum Figure : byte { Rings, Spiral, Star, Hunt, Hail, Cage, March }
+
+    /// These begin where its prey stands. There is never more than one of them in a rite.
+    static bool Seeks(Figure figure) => figure is Figure.Hunt or Figure.Hail or Figure.Cage;
+
+    const float Breath = 0.8f; // seconds of rest before and after a verse that seeks its prey
 
     public readonly struct Verse
     {
@@ -35,8 +40,8 @@ public sealed class Rite
                 Figure.Rings => rng.Range(3, 5),
                 Figure.Spiral => rng.Range(2, 5),
                 Figure.Star => rng.Range(5, 9),
-                Figure.Hunt => rng.Range(7, 12),
-                Figure.Hail => rng.Range(14, 22),
+                Figure.Hunt => rng.Range(4, 7),
+                Figure.Hail => rng.Range(9, 14),
                 Figure.Cage => rng.Range(2, 4),
                 _ => rng.Range(5, 8)
             };
@@ -64,6 +69,7 @@ public sealed class Rite
             int pick = rng.Range(0, figures.Count);
             Verses[i] = new Verse(figures[pick], ref rng);
             figures.RemoveAt(pick);
+            if (Seeks(Verses[i].Figure)) figures.RemoveAll(Seeks);
         }
         Fuse = rng.Range(1f, 1.3f);
         form = Verses[0].Figure switch
@@ -95,7 +101,9 @@ public sealed class Rite
         for (int i = 0; i < Verses.Length - (enraged ? 0 : 1); i++)
         {
             float end = Write(Verses[i], start, ref rng, all);
-            start = Mathx.Lerp(start, end, 0.75f) + 0.25f; // the next one begins before this one is over
+            // The next one begins before this one is over, unless one of the two seeks its prey: that one has the ground to itself.
+            bool alone = Seeks(Verses[i].Figure) || i + 1 < Verses.Length && Seeks(Verses[i + 1].Figure);
+            start = alone ? end + Breath : Mathx.Lerp(start, end, 0.75f) + 0.25f;
         }
         all.Sort((a, b) => a.At.CompareTo(b.At));
         return all;
@@ -132,17 +140,17 @@ public sealed class Rite
                             all.Add(new Bang(t, Out(first + (ray + turn * 0.5f) * 360f / v.Count, 4f + step * wide * 0.95f), v.Radius));
                 break;
 
-            case Figure.Hunt:
-                for (int step = 0; step < v.Count; step++, t += 0.36f * v.Pace) all.Add(new Bang(t, Vector3.Zero, v.Radius, true));
+            case Figure.Hunt: // footsteps in a straight line, over its prey and on: whoever steps aside is out of it
+                for (int step = 0; step < v.Count; step++, t += 0.62f * v.Pace) all.Add(new Bang(t, new Vector3(0f, 0f, (step - 1) * v.Radius * 1.6f), v.Radius, true));
                 break;
 
-            case Figure.Hail:
-                for (int i = 0; i < v.Count; i++, t += 0.15f * v.Pace)
-                    all.Add(new Bang(t, i % 4 == 0 ? Vector3.Zero : Out(rng.Range(0f, 360f), rng.Range(3f, 11f)), v.Radius, true));
+            case Figure.Hail: // over one place, only the first right on its prey
+                for (int i = 0; i < v.Count; i++, t += 0.3f * v.Pace)
+                    all.Add(new Bang(t, i == 0 ? Vector3.Zero : Out(rng.Range(0f, 360f), rng.Range(3f, 11f)), v.Radius, true));
                 break;
 
-            case Figure.Cage: // around the prey, closer and closer
-                for (int ring = 0; ring < v.Count; ring++, t += 0.6f * v.Pace)
+            case Figure.Cage: // around where its prey stood, closer and closer: out through a gap, or over a ring that has burst
+                for (int ring = 0; ring < v.Count; ring++, t += 0.9f * v.Pace)
                 {
                     float away = (v.Count - ring) * wide * 0.95f;
                     int around = Mathf.RoundToInt(2f * Mathf.Pi * away / (wide * 1.05f)), gap = rng.Range(0, around);

@@ -435,7 +435,7 @@ public sealed partial class Warlord : Foe
         if (angle > 115f) damage *= Genome.Weakness == Weakness.SoftBack ? 2f : 1.2f;
 
         ShowHit(from, at, heavy, by);
-        Health = Mathf.Max(0f, Health - damage);
+        Lose(damage, at, by);
         if (Health <= 0f)
         {
             mind = Mind.Dead;
@@ -539,7 +539,7 @@ public sealed partial class Warlord : Foe
                     velocity = Ahead * (Genome.MoveSpeed * Mathx.Lerp(1f, 1.8f, Mathx.Inverse(13f, 24f, distance)));
                     if (Yields) { if (distance < Rig.Reach + 5f) StepAside(); }
                     else if (outOfReach > 1.2f && distance < 14f && !Rooted) StartLeap(prey.GlobalPosition);
-                    else if (riteIn <= 0f && distance < 22f && Health < MaxHealth * 0.8f) StartRite();
+                    else if (riteIn <= 0f && !all.Exists(w => w != this && w.InRite) && distance < 22f && Health < MaxHealth * 0.8f) StartRite();
                     else if (above > 1.2f) { if (distance < 2f) velocity = Vector3.Zero; }
                     else if (distance < Rig.Reach * 0.75f + 1.1f || distance < 24f && (mindTime > eager || Drinks())) StartAttack(distance);
                     break;
@@ -705,7 +705,11 @@ public sealed partial class Warlord : Foe
         {
             Beat[] next = WarlordMoves.Choose(Genome, known, Enraged, distance, Rig.Reach, rowBefore);
             if (next == null) return;
-            row = rowBefore = next;
+            // While its rite runs, nothing else bursts out of the ground.
+            Beat[] now = Chants ? WarlordMoves.Quiet(Genome, next) : next;
+            if (now.Length == 0) return;
+            row = now;
+            rowBefore = next;
         }
         beat = 0;
         Strike();
@@ -731,6 +735,9 @@ public sealed partial class Warlord : Foe
         Rpc(MethodName.AttackRpc, (int)now.Move, (int)now.Timing, linked, Enraged, chilled, current.Lunge);
     }
 
+    /// It calls its rite, or what it has called is still coming. Two of them never do that at once.
+    bool InRite => Chants || mind == Mind.Attack && row[0].Move == WarlordMoves.RiteIndex;
+
     /// Its rite: long announced, and while it runs its course the warlord itself is open.
     void StartRite()
     {
@@ -743,7 +750,7 @@ public sealed partial class Warlord : Foe
     }
 
     /// For trying it out: the rite comes with the next step.
-    public void CallRite() { if (Multiplayer.IsServer() && mind is Mind.Approach or Mind.Circle or Mind.Intro && prey != null) StartRite(); }
+    public void CallRite() { if (Multiplayer.IsServer() && !Chants && mind is Mind.Approach or Mind.Circle or Mind.Intro && prey != null) StartRite(); }
 
     /// What this blow sends out leaves it now, towards where its prey will be.
     void Loose()
@@ -752,7 +759,8 @@ public sealed partial class Warlord : Foe
         Art art = WarlordMoves.ArtOf(Genome, row[beat].Move);
         if (art == Art.None) return;
         if (!aimed) aim = Reckon(art, 0f);
-        Rpc(MethodName.LooseRpc, (int)art, aim, Chance.Range(1, int.MaxValue), Enraged, prey.Peer);
+        bool more = Enraged && (art != Art.Javelin || beat == row.Length - 1); // of several javelins only the last one bursts
+        Rpc(MethodName.LooseRpc, (int)art, aim, Chance.Range(1, int.MaxValue), more, prey.Peer);
     }
 
     /// What flies straight is aimed a moment before it leaves, so that the ground can show its way.
@@ -776,7 +784,7 @@ public sealed partial class Warlord : Foe
         float distance = (there - GlobalPosition).Flat().Length();
         float flight = art switch { Art.Javelin => distance / JavelinSpeed, Art.Boulder => BoulderFlies(distance), Art.Crescent => distance / CrescentSpeed, _ => 0f };
         there += preyPace * ((flight + wait) * 0.75f);
-        if (art == Art.Hail) return there;
+        if (art is Art.Hail or Art.Rite) return there;
         // It cannot throw at what it has its back to.
         Vector3 to = (there - GlobalPosition).Flat();
         float turn = to.LengthSquared() > 1e-4f ? Mathf.Clamp(Mathx.SignedAngle(Ahead, to, Vector3.Up), -35f, 35f) : 0f;

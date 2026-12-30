@@ -7,7 +7,7 @@ public enum PlayerAction : byte
     Jump, Fall, Dodge, Flask, Stagger, Stunned, Down,
     Defiance, Ultimate, Finisher, Cling, Climb,
     Draw, Loose, Bash, RollAttack, Reload, Item,
-    WallKick
+    WallKick, Pull
 }
 
 /// What he carries in his belt.
