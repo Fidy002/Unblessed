@@ -14,19 +14,31 @@
 [ext_resource type="PackedScene" path="res://Art/Weapons/Club.glb" id="12_4bfu5"]
 [ext_resource type="PackedScene" path="res://Art/Weapons/Crossbow.glb" id="13_mltrq"]
 [ext_resource type="PackedScene" path="res://Art/Weapons/Morningstar.glb" id="14_42j28"]
+[ext_resource type="Animation" path="res://Animations/Hero/Bow_Draw.tres" id="15_4i7x8"]
 [ext_resource type="Animation" path="res://Animations/Hero/ClimbUp_1m.tres" id="15_icsen"]
+[ext_resource type="Animation" path="res://Animations/Hero/Bow_Hold.tres" id="16_oqhf3"]
 [ext_resource type="Animation" path="res://Animations/Hero/Consume.tres" id="16_vn63s"]
 [ext_resource type="Animation" path="res://Animations/Hero/Death01.tres" id="17_4i7x8"]
+[ext_resource type="Animation" path="res://Animations/Hero/Bow_Loose.tres" id="17_e0k40"]
+[ext_resource type="Animation" path="res://Animations/Hero/Bow_Nock.tres" id="18_10qjb"]
 [ext_resource type="Animation" path="res://Animations/Hero/Hit_Head.tres" id="18_oqhf3"]
 [ext_resource type="Animation" path="res://Animations/Hero/Idle_Loop.tres" id="19_e0k40"]
+[ext_resource type="Animation" path="res://Animations/Hero/Climb_Down.tres" id="20_3oldl"]
 [ext_resource type="Animation" path="res://Animations/Hero/Idle_Shield_Loop.tres" id="20_10qjb"]
 [ext_resource type="Animation" path="res://Animations/Hero/Jump_Start.tres" id="21_3oldl"]
+[ext_resource type="Animation" path="res://Animations/Hero/Climb_Hang.tres" id="21_7c41v"]
 [ext_resource type="Animation" path="res://Animations/Hero/Roll.tres" id="22_7c41v"]
+[ext_resource type="Animation" path="res://Animations/Hero/Climb_Left.tres" id="22_diseh"]
+[ext_resource type="Animation" path="res://Animations/Hero/Climb_Right.tres" id="23_cxh2r"]
 [ext_resource type="Animation" path="res://Animations/Hero/Run.tres" id="23_diseh"]
 [ext_resource type="Animation" path="res://Animations/Hero/Shield_OneShot.tres" id="24_cxh2r"]
+[ext_resource type="Animation" path="res://Animations/Hero/Climb_Up.tres" id="24_o4rlq"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sprint.tres" id="25_o4rlq"]
+[ext_resource type="Animation" path="res://Animations/Hero/Crossbow_Aim.tres" id="26_f0ltf"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword_Attack.tres" id="26_f7nkx"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword_Block.tres" id="27_f0ltf"]
+[ext_resource type="Animation" path="res://Animations/Hero/Crossbow_Loose.tres" id="27_sb6rb"]
+[ext_resource type="Animation" path="res://Animations/Hero/Crossbow_Reload.tres" id="28_j0yul"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword_Dash.tres" id="28_sb6rb"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword_Heavy_Combo.tres" id="29_j0yul"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword_Idle.tres" id="30_2bdcm"]
@@ -34,8 +46,12 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Sword_Regular_A_Rec.tres" id="32_dmdlk"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword_Regular_B.tres" id="33_10unf"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword_Regular_B_Rec.tres" id="34_2b5i5"]
+[ext_resource type="Animation" path="res://Animations/Hero/Kneel_Down.tres" id="34_2bdcm"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword_Regular_C.tres" id="35_1fae8"]
+[ext_resource type="Animation" path="res://Animations/Hero/Kneel_Loop.tres" id="35_ktqok"]
 [ext_resource type="Animation" path="res://Animations/Hero/Walk.tres" id="36_2b0ne"]
+[ext_resource type="Animation" path="res://Animations/Hero/WallKick_L.tres" id="51_dmdlk"]
+[ext_resource type="Animation" path="res://Animations/Hero/WallKick_R.tres" id="52_10unf"]
 
 [sub_resource type="Animation" id="Animation_jdf8p"]
 length = 0.001
@@ -952,13 +968,27 @@ tracks/129/keys = PackedFloat32Array(0, 1, -3.2606863e-08, 1.1100423e-07, 1.4277
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_kpnau"]
 _data = {
+&"Bow_Draw": ExtResource("15_4i7x8"),
+&"Bow_Hold": ExtResource("16_oqhf3"),
+&"Bow_Loose": ExtResource("17_e0k40"),
+&"Bow_Nock": ExtResource("18_10qjb"),
 &"ClimbUp_1m": ExtResource("15_icsen"),
+&"Climb_Down": ExtResource("20_3oldl"),
+&"Climb_Hang": ExtResource("21_7c41v"),
+&"Climb_Left": ExtResource("22_diseh"),
+&"Climb_Right": ExtResource("23_cxh2r"),
+&"Climb_Up": ExtResource("24_o4rlq"),
 &"Consume": ExtResource("16_vn63s"),
+&"Crossbow_Aim": ExtResource("26_f0ltf"),
+&"Crossbow_Loose": ExtResource("27_sb6rb"),
+&"Crossbow_Reload": ExtResource("28_j0yul"),
 &"Death01": ExtResource("17_4i7x8"),
 &"Hit_Head": ExtResource("18_oqhf3"),
 &"Idle_Loop": ExtResource("19_e0k40"),
 &"Idle_Shield_Loop": ExtResource("20_10qjb"),
 &"Jump_Start": ExtResource("21_3oldl"),
+&"Kneel_Down": ExtResource("34_2bdcm"),
+&"Kneel_Loop": ExtResource("35_ktqok"),
 &"RESET": SubResource("Animation_jdf8p"),
 &"Roll": ExtResource("22_7c41v"),
 &"Run": ExtResource("23_diseh"),
@@ -974,7 +1004,9 @@ _data = {
 &"Sword_Regular_B": ExtResource("33_10unf"),
 &"Sword_Regular_B_Rec": ExtResource("34_2b5i5"),
 &"Sword_Regular_C": ExtResource("35_1fae8"),
-&"Walk": ExtResource("36_2b0ne")
+&"Walk": ExtResource("36_2b0ne"),
+&"WallKick_L": ExtResource("51_dmdlk"),
+&"WallKick_R": ExtResource("52_10unf")
 }
 
 [node name="Hero" type="Node3D" unique_id=1053194736]

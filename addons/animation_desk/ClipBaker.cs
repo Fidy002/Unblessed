@@ -10,6 +10,7 @@ namespace Unblessed;
 /// What is there already is never written again: from then on the file belongs to whoever works on it.
 ///   godot --headless --path . res://addons/animation_desk/Bake.tscn -- Hero
 ///   godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Sword_Regular_A
+/// The strays (Croucher, Wolf, Pilgrim, Sexton) and the arms that grow on warlords (Arm) have nothing from the library: for them it only makes the scene.
 public sealed partial class ClipBaker : Node3D
 {
     const float MostOff = 0.015f, MostTurned = 4f; // metres and degrees a movement may change by losing keys
@@ -24,13 +25,15 @@ public sealed partial class ClipBaker : Node3D
 
     void Bake(string kind, string[] wanted)
     {
-        bool hero = kind == "Hero";
-        var scene = GD.Load<PackedScene>($"res://Art/{kind}/Models/{kind}.glb");
+        if (Enum.TryParse(kind, out StrayKind stray)) { StageStray(stray); return; }
+        bool hero = kind == "Hero", arm = kind == "Arm";
+        var scene = GD.Load<PackedScene>(arm ? "res://Art/Growths/Models/ArmR.glb" : $"res://Art/{kind}/Models/{kind}.glb");
         Node model = scene.Instantiate();
         AddChild(model);
         var skeleton = (Skeleton3D)model.FindChildren("*", "Skeleton3D", true, false)[0];
         string path = "Model/" + model.GetPathTo(skeleton);
         var body = new Figure(skeleton);
+        if (arm) { Stage(kind, scene, body, path); return; }
         string[] names = wanted.Length > 0 ? wanted : hero ? HeroRig.Clips(GD.Load<PlayerClass>("res://Data/Classes/Wanderer.tres")) : FiendRig.Clips;
 
         DirAccess.MakeDirRecursiveAbsolute($"res://Animations/{kind}");
@@ -237,12 +240,70 @@ public sealed partial class ClipBaker : Node3D
                     held.Free();
                 }
             }
-            else
+            else if (kind != "Arm")
             {
                 string mask = parts.FirstOrDefault(p => p.Name.ToString().StartsWith("Head"))?.Name;
                 foreach (MeshInstance3D part in parts) part.Visible = !part.Name.ToString().StartsWith("Head") || part.Name == mask;
                 Hang(root, root.GetNode<Skeleton3D>(path), GD.Load<PackedScene>(kind == "Koloss" ? "res://Art/Koloss/Models/Cleaver.glb" : "res://Art/Arms/Models/Cleaver.glb"), FiendRig.Grip(body, 'r'), "Weapon", true);
             }
+        }
+        Fill(kind, root, body, path);
+    }
+
+    /// In its mesh the bones of a stray lie side by side. Here the mesh hangs on its puppet instead, where a hand follows its arm.
+    void StageStray(StrayKind kind)
+    {
+        string file = $"res://Scenes/Animation/{kind}.tscn", path = "Model/Skeleton3D";
+        StrayStance stance = StrayStance.Of(kind);
+        var shape = StrayRig.ShapeOf(kind);
+        Node made = shape.Body.Instantiate(PackedScene.GenEditState.Instance);
+        var flat = (Skeleton3D)made.FindChildren("*", "Skeleton3D", true, false)[0];
+        Skeleton3D puppet = StrayPuppet.Make(flat, shape, stance, true);
+        Node root;
+        if (FileAccess.FileExists(file)) root = GD.Load<PackedScene>(file).Instantiate(PackedScene.GenEditState.Main);
+        else
+        {
+            root = new Node3D { Name = kind.ToString() };
+            void Own(Node on, Node what) { on.AddChild(what); what.Owner = root; }
+            var model = new Node3D { Name = "Model" };
+            Own(root, model);
+            var body = (Skeleton3D)puppet.Duplicate();
+            Own(model, body);
+            var halves = new SkeletonModifier3D { Name = "HalfJoints" };
+            ulong id = halves.GetInstanceId();
+            halves.SetScript(GD.Load<Script>("res://addons/animation_desk/half_joints.gd"));
+            Own(body, (Node)InstanceFromId(id));
+            made.Name = "Skin";
+            Own(root, made);
+            root.SetEditableInstance(made, true);
+            var mesh = (MeshInstance3D)made.FindChildren("*", "MeshInstance3D", true, false)[0];
+            mesh.Skin = Fitted(mesh.Skin, flat, body, stance);
+            mesh.Skeleton = mesh.GetPathTo(body);
+        }
+        Fill(kind.ToString(), root, new Figure(puppet), path);
+        puppet.Free();
+    }
+
+    /// The same skin on the bones of the puppet, each as long and as thick as this kind has it.
+    static Skin Fitted(Skin skin, Skeleton3D flat, Skeleton3D puppet, StrayStance stance)
+    {
+        var made = new Skin();
+        for (int i = 0; i < skin.GetBindCount(); i++)
+        {
+            string bone = skin.GetBindName(i);
+            if (bone == "") bone = flat.GetBoneName(skin.GetBindBone(i));
+            made.AddNamedBind(bone, new Transform3D(Basis.FromScale(StrayRig.SizeOf(bone, stance)), Vector3.Zero) * skin.GetBindPose(i));
+            if (puppet.FindBone(bone) < 0) throw new InvalidOperationException("There is no bone " + bone);
+        }
+        return made;
+    }
+
+    /// The player with all there is of this body, and the scene goes to its file.
+    static void Fill(string kind, Node root, Figure body, string path)
+    {
+        string file = $"res://Scenes/Animation/{kind}.tscn";
+        if (!root.HasNode("Animations"))
+        {
             var player = new AnimationPlayer { Name = "Animations", RootNode = "..", ResetOnSave = true };
             root.AddChild(player);
             player.Owner = root;
