@@ -244,7 +244,7 @@ public sealed partial class Player : CharacterBody3D
         daze.Tick(dt);
         gifts.Tick(dt);
         Ail(dt);
-        if (Target != null && (!IsInstanceValid(Target) || !Target.IsAlive || Target.GlobalPosition.DistanceTo(GlobalPosition) > LockTo)) Target = null;
+        if (Target != null && (!IsInstanceValid(Target) || !Target.IsInsideTree() || !Target.IsAlive || Target.GlobalPosition.DistanceTo(GlobalPosition) > LockTo)) Target = null;
         if (Target == null && locking) Target = Foe.Nearest(GlobalPosition, LockFrom, true);
         if (Target == null || !Target.Exposes(Aimed)) Aimed = Spot.Body;
         rig.Goal = Focus != null && Aimed != Spot.Body ? HurtBody.Nearest(Target.Part(Aimed), GlobalPosition) : null;

@@ -91,10 +91,15 @@ public sealed partial class Director : Node
         Kept.Folder("res://Data/Bodies/", ".json");
         Kept.Folder("res://Art/Effects/", ".png", ".tres");
         Kept.Folder("res://Art/Shaders/", ".gdshader");
-        var rig = new FiendRig();
-        AddChild(rig);
-        rig.Build(WarlordGenome.Create(WarlordGenome.Find(1, 0, Kind.Koloss, Weapon.Maul), 0), Vector3.Down * 60f, 0f);
-        rig.QueueFree();
+        Kept.Folder("res://Art/Koloss/Materials/", ".tres");
+        // Each kind once, for its clips have to be fitted to its bones.
+        foreach (Kind kind in System.Enum.GetValues<Kind>())
+        {
+            var rig = new FiendRig();
+            AddChild(rig);
+            rig.Build(WarlordGenome.Create(WarlordGenome.Find(1, 0, kind, Weapon.Maul), 0), Vector3.Down * 60f, 0f);
+            rig.QueueFree();
+        }
         Camps.Instance?.Rehearse();
     }
 
