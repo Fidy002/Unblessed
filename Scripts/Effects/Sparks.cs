@@ -10,7 +10,7 @@ public sealed partial class Sparks : Node3D
 
     readonly OmniLight3D[] lamps = new OmniLight3D[Lamps];
     readonly float[] strength = new float[Lamps], age = new float[Lamps];
-    Motes splinters;
+    Motes splinters, rising;
     int next;
 
     static Sparks Here => IsInstanceValid(shared) ? shared : shared = Stage.Add(new Sparks());
@@ -18,9 +18,12 @@ public sealed partial class Sparks : Node3D
     public override void _Ready()
     {
         AddChild(splinters = new Motes(260, true, Stage.Texture<Texture2D>("Spark")) { Gravity = 9.8f, Drag = 0.8f, Streak = 0.028f });
-        var look = (ShaderMaterial)((QuadMesh)splinters.Multimesh.Mesh).Material;
-        look.SetShaderParameter("tint", new Color(1f, 0.72f, 0.38f));
-        look.SetShaderParameter("strength", 7f);
+        AddChild(rising = new Motes(80, true, Stage.Texture<Texture2D>("Spark")) { Gravity = -0.15f, Drag = 0.3f });
+        foreach (Motes motes in new[] { splinters, rising })
+        {
+            motes.Look.SetShaderParameter("tint", new Color(1f, 0.72f, 0.38f));
+            motes.Look.SetShaderParameter("strength", 7f);
+        }
         for (int i = 0; i < Lamps; i++) AddChild(lamps[i] = new OmniLight3D { LightColor = new Color(1f, 0.62f, 0.28f), OmniRange = 7f, OmniAttenuation = 2f, Visible = false });
     }
 
@@ -44,6 +47,9 @@ public sealed partial class Sparks : Node3D
 
     /// One glowing crumb torn out of the ground.
     public static void Ember(Vector3 at, Vector3 speed, float size) => Here.splinters.Throw(at, speed, size, Chance.Range(0.3f, 0.8f));
+
+    /// One that drifts up, from something that glows.
+    public static void Rise(Vector3 at) => Here.rising.Throw(at, new Vector3(Chance.Range(-0.12f, 0.12f), Chance.Range(0.5f, 1.1f), Chance.Range(-0.12f, 0.12f)), Chance.Range(0.015f, 0.035f), Chance.Range(1.4f, 2.6f));
 
     public override void _Process(double delta)
     {

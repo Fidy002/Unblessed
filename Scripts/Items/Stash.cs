@@ -62,16 +62,17 @@ public sealed class Stash
         Save();
     }
 
-    /// Something from a slain warlord, his for good. Null only if there is nothing to find at all.
-    public Item Find(bool together)
+    /// What a slain warlord could leave for him. lies: what already lies there for him. Null only if there is nothing to find at all.
+    public Item Roll(bool together, IEnumerable<Item> lies) => Finds.Roll(parts, kept.Items.Concat(lies).ToList(), together);
+
+    /// He has picked it up, it is his for good.
+    public void Keep(Item found)
     {
-        Item found = Finds.Roll(parts, kept.Items, together);
-        if (found == null) return null;
+        if (kept.Items.Contains(found)) return;
         found.New = true;
         kept.Items.Add(found);
         offered.Remove(found.Slot);
         Save();
-        return found;
     }
 
     // ---------- what he wears ----------
