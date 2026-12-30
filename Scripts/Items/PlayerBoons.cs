@@ -13,13 +13,14 @@ public sealed class PlayerBoons
     float move; // what the blow he is striking has gained, as a share
     float lowered = -10f, raised = -10f; // when he last did that with his guard
     Element lastFed = Element.None;
-    bool spared, evaded;
+    bool spared, evaded, called;
 
     /// Of a new run.
     public void Begin()
     {
         afterRoll = toll = wall = wrath = grudge = move = 0f;
         lastFed = Element.None;
+        called = false;
         Rest();
     }
 
@@ -38,7 +39,14 @@ public sealed class PlayerBoons
     public void Rolls() => evaded = false;
     public void Rolled() => afterRoll = Boons.RollWindow;
     public void Climbed() => wall = Boons.WallLasts;
-    public void BellCalled() => toll = Boons.TollLasts;
+    /// The guardian of that bell is dead already: what it gives him waits for the next one.
+    public void BellCalled() => called = true;
+    /// He stands before a warlord that has just been roused. intro: seconds before it fights.
+    public void Meets(float intro)
+    {
+        if (called) toll = Boons.TollLasts + intro;
+        called = false;
+    }
     public void AllyFell() => wrath = Boons.WrathLasts;
     public void Guards(bool up) { if (up) { if (Clock.Now - lowered > Boons.Rested) raised = Clock.Now; } else lowered = Clock.Now; }
 

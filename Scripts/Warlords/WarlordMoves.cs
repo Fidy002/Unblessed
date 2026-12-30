@@ -19,6 +19,7 @@ public enum Art : byte
     Hail,     // spears out of the sky
     Crescent, // the cut goes on without the blade
     Sown,     // rings of fire around it
+    Charge,   // itself, with all its weight, right through whoever stands in its way
     Rite      // what only this one can do
 }
 
@@ -30,48 +31,12 @@ public readonly struct Beat
     public Beat(int move, Timing timing) { Move = (byte)move; Timing = timing; }
 }
 
-/// How far a blow reaches is up to the weapon and the arm that swings it: FiendRig.Reach.
+/// How far a blow reaches is up to the weapon and the arm that swings it: WarlordBody.Reach.
 public static class WarlordMoves
 {
     // The tables below are written for a body as large as a man. A giant takes so many times as long to draw back, to swing
     // and to recover, and its steps and waves go so many times as far.
     const float Draws = 1.6f, Swings = 2.6f, Rests = 1.55f, Steps = 1.6f, Waves = 1.9f;
-    const int LongestCalm = 3, LongestFurious = 4;
-
-    readonly struct Move
-    {
-        public readonly AttackDef Blow;
-        public readonly Art Art;
-        public Move(AttackDef blow, Art art = Art.None) { Blow = blow; Art = art; }
-    }
-
-    /// Everything one can do with this weapon. calm and furious: rows of blows, one word each: the number of the move,
-    /// and then q for Quick, h for Held, l for Late.
-    sealed class School
-    {
-        public readonly AttackDef[] Blows;
-        public readonly Art[] Arts;
-        public readonly Beat[][] Rows;
-        public readonly int Calm;
-
-        public School(Move[] moves, string[] calm, string[] furious)
-        {
-            Blows = System.Array.ConvertAll(moves, m => m.Blow);
-            Arts = System.Array.ConvertAll(moves, m => m.Art);
-            Calm = calm.Length;
-            Rows = new Beat[calm.Length + furious.Length][];
-            for (int i = 0; i < Rows.Length; i++) Rows[i] = i < Calm ? Read(calm[i], LongestCalm) : Read(furious[i - Calm], LongestFurious);
-        }
-
-        /// Of a row that is too long for so much mass only the beginning and the last blow are left.
-        static Beat[] Read(string row, int longest)
-        {
-            string[] words = row.Split(' ');
-            if (words.Length > longest) { words[longest - 1] = words[^1]; words = words[..longest]; }
-            return System.Array.ConvertAll(words, word => new Beat(word[0] - '0',
-                word.Length == 1 ? Timing.Straight : word[1] == 'q' ? Timing.Quick : word[1] == 'h' ? Timing.Held : Timing.Late));
-        }
-    }
 
     /// A butcher: broad cuts from both sides, and at last he throws the thing.
     static readonly School Cleaver = new(new Move[]
@@ -128,22 +93,25 @@ public static class WarlordMoves
     new[] { "0 1q 0q 2h", "0 1q 3h", "4 5q 4q", "2 0q 1q 3l", "3l 1q 0q", "5 4q 3", "6 0h 1q", "0h 1q 0q 1h", "3 2q 4h", "4h 5q 2" },
     new[] { "0 1q 0q 1q 2q 3l", "4 5q 4q 5q 3h", "2 1q 0q 2q 6", "3 0q 1q 3q 0q 2l" });
 
-    static School Of(Weapon weapon) => weapon switch
+    public static School Of(Weapon weapon) => weapon switch
     {
         Weapon.Cleaver => Cleaver,
         Weapon.Maul => Maul,
         Weapon.Spear => Spear,
         _ => TwinBlades
     };
+    static School Of(WarlordGenome g) => g.Breed.School(g.Weapon);
 
-    public static AttackDef[] Base(Weapon weapon) => Of(weapon).Blows;
-    public static Beat[][] Rows(Weapon weapon) => Of(weapon).Rows;
-    public static Art ArtOf(Weapon weapon, int move) => move == RiteIndex ? Art.Rite : move == LeapIndex || ArmMoves.Is(move) ? Art.None : Of(weapon).Arts[move];
+    public static AttackDef[] Base(WarlordGenome g) => Of(g).Blows;
+    static bool Own(int move) => move is not (RiteIndex or LeapIndex) && !ArmMoves.Is(move);
+    public static Art ArtOf(WarlordGenome g, int move) => move == RiteIndex ? Art.Rite : Own(move) ? Of(g).Arts[move] : Art.None;
+    /// Which way it goes, seen from the way the warlord looks.
+    public static float BearingOf(WarlordGenome g, int move) => Own(move) ? Of(g).Bearings[move] : 0f;
 
     /// Good for whoever is out of reach: it comes flying itself, or something else does.
-    public static bool Flies(Art art) => art is Art.Hurl or Art.Furrow or Art.Boulder or Art.Javelin or Art.Hail or Art.Crescent;
-    static bool Leaps(Weapon weapon, int move) => Of(weapon).Blows[move].Lunge >= 4f;
-    static bool Bridges(Weapon weapon, int move) => Leaps(weapon, move) || Flies(ArtOf(weapon, move));
+    public static bool Flies(Art art) => art is Art.Hurl or Art.Furrow or Art.Boulder or Art.Javelin or Art.Hail or Art.Crescent or Art.Charge;
+    static bool Leaps(WarlordGenome g, int move) => Of(g).Blows[move].Lunge >= 4f;
+    static bool Bridges(WarlordGenome g, int move) => Leaps(g, move) || Flies(ArtOf(g, move));
 
     // ---------- what this one knows ----------
 
@@ -152,7 +120,7 @@ public static class WarlordMoves
     /// No two with the same weapon have learnt the same rows. The last KnownFurious of them are only for the wounded.
     public static Beat[][] Known(WarlordGenome g)
     {
-        School school = Of(g.Weapon);
+        School school = Of(g);
         var rng = new Rng(unchecked(g.Seed * 92821 + 13));
         var order = new List<Beat[]>();
         var left = new List<Beat[]>(school.Rows[..school.Calm]);
@@ -161,7 +129,7 @@ public static class WarlordMoves
         var known = new List<Beat[]>
         {
             order.Find(r => Flies(school.Arts[r[0].Move])),
-            order.Find(r => !Bridges(g.Weapon, r[0].Move))
+            order.Find(r => !Bridges(g, r[0].Move))
         };
         known.RemoveAll(r => r == null);
         foreach (Beat[] row in order) if (known.Count < KnownCalm && !known.Contains(row)) known.Add(row);
@@ -179,7 +147,7 @@ public static class WarlordMoves
         for (int i = 0; i < (enraged ? known.Length : KnownCalm); i++)
         {
             int first = known[i][0].Move;
-            bool good = away ? Flies(ArtOf(g.Weapon, first)) : far ? Bridges(g.Weapon, first) : !Leaps(g.Weapon, first);
+            bool good = away ? Flies(ArtOf(g, first)) : far ? Bridges(g, first) : !Leaps(g, first);
             if (good) for (int weight = i < KnownCalm ? 1 : 2; weight > 0; weight--) fit.Add(known[i]);
         }
         if (fit.Count == 0) return null;
@@ -193,13 +161,16 @@ public static class WarlordMoves
     }
 
     /// The blow that goes all around it, for whoever stands behind it. -1: it has none.
-    public static int Around(Weapon weapon) => System.Array.FindIndex(Base(weapon), b => b.Swing == Swing.Spin);
+    public static int Around(WarlordGenome g) => System.Array.FindIndex(Of(g).Blows, b => b.Swing == Swing.Spin);
 
     // ---------- blows ----------
 
     /// The step that brings the weapon to where its prey stands: forward if it is far, back if it is too close to swing at.
     public static float Step(in AttackDef blow, float distance, float reach) =>
         Mathf.Clamp(distance - reach * 0.64f, -Mathf.Max(1.4f, reach * 0.25f), blow.Lunge * 1.2f);
+
+    /// How far a charge carries it: past its prey, but no further than there is room.
+    public static float Run(float distance, float room) => Mathf.Clamp(distance + 11f, 18f, Mathf.Max(18f, Mathf.Min(room, 44f)));
 
     /// It steps back while it draws back, and forward into the blow.
     public static float StepSpeed(in AttackDef blow, float time)
@@ -227,7 +198,7 @@ public static class WarlordMoves
             return new AttackDef(Swing.Overhead, LeapCrouch + LeapFlight, 0.35f, 2f, 30f * g.DamageScale, 0f, true, 5f + g.Bulk);
         if (index == RiteIndex)
             return new AttackDef(Swing.Cast, 2.5f, 0.4f, 2.1f, 34f * g.DamageScale, 0f, true, 5f + g.Bulk);
-        return Bend(g, Base(g.Weapon)[index], index, enraged, timing, linked);
+        return Bend(g, Base(g)[index], index, enraged, timing, linked);
     }
 
     /// Any blow, done the way this one does things. index: its number, see Beat.Move.
@@ -235,7 +206,7 @@ public static class WarlordMoves
     {
         float tempo = enraged ? g.Has(Strength.Frenzied) ? 0.8f : 0.92f : 1f;
         // Whoever has thrown his weapon has to wait for it.
-        bool empty = ArtOf(g.Weapon, index) == Art.Hurl;
+        bool empty = ArtOf(g, index) == Art.Hurl;
         float rest = a.Recovery * Rests;
         float recovery = empty ? rest : linked ? tempo * Mathf.Max(0.3f, rest * 0.4f) : Mathf.Max(0.7f, tempo * rest * (g.Weakness == Weakness.ShortWinded ? 1.6f : 1f));
         bool thunder = a.Heavy && g.Has(Strength.Thunderous);

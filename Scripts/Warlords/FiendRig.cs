@@ -8,7 +8,7 @@ namespace Unblessed;
 /// A warlord's visible body: a reshaped human on a human skeleton, moved by the same clips as the hero.
 /// Purely local presentation: gameplay tells it what is happening, it never decides anything.
 /// Clip times are set by hand, so a blow lands exactly in the window its AttackDef says.
-public sealed partial class FiendRig : Node3D, IHitStop
+public sealed partial class FiendRig : WarlordBody
 {
     /// All it plays. A file of that name in Animations/<kind> is played instead of the one from the library.
     public static readonly string[] Clips = { "Sword_Idle", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Heavy_Combo" };
@@ -35,7 +35,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
     float cut; // the clips change with the next picture, and the old movement settles within this many seconds
     Figure figure;
     /// Its bones.
-    public Figure Body => figure;
+    public override Figure Body => figure;
     Mixer mixer;
     Momentum momentum;
     Recoil recoil;
@@ -57,9 +57,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
     Shine shine;
 
     /// Height of the topmost thing on it, above its feet.
-    public float Top => crown * size;
-    /// 0 for the slightest of them, 1 for a giant.
-    public float Heft { get; private set; }
+    public override float Top => crown * size;
     /// Metres to the top of the skull of its model, before it is scaled.
     public float Stature { get; private set; }
     /// 0 to 1 while it rears up, and while it strikes.
@@ -75,7 +73,6 @@ public sealed partial class FiendRig : Node3D, IHitStop
     public Color Flesh { get; private set; }
     /// The parts of it that are bare skin, and what covers them, if anything. Whatever grows skin of its own later puts it on as well.
     public MeshInstance3D[] Skin { get; private set; }
-    public SkinCoat Coat { get; set; }
     static bool IsSkin(string part) => part == "Body" || part.StartsWith("Arms") && !part.StartsWith("ArmsGear");
     /// A die of its own, so names and traits stay as they are whatever can grow.
     public static Rng GrowthDie(WarlordGenome g) => new(unchecked(g.Seed * 486187739 + 7));
@@ -89,14 +86,11 @@ public sealed partial class FiendRig : Node3D, IHitStop
     SpareArmGrowth spare; // null: it has only the arms it was born with
 
     /// 0 to 1 while it kneels stunned.
-    public float Limp => kneel.Share;
-    public WarlordGenome Genome { get; private set; }
-    /// The height of the floor below it, also in mid leap.
-    public float Ground { get; private set; }
+    public override float Limp => kneel.Share;
 
     // ---------- setup ----------
 
-    public void Build(WarlordGenome g, Vector3 where, float yawNow)
+    public override void Build(WarlordGenome g, Vector3 where, float yawNow)
     {
         Genome = g;
         at = lastPosition = where;
@@ -251,30 +245,35 @@ public sealed partial class FiendRig : Node3D, IHitStop
 
     // ---------- cues from gameplay ----------
 
-    public void Attack(in AttackDef def) { attack = def; strike = StrikeOf(def); anew = true; Begin(Doing.Attack, def.Duration, Mathf.Clamp((def.Windup - def.Hold) * 0.7f, 0.12f, 0.8f)); }
+    public override void Attack(in AttackDef def, int move)
+    {
+        if (ArmMoves.Is(move)) StrikeSpare(def, move - ArmMoves.First);
+        else StrikeOwn(def);
+    }
+    void StrikeOwn(in AttackDef def) { attack = def; strike = StrikeOf(def); anew = true; Begin(Doing.Attack, def.Duration, Mathf.Clamp((def.Windup - def.Hold) * 0.7f, 0.12f, 0.8f)); }
     /// It strikes with its spare arms. which: see ArmBlows. The rest of it goes on walking.
-    public void Attack(in AttackDef def, int which) { attack = def; anew = true; Begin(Doing.Arms, def.Duration, 0.35f); spare.Begin(which); }
+    void StrikeSpare(in AttackDef def, int which) { attack = def; anew = true; Begin(Doing.Arms, def.Duration, 0.35f); spare.Begin(which); }
     /// All it can do with them.
-    public ArmBlow[] ArmBlows => spare?.Blows ?? Array.Empty<ArmBlow>();
+    public override ArmBlow[] ArmBlows => spare?.Blows ?? Array.Empty<ArmBlow>();
     /// Seconds since it began to strike with them. Below 0: it does not.
     public float ArmTime => doing == Doing.Arms ? time : -1f;
     public AttackDef ArmDef => attack;
     /// Down on its knees for so long.
-    public void Stun(float seconds) { Begin(Doing.Stunned, seconds, 0.3f); kneel.Set(true); }
+    public override void Stun(float seconds) { Begin(Doing.Stunned, seconds, 0.3f); kneel.Set(true); }
     /// It is held down for at least so much longer.
-    public void Stay(float seconds) { if (doing == Doing.Stunned) length = Mathf.Max(length, time + seconds); }
+    public override void Stay(float seconds) { if (doing == Doing.Stunned) length = Mathf.Max(length, time + seconds); }
     /// Where it is open while it kneels.
-    public Vector3 Weak => FleshParts.Belly(figure.Root.Forward);
+    public override Vector3 Weak => FleshParts.Belly(figure.Root.Forward);
     /// The edge of its weapon as it is now.
-    public Edge Blade => weapons[0].Trace.Now;
-    public float Size => size;
+    public override Edge Blade => weapons[0].Trace.Now;
+    public override float Size => size;
     /// A blow goes through it, whatever it is doing.
-    public void Flinch(Vector3 away, float degrees) => recoil.Hit(away, degrees);
+    public override void Flinch(Vector3 away, float degrees) => recoil.Hit(away, degrees);
     /// Gathers itself, then rears up with its arms wide. Held until the last moment.
-    public void Threaten(float seconds) => Begin(Doing.Threat, seconds, 0.5f);
+    public override void Threaten(float seconds) => Begin(Doing.Threat, seconds, 0.5f);
     public void Rest() { kneel.Set(false); if (doing != Doing.Nothing) { doing = Doing.Nothing; cut = 0.6f; } }
     /// It dies of this blow and comes apart, unless the weapon was blunt.
-    public void Fall(Vector3 push, bool whole = false)
+    public override void Fall(Vector3 push, bool whole = false)
     {
         if (corpse.Lies) return;
         velocity = Vector3.Zero;
@@ -286,20 +285,9 @@ public sealed partial class FiendRig : Node3D, IHitStop
         corpse.Fall(push, whole ? 0 : Chance.Range(2, 5), carried, more);
     }
     /// Hit-stop on this body only, so one player's hit never pauses another's game.
-    public void Freeze(float seconds) => freeze = Mathf.Max(freeze, seconds);
+    public override void Freeze(float seconds) => freeze = Mathf.Max(freeze, seconds);
 
-    /// Something of its weight hits the ground: a foot, a weapon, or all of it. force 1 is a giant's step.
-    public void Stomp(Vector3 where, float force, bool step)
-    {
-        where.Y = Ground;
-        Dust.Burst(where, 2f * force);
-        Sfx.Play(step ? Sound.Stomp : Sound.Slam, where, Mathx.Clamp01(force), Mathx.Lerp(0.95f, 0.75f, Heft));
-        if (!step) gait.Give(0.06f);
-        Player me = Player.Local;
-        if (me == null || PlayerCamera.Instance == null) return;
-        float near = Mathx.Clamp01(1f - me.GlobalPosition.DistanceTo(where) / 32f);
-        if (force * near > 0.15f) PlayerCamera.Instance.Kick(0.26f * force * near * near);
-    }
+    protected override void Give() => gait.Give(0.06f);
 
     void Begin(Doing next, float seconds, float settle)
     {
@@ -313,7 +301,7 @@ public sealed partial class FiendRig : Node3D, IHitStop
     // ---------- animation ----------
 
     /// One picture. where and yawNow: its feet, and the way it looks.
-    public void Step(float dt, Vector3 where, float yawNow)
+    public override void Step(float dt, Vector3 where, float yawNow)
     {
         if (dt <= 0f) return;
         at = where;
@@ -482,17 +470,17 @@ public sealed partial class FiendRig : Node3D, IHitStop
     }
 
     /// Where it holds its weapon.
-    public Vector3 Hand => weapons[0].It.Position;
+    public override Vector3 Hand => weapons[0].It.Position;
 
     /// It has thrown its weapon, or has it back.
-    public void Disarm(bool gone)
+    public override void Disarm(bool gone)
     {
         bare = gone;
         foreach (GeometryInstance3D blade in blades) blade.Visible = !gone;
     }
 
     /// Its weapon once more, glowing, to be thrown: the point ahead, the middle of it where the object is. share: of its size.
-    public Node3D Copy(float share = 1f)
+    public override Node3D Copy(float share = 1f)
     {
         float scale = size * share;
         var root = new Node3D();
@@ -507,16 +495,8 @@ public sealed partial class FiendRig : Node3D, IHitStop
         return root;
     }
 
-    /// Metres from its middle to the point of its weapon, arm stretched out.
-    public float Reach { get; private set; }
-    /// Metres from its fist to that point.
-    public float Length { get; private set; }
     /// Metres from its middle to where a blow from above meets the ground.
-    public float Front => Reach * 0.75f;
-    /// Where it can be hit.
-    public HurtBody FleshParts { get; private set; }
-    /// Called after it has moved, once for each weapon and picture in which that can cut: the way of the blade, and how thick it is.
-    public Action<BladeTrace, float> Swept { get; set; }
+    public override float Front => Reach * 0.75f;
 
     void Sweep(float dt)
     {

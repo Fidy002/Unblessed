@@ -12,6 +12,7 @@ public sealed partial class Title : Control
 
     const string Remembered = "user://join.txt";
     const float Left = 150f, Drop = 140f; // the word in wax is taller than the plain headings
+    const float Tight = 54f; // from line to line on the title page
     static bool started;
 
     /// He is in the menu, or still holds the button that closed it: that press is not meant for the game.
@@ -48,7 +49,8 @@ public sealed partial class Title : Control
         Entry(Page.Title, 2, "Appearance", "Who you are, and what the others see of you.", () => Turn(Page.Look), () => Stash.Mine.AnyNew);
         Entry(Page.Title, 3, "Boss lab", "Call whichever warlord you like, as often as you like.", Lab);
         Entry(Page.Title, 4, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
-        Entry(Page.Title, 5, "Quit", "The gods will not notice.", () => GetTree().Quit());
+        pages[Page.Title].AddChild(new MenuEntry { Words = "Language", Value = () => Tongue.Name, Position = new Vector2(Left, 400f + Drop + 5 * Tight), Size = new Vector2(560f, Tight - 6f), Does = Tongue.Next, Chosen = () => hint = "" });
+        Entry(Page.Title, 6, "Quit", "The gods will not notice.", () => GetTree().Quit());
 
         Entry(Page.Together, 0, "Host a hunt", "Others join with your IP address. Port 7777 (UDP).", () => Session.Instance.Host());
         Entry(Page.Together, 1, "Join a hunt", "Enter the host's address below first.", Join);
@@ -57,7 +59,7 @@ public sealed partial class Title : Control
 
         Entry(Page.Pause, 0, "Continue", "", () => Show(false));
         Entry(Page.Pause, 1, "Controls", "Every button, for whatever you hold.", () => Turn(Page.Controls));
-        Entry(Page.Pause, 2, "Leave the hunt", "What you took from them stays behind.", () => Session.Instance.Leave());
+        Entry(Page.Pause, 2, "Leave the hunt", "", () => Session.Instance.Leave());
 
         Entry(Page.Controls, 0, "Back", "", Back);
         pages[Page.Controls].Draw += Table;
@@ -182,7 +184,7 @@ public sealed partial class Title : Control
 
     void Entry(Page on, int row, string label, string description, Action does, Func<bool> fresh = null)
     {
-        float pitch = on == Page.Title ? 62f : 72f; // the word in wax leaves less room
+        float pitch = on == Page.Title ? Tight : 72f; // the word in wax leaves less room
         float top = 400f + (on == Page.Title ? Drop : 0f) + row * pitch;
         pages[on].AddChild(new MenuEntry { Words = label, Position = new Vector2(Left, top), Size = new Vector2(560f, pitch - 6f), Does = does, New = fresh, Chosen = () => hint = description });
     }
@@ -216,11 +218,11 @@ public sealed partial class Title : Control
             _ => "The gods chose others."
         };
         float drop = page == Page.Title ? Drop : 0f;
-        words.Words(title, new Rect2(Left - 5f, 85f, 1300f, 130f), 104, Palette.Bone);
-        words.Words(line, new Rect2(Left, 256f + drop, 1000f, 44f), 32, Palette.Ember, font: Paint.Italic);
+        words.Words(title.Told(), new Rect2(Left - 5f, 85f, 1300f, 130f), 104, Palette.Bone);
+        words.Words(line.Told(), new Rect2(Left, 256f + drop, 1000f, 44f), 32, Palette.Ember, font: Paint.Italic);
         words.Rule(new Vector2(Left, 338f + drop), 620f);
-        words.Words(hint, new Rect2(Left, words.Size.Y - 150f, 1000f, 40f), 26, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Bottom);
-        words.Words(status, new Rect2(Left, words.Size.Y - 104f, 1400f, 40f), 26, Palette.Ember, HorizontalAlignment.Left, VerticalAlignment.Bottom);
+        words.Words(hint.Told(), new Rect2(Left, words.Size.Y - 150f, 1000f, 40f), 26, Palette.Bone, HorizontalAlignment.Left, VerticalAlignment.Bottom);
+        words.Words(status.Told(), new Rect2(Left, words.Size.Y - 104f, 1400f, 40f), 26, Palette.Ember, HorizontalAlignment.Left, VerticalAlignment.Bottom);
     }
 
     static readonly string[][] buttons =
@@ -258,9 +260,9 @@ public sealed partial class Title : Control
         on.DrawRect(new Rect2(corner, wide, 90f + buttons.Length * line), Palette.Shadow.Dark(0.5f, 0.88f));
         for (int c = 0; c < columns.Length; c++)
         {
-            on.Words(heads[c], new Rect2(corner + new Vector2(columns[c], 14f), 220f, 36f), 24, Palette.Ember);
+            on.Words(heads[c].Told(), new Rect2(corner + new Vector2(columns[c], 14f), 220f, 36f), 24, Palette.Ember);
             for (int r = 0; r < buttons.Length; r++)
-                on.Words(buttons[r][c], new Rect2(corner + new Vector2(columns[c], 58f + r * line), c == 0 ? 400f : 225f, line), 25, c == 0 ? Palette.Cloth : Palette.Bone);
+                on.Words(buttons[r][c].Told(), new Rect2(corner + new Vector2(columns[c], 58f + r * line), c == 0 ? 400f : 225f, line), 25, c == 0 ? Palette.Cloth : Palette.Bone);
         }
         on.Rule(corner + new Vector2(34f, 54f), wide - 68f);
     }

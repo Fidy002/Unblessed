@@ -100,7 +100,7 @@ public sealed partial class Director : Node
         // Each kind once, for its clips have to be fitted to its bones.
         foreach (Kind kind in System.Enum.GetValues<Kind>())
         {
-            var rig = new FiendRig();
+            WarlordBody rig = Breed.Of(kind).Body();
             AddChild(rig);
             rig.Build(WarlordGenome.Create(WarlordGenome.Find(1, 0, kind, Weapon.Maul), 0), Vector3.Down * 60f, 0f);
             rig.QueueFree();
@@ -281,7 +281,16 @@ public sealed partial class Director : Node
     void Post(Arena arena)
     {
         (Vector3 at, float yaw) = arena.Post;
-        foes.Spawn(new Godot.Collections.Array { tried, TierOf(arena.Number), 1, at, yaw, arena.Number, true });
+        int tier = TierOf(arena.Number);
+        WarlordGenome first = WarlordGenome.Create(tried, tier);
+        if (first.Breed.Partner is Kind with)
+        {
+            int second = WarlordGenome.Find(NewSeed(), tier, with, null);
+            Vector3 aside = Mathx.Way(yaw + 90f) * (0.5f * (first.Breed.Radius(first) + Breed.Of(with).Radius(WarlordGenome.Create(second, tier))) + 1.5f);
+            foes.Spawn(new Godot.Collections.Array { second, tier, 1, at - aside, yaw, arena.Number, true });
+            at += aside;
+        }
+        foes.Spawn(new Godot.Collections.Array { tried, tier, 1, at, yaw, arena.Number, true });
         tried = 0;
         searched = 0f;
     }
@@ -375,6 +384,7 @@ public sealed partial class Director : Node
     public void WarlordFell(Warlord fallen)
     {
         if (Practice || Phase is RunPhase.Won or RunPhase.Lost) return; // a last blow cannot undo a lost run
+        if (fallen.Partner != null) return; // of two the last one frees the bell
         Rpc(MethodName.SpoilsRpc, (int)fallen.Genome.Element, fallen.GlobalPosition, fallen.Radius, fallen.Guards == WorldPlan.Last);
         Rpc(MethodName.WatchRpc, fallen.Guards, (int)Watch.Freed);
         Felled++;
