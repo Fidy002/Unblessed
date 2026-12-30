@@ -17,7 +17,7 @@ public sealed partial class PlayerInputs : Node
 
     /// The boss lab has the controls: the mouse is free, and of the controller only sticks, shoulders and triggers are his.
     public static bool Lent { get; set; }
-    static bool Taken(StringName action) => WorldMap.Open && (action == "strong" || action == "aim") || Lent && (action == "jump" || action == "dodge" || action == "skill" || action == "flask" || action == "mana_flask" || action == "item_left" || action == "item_right"
+    static bool Taken(StringName action) => Spoils.Choosing && (action == "flask" || action == "mana_flask") || WorldMap.Open && (action == "strong" || action == "aim") || Lent && (action == "jump" || action == "dodge" || action == "skill" || action == "flask" || action == "mana_flask" || action == "item_left" || action == "item_right"
         || Glyphs.Now == Glyphs.Device.Keyboard && (action == "light" || action == "guard"));
 
     /// False while a menu is open, a warlord makes its entrance or another window is in front.
@@ -46,6 +46,15 @@ public sealed partial class PlayerInputs : Node
     public bool Held(StringName action) => Listens && !Taken(action) && Input.IsActionPressed(action);
     public bool Pressed(StringName action) => Listens && !Taken(action) && Input.IsActionJustPressed(action);
     public bool Released(StringName action) => Listens && Input.IsActionJustReleased(action);
+
+    /// Through a list, while there is one: -1 up, 1 down. Takes the buttons of the flasks for it, or the mouse wheel.
+    public int Step()
+    {
+        int turned = Mathf.Sign(wheel);
+        wheel = 0;
+        if (!Listens) return 0;
+        return Input.IsActionJustPressed("flask") ? -1 : Input.IsActionJustPressed("mana_flask") ? 1 : turned;
+    }
 
     /// x: to the right, y: ahead.
     public Vector2 Move => Listens ? Input.GetVector("move_left", "move_right", "move_back", "move_forward") : Vector2.Zero;

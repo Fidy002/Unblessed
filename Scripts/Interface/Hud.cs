@@ -26,6 +26,7 @@ public sealed partial class Hud : Control
     WorldMap land;
     Entrance entrance;
     LootCard card;
+    ChoiceCard choice;
     Texture2D rim;
 
     static Player Me => Player.Local;
@@ -43,6 +44,7 @@ public sealed partial class Hud : Control
         AddChild(land = new WorldMap { MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true }); // the bars stay in sight
         land.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(card = new LootCard { MouseFilter = MouseFilterEnum.Ignore });
+        AddChild(choice = new ChoiceCard { MouseFilter = MouseFilterEnum.Ignore });
         AddChild(entrance = new Entrance { MouseFilter = MouseFilterEnum.Ignore });
         entrance.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Director.Instance.PhaseChanged += Turned;
@@ -99,7 +101,9 @@ public sealed partial class Hud : Control
         foreach ((Warlord who, _) in bars) if (who.Chants) Chants(who.Genome.Rite.Name);
         dying = Mathx.Damp(dying, Me != null && Clear ? Rim(Me.Health / Me.MostHealth) : 0f, ref dyingPace, 0.25f, real);
         dark = Mathf.MoveToward(dark, Me is { IsDown: true } ? 0.45f : 0f, real * 0.6f);
-        card.Follow(Clear && !WorldMap.Open && Me is { IsDown: false } ? Spoils.Instance?.Near : null, real);
+        Loot near = Clear && !WorldMap.Open && Me is { IsDown: false } ? Spoils.Instance?.Near : null;
+        card.Follow(near is { IsChoice: false } ? near : null, real);
+        choice.Follow(near is { IsChoice: true } ? near : null, Spoils.Instance?.Holding ?? 0f, real);
         TickMark(dt);
         TickSight(real);
         TickBanner(dt);
@@ -289,7 +293,7 @@ public sealed partial class Hud : Control
         DrawSetTransform(Vector2.Zero);
     }
 
-    /// What the event button does with what he has just taken. What still lies before him has a card of its own, see LootCard.
+    /// What the event button does with what he has just taken. What still lies before him has a card of its own, see LootCard and ChoiceCard.
     void DrawLoot()
     {
         if (Spoils.Instance is not { Wanted: true } spoils || spoils.Near != null || Me is not { IsDown: false }) return;

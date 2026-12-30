@@ -265,6 +265,9 @@ msgstr "Erneut erheben"
 msgid "Take"
 msgstr "Aufheben"
 
+msgid "Hold to take"
+msgstr "Halten: Nehmen"
+
 msgid "Wear"
 msgstr "Anlegen"
 

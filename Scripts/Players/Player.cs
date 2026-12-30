@@ -563,6 +563,7 @@ public sealed partial class Player : CharacterBody3D
     {
         // Event is a modifier: held, the other buttons mean something else.
         bool held = input.Held("event");
+        Spoils.Instance?.Choose(this, input, held, System.Array.Exists(modified, input.Held), dt);
         // Tapped on its own it takes what lies before him.
         if (held)
         {

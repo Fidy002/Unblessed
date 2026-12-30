@@ -385,7 +385,7 @@ public sealed partial class Director : Node
     {
         if (Practice || Phase is RunPhase.Won or RunPhase.Lost) return; // a last blow cannot undo a lost run
         if (fallen.Partner != null) return; // of two the last one frees the bell
-        Rpc(MethodName.SpoilsRpc, (int)fallen.Genome.Element, fallen.GlobalPosition, fallen.Radius, Spoils.Instance.Roll(fallen.GlobalPosition, fallen.Guards == WorldPlan.Last));
+        Rpc(MethodName.SpoilsRpc, (int)fallen.Genome.Element, fallen.GlobalPosition, fallen.Radius, Spoils.Instance.Roll(fallen.GlobalPosition));
         Rpc(MethodName.WatchRpc, fallen.Guards, (int)Watch.Freed);
         Felled++;
         Rpc(MethodName.PhaseRpc, (int)Phase, Felled);
