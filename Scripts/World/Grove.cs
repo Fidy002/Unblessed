@@ -134,7 +134,7 @@ public sealed partial class Grove : Node3D
             for (float z = -reach; z < reach; z += metres)
             {
                 Vector2 at = new Vector2(x, z) + new Vector2(rng.Value, rng.Value) * metres;
-                if (!rng.Chance(chance) || !plan.Coast.Dry(at, radius + 3f) || plan.BiomeAt(at) != biome) continue;
+                if (!rng.Chance(chance) || !plan.Coast.Dry(at, radius + 3f) || plan.Drawn(at) != biome) continue;
                 if (plan.ToArena(at) < Arena.Radius + 13f + radius || plan.ToCamp(at) < 12f + radius) continue;
                 float path = plan.ToPath(at);
                 if (path < off + radius * 0.5f || path > until || !plan.Wilds.Free(at, radius) || !Free(at, radius)) continue;

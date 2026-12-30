@@ -10,7 +10,7 @@ public sealed partial class Hollows : FogVolume
 {
     const float Cell = 6f, Around = 22f;   // metres
     const int Cells = (int)(WorldPlan.Size / Cell) / 2 * 2 + 1;
-    const float Shallow = 1f, Deep = 4.5f; // metres lower than the land around it
+    const float Shallow = 2.5f, Deep = 8f; // metres lower than the land around it
 
     WorldPlan mapped;
     Task<byte[]> looking;

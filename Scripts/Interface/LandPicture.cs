@@ -54,8 +54,10 @@ public static class LandPicture
     {
         float step = WorldPlan.Size / side;
         var heights = new float[(side + 1) * (side + 1)];
-        for (int z = 0; z <= side; z++)
+        Parallel.For(0, side + 1, z =>
+        {
             for (int x = 0; x <= side; x++) heights[z * (side + 1) + x] = plan.Height(x * step - WorldPlan.Size * 0.5f, z * step - WorldPlan.Size * 0.5f);
+        });
         var dots = new byte[side * side * 3];
         Span<float> shares = stackalloc float[Biomes.Count];
         for (int z = 0; z < side; z++)

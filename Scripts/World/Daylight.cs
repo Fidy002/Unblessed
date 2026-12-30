@@ -24,6 +24,8 @@ public sealed partial class Daylight : Node3D
             gone = 0f;
         }
     }
+    /// The mood that holds has been mixed anew, a little different than before: it is taken on at once.
+    public void Again() { if (gone >= 1f) { now.Mix(here ?? Mood, here ?? Mood, 0f); Apply(); } }
     /// As it is at this moment. Fires look at it.
     public Mood Now => now;
 

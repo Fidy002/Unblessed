@@ -15,7 +15,7 @@ public sealed partial class Ground : Node3D
     [Export] public ShaderMaterial Look;
 
     float[] heights;
-    byte[] paint; // heath, mud and rock, one after the other
+    byte[] paint; // heath, mud, rock and paving, one after the other; the paving lies on the others
     byte[] zones, more; // forest, heath, salt and ash, one after the other; snow and shore; the rest is rye
     ImageTexture picture, map, second, sea;
     StaticBody3D body;
@@ -40,7 +40,7 @@ public sealed partial class Ground : Node3D
     public float Heath(float x, float z)
     {
         int i = Mathf.FloorToInt((x + Half) / Cell), k = Mathf.FloorToInt((z + Half) / Cell);
-        return i < 0 || k < 0 || i >= Cells || k >= Cells ? 0f : paint[(k * Cells + i) * 3] / 255f;
+        return i < 0 || k < 0 || i >= Cells || k >= Cells ? 0f : paint[(k * Cells + i) * 4] / 255f;
     }
 
     /// How much of each biome there is, together 1. Seen as coarsely as the ground is painted.
@@ -55,14 +55,14 @@ public sealed partial class Ground : Node3D
     public bool Rocky(float x, float z)
     {
         int i = Mathf.FloorToInt((x + Half) / Cell), k = Mathf.FloorToInt((z + Half) / Cell);
-        return i >= 0 && k >= 0 && i < Cells && k < Cells && paint[(k * Cells + i) * 3 + 2] > 127;
+        return i >= 0 && k >= 0 && i < Cells && k < Cells && paint[(k * Cells + i) * 4 + 2] > 127;
     }
 
     /// 0 to 1: how much of it is rock.
     public float Rock(float x, float z)
     {
         int i = Mathf.Clamp((int)((x + Half) / Cell), 0, Cells - 1), k = Mathf.Clamp((int)((z + Half) / Cell), 0, Cells - 1);
-        return paint[(k * Cells + i) * 3 + 2] / 255f;
+        return paint[(k * Cells + i) * 4 + 2] / 255f;
     }
 
     // ---------- making it ----------
@@ -70,7 +70,7 @@ public sealed partial class Ground : Node3D
     public void Raise(WorldPlan plan)
     {
         heights = new float[(Cells + 1) * (Cells + 1)];
-        paint = new byte[Cells * Cells * 3];
+        paint = new byte[Cells * Cells * 4];
         Parallel.For(0, Cells + 1, z =>
         {
             for (int x = 0; x <= Cells; x++) heights[z * (Cells + 1) + x] = plan.Height(x * Cell - Half, z * Cell - Half);
@@ -84,7 +84,7 @@ public sealed partial class Ground : Node3D
             System.Span<float> shares = stackalloc float[Biomes.Count];
             for (int x = 0; x < Zones; x++)
             {
-                plan.Shares(new Vector2((x + 0.5f) * Cell * 4f - Half, (z + 0.5f) * Cell * 4f - Half), 16f, shares);
+                plan.Shares(new Vector2((x + 0.5f) * Cell * 4f - Half, (z + 0.5f) * Cell * 4f - Half), 76f, shares);
                 for (int b = 1; b < 5; b++) zones[(z * Zones + x) * 4 + b - 1] = (byte)(shares[b] * 255f);
                 for (int b = 5; b < Biomes.Count; b++) more[(z * Zones + x) * 2 + b - 5] = (byte)(shares[b] * 255f);
             }
@@ -117,11 +117,22 @@ public sealed partial class Ground : Node3D
         RenderingServer.GlobalShaderParameterSet("sea_map", sea);
         RenderingServer.GlobalShaderParameterSet("biome_land", new Vector2(-Half, 1f / WorldPlan.Size));
 
-        Image colours = Image.CreateFromData(Cells, Cells, false, Image.Format.Rgb8, paint);
+        Image colours = Image.CreateFromData(Cells, Cells, false, Image.Format.Rgba8, paint);
         colours.GenerateMipmaps();
         picture?.Dispose();
         picture = ImageTexture.CreateFromImage(colours);
         Look.SetShaderParameter("paint", picture);
+        var seats = new Vector4[plan.Arenas.Length]; // so that the stones outside lie like those inside
+        var tints = new Vector4[seats.Length];
+        for (int i = 0; i < seats.Length; i++)
+        {
+            float turn = plan.Arenas[i].Turn * Mathx.Rad;
+            seats[i] = new Vector4(plan.Arenas[i].At.X, plan.Arenas[i].At.Z, Mathf.Cos(turn), Mathf.Sin(turn));
+            // Like the paving of each kind, and in w how many metres one repeat of its picture covers.
+            tints[i] = plan.Styles[i] switch { ArenaStyle.Chapel => new Vector4(1.2f, 1.06f, 0.88f, 2.05f), ArenaStyle.Foundry => new Vector4(0.7f, 0.65f, 0.63f, 2.05f), _ => new Vector4(1f, 1f, 1f, 2.9f) };
+        }
+        Look.SetShaderParameter("seats", seats);
+        Look.SetShaderParameter("seat_tints", tints);
         Look.SetShaderParameter("land", new Vector2(-Half, 1f / WorldPlan.Size));
 
         foreach (Node old in GetChildren()) { RemoveChild(old); old.QueueFree(); }
@@ -154,13 +165,16 @@ public sealed partial class Ground : Node3D
         float steep = Mathf.Atan(Mathf.Sqrt(dx * dx + dz * dz) / Cell) * Mathx.Deg;
         float patch = Perlin.Noise(at.X * 0.07f + 300f, at.Y * 0.07f + 300f);
         float stone = Mathx.Smooth(0f, 1f, Mathx.Inverse(42f, 54f, steep + (patch - 0.5f) * 10f));
-        // Grass everywhere. Only the paving of an arena, a fire's surroundings and the line people walk stay free.
-        float worn = Mathf.Max(plan.Trodden(at), 1f - Mathx.Inverse(Arena.Radius + 1f, Arena.Radius + 5f, plan.ToArena(at)));
+        // Grass everywhere. Only the surroundings of an arena and of a fire and the line people walk stay free.
+        float worn = Mathf.Max(plan.Trodden(at), plan.Worn(at));
         worn = Mathf.Max(worn, 1f - Mathx.Inverse(2.2f, 5f, plan.ToCamp(at)));
         worn = Mathf.Max(worn, 1f - Mathx.Inverse(1.5f, 2.6f, plan.Wilds.ToPad(at)));
         // What lies under water below the cliffs, and the last step to it.
         if (At(x, z) < Coast.Sea + 1.5f && plan.Coast.Beach(at) < 0.5f && plan.Coast.Out(at) > -45f) stone = 1f;
-        int i = (z * Cells + x) * 3;
+        int i = (z * Cells + x) * 4;
+        float paved = plan.Paved(at) * (1f - stone);
+        worn = Mathf.Max(worn, paved * 0.6f);
+        paint[i + 3] = (byte)(paved * 255f + 0.5f);
         paint[i] = (byte)((1f - stone) * (1f - worn) * 255f + 0.5f);
         paint[i + 1] = (byte)((1f - stone) * worn * 255f + 0.5f);
         paint[i + 2] = (byte)(stone * 255f + 0.5f);

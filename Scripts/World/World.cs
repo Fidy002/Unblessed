@@ -144,9 +144,10 @@ public sealed partial class World : Node3D
     {
         foreach (Cliff rockface in Plan.Wilds.Cliffs) Wall(rockface, Plan.Coast.Out(rockface.Middle) > 0f ? Wet : Biomes.Stone("Cliff", Plan.BiomeAt(rockface.Middle)));
         Wall(new Cliff(Plan), Wet);
-        void Wall(Cliff rockface, Material look)
+        foreach (Ledge ledge in Plan.Wilds.Ledges) Stand(CliffWall.Build(ledge, Plan, out Vector3[] faces), faces, Biomes.Stone("Cliff", Plan.BiomeAt(ledge.Rim[ledge.Rim.Length / 2])));
+        void Wall(Cliff rockface, Material look) => Stand(CliffWall.Build(rockface, Plan, out Vector3[] faces), faces, look);
+        void Stand(ArrayMesh wall, Vector3[] faces, Material look)
         {
-            ArrayMesh wall = CliffWall.Build(rockface, Plan, out Vector3[] faces);
             wall.SurfaceSetMaterial(0, look);
             var shape = new ConcavePolygonShape3D { Data = faces };
             var cliff = new StaticBody3D { CollisionLayer = Floor.Layer, CollisionMask = 0 };
@@ -248,7 +249,7 @@ public sealed partial class World : Node3D
             float free = Plan.OffPath(at);
             var here = new Vector3(at.X, 0f, at.Y);
             float kind = rng.Value, turn = rng.Range(0f, 360f);
-            Biome biome = Plan.BiomeAt(at);
+            Biome biome = Plan.Drawn(at);
             float[] share = growth[(int)biome];
             int what = 0;
             while (what < share.Length && kind >= share[what]) kind -= share[what++];

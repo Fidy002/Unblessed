@@ -1,7 +1,7 @@
 // The ground between the arenas: what grows, mud and rock, as much of each as Ground has painted there. What it is made of depends on the biome.
 shader_type spatial;
 
-uniform sampler2D paint : filter_linear_mipmap, repeat_disable; // heath, mud, rock
+uniform sampler2D paint : filter_linear_mipmap, repeat_disable; // heath, mud, rock; in alpha how much paving of an arena still lies there
 uniform vec2 land = vec2(-360.0, 0.0013888889); // its corner, 1 / its width
 uniform sampler2D heath_colour : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D heath_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -30,6 +30,11 @@ global uniform sampler2D snow_land : filter_linear, repeat_disable; // height of
 uniform sampler2D mud_colour : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mud_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mud_orm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D paving_colour : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D paving_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D paving_orm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 seats[7]; // the arenas: where, and how they are turned
+uniform vec4 seat_tints[7]; // of their paving, and how many metres one repeat of it covers
 uniform vec3 metres = vec3(4.3, 3.6, 13.0); // until each of them repeats
 uniform vec3 bump = vec3(1.0, 1.3, 2.4);
 uniform vec3 smoothness = vec3(0.26, 0.82, 0.35); // the most each of them can have
@@ -50,6 +55,9 @@ const vec3 rock_tint[7] = { vec3(0.95, 0.84, 0.7), vec3(0.5, 0.56, 0.5), vec3(0.
 
 // How much light and dark differ over many metres.
 const float differ[7] = { 0.3, 0.35, 0.3, 0.1, 0.42, 0.06, 0.16 };
+
+// What each of them looks like on the whole.
+const vec3 mean[7] = { vec3(0.116, 0.109, 0.03), vec3(0.037, 0.035, 0.012), vec3(0.046, 0.026, 0.031), vec3(0.6, 0.55, 0.51), vec3(0.057, 0.057, 0.061), vec3(0.72, 0.78, 0.85), vec3(0.346, 0.243, 0.124) };
 
 varying vec3 place;
 varying float level; // 1 where the land is flat
@@ -88,12 +96,29 @@ vec3 kinds(sampler2D what, vec2 at, vec2 px, vec2 py, Cast cast) {
 }
 
 void fragment() {
-	vec3 much = texture(paint, (place.xz - land.x) * land.y).rgb;
-	much /= max(much.r + much.g + much.b, 1e-3);
+	vec4 painted = texture(paint, (place.xz - land.x) * land.y);
+	vec3 much = painted.rgb / max(painted.r + painted.g + painted.b, 1e-3);
+	vec4 mid = texture(vary, vec2(place.x * 0.9 + place.z * 0.44, place.z * 0.9 - place.x * 0.44) / 26.0), tiny = texture(vary, place.zx / 7.7);
+	// Paths and rock end ragged too.
+	much.gb += (vec2(tiny.r, tiny.g) - 0.5) * 2.6 * much.gb * (1.0 - much.gb);
+	much.gb = smoothstep(vec2(0.12), vec2(0.88), much.gb);
+	much.r = max(1.0 - much.g - much.b, 0.0);
+	much /= much.r + much.g + much.b;
 	vec3 colour = vec3(0.0), normal = vec3(0.0), orm = vec3(0.0);
 	vec4 zone = texture(biome_map, (place.xz - biome_land.x) * biome_land.y);
 	vec2 more = texture(biome_map_more, (place.xz - biome_land.x) * biome_land.y).rg;
 	float open = max(1.0 - dot(zone, vec4(1.0)) - more.r - more.g, 0.0);
+	// The border between two is very wide. In it they reach into each other in tongues and islands, large ones and small ones.
+	vec4 lands = zone;
+	vec2 lands_more = more;
+	float lands_open = open;
+	{
+		vec4 dice = (mid - 0.5) * 3.4 + (tiny.brag - 0.5) * 1.5;
+		vec3 last_dice = (mid.gar - 0.5) * -3.4 + (tiny.gba - 0.5) * 1.5;
+		lands = max(zone + dice * zone * (1.0 - zone), vec4(0.0));
+		lands_more = max(more + last_dice.xy * more * (1.0 - more), vec2(0.0));
+		lands_open = max(open + last_dice.z * open * (1.0 - open), 0.0);
+	}
 	vec4 near_by = texture(vary, place.xz / 97.0);
 	vec4 wide = texture(vary, vec2(place.x * 0.8 - place.z * 0.6, place.x * 0.6 + place.z * 0.8) / 410.0);
 	float patch_ = near_by.r * 5.0, first = floor(patch_);
@@ -105,14 +130,14 @@ void fragment() {
 	vec2 ax = px / metres.x, ay = py / metres.x, bx = px / metres.y, by = py / metres.y, cx = px / metres.z, cy = py / metres.z;
 	if (much.r > 0.004) {
 		vec2 da = place.xz / metres_of.x, db = place.xz / metres_of.y, dc = place.xz / metres_of.z, dd = place.xz / metres_of.w;
-		vec4 forest = zone.r > 0.004 ? pick(forest_colour, da, px / metres_of.x, py / metres_of.x, cast) : vec4(0.0);
-		vec4 moor = zone.g > 0.004 ? pick(moor_colour, db, px / metres_of.y, py / metres_of.y, cast) : vec4(0.0);
-		vec4 salt = zone.b > 0.004 ? pick(salt_colour, dc, px / metres_of.z, py / metres_of.z, cast) : vec4(0.0);
+		vec4 forest = lands.r > 0.004 ? pick(forest_colour, da, px / metres_of.x, py / metres_of.x, cast) : vec4(0.0);
+		vec4 moor = lands.g > 0.004 ? pick(moor_colour, db, px / metres_of.y, py / metres_of.y, cast) : vec4(0.0);
+		vec4 salt = lands.b > 0.004 ? pick(salt_colour, dc, px / metres_of.z, py / metres_of.z, cast) : vec4(0.0);
 		// The crust is torn open where the wind has taken the ash; scree lies on slopes and in a few fields. Ash fills whatever is low in them.
 		vec4 ash = vec4(0.0);
 		vec3 made = vec3(0.0); // of fine ash, crust, scree
 		vec2 ea = place.xz / metres_ash.x, eb = place.xz / metres_ash.y;
-		if (zone.a > 0.004) {
+		if (lands.a > 0.004) {
 			float bare = smoothstep(0.42, 0.66, near_by.g * 0.6 + wide.b * 0.4 + (1.0 - level) * 0.35);
 			float stony = smoothstep(0.60, 0.78, near_by.b * 0.65 + wide.g * 0.35 + (1.0 - level) * 0.9);
 			vec4 fine = pick(ash_colour, dd, px / metres_of.w, py / metres_of.w, cast);
@@ -124,12 +149,12 @@ void fragment() {
 			ash = fine * made.x + crust * made.y + scree * made.z;
 		}
 		vec2 de = place.xz / metres_more.x, df = place.xz / metres_more.y;
-		vec4 snow = more.r > 0.004 ? pick(snow_colour, de, px / metres_more.x, py / metres_more.x, cast) : vec4(0.0);
-		vec4 shore = more.g > 0.004 ? pick(shore_colour, df, px / metres_more.y, py / metres_more.y, cast) : vec4(0.0);
+		vec4 snow = lands_more.r > 0.004 ? pick(snow_colour, de, px / metres_more.x, py / metres_more.x, cast) : vec4(0.0);
+		vec4 shore = lands_more.g > 0.004 ? pick(shore_colour, df, px / metres_more.y, py / metres_more.y, cast) : vec4(0.0);
 		// Where two meet the higher one covers the lower: a ragged border, not a haze.
-		float rye = open;
-		vec4 part = zone * (0.25 + vec4(forest.a, moor.a, salt.a, ash.a));
-		vec2 last = more * (0.25 + vec2(snow.a, shore.a));
+		float rye = lands_open;
+		vec4 part = lands * (0.25 + vec4(forest.a, moor.a, salt.a, ash.a));
+		vec2 last = lands_more * (0.25 + vec2(snow.a, shore.a));
 		last *= last * last;
 		rye *= 0.75;
 		part *= part * part;
@@ -156,6 +181,10 @@ void fragment() {
 		}
 		if (last.r * close > 0.004) slope += slant(snow_normal, de, px / metres_more.x, py / metres_more.x, cast, bump_more.x) * last.r;
 		if (last.g * close > 0.004) slope += slant(shore_normal, df, px / metres_more.y, py / metres_more.y, cast, bump_more.y) * last.g;
+		// Each already takes on something of the colour of the other: dust, seeds and leaves know no border.
+		vec3 around = mean[0] * open + mean[1] * zone.r + mean[2] * zone.g + mean[3] * zone.b + mean[4] * zone.a + mean[5] * more.r + mean[6] * more.g;
+		vec3 own = mean[0] * rye + mean[1] * part.r + mean[2] * part.g + mean[3] * part.b + mean[4] * part.a + mean[5] * last.r + mean[6] * last.g;
+		top *= pow(clamp(around / max(own, vec3(1e-3)), vec3(0.4), vec3(2.6)), vec3(0.6));
 		colour += top * much.r;
 		normal += slope * much.r;
 		orm += kind * much.r;
@@ -173,6 +202,24 @@ void fragment() {
 		colour += pick(mud_colour, c, cx, cy, cast).rgb * crag * much.b;
 		if (close > 0.004) normal += slant(mud_normal, c, cx, cy, cast, bump.z) * much.b;
 		orm += vec3(m.r, 1.0 - (1.0 - m.g) * smoothness.z, 0.0) * much.b;
+	}
+	// The last stones of an arena, single ones and in fields, more and more under earth.
+	if (painted.a > 0.02) {
+		int seat = 0;
+		for (int i = 1; i < 7; i++) if (distance(seats[i].xy, place.xz) < distance(seats[seat].xy, place.xz)) seat = i;
+		vec2 along = seats[seat].zw, off = (place.xz - seats[seat].xy) / seat_tints[seat].w;
+		mat2 turned = mat2(vec2(along.x, -along.y), vec2(along.y, along.x)); // columns
+		vec2 on = turned * off, sx = turned * px / seat_tints[seat].w, sy = turned * py / seat_tints[seat].w;
+		vec3 m = textureGrad(paving_orm, on, sx, sy).rgb;
+		// Earth lies in the joints first.
+		float laid = smoothstep(-0.07, 0.07, painted.a - 0.62 + (mid.b - 0.5) * 0.7 + (tiny.a - 0.5) * 0.4 + (m.r - 0.8) * 0.5) * (1.0 - much.b);
+		if (laid > 0.004) {
+			vec3 n = unpack(textureGrad(paving_normal, on, sx, sy).rgb, 1.2);
+			vec2 flat_ = n.x * along - n.y * vec2(-along.y, along.x);
+			colour = mix(colour, textureGrad(paving_colour, on, sx, sy).rgb * seat_tints[seat].rgb, laid);
+			normal = mix(normal, vec3(flat_.x, -flat_.y, n.z), laid);
+			orm = mix(orm, vec3(m.rg, 0.0), laid);
+		}
 	}
 	// Lighter and darker, warmer and colder over many metres.
 	float swing = differ[0] * open + differ[1] * zone.r + differ[2] * zone.g + differ[3] * zone.b + differ[4] * zone.a + differ[5] * more.r + differ[6] * more.g;

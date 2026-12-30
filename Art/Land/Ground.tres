@@ -24,6 +24,9 @@
 [ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Shore_Color.png" id="22"]
 [ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Shore_Normal.png" id="23"]
 [ext_resource type="Texture2D" path="res://Art/Biomes/Textures/Vary.png" id="24"]
+[ext_resource type="Texture2D" path="res://Art/Ruins/Textures/Paving_Color.jpg" id="25"]
+[ext_resource type="Texture2D" path="res://Art/Ruins/Textures/Paving_Normal.jpg" id="26"]
+[ext_resource type="Texture2D" path="res://Art/Ruins/Textures/Paving_ORM.png" id="27"]
 
 [resource]
 shader = ExtResource("1")
@@ -50,3 +53,6 @@ shader_parameter/snow_normal = ExtResource("21")
 shader_parameter/shore_colour = ExtResource("22")
 shader_parameter/shore_normal = ExtResource("23")
 shader_parameter/vary = ExtResource("24")
+shader_parameter/paving_colour = ExtResource("25")
+shader_parameter/paving_normal = ExtResource("26")
+shader_parameter/paving_orm = ExtResource("27")
