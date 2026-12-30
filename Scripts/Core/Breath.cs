@@ -3,7 +3,7 @@ using Godot;
 namespace Unblessed;
 
 /// Stamina. The last bit of it still pays for one whole move, but whoever empties it is spent:
-/// no blow, roll, jump, dash, climb or guard until a good part has come back.
+/// no blow, roll, dash, climb or guard until a good part has come back.
 public sealed class Breath
 {
     /// The share that must have come back before a spent body obeys again.
