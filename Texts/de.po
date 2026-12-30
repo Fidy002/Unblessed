@@ -1259,6 +1259,54 @@ msgstr "Flügelschlag"
 msgid "Blow: WingSlapBack"
 msgstr "Flügelschlag zurück"
 
+msgid "Blow: Backhand"
+msgstr "Rückhand"
+
+msgid "Blow: Bowl"
+msgstr "Rollen"
+
+msgid "Blow: Drum"
+msgstr "Trommeln"
+
+msgid "Blow: Haymaker"
+msgstr "Schwinger"
+
+msgid "Blow: HindKick"
+msgstr "Hinterhand-Tritt"
+
+msgid "Blow: Hooves"
+msgstr "Hufschlag"
+
+msgid "Blow: RideDown"
+msgstr "Vom Rücken nach unten"
+
+msgid "Blow: SkullSwing"
+msgstr "Schädelhieb"
+
+msgid "Blow: Slam"
+msgstr "Niederschmettern"
+
+msgid "Blow: Spur"
+msgstr "Sporen"
+
+msgid "Blow: Sting"
+msgstr "Stachelstich"
+
+msgid "Blow: Swat"
+msgstr "Schwanzhieb"
+
+msgid "Blow: Tower"
+msgstr "Aufrichten"
+
+msgid "Blow: Trample"
+msgstr "Niedertrampeln"
+
+msgid "Blow: Unwind"
+msgstr "Entrollen"
+
+msgid "Blow: Vault"
+msgstr "Übersprung"
+
 msgid "Blow: Leap"
 msgstr "Sprungangriff"
 
