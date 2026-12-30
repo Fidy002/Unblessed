@@ -5,6 +5,20 @@ namespace Unblessed;
 /// What those have in common that come in numbers and are no larger than a man.
 public abstract partial class Foe
 {
+    const float Watched = 30f, Beat = 1f / 20f; // metres from the camera, seconds
+
+    float owed = Chance.Range(0f, Beat); // not all of them in the same picture
+
+    /// Far off, and with nothing to do but breathe, it moves only so often, and then for all the time since. False: not in this picture.
+    protected bool Stirs(bool rests, ref float dt)
+    {
+        owed += dt;
+        if (rests && owed < Beat && GetViewport().GetCamera3D() is Camera3D eye && eye.GlobalPosition.DistanceSquaredTo(GlobalPosition) > Watched * Watched) return false;
+        dt = owed;
+        owed = 0f;
+        return true;
+    }
+
     static readonly PhysicsShapeQueryParameters3D ball = new() { CollisionMask = Floor.Layer };
 
     /// Metres a ball can fly that way before it meets a wall.

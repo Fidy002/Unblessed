@@ -86,7 +86,7 @@ public sealed partial class Soldier : Foe
     public override void _Process(double delta)
     {
         float dt = Clock.Delta;
-        if (dt <= 0f) return;
+        if (dt <= 0f || !Stirs(!awake && !dead, ref dt)) return;
         if (Multiplayer.IsServer()) { Think(dt); Tell(dt); }
         else if (!dead) Follow(dt);
         Rig.SetBlocking(guards && !dead);

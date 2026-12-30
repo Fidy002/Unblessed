@@ -9,6 +9,7 @@ namespace Unblessed;
 public sealed partial class Camps : Node
 {
     const float Wakes = 78f; // metres
+    const int Apart = 4;     // pictures between two that are sent, so that none of them takes long
 
     public static Camps Instance { get; private set; }
 
@@ -22,6 +23,8 @@ public sealed partial class Camps : Node
     CoatKind[] regions = Array.Empty<CoatKind>(); // what grows on the strays around each arena
     int sent;
     readonly HashSet<int> emptied = new();
+    readonly Queue<Action> coming = new();
+    int pause;
 
     public override void _EnterTree() => Instance = this;
     public override void _ExitTree() { if (Instance == this) Instance = null; }
@@ -45,6 +48,27 @@ public sealed partial class Camps : Node
             CoatKind drawn = Coats.Pick(Element.None, ref rng);
             regions[i] = rng.Chance(0.25f) ? CoatKind.None : drawn;
         }
+        Dress();
+    }
+
+    /// The coats of this land are made now and not in the moment somebody comes near.
+    void Dress()
+    {
+        var known = new HashSet<(StrayKind, CoatKind)>();
+        for (int i = 0; i < plan.Camps.Length; i++)
+        {
+            if (Patrol.At(plan.Seed, i) != null) continue;
+            StrayPack drawn = StrayPack.Draw(plan.Seed, i, regions[Nearest(plan.Camps[i])]);
+            foreach (StrayKind kind in drawn.Kinds) if (known.Add((kind, drawn.Coat))) Rehearse(kind, drawn.Coat);
+        }
+    }
+
+    void Rehearse(StrayKind kind, CoatKind coat)
+    {
+        var rig = new StrayRig();
+        AddChild(rig);
+        rig.Build(StrayGenome.Create(1, 0, kind), coat, Vector3.Down * 60f, 0f);
+        rig.QueueFree();
     }
 
     /// Host. What has grown over everything around this arena, and over the warlord it belongs to.
@@ -53,12 +77,15 @@ public sealed partial class Camps : Node
     void Clear()
     {
         emptied.Clear();
+        coming.Clear();
         foreach (Node foe in packs.GetChildren()) { packs.RemoveChild(foe); foe.QueueFree(); }
     }
 
     public override void _Process(double delta)
     {
         if (plan == null || !Session.Instance.Runs || !Multiplayer.IsServer() || Director.Instance.Phase is RunPhase.Won or RunPhase.Lost) return;
+        if (pause > 0) pause--;
+        else if (coming.TryDequeue(out Action next)) { next(); pause = Apart; }
         for (int i = 0; i < plan.Camps.Length; i++)
         {
             if (emptied.Contains(i)) continue;
@@ -81,18 +108,23 @@ public sealed partial class Camps : Node
             return;
         }
         // The strays of a camp belong to the nearest arena.
+        StrayPack drawn = StrayPack.Draw(plan.Seed, fire, regions[Nearest(at)]);
+        for (int i = 0; i < drawn.Kinds.Length; i++) Place(false, i, fire, (int)drawn.Kinds[i], (int)drawn.Coat, at, at.Turn + 120f + i * 40f, 2.6f);
+    }
+
+    int Nearest(WorldPlan.Place at)
+    {
         int nearest = 0;
         for (int i = 1; i < plan.Arenas.Length; i++)
             if ((plan.Arenas[i].At - at.At).Flat().LengthSquared() < (plan.Arenas[nearest].At - at.At).Flat().LengthSquared()) nearest = i;
-        StrayPack drawn = StrayPack.Draw(plan.Seed, fire, regions[nearest]);
-        for (int i = 0; i < drawn.Kinds.Length; i++) Place(false, i, fire, (int)drawn.Kinds[i], (int)drawn.Coat, at, at.Turn + 120f + i * 40f, 2.6f);
+        return nearest;
     }
 
     void Place(bool soldier, int number, int fire, int what, int coat, WorldPlan.Place around, float turn, float away)
     {
         Vector3 at = around.At + Mathx.Way(turn) * away;
         at.Y = plan.Height(at.X, at.Z) + 0.15f;
-        spawner.Spawn(new Godot.Collections.Array { sent++, soldier, Chance.Range(1, int.MaxValue / 2), Director.Instance.Felled, Mathf.Max(1, Player.All.Count), number, fire, what, coat, at, turn });
+        coming.Enqueue(() => spawner.Spawn(new Godot.Collections.Array { sent++, soldier, Chance.Range(1, int.MaxValue / 2), Director.Instance.Felled, Mathf.Max(1, Player.All.Count), number, fire, what, coat, at, turn }));
     }
 
     /// The same on every machine.
@@ -117,14 +149,7 @@ public sealed partial class Camps : Node
     /// Everything they need is read now and not in the moment somebody comes near.
     public void Rehearse()
     {
-        CoatKind[] coats = { CoatKind.None, CoatKind.Fur, CoatKind.Char, CoatKind.Wax };
-        for (int i = 0; i < coats.Length; i++)
-        {
-            var rig = new StrayRig();
-            AddChild(rig);
-            rig.Build(StrayGenome.Create(i + 1, 0, (StrayKind)i), coats[i], Vector3.Down * 60f, 0f);
-            rig.QueueFree();
-        }
+        foreach (StrayKind kind in Enum.GetValues<StrayKind>()) Rehearse(kind, CoatKind.None);
         foreach (string piece in Soldier.Wears) armour.Add(Wardrobe.Cloth(piece));
         foreach (WeaponKind weapon in Enum.GetValues<WeaponKind>())
         {

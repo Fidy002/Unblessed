@@ -30,14 +30,19 @@ public sealed partial class Meadow : Node3D
         new(false, 0.5f, 0.5f, 11f, 0.8f, 1.15f), new(true, 1.05f, 1f, 20f, 0.85f, 1.25f)
     };
 
+    /// The farther away, the fewer joints a blade needs, and in the end every second one is enough: the shader has made it shrink before.
+    /// From how many metres on, and how many joints each kind has; a minus leaves out the second ones.
+    static readonly (float from, int[] joints)[] levels = { (0f, new[] { 2, 3, 4, 6, 2 }), (15f, new[] { 1, 2, 2, 3, 2 }), (30f, new[] { -1, -1, -2, -2, 2 }), (50f, new[] { -1, -1, -2, -2, 1 }), (95f, new[] { -1, -1, -2, -2, -1 }) };
+
     [Export] public Material Near, Far;
 
-    const float NearPiece = 10f, FarPiece = 24f, NearReach = 52f, FarReach = 172f; // metres
+    const float NearPiece = 10f, FarPiece = 24f, NearReach = 46f, FarReach = 172f; // metres
     const int MostAtOnce = 6; // pieces that are brought to the graphics card in one picture
 
     sealed class Piece
     {
         public MultiMeshInstance3D Shown; // null: nothing grows there, or it is not sown yet
+        public int Level;
     }
 
     readonly Trample trample = new();
@@ -46,7 +51,7 @@ public sealed partial class Meadow : Node3D
     readonly Dictionary<Vector3I, Piece> pieces = new(); // by place, and by kind in Y
     readonly ConcurrentQueue<(int land, Vector3I key, float[] places, Aabb box)> sownNow = new();
     readonly List<Vector3I> gone = new();
-    ArrayMesh[] tufts;
+    ArrayMesh[,] tufts; // by kind and level
     Image picture;
     ImageTexture table;
     int land; // counts them, so that what was sown for the last one is thrown away
@@ -60,12 +65,16 @@ public sealed partial class Meadow : Node3D
         picture = Image.CreateFromData(Trample.Cells, Trample.Cells, false, Image.Format.Rgh, told);
         table = ImageTexture.CreateFromImage(picture);
         foreach (ShaderMaterial m in new[] { (ShaderMaterial)Near, (ShaderMaterial)Far }) m.SetShaderParameter("trample", table);
-        tufts = new ArrayMesh[recipes.Length];
+        tufts = new ArrayMesh[recipes.Length, levels.Length];
         for (int kind = 0; kind < recipes.Length; kind++)
-        {
-            tufts[kind] = Model(recipes[kind], kind);
-            tufts[kind].SurfaceSetMaterial(0, sown[kind].Far ? Far : Near);
-        }
+            for (int level = 0; level < levels.Length; level++)
+            {
+                int joints = levels[level].joints[kind];
+                if (level > 0 && joints == levels[level - 1].joints[kind]) { tufts[kind, level] = tufts[kind, level - 1]; continue; }
+                tufts[kind, level] = Model(recipes[kind], kind, Mathf.Abs(joints), joints < 0);
+                tufts[kind, level].SurfaceSetMaterial(0, sown[kind].Far ? Far : Near);
+            }
+        Lattice();
         World.Instance.Raised += Mow;
     }
 
@@ -78,6 +87,16 @@ public sealed partial class Meadow : Node3D
         foreach (Piece piece in pieces.Values) piece.Shown?.QueueFree();
         pieces.Clear();
         looked = Vector2.Inf;
+    }
+
+    /// The dice of the wind: what the shader would otherwise have to reckon anew for every blade.
+    void Lattice()
+    {
+        var dice = new byte[256 * 256];
+        var rng = new Rng(77);
+        for (int i = 0; i < dice.Length; i++) dice[i] = (byte)rng.Range(0, 256);
+        ImageTexture lattice = ImageTexture.CreateFromImage(Image.CreateFromData(256, 256, false, Image.Format.R8, dice));
+        foreach (ShaderMaterial m in new[] { (ShaderMaterial)Near, (ShaderMaterial)Far }) m.SetShaderParameter("lattice", lattice);
     }
 
     // ---------- sowing ----------
@@ -107,12 +126,26 @@ public sealed partial class Meadow : Node3D
         gone.Clear();
         foreach ((Vector3I key, Piece piece) in pieces)
         {
-            float wide = PieceOf(key.Y), reach = ReachOf(key.Y) + wide * 1.6f;
-            if (Middle(key.X, key.Z, wide).DistanceSquaredTo(eye) < reach * reach) continue;
+            float wide = PieceOf(key.Y), reach = ReachOf(key.Y) + wide * 1.6f, away = Middle(key.X, key.Z, wide).DistanceTo(eye);
+            if (away < reach)
+            {
+                int level = LevelAt(away - wide * 0.35f);
+                if (level == piece.Level) continue;
+                piece.Level = level;
+                if (piece.Shown != null) piece.Shown.Multimesh.Mesh = tufts[key.Y, level];
+                continue;
+            }
             piece.Shown?.QueueFree();
             gone.Add(key);
         }
         foreach (Vector3I key in gone) pieces.Remove(key);
+    }
+
+    static int LevelAt(float away)
+    {
+        int level = 0;
+        while (level + 1 < levels.Length && away >= levels[level + 1].from) level++;
+        return level;
     }
 
     static Vector2 Middle(int x, int z, float wide) => new((x + 0.5f) * wide, (z + 0.5f) * wide);
@@ -178,7 +211,7 @@ public sealed partial class Meadow : Node3D
             i++;
             Sown s = sown[one.key.Y];
             Vector2 middle = Middle(one.key.X, one.key.Z, PieceOf(one.key.Y));
-            var all = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = tufts[one.key.Y], CustomAabb = one.box, InstanceCount = one.places.Length / 12 };
+            var all = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = tufts[one.key.Y, piece.Level], CustomAabb = one.box, InstanceCount = one.places.Length / 12 };
             all.Buffer = one.places;
             AddChild(piece.Shown = new MultiMeshInstance3D
             {
@@ -188,8 +221,19 @@ public sealed partial class Meadow : Node3D
     }
 
     /// Only the middle line of every blade; the shader gives it its width. Each knows its foot, so it bends as a whole.
-    static ArrayMesh Model(Recipe r, int seed)
+    /// With fewer joints than the recipe says every blade is the same one, only less round, and covers as much.
+    static ArrayMesh Model(Recipe r, int seed, int joints, bool sparse)
     {
+        // Half its width, from the foot to the tip.
+        float Wide(float up) => r.Ripe && up > 0.62f ? 3.4f * Mathf.Sin(Mathf.Pi * Mathx.Inverse(0.55f, 1.04f, up)) : Mathf.Min(1f, 0.65f + up) * (1f - up * up * 0.75f);
+        float Covers(int parts)
+        {
+            float all = 0f;
+            for (int j = 0; j < parts; j++) all += (Wide(j / (float)parts) + (j == parts - 1 ? 0f : Wide((j + 1f) / parts))) / parts;
+            return all;
+        }
+        float widen = Covers(r.Joints) / Covers(joints);
+        var line = new (Vector3 at, Vector3 normal)[r.Joints + 1];
         var rng = new Rng(4711 + seed * 97);
         var points = new List<Vector3>();
         var normals = new List<Vector3>();
@@ -211,28 +255,35 @@ public sealed partial class Meadow : Node3D
             int first = points.Count;
             for (int j = 0; j <= r.Joints; j++)
             {
-                float up = j / (float)r.Joints, angle = Mathf.Min(lean + curl * up, 112f) * Mathx.Rad;
+                float angle = Mathf.Min(lean + curl * j / r.Joints, 112f) * Mathx.Rad;
                 Vector3 along = way * Mathf.Sin(angle) + Vector3.Up * Mathf.Cos(angle);
                 if (j > 0) at += along * (length / r.Joints);
                 if (j > 0) at.Y = Mathf.Max(at.Y, 0.015f); // a long one lies down on the ground, not into it
-                Vector3 normal = Mathx.Cross(side, along).Normalized();
-                bool head = r.Ripe && up > 0.62f, tip = j == r.Joints;
-                float wide = half * (head ? 3.4f * Mathf.Sin(Mathf.Pi * Mathx.Inverse(0.55f, 1.04f, up)) : Mathf.Min(1f, 0.65f + up) * (1f - up * up * 0.75f));
-                for (int s = tip ? 0 : -1; s <= (tip ? 0 : 1); s += 2)
-                {
-                    points.Add(at);
-                    normals.Add(normal);
-                    shape.Add(new Vector2(wide * s, up));
-                    blades.AddRange(new[] { foot.X, foot.Z, own, head ? 0.8f : r.Ripe ? 0.3f : 0f });
-                    across.AddRange(new[] { side.X, side.Y, side.Z });
-                }
+                line[j] = (at, Mathx.Cross(side, along).Normalized());
                 tallest = Mathf.Max(tallest, at.Y);
                 widest = Mathf.Max(widest, new Vector2(at.X, at.Z).Length());
             }
-            for (int j = 0; j < r.Joints; j++)
+            bool second = b % 2 == 1;
+            if (sparse && second) continue;
+            for (int j = 0; j <= joints; j++)
+            {
+                float up = j / (float)joints, place = up * r.Joints;
+                int k = Mathf.Min((int)place, r.Joints - 1);
+                bool head = r.Ripe && up > 0.62f, tip = j == joints;
+                float wide = half * widen * Wide(up);
+                for (int s = tip ? 0 : -1; s <= (tip ? 0 : 1); s += 2)
+                {
+                    points.Add(line[k].at.Lerp(line[k + 1].at, place - k));
+                    normals.Add(line[k].normal.Lerp(line[k + 1].normal, place - k).Normalized());
+                    shape.Add(new Vector2(wide * s, up));
+                    blades.AddRange(new[] { foot.X, foot.Z, own, head ? 0.8f : r.Ripe ? 0.3f : 0f });
+                    across.AddRange(new[] { side.X, side.Y, side.Z, second ? 1f : 0f });
+                }
+            }
+            for (int j = 0; j < joints; j++)
             {
                 int k = first + j * 2;
-                faces.AddRange(j == r.Joints - 1 ? new[] { k, k + 2, k + 1 } : new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 });
+                faces.AddRange(j == joints - 1 ? new[] { k, k + 2, k + 1 } : new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 });
             }
         }
         var arrays = new Godot.Collections.Array();
@@ -245,7 +296,7 @@ public sealed partial class Meadow : Node3D
         arrays[(int)Mesh.ArrayType.Index] = faces.ToArray();
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, null, (Mesh.ArrayFormat)(
-            (long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift | (long)Mesh.ArrayCustomFormat.RgbFloat << (int)Mesh.ArrayFormat.FormatCustom1Shift));
+            (long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift | (long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom1Shift));
         // Room for the wind, so nothing is left out at the edge of the picture.
         float room = widest + r.High * 0.6f;
         mesh.CustomAabb = new Aabb(new Vector3(-room, -0.2f, -room), new Vector3(room * 2f, tallest + 0.4f, room * 2f));
