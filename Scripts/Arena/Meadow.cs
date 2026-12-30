@@ -208,7 +208,11 @@ public sealed partial class Meadow : Node3D
             foreach ((Vector2 arena, float level, float overgrown) in arenas)
             {
                 float away = arena.DistanceTo(at);
-                if (away > Arena.Radius || overgrown <= 0f) continue;
+                if (away > Arena.Radius + 1f) continue;
+                // Where earth lies on the stones, towards the edge, it grows as on the land outside.
+                bool buried = ground.Height(at.X, at.Y) < level + 0.01f;
+                if (!buried) break;
+                if (overgrown <= 0f || away > Arena.Radius) { much = 0f; break; }
                 much = Between(at - arena, away, overgrown);
                 size *= 0.55f + 0.35f * much;
                 height = level;

@@ -16,9 +16,12 @@ public sealed class WorldPlan
     public const int Last = ArenaCount - 1;
     /// Metres from the middle of that hill to where its level top ends, and to its foot.
     public const float LastLevel = 90f, LastFoot = 140f;
-    const float LastHigh = 18f, LastClaims = 45f; // metres; the second: how much farther than its share its land reaches
+    const float LastClaims = 45f; // metres how much farther than its share its land reaches
+    const float HillFoot = 190f;  // metres from its middle: only there the last of its slopes has run out
+    const float AboveAll = 9f;    // metres the hill is at least higher than any other arena
+    const float Steepest = 0.32f; // metres up for every metre on, that a way to the hill has at most on the whole
     public const float Flat = Arena.Radius + 4f; // around the middle of an arena
-    const float Blend = Arena.Radius + 32f, PathWidth = 5f, PathEdge = 15f;
+    const float Blend = Arena.Radius + 32f, Level = Arena.Radius + 10f, PathWidth = 5f, PathEdge = 15f;
 
     public readonly struct Place
     {
@@ -48,6 +51,7 @@ public sealed class WorldPlan
     readonly Vector2 shift;
     readonly Vector2[] spots = new Vector2[ArenaCount]; // the middles of the arenas
     readonly List<(Vector2 from, Vector2 to)> paths = new();
+    readonly float top = float.NaN; // of the hill. Unknown until the others have their heights
 
     public WorldPlan(int seed)
     {
@@ -76,9 +80,21 @@ public sealed class WorldPlan
 
         // Between two of the ring, before the hill.
         Vector2 start = Way(first - 180f / Last) * 218f;
+        // The hill is higher than everything around it, but not so high that the way up to it would be too steep.
+        var heights = new float[ArenaCount];
+        float highest = float.MinValue, may = float.MaxValue;
+        for (int i = 0; i < Last; i++)
+        {
+            heights[i] = Hills(spots[i]);
+            highest = Mathf.Max(highest, heights[i]);
+            may = Mathf.Min(may, heights[i] + Steepest * (spots[i].Length() - LastLevel - Level));
+        }
+        float above = Mathf.Min(Mathf.Max(highest + AboveAll, 22f), may);
+        for (int i = 0; i < Last; i++) heights[i] = Mathf.Min(heights[i], above - AboveAll);
+        heights[Last] = top = above;
         Start = new Place(start, Hills(start), begin);
         Arenas = new Place[ArenaCount];
-        for (int i = 0; i < ArenaCount; i++) Arenas[i] = new Place(spots[i], Hills(spots[i]) + (i == Last ? LastHigh : 0f), turns[i]);
+        for (int i = 0; i < ArenaCount; i++) Arenas[i] = new Place(spots[i], heights[i], turns[i]);
         // From the start, around the ring and from everywhere to the middle there is a way without a cliff.
         paths.Add((start, Arenas[0].Flat));
         paths.Add((start, Arenas[Last - 1].Flat));
@@ -96,6 +112,7 @@ public sealed class WorldPlan
         {
             Vector2 at = Way(rng.Range(0f, 360f)) * rng.Range(LastFoot + 8f, Edge - 22f);
             if (camps.Exists(c => (c.Flat - at).Length() < 44f) || (start - at).Length() < 42f || ToArena(at) < Arena.Radius + 35f || !Coast.Dry(at, 16f)) continue;
+            if (Uneven(at, 14f) > 5f) continue;
             camps.Add(new Place(at, Hills(at), rng.Range(0f, 360f)));
         }
         Camps = camps.ToArray();
@@ -124,19 +141,120 @@ public sealed class WorldPlan
     static float Step(float from, float to, float x) => Mathx.Smooth(0f, 1f, Mathx.Inverse(from, to, x));
     float Noise(Vector2 at, float metres, float offset) => Perlin.Noise((at.X + shift.X + offset) / metres, (at.Y + shift.Y - offset) / metres);
 
-    /// Soft ground that can be walked everywhere. How hilly and how high it is depends on the biome.
-    float Hills(Vector2 at)
+    /// The large shape of the land: heights, lowlands and the hill in the middle. How much of it there is depends on the biome.
+    float Broad(Vector2 at, out float much, out float sheer)
     {
         System.Span<float> shares = stackalloc float[Unblessed.Biomes.Count];
-        Shares(at, 60f, shares);
-        float much = 0f, lift = 0f;
+        // Bent only a little: with the ragged borders of what grows here the ground would get too steep to walk on.
+        Apart(at + new Vector2(Noise(at, 120f, 2170f) - 0.5f, Noise(at, 120f, 2230f) - 0.5f) * 40f, 90f, shares);
+        float lift = 0f, wide = 0f;
+        much = sheer = 0f;
         for (int i = 0; i < shares.Length; i++)
         {
             Unblessed.Biomes.Land land = Unblessed.Biomes.Of((Biome)i);
             much += shares[i] * land.Hills;
             lift += shares[i] * land.Lift;
+            wide += shares[i] * land.Wide;
+            sheer += shares[i] * land.Sheer;
         }
-        return lift + ((Noise(at, 95f, 0f) - 0.5f) * 15f + (Noise(at, 38f, 71f) - 0.5f) * 3.6f) * much + (Noise(at, 9f, 133f) - 0.5f) * 0.35f;
+        float height = lift + (Noise(at, 95f, 0f) - 0.5f) * 15f * much;
+        if (wide > 0f) height += ((Noise(at, 170f, 840f) - 0.5f) * 30f + (Noise(at, 27f, 905f) - 0.5f) * 2.2f) * wide;
+        if (float.IsNaN(top)) return height;
+        height = Mathf.Min(height, top - 3f);
+        float away = at.DistanceTo(spots[Last]);
+        return away >= HillFoot ? height : Mathx.Lerp(top, height, Step(LastLevel, HillFoot, away));
+    }
+
+    /// Soft ground that can be walked everywhere, without any cliff.
+    float Hills(Vector2 at)
+    {
+        float broad = Broad(at, out float much, out _);
+        return broad + Fine(at, much);
+    }
+
+    float Fine(Vector2 at, float much) => (Noise(at, 38f, 71f) - 0.5f) * 3.6f * much + (Noise(at, 9f, 133f) - 0.5f) * 0.35f;
+
+    /// Metres between the lowest and the highest ground at this distance around a place.
+    public float Uneven(Vector2 at, float around)
+    {
+        float low = Broad(at, out _, out _), high = low;
+        for (int i = 0; i < 8; i++)
+        {
+            float there = Broad(at + Way(i * 45f) * around, out _, out _);
+            low = Mathf.Min(low, there);
+            high = Mathf.Max(high, there);
+        }
+        return high - low;
+    }
+
+    // ---------- terraces ----------
+
+    /// Metres from one terrace of the land to the next: he climbs that in one breath.
+    public const float Rise = 7.5f;
+    /// Metres behind the edge of a terrace where the ground climbs, hidden by the rock of its wall. The same as with every Cliff.
+    const float EdgeFrom = 1.5f, EdgeTo = 3.1f;
+
+    /// How the large shape lies at a place. Where Sheer is 1 the land goes up in level terraces with a cliff from one to the next, where it is 0 the
+    /// same height is a slope anybody can walk. In between the cliffs get lower and run out into the slope, so there is always a way around.
+    public readonly struct Lay
+    {
+        public readonly float Height, Sheer, Edge, Much; // Edge: metres to the nearest edge of a terrace, above 0 on top of it
+        public readonly Vector2 Up; // the way uphill
+        public readonly int Terrace;
+        public Lay(float height, float sheer, float edge, float much, Vector2 up, int terrace) { Height = height; Sheer = sheer; Edge = edge; Much = much; Up = up; Terrace = terrace; }
+    }
+
+    /// The edge between two terraces lies where the large shape has this height.
+    public float EdgeHeight(int terrace) => top + (terrace + 0.5f) * Rise;
+
+    public float Broad(Vector2 at) => Broad(at, out _, out _);
+
+    public Lay Lie(Vector2 at)
+    {
+        const float step = 1.5f;
+        float height = Broad(at, out float much, out float sheer);
+        if (sheer > 0.02f) sheer *= Step(0.38f, 0.52f, Noise(at, 74f, 1210f));
+        if (sheer > 0.02f) sheer *= Step(16f, 42f, -Coast.Out(at));
+        if (sheer > 0.02f) sheer *= Step(6f, 17f, ToPath(at));
+        if (sheer > 0.02f && Camps != null) sheer *= Step(17f, 28f, ToCamp(at));
+        // The arenas lie level anyhow, the hill has its own slopes.
+        if (sheer > 0.02f) sheer *= Step(Level + 2f, Level + 20f, NearRing(at));
+        if (sheer <= 0.02f) return new Lay(height, 0f, 99f, much, Vector2.Zero, 0);
+        Vector2 rise = new Vector2(Broad(at + new Vector2(step, 0f)) - height, Broad(at + new Vector2(0f, step)) - height) / step;
+        float slope = rise.Length();
+        // Where it is nearly level nobody could tell where the edge runs.
+        sheer *= Step(0.05f, 0.11f, slope);
+        float over = (height - top) / Rise;
+        int terrace = Mathf.FloorToInt(over);
+        return new Lay(height, sheer, (over - terrace - 0.5f) * Rise / Mathf.Max(slope, 0.05f), much, slope > 1e-5f ? rise / slope : Vector2.Zero, terrace);
+    }
+
+    float NearRing(Vector2 at)
+    {
+        float nearest = float.MaxValue;
+        for (int i = 0; i < Last; i++) nearest = Mathf.Min(nearest, spots[i].DistanceTo(at));
+        return nearest;
+    }
+
+    /// Whether the wall of a terrace is so near that nothing this wide should stand here.
+    public bool AtEdge(Vector2 at, float room)
+    {
+        Lay lie = Lie(at);
+        return lie.Sheer > 0.1f && lie.Edge > -1.5f - room && lie.Edge < Cliff.Cap + room;
+    }
+
+    /// Some stretches of the paths run on a dam above the land, others have been worn down into it. Metres.
+    float Swell(Vector2 at)
+    {
+        float path = ToPath(at);
+        if (path >= 15f) return 0f;
+        float much = (Noise(at, 64f, 1530f) - 0.5f) * 15f; // more often a little than a lot
+        much = Mathf.Sign(much) * Mathf.Clamp(Mathf.Abs(much) - 0.7f, 0f, much > 0f ? 4.2f : 3f);
+        if (much == 0f) return 0f;
+        much *= Step(LastLevel + 10f, LastLevel + 45f, at.DistanceTo(spots[Last])) * Step(Level + 4f, Level + 34f, NearRing(at)) * Step(20f, 45f, ToCamp(at)) * Step(20f, 60f, -Coast.Out(at));
+        System.Span<float> shares = stackalloc float[Unblessed.Biomes.Count];
+        Shares(at, 60f, shares);
+        return much * (1f - shares[(int)Biome.Snow] - shares[(int)Biome.Shore]) * (1f - Step(3.2f, 14f, path));
     }
 
     // ---------- biomes ----------
@@ -157,10 +275,22 @@ public sealed class WorldPlan
 
     public Biome BiomeAt(Vector2 at) => Biomes[Region(at)];
 
-    /// How much of each biome there is here, together 1. metres: how wide the border between two of them is.
-    public void Shares(Vector2 at, float metres, System.Span<float> shares)
+    /// To which biome whatever stands here belongs. Near a border the two are mixed, fewer and fewer of the one among more and more of the other.
+    public Biome Drawn(Vector2 at)
     {
-        at = Bent(at);
+        System.Span<float> shares = stackalloc float[Unblessed.Biomes.Count];
+        Shares(at, 80f, shares);
+        // Dice of the place itself: whoever asks again gets the same answer.
+        float dice = Mathx.Repeat(Mathf.Sin(at.X * 12.9898f + at.Y * 78.233f) * 4375.85f, 1f);
+        for (int i = 0; i < shares.Length; i++) if ((dice -= shares[i]) < 0f) return (Biome)i;
+        return BiomeAt(at);
+    }
+
+    /// How much of each biome there is here, together 1. metres: how wide the border between two of them is.
+    public void Shares(Vector2 at, float metres, System.Span<float> shares) => Apart(Bent(at), metres, shares);
+
+    void Apart(Vector2 at, float metres, System.Span<float> shares)
+    {
         System.Span<float> away = stackalloc float[ArenaCount];
         float nearest = float.MaxValue, all = 0f;
         for (int i = 0; i < ArenaCount; i++) nearest = Mathf.Min(nearest, away[i] = To(i, at));
@@ -230,19 +360,46 @@ public sealed class WorldPlan
     /// And as it would be if there were no sea.
     public float Land(Vector2 at)
     {
-        float height = Mathf.Max(Hills(at), Coast.Sea + 4f);
+        Lay lie = Lie(at);
+        float height = lie.Height;
+        if (lie.Sheer > 0f) height = Mathx.Lerp(height, top + (lie.Terrace + Mathx.Smooth(0f, 1f, Mathx.Inverse(EdgeFrom, EdgeTo, lie.Edge))) * Rise, lie.Sheer);
+        height = Mathf.Max(height + Fine(at, lie.Much) + Swell(at), Coast.Sea + 4f);
         for (int i = 0; i < Arenas.Length; i++)
         {
             Place a = Arenas[i];
-            float away = (a.Flat - at).Length(), top = i == Last ? LastLevel : Flat, foot = i == Last ? LastFoot : Blend;
-            if (away >= foot) continue;
-            // Its own paving lies on top, so the ground makes room below.
-            float level = a.At.Y - 0.3f * (1f - Step(Arena.Radius - 2.7f, Arena.Radius + 0.9f, away));
-            height = Mathx.Lerp(level, height, Step(top, foot, away));
+            float away = (a.Flat - at).Length(), level = i == Last ? LastLevel : Level;
+            if (away >= level + 48f) continue;
+            // Here a slope begins close behind the walls, there the land runs out wide. A path always comes in gently.
+            float foot = i == Last ? level + 24f : level + Mathx.Lerp(48f, Mathx.Lerp(14f, 44f, Mathx.Inverse(0.3f, 0.7f, Noise(at, 37f, 1750f))), Step(8f, 24f, ToPath(at)));
+            height = Mathx.Lerp(a.At.Y, height, Step(level, foot, away));
+            if (away < Arena.Radius + 24f) height += Rim(at, away);
         }
         foreach (Place c in Camps) height = Settle(c, at, height);
         height = Settle(Start, at, height);
         return height;
+    }
+
+    /// The paving of an arena lies on top of the land, so the ground makes room below it. Towards its edge earth has been blown
+    /// and washed over the stones, in tongues, and nobody sees where they end.
+    float Rim(Vector2 at, float away)
+    {
+        float from = Mathf.Min(Arena.Radius - 6.5f + (Noise(at, 12f, 1810f) - 0.5f) * 15f + (Noise(at, 4.1f, 1870f) - 0.5f) * 5f, Arena.Radius - 3f);
+        float drift = (0.05f + 0.2f * Noise(at, 5.5f, 1930f)) * (1f - Step(Arena.Radius + 5f, Arena.Radius + 24f, away));
+        return Mathf.Lerp(-0.3f, drift, Step(-2f, 2.6f, away - from));
+    }
+
+    /// 0 to 1: how much of the paving of the nearest arena is still there, seen from inside to far outside.
+    public float Paved(Vector2 at)
+    {
+        float away = ToArena(at);
+        return away > Arena.Radius + 18f ? 0f : 1f - Step(Arena.Radius - 5f, Arena.Radius + 17f, away + (Noise(at, 15f, 1990f) - 0.5f) * 16f);
+    }
+
+    /// 0 to 1: nothing grows, so many feet have gone around the arenas.
+    public float Worn(Vector2 at)
+    {
+        float away = ToArena(at);
+        return away > Arena.Radius + 40f ? 0f : 1f - Step(-3f, 9f, away - Arena.Radius - 1f - (Noise(at, 14f, 2050f) - 0.5f) * 24f - (Noise(at, 4.7f, 2110f) - 0.5f) * 8f);
     }
 
     static float Settle(in Place place, Vector2 at, float height)

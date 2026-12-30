@@ -21,6 +21,8 @@ public sealed class Wilderness
 
     public readonly List<Cliff> Cliffs = new(); // steps come after what they stand on
     public readonly List<Pad> Pads = new();
+    /// The walls between the terraces of the land.
+    public readonly List<Ledge> Ledges;
 
     readonly WorldPlan plan;
     readonly List<Cliff> feet = new(); // those that stand on the ground themselves
@@ -30,12 +32,14 @@ public sealed class Wilderness
     {
         this.plan = plan;
         rng = new Rng(plan.Seed ^ 0x3c6ef35f);
+        Ledges = Ledge.Find(plan);
         // The largest first, while there is room.
         for (int i = 0; i < plan.Arenas.Length; i++) Terraces(Land(i).Terraces, i);
         for (int i = 0; i < plan.Arenas.Length; i++) Pits(Land(i).Pits, i);
         for (int i = 0; i < plan.Arenas.Length; i++) Needles(Land(i).Needles, i);
         for (int i = 0; i < plan.Arenas.Length; i++) Outcrops(Land(i).Outcrops, i);
         Stacks(16);
+        Climbs(18);
     }
 
     Biomes.Land Land(int region) => Biomes.Of(plan.Biomes[region]);
@@ -60,7 +64,7 @@ public sealed class Wilderness
         foreach (Pad pad in Pads) if ((pad.Flat - at).LengthSquared() < (radius + 3f) * (radius + 3f)) return false;
         float room = Cliff.Cap + radius;
         foreach (Cliff cliff in Cliffs) if (cliff.Near(at, room) && Mathf.Abs(cliff.Depth(at)) < room) return false;
-        return true;
+        return !plan.AtEdge(at, radius);
     }
 
     public float ToPad(Vector2 at)
@@ -82,7 +86,10 @@ public sealed class Wilderness
         if (plan.ToArena(at) < Arena.Radius + 20f + reach || plan.ToCamp(at) < 22f + reach) return false;
         foreach (Cliff other in feet) if ((other.Middle - at).Length() < other.Reach + reach + between) return false;
         // The paths wind: what counts is how close they come to the edge.
-        if (plan.ToPath(at) < 6f) return false;
+        if (plan.ToPath(at) < 6f || plan.AtEdge(at, 2f)) return false;
+        // On a slope one side of it would drown in the ground. Snow lies on slopes as it always did.
+        if (plan.BiomeAt(at) != Biome.Snow && plan.Uneven(at, reach) > 5f) return false;
+        for (int i = 0; i < 16; i++) if (plan.AtEdge(at + Way(i * 22.5f) * reach, 2f)) return false;
         for (int i = 0; i < 16; i++)
             if (plan.ToPath(at + Way(i * 22.5f) * (reach + 2f)) < 6f || plan.ToPath(at + Way(i * 22.5f) * (reach * 0.5f)) < 6f) return false;
         return true;
@@ -216,6 +223,26 @@ public sealed class Wilderness
             best = new Pad(from, thrown);
         }
         if (best.HasValue) Pads.Add(best.Value);
+    }
+
+    /// At the foot of the terraces: up to the next one without climbing. Not everywhere, but never far from a path.
+    void Climbs(int count)
+    {
+        for (int tries = 0; tries < 700 && count > 0 && Ledges.Count > 0; tries++)
+        {
+            Ledge ledge = Ledges[rng.Range(0, Ledges.Count)];
+            int i = rng.Range(0, ledge.Rim.Length);
+            Vector2 face = ledge.Out[i], at = ledge.Rim[i] + face * Gap, over = ledge.Rim[i] - face * (Cliff.Cap + 0.5f);
+            if (ledge.Sheer[i] < 0.8f || plan.ToPath(at) is < 5f or > 45f || plan.ToCamp(at) < 9f || ToPad(at) < 60f || plan.AtEdge(at, 0f)) continue;
+            float edge = Ground(over);
+            Vector3 from = On(at);
+            if (edge - from.Y < 4.5f) continue;
+            Vector3 thrown = Over(from, -face, edge, out float lands);
+            Vector2 down = at - face * lands;
+            if (Mathf.Abs(Ground(down) - edge) > 1.5f || Crowded(null, at) || Crowded(null, down)) continue;
+            count--;
+            Pads.Add(new Pad(from, thrown));
+        }
     }
 
     bool Crowded(Cliff mine, Vector2 at)

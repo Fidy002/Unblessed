@@ -13,19 +13,20 @@ public static class Biomes
 {
     public const int Count = 7;
 
-    /// hills: how much of the usual ups and downs. lift: metres it lies higher than the rest.
+    /// hills: how much of the usual ups and downs. lift: metres it lies higher than the rest. Wide: how much of the great heights and lowlands
+    /// it takes part in. Sheer: how readily its slopes break off into cliffs, see WorldPlan.Lie.
     /// Then how many cliffs of each kind stand around one arena, and its colour on a map. Snow: metres of it that lie there, see Snow.
-    public readonly record struct Land(float Hills, float Lift, int Terraces, int Pits, int Needles, int Outcrops, Color Map, float Snow = 0f);
+    public readonly record struct Land(float Hills, float Lift, int Terraces, int Pits, int Needles, int Outcrops, Color Map, float Wide, float Sheer, float Snow = 0f);
 
     static readonly Land[] lands =
     {
-        new(0.8f, 0f, 0, 0, 0, 3, new Color(0.62f, 0.5f, 0.26f)),
-        new(1.3f, 3f, 1, 3, 0, 5, new Color(0.17f, 0.25f, 0.15f)),
-        new(1f, 5f, 4, 0, 0, 5, new Color(0.42f, 0.3f, 0.42f)),
-        new(0.25f, -5f, 0, 1, 10, 2, new Color(0.8f, 0.78f, 0.73f)),
-        new(1.1f, 0f, 0, 3, 9, 5, new Color(0.19f, 0.17f, 0.17f)),
-        new(1.25f, 7f, 2, 0, 0, 6, new Color(0.86f, 0.9f, 0.95f), 0.45f),
-        new(0.55f, -9f, 0, 0, 2, 2, new Color(0.72f, 0.63f, 0.45f))
+        new(0.8f, 1f, 0, 0, 0, 3, new Color(0.62f, 0.5f, 0.26f), 0.85f, 0.8f),
+        new(1.1f, 5f, 1, 3, 0, 5, new Color(0.17f, 0.25f, 0.15f), 1f, 1f),
+        new(0.9f, 10f, 3, 0, 0, 5, new Color(0.42f, 0.3f, 0.42f), 1f, 1f),
+        new(0.25f, -7f, 0, 1, 10, 2, new Color(0.8f, 0.78f, 0.73f), 0.5f, 1f),
+        new(1f, 3f, 0, 3, 9, 5, new Color(0.19f, 0.17f, 0.17f), 1f, 1f),
+        new(1.25f, 7f, 2, 0, 0, 6, new Color(0.86f, 0.9f, 0.95f), 0f, 0f, 0.45f),
+        new(0.55f, -9f, 0, 0, 2, 2, new Color(0.72f, 0.63f, 0.45f), 0.2f, 0.3f)
     };
     public static Land Of(Biome biome) => lands[(int)biome];
 

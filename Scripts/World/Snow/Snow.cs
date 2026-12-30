@@ -77,7 +77,7 @@ public sealed partial class Snow : Node3D
                     if (away < Arena.Radius + 1f) made[i] = Mathf.Max(made[i], arena.At.Y);
                     inside = Mathf.Max(inside, 1f - Mathx.Inverse(Arena.Radius - 4f, Arena.Radius + 8f, away));
                 }
-                plan.Shares(at, 16f, shares);
+                plan.Shares(at, 44f, shares);
                 float deep = 0f;
                 for (int b = 0; b < shares.Length; b++) deep += shares[b] * Deep((Biome)b);
                 if (deep <= 0f) continue;
