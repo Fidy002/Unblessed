@@ -16,6 +16,18 @@ markers = [{
 "time": 0.73
 }, {
 "color": Color(1, 1, 1, 1),
+"name": &"next",
+"time": 0.83
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"roll",
+"time": 0.9633
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"walk",
+"time": 1.13
+}, {
+"color": Color(1, 1, 1, 1),
 "name": &"free",
 "time": 1.45
 }]

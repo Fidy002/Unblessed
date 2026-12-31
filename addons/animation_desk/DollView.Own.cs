@@ -143,6 +143,11 @@ public sealed partial class DollView
         made.AddMarker("raised", (blow.Windup - blow.Hold) * strike.Raised);
         made.AddMarker("hit_from", blow.Windup);
         made.AddMarker("hit_to", blow.Windup + blow.Active);
+        (float roll, float next, float walk) = move.Leaves;
+        float over = blow.Windup + blow.Active, taken = over;
+        // Never two at one moment: the editor keeps only one of them.
+        foreach ((string marker, float after) in new[] { (WeaponMove.Roll, roll), (WeaponMove.Next, next), (WeaponMove.Walk, walk) }.Where(m => m.Item2 >= 0f).OrderBy(m => m.Item2))
+            made.AddMarker(marker, taken = Mathf.Max(Mathf.Min(over + after, blow.Duration - 0.01f), taken + 0.002f));
         return made;
     }
 }

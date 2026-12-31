@@ -29,6 +29,7 @@ public sealed partial class WeaponMove : Resource
     /// To 0: the clip belongs to this move alone and runs as it was made. Its markers raised, hit_from and hit_to say when he is drawn
     /// back, when it begins and when it ceases to hurt, so whoever moves them in the editor changes the blow itself.
     /// Rest then goes on as it was made as well. The marker free, in the last of them, says from when on he can do anything else, or else its end.
+    /// The markers roll, next and walk let him out of it sooner, see Leaves.
     [ExportGroup("Clip")]
     [Export] public string Clip = "";
     [Export] public float From, Draw, Hit, HitEnd, To;
@@ -65,4 +66,21 @@ public sealed partial class WeaponMove : Resource
 
     /// The marker from which on he can do anything else.
     public const string Free = "free";
+    /// And before that, once the blade has passed: he can roll out of it, strike or do whatever else has a button, walk away. In the clip or in its Rest.
+    public const string Roll = "roll", Next = "next", Walk = "walk";
+
+    /// Those three in seconds after the blade has ceased to cut. Below 0: no marker says so.
+    public (float roll, float next, float walk) Leaves => leaves ??= Leaving();
+    (float, float, float)? leaves;
+
+    (float, float, float) Leaving()
+    {
+        if (Clip == "" || To > 0f || GD.Load<Animation>(ClipLibrary.FileOf("Hero", Clip)) is not { } clip) return (-1f, -1f, -1f);
+        Animation then = Rest == "" ? null : GD.Load<Animation>(ClipLibrary.FileOf("Hero", Rest));
+        float over = Blow.Windup + Blow.Active;
+        float After(string marker) =>
+            clip.HasMarker(marker) ? Mathf.Max((float)clip.GetMarkerTime(marker) - over, 0f) :
+            then != null && then.HasMarker(marker) ? Mathf.Max((float)(clip.Length + then.GetMarkerTime(marker)) - over, 0f) : -1f;
+        return (After(Roll), After(Next), After(Walk));
+    }
 }

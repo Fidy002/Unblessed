@@ -4,6 +4,14 @@
 resource_name = "Regular_A_Rec"
 markers = [{
 "color": Color(1, 1, 1, 1),
+"name": &"roll",
+"time": 0.1383
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"walk",
+"time": 0.305
+}, {
+"color": Color(1, 1, 1, 1),
 "name": &"free",
 "time": 0.367
 }]

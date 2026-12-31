@@ -16,6 +16,18 @@ markers = [{
 "color": Color(1, 1, 1, 1),
 "name": &"hit_to",
 "time": 0.55
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"roll",
+"time": 0.7833
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"next",
+"time": 0.85
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"walk",
+"time": 0.9833
 }]
 tracks/0/type = "position_3d"
 tracks/0/imported = false

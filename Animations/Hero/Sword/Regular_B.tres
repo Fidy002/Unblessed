@@ -7,7 +7,7 @@ step = 0.016666668
 markers = [{
 "color": Color(1, 1, 1, 1),
 "name": &"raised",
-"time": 0.124000005
+"time": 0.124
 }, {
 "color": Color(1, 1, 1, 1),
 "name": &"hit_from",
@@ -16,6 +16,10 @@ markers = [{
 "color": Color(1, 1, 1, 1),
 "name": &"hit_to",
 "time": 0.33
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"next",
+"time": 0.43
 }]
 tracks/0/type = "position_3d"
 tracks/0/imported = false

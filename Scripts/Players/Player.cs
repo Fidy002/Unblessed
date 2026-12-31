@@ -16,7 +16,8 @@ public sealed partial class Player : CharacterBody3D
     const float FlaskTime = 1.1f, FlaskAt = 0.7f;
     const float SpeedUp = 55f, SlowDown = 45f, AirSteer = 10f; // metres per second, per second
     const float RollOut = 0.42f; // from here a roll flows into whatever comes next
-    const float MoveOut = 0.45f; // share of an attack's recovery after which walking ends it
+    // Where no marker says when he can leave a blow: seconds after the blade has passed, and the share of the recovery after which walking ends it.
+    const float RollAfter = 0.02f, NextAfter = 0.08f, MoveOut = 0.45f;
     const float StunTime = 1.7f, BrokenTime = 1.3f; // on the knees: from too many blows, from a broken guard
     const float DazeLight = 1.4f, DazeHeavy = 2.2f; // how much a blow counts towards the next stun, times its damage
     const float NearDeathFirst = 45f, NearDeathStep = 30f;
@@ -85,6 +86,7 @@ public sealed partial class Player : CharacterBody3D
     Warlord victim;
     PlayerInputs input;
     AttackDef attack;
+    float rollOut, nextOut, walkOut; // seconds after its blade has passed from which on he can leave it
     PlayerAction buffered, lastBlow; // lastBlow: the attack he made last
     float blowOver; // when that was over
     float actionTime, staggerTime, bufferLeft, fall, dodgeHeld, counterLeft, skillLeft, held, unsupported, apex;
@@ -696,10 +698,11 @@ public sealed partial class Player : CharacterBody3D
             // He follows his enemy while he draws back, less and less.
             if (actionTime < attack.Windup) Turn(AimDirection(wish), Mathx.Lerp(900f, 240f, actionTime / attack.Windup), dt);
             // A hit can be chained or rolled out of once the blade has passed.
-            bool passed = actionTime > attack.Windup + attack.Active + (buffered == PlayerAction.Dodge ? 0.02f : 0.08f);
-            if (passed && now != PlayerAction.Ultimate && TryBuffered(wish)) return Started();
-            bool settled = actionTime > attack.Windup + attack.Active + attack.Recovery * MoveOut;
-            if (settled && now != PlayerAction.Ultimate && IsOnFloor() && wish.LengthSquared() > 0.1f)
+            float since = actionTime - attack.Windup - attack.Active;
+            bool waits = bufferLeft > 0f && now != PlayerAction.Ultimate && since <= (buffered == PlayerAction.Dodge ? rollOut : nextOut);
+            if (waits) bufferLeft = Mathf.Max(bufferLeft, 0.1f); // what he has pressed is not forgotten before it can happen
+            else if (now != PlayerAction.Ultimate && since > 0f && TryBuffered(wish)) return Started();
+            if (since > walkOut && !waits && now != PlayerAction.Ultimate && IsOnFloor() && wish.LengthSquared() > 0.1f)
             {
                 bufferLeft = 0f; // he walks away from it
                 Begin(PlayerAction.Free);
@@ -918,6 +921,10 @@ public sealed partial class Player : CharacterBody3D
         {
             carried = Mathx.Clamp(pace.Flat(), 5f) * 0.6f;
             if (attack.Lunge > 0f) attack = attack.Stepping(StepFor(attack.Lunge));
+            (float roll, float after, float walk) = MoveOf(next)?.Leaves ?? (-1f, -1f, -1f);
+            rollOut = roll < 0f ? RollAfter : roll * Tempo;
+            nextOut = after < 0f ? NextAfter : after * Tempo;
+            walkOut = walk < 0f ? attack.Recovery * MoveOut : walk * Tempo;
         }
         if (next != PlayerAction.Free && guarding) { gifts.Guards(guarding = false); rig.SetBlocking(false); }
         if (next == PlayerAction.Finisher) victim?.Seize(attack.Duration + 0.2f);

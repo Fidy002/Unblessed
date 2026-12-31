@@ -217,6 +217,7 @@ func _row(small: bool) -> Row:
 	made.retimed.connect(_retime.bind(made))
 	made.jumped.connect(_jump)
 	made.marked.connect(_mark)
+	made.asked.connect(_ask)
 	made.seen.connect(_say.bind(made))
 	return made
 
@@ -454,7 +455,46 @@ func _mark(marker: StringName, time: float) -> void:
 	_change("Change when the blow hurts", was, now)
 
 
+## The markers that let him out of a blow can be put where the pointer is, and taken away again.
+func _ask(time: float, marker: StringName) -> void:
+	if movement == null:
+		return
+	var menu := PopupMenu.new()
+	menu.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	var leaves: Array[StringName] = [&"roll", &"next", &"walk", &"free"]
+	for i in leaves.size():
+		menu.add_item("%s from here (%s)" % [["Roll", "Next blow", "Walk", "Blow is over"][i], leaves[i]], i)
+	if marker in leaves:
+		menu.add_separator()
+		menu.add_item("Take away %s" % marker, leaves.size())
+	menu.id_pressed.connect(func(id: int) -> void:
+		var was := _times(movement)
+		var now := was.duplicate(true)
+		if id < leaves.size():
+			now.markers[leaves[id]] = time
+		else:
+			now.markers.erase(marker)
+		_change("Change when he can leave the blow", was, now))
+	menu.popup_hide.connect(menu.queue_free, CONNECT_DEFERRED)
+	add_child(menu)
+	menu.position = DisplayServer.mouse_get_position()
+	menu.popup()
+
+
+## Two markers at one moment: the editor would throw one of them away.
+func _apart(markers: Dictionary, length: float) -> void:
+	var order := markers.keys()
+	order.sort_custom(func(a: StringName, b: StringName) -> bool: return markers[a] < markers[b])
+	for i in range(1, order.size()):
+		markers[order[i]] = maxf(markers[order[i]], markers[order[i - 1]] + 0.002)
+	var most := length
+	for i in range(order.size() - 1, -1, -1):
+		markers[order[i]] = minf(markers[order[i]], most)
+		most = markers[order[i]] - 0.002
+
+
 func _change(what: String, was: Dictionary, now: Dictionary) -> void:
+	_apart(now.markers, now.length)
 	undo.create_action(what, UndoRedo.MERGE_DISABLE, EditorInterface.get_edited_scene_root())
 	undo.add_do_method(self, &"_put", movement, now)
 	undo.add_do_method(movement, &"emit_changed") # so the editor knows that this file has to be saved
@@ -495,9 +535,11 @@ func _put(into: Animation, times: Dictionary) -> void:
 			into.track_remove_key(track, key)
 		for key in count:
 			into.track_insert_key(track, at[key], held[key][0], held[key][1])
+	# All out before any goes back: one that comes to where another was would swallow it.
+	var colours := {}
+	for marker in into.get_marker_names():
+		colours[marker] = into.get_marker_color(marker)
+		into.remove_marker(marker)
 	for marker: StringName in times.markers:
-		if into.has_marker(marker) and into.get_marker_time(marker) != times.markers[marker]:
-			var colour := into.get_marker_color(marker)
-			into.remove_marker(marker)
-			into.add_marker(marker, times.markers[marker])
-			into.set_marker_color(marker, colour)
+		into.add_marker(marker, times.markers[marker])
+		into.set_marker_color(marker, colours.get(marker, Color.WHITE))

@@ -7,12 +7,14 @@ extends Control
 signal retimed(from: PackedFloat64Array, to: PackedFloat64Array, length: float)
 signal jumped(time: float)
 signal marked(marker: StringName, time: float) # one of the moments of the blow was pulled
+signal asked(time: float, marker: StringName) # the right button: put one there, or do something with that one
 signal seen(pose: int) # which one the pointer is on, -1: none
 
 enum { NONE, POSE, GAP, END, MARK }
 
 const HURTS := Color(1.0, 0.25, 0.2)
 const DRAWN := Color(0.45, 0.8, 1.0)
+const LEAVES := { &"roll": Color(0.45, 1.0, 0.55), &"next": Color(1.0, 0.8, 0.3), &"walk": Color(0.85, 0.65, 1.0) } # how he gets out of a blow
 const SAME := 0.003 # seconds: keys this close to each other are one pose
 const LEAST := 0.01 # seconds between two poses, so none passes another
 const ROOM := 1.35 # how much more time than the movement has is there to pull things into
@@ -161,6 +163,10 @@ func _gui_input(event: InputEvent) -> void:
 		pulled = NONE
 		queue_redraw()
 		accept_event()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and not small:
+		_find(event.position)
+		asked.emit(between(&"roll", clampf(_near(_time(event.position.x)), 0.0, length)), over_mark if over == MARK else &"")
+		accept_event()
 
 
 ## The beginning stays the beginning.
@@ -176,7 +182,7 @@ func _pull(x: float) -> void:
 	var at_end := length_before - before[-1] < 0.005 # the movement ends with its last pose
 	match pulled:
 		MARK:
-			markers[over_mark] = _between(over_mark, _near(marks_before[over_mark] + by))
+			markers[over_mark] = between(over_mark, _near(marks_before[over_mark] + by))
 		POSE:
 			var i := over_at
 			var to := maxf(_near(before[i] + by), minf(before[i], before[i - 1] + LEAST) if i > 0 else 0.0)
@@ -209,7 +215,7 @@ static func moved(time: float, from: PackedFloat64Array, to: PackedFloat64Array,
 
 
 ## Drawn back, then it begins to hurt, then it ceases to: none passes another.
-func _between(marker: StringName, time: float) -> float:
+func between(marker: StringName, time: float) -> float:
 	var of := str(marker)
 	var number := of.get_slice(" ", 1) if " " in of else ""
 	var least := 0.0
@@ -226,6 +232,12 @@ func _between(marker: StringName, time: float) -> float:
 			least = markers.get(&"hit_to" if number == "2" else StringName("hit_to %d" % (int(number) - 1)), 0.0)
 	elif of == "raised":
 		most = markers.get(&"hit_from", length) - LEAST
+	elif LEAVES.has(marker) or of == "free": # not before the last cut is over
+		for other: StringName in markers:
+			if str(other).begins_with("hit_to"):
+				least = maxf(least, markers[other] + LEAST)
+		if of != "free":
+			most = markers.get(&"free", length)
 	return clampf(time, least, maxf(least, most))
 
 
@@ -274,7 +286,7 @@ func _find(at: Vector2) -> void:
 		over = what
 		over_at = which
 		tooltip_text = {
-			NONE: "Click: go there",
+			NONE: "Click: go there. Right button: put a marker here",
 			POSE: "The first pose stays where it is. Click: go there" if first else "Pull: this pose comes earlier or later, all bones of this row together. Click: go there",
 			GAP: "Pull: more or less time between these two poses, all later ones move along",
 			END: "Pull: stretch everything",
@@ -291,7 +303,7 @@ func _means(marker: StringName) -> String:
 		return "From here on the blow hurts"
 	if str(marker).begins_with("hit_to"):
 		return "Until here the blow hurts"
-	return { &"raised": "Drawn back as far as it goes", &"free": "From here on the next thing can be done", &"jump": "The feet leave the ground" }.get(marker, str(marker))
+	return { &"raised": "Drawn back as far as it goes", &"free": "From here on the blow is over", &"roll": "From here on he can roll out of it", &"next": "From here on the next blow can begin, or anything else that has a button", &"walk": "From here on he can walk away", &"jump": "The feet leave the ground" }.get(marker, str(marker))
 
 
 ## Under the strip with the moments of the blow.
@@ -387,7 +399,7 @@ func _draw() -> void:
 	for marker: StringName in markers:
 		var x := _x(markers[marker])
 		var hurts := str(marker).begins_with("hit_")
-		var colour := HURTS if hurts else DRAWN
+		var colour: Color = HURTS if hurts else LEAVES.get(marker, DRAWN)
 		draw_line(Vector2(x, 0), Vector2(x, top + high), Color.WHITE if over == MARK and over_mark == marker else colour, (3.0 if hurts else 2.0) * unit)
 		if not hurts:
 			var wide := font.get_string_size(marker, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
