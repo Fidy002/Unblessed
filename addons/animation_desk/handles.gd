@@ -31,6 +31,7 @@ var both_hands := false
 var known := {} # skeleton: its handles
 var tall := {} # skeleton: how tall it is
 var hovered := -1
+var chosen := -1 # the one that was clicked last, see precise.gd
 ## What is seen in place of the body, a doll with longer or shorter bones: the handles sit on that one. Null: the body itself.
 var seen: Skeleton3D
 var ends := RegEx.create_from_string("(^|_)(hand|foot|end)(_[lr])?$")
@@ -89,6 +90,7 @@ func forget() -> void:
 	known.clear()
 	tall.clear()
 	hovered = -1
+	chosen = -1
 
 
 # ---------- what there is to pull ----------
@@ -306,8 +308,8 @@ func _redraw(gizmo: EditorNode3DGizmo) -> void:
 	var all := handles_of(body)
 	for id in all.size():
 		if _is_there(all[id]):
-			var chosen := gizmo.is_subgizmo_selected(id) or wanted.has(id)
-			gizmo.add_mesh(_mesh(all[id]), _look(Color.WHITE if chosen else all[id].colour.lightened(0.55) if id == hovered else all[id].colour), _shape(body, all[id]))
+			var active := id == chosen or wanted.has(id)
+			gizmo.add_mesh(_mesh(all[id]), _look(Color.WHITE if active else all[id].colour.lightened(0.55) if id == hovered else all[id].colour), _shape(body, all[id]))
 
 
 ## Always in front, and shaded a little by itself, so a cube looks like one in any light.
@@ -365,23 +367,6 @@ func pick(body: Skeleton3D, camera: Camera3D, point: Vector2) -> int:
 			least = off
 			best = id
 	return best
-
-
-func _subgizmos_intersect_ray(gizmo: EditorNode3DGizmo, camera: Camera3D, point: Vector2) -> int:
-	return pick(gizmo.get_node_3d() as Skeleton3D, camera, point)
-
-
-func _get_subgizmo_transform(gizmo: EditorNode3DGizmo, id: int) -> Transform3D:
-	var body := gizmo.get_node_3d() as Skeleton3D
-	return where(body, handles_of(body)[id])
-
-
-func _set_subgizmo_transform(gizmo: EditorNode3DGizmo, id: int, to: Transform3D) -> void:
-	pull(gizmo.get_node_3d() as Skeleton3D, id, to)
-
-
-func _commit_subgizmos(gizmo: EditorNode3DGizmo, _ids: PackedInt32Array, _restores: Array[Transform3D], cancel: bool) -> void:
-	finish(gizmo.get_node_3d() as Skeleton3D, cancel)
 
 
 # ---------- straight with the pointer ----------

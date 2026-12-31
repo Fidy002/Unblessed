@@ -167,6 +167,4 @@ Pitch = 0.8
 Idle = "Club/Idle"
 GuardClip = "Club/Guard"
 ChargeClip = "Club/Charge"
-ChargeFrom = 0.0
-ChargeTo = 0.0
 Moves = [SubResource("Light1"), SubResource("Light2"), SubResource("Light3"), SubResource("Heavy"), SubResource("Heavy2"), SubResource("ChargedHeavy"), SubResource("GuardCounter"), SubResource("JumpAttack"), SubResource("DashAttack"), SubResource("RollAttack"), SubResource("Skill"), SubResource("Defiance"), SubResource("Ultimate"), SubResource("Finisher")]

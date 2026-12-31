@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Unblessed;
@@ -285,28 +286,41 @@ public sealed class Mixer
         for (int i = 0; i < names.Length; i++) { clips[had + i] = all[names[i]]; index[names[i]] = had + i; }
     }
 
-    public Clip Clip(string clip) => clips[index[clip]];
-    public float Length(string clip) => clips[index[clip]].Length;
+    /// Whoever asks for the first gets the second, which it has learnt as well. True: that is not as it was.
+    public bool Instead(Dictionary<string, string> of)
+    {
+        if (of.Count == instead.Count && !of.Except(instead).Any()) return false;
+        instead = of;
+        return true;
+    }
+    Dictionary<string, string> instead = new();
+    int At(string clip) => index[instead.GetValueOrDefault(clip, clip)];
+    public IEnumerable<string> Names => index.Keys;
+    /// Times the seconds of the one that was asked for, to be at the same place in what is played.
+    public float Fits(string clip) => clips[At(clip)].Length / clips[index[clip]].Length;
+
+    public Clip Clip(string clip) => clips[At(clip)];
+    public float Length(string clip) => clips[At(clip)].Length;
     /// Where the hips are in that clip.
     public Vector3 Place(string clip, float time)
     {
-        Clip from = clips[index[clip]];
+        Clip from = clips[At(clip)];
         (int a, int b, float t) = from.At(time);
         return Seat(from.Hips[a].Lerp(from.Hips[b], t));
     }
     /// Metres one cycle of it covers.
     public float Stride(string clip)
     {
-        int i = index[clip];
+        int i = At(clip);
         if (strides[i] == 0f) strides[i] = Mathf.Max(ClipLibrary.StrideOf(clips[i], body), 1f);
         return strides[i];
     }
     /// The same, but as was found out for the one from the library, as long as nobody has made another.
-    public float Stride(string clip, float usual) => clips[index[clip]].ByHand ? Stride(clip) : usual;
+    public float Stride(string clip, float usual) => clips[At(clip)].ByHand ? Stride(clip) : usual;
     public void Clear() => Array.Clear(wanted);
     public void Show(string clip, float time, float weight)
     {
-        int i = index[clip];
+        int i = At(clip);
         times[i] = time;
         wanted[i] += weight;
     }
@@ -347,7 +361,7 @@ public sealed class Mixer
     /// Metres of wall one cycle of it covers. way: where he climbs.
     public float Climbs(string clip, Vector3 way)
     {
-        int i = index[clip];
+        int i = At(clip);
         if (strides[i] == 0f) strides[i] = Mathf.Max(ClipLibrary.StrideOf(clips[i], body, -Mathx.Ahead, way, body.IndexOf(Bone.LeftHand), body.IndexOf(Bone.RightHand)), 0.3f);
         return strides[i];
     }
@@ -355,7 +369,7 @@ public sealed class Mixer
     /// How this joint is turned in that clip, as the one above sees it.
     public Quaternion Local(string clip, float time, Joint joint)
     {
-        Clip from = clips[index[clip]];
+        Clip from = clips[At(clip)];
         (int a, int b, float t) = from.At(time);
         return Mathx.Between(from.Turns[a * from.Bones + joint.Index], from.Turns[b * from.Bones + joint.Index], t);
     }
@@ -372,7 +386,7 @@ public sealed class Mixer
     public void Over(string name, float time, float weight)
     {
         if (weight < 0.001f) return;
-        Clip clip = clips[index[name]];
+        Clip clip = clips[At(name)];
         (int a, int b, float t) = clip.At(time);
         weight = Mathx.Clamp01(weight);
         for (int i = 0; i < clip.Bones; i++)
@@ -383,7 +397,7 @@ public sealed class Mixer
     /// Adds only what moves in this clip, seen from its first picture: a breath on top of any pose.
     public void Add(string name, float time, float weight = 1f)
     {
-        Clip clip = clips[index[name]];
+        Clip clip = clips[At(name)];
         (int a, int b, float t) = clip.At(time);
         for (int i = 0; i < clip.Bones; i++)
             body.Joints[i].LocalRotation *= Mathx.Part(clip.Turns[i].Inverse() * Mathx.Between(clip.Turns[a * clip.Bones + i], clip.Turns[b * clip.Bones + i], t), weight);
@@ -394,7 +408,7 @@ public sealed class Mixer
     public void Over(string name, float time, float weight, int[] joints)
     {
         if (weight < 0.001f) return;
-        Clip clip = clips[index[name]];
+        Clip clip = clips[At(name)];
         (int a, int b, float t) = clip.At(time);
         foreach (int i in joints)
         {

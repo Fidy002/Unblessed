@@ -112,6 +112,4 @@ GuardClip = "Daggers/Guard"
 Jolt = 0.7
 Bleed = 0.7
 ChargeClip = "Daggers/Charge"
-ChargeFrom = 0.0
-ChargeTo = 0.0
 Moves = [SubResource("Light1"), SubResource("Light2"), SubResource("Light3"), SubResource("Heavy"), SubResource("Heavy2"), SubResource("ChargedHeavy"), SubResource("GuardCounter"), SubResource("JumpAttack"), SubResource("DashAttack")]

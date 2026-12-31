@@ -38,15 +38,15 @@ This opens `Scenes/Animation/Hero.tscn` with that movement in the animation pane
 
 - Pull a cube to move a hand, a foot or the hips; arms and legs follow. With Ctrl it is turned instead.
 - Pull a ring to turn that part, a ball to say where elbow or knee point, the green ball to aim the weapon, the ring on the ground to move the whole body.
-- Click one to get the arrows and rings of the editor for exact work.
+- Click one for exact work: arrows move it along one axis, squares along two, rings turn it around one, and moving never turns it nor the other way round. With Shift ten times as fine, with Ctrl in steps of 5 cm or 15°, with both 1 cm or 1°. Place and turn can also be typed at the lower left; the button there changes between the axes of the room and those of the bone. Escape while pulling puts it back.
 - K puts what you have changed into the movement as ordinary keys, `Auto key` does so by itself. Bones you have not touched get none; Shift+K keys them all. Ctrl+Z takes it back. Then save.
 
-Under the view stands the movement as one row, a block for each pose. A lower block is half a pose: only some bones have keys there, the pointer on it says which.
+In the animation panel, `Poses` and `Tracks` beside the list of movements change between two ways to see the one that is open; the editor remembers which. `Tracks` is what Godot shows. `Poses` is one row with a block for each pose, and under it the same for the parts of the body. A lower block is half a pose: only some bones have keys there, the pointer on it says which.
 
 - Click a block to go there, pull it to have that pose earlier or later.
 - Pull between two blocks for more or less time there; all later poses move along.
-- Pull the end, or type another number of seconds, to stretch everything. `Fill` appears when the movement is longer than its poses and stretches them to its end.
-- The arrow at the left opens the same for left, right and middle, and in those for arm, hand, each finger, leg and so on. Such a row moves only the keys of its own bones.
+- Pull the end, or type another number of seconds at the right, to stretch everything. `Fill` appears when the movement is longer than its poses and stretches them to its end.
+- Left, right and middle open into arm, hand, each finger, leg and so on. Such a row moves only the keys of its own bones.
 
 None of this makes keys, and no pose passes another. Weapon blows with their own seconds in `Data/Weapons` (`Windup`, `Hit` and so on) keep those until they are changed there too.
 
@@ -55,7 +55,7 @@ None of this makes keys, and no pose passes another. Weapon blows with their own
 | Folder | What is in there |
 | --- | --- |
 | `Hero` | everything he does, kicking off a wall, kneeling, the blow that ends a warlord (`Finisher`) and how he shoulders what is heavy (`Shoulder_Loop`) included |
-| `Hero/Sword` | what he does with the sword: standing with both hands on it, guard, blows. The katana plays the same. `Data/Weapons` says which seconds of a clip belong to which blow |
+| `Hero/Sword` | what he does with the sword: standing with both hands on it, guard, blows. The katana plays the same. `Data/Weapons` says which seconds of a clip belong to which blow. `Charge`, here and with every other weapon for close combat, is how he draws back while the strong button is held. The game plays it just as it is, and after 0.85 seconds the charged blow follows: keep it that long, and moving until its end |
 | `Hero/Climb` | up, down, sideways and hanging on a wall, and over its edge (`Up_1m`) |
 | `Hero/Morningstar` `Club` `Bow` `Crossbow` | everything a player does with that weapon: standing, guard, chain, heavy blows, abilities, finisher. The markers `raised`, `hit_from` and `hit_to` time the blow itself; at the finisher they are its two pounds |
 | `Hero/Staff` `Daggers` | the same for the staff and the two daggers. The staff: `Idle` standing, `Carry` on his way, `Raise` while the light grows, `Hold` until he lets go, `Cast` as he throws it. Its blows are still those of the club |
@@ -69,11 +69,17 @@ None of this makes keys, and no pose passes another. Weapon blows with their own
 
 The game only lays on top what it cannot know beforehand: where somebody aims, how far away the wall or the ground is, how long the limbs of this one have grown, where a blow has to land. How far a step or a grip carries is measured from the movement, so feet and hands stay where they are however it is changed.
 
-The markers above the keys of a blow say what happens when: `raised` drawn back as far as it goes, in a leap `jump` for the feet leaving the ground, `hit_from` and `hit_to` for when it cuts. Drag them along if you move those poses. The clips run as fast as a man would strike; the game stretches them for giants. For the hero these moments are fixed: `Strike` in the code says which seconds of the clip they are.
+The markers above the keys of a blow say what happens when: `raised` drawn back as far as it goes, in a leap `jump` for the feet leaving the ground, `hit_from` and `hit_to` for when it cuts. Drag them along if you move those poses. The clips run as fast as a man would strike; the game stretches them for giants. The light blows of the sword have a second half, `Regular_A_Rec`; there, or in a blow that is longer than it needs to be, `free` says from when on he can do something else. Three more let him out sooner, once the blade has passed: `roll` for the roll, `next` for the next blow and all else that has a button, `walk` for walking away. The right button on the strip above the poses puts them there or takes them away; they can stand in the first half or in the second. Without them the values in `Player.cs` count. What the player presses earlier waits for its marker. Only those of the hero that are cut out of a longer clip, such as `Sword/Heavy_Combo`, have these moments in `Data/Weapons`.
+
+In `Poses` they lie above the row: red from when to when it hurts, blue for the others. Pull them; they go along when poses are pulled or stretched.
+
+`Hit area` shows where a blow of the hero hurts, worked out as the game does it (`BladeTrace`): red is all the blade passes through while it cuts, as thick as it counts, yellow where it is too slow to hurt. Beside it is whom it is to hit, a man or a boss as large as in the game. Pull him by the green ring; what is hit lights up, and the text says when. In the game a blow carries whoever strikes forward. On the desk he stays, and the target comes closer by that step. Blows of foes and shots do not show this yet, and a finisher always hits.
+
+Every movement of the hero can have versions for one class, one weapon, against one foe, or any of these together. The name of the file is all there is to it: `Animations/Hero/Own/Finisher@Wrath+Club+Koloss.tres`, always class, weapon, foe, and whatever is left out is any. The most exact one is played: class, weapon and foe; class and foe; weapon and foe; foe; class and weapon; class; weapon; then what the weapon has anyway, such as `Club/Finisher`, and last the general one. Before the `@` stands what a button does (`Light1`, `Heavy`, `Finisher`, see `PlayerAction`), or else the name of the movement without the folder of its weapon (`Idle`, `Walk`). The foe is whoever the finisher is for, or whom he has his eye on. `Own versions` in the editor lists them, makes a new one as a copy of what was played until now, and puts one into the bin.
 
 A new movement can start as a few written poses, `Bake.tscn -- Pose Hero Shoulder_Idle poses.json` (several at once, with the weapon in hand: `Poses Hero many.json`): where hips, feet and fists are, where the blade points. All bones get their keys at the same moments, and the rest is done in the editor. That one is how he stands with his sword when nobody is after him (`Ease` of the weapon).
 
-Movements with too many poses to work on can be thinned out, `Bake.tscn -- Few Hero Roll`. What they were lies in `Animations/Originals`, and the button "Original" next to the eye puts back the one that is open.
+Movements with too many poses to work on can be thinned out, `Bake.tscn -- Few Hero Roll`. What they were lies in `Animations/Originals`, and the button "Original" next to the eye puts back the one that is open. Where a handful of poses is worth more than the last bit of likeness, say how many: `Bake.tscn -- Least Hero Sword/Regular_A=4` puts four of them where they come closest to the original, and bones that hardly move keep one key at the beginning. That is how the sword's light blows were made.
 
 `addons/animation_desk/Bake.tscn` writes what is missing there from the animation library, makes the scenes to work in, and never touches a movement that exists: `Godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Sword_Regular_A`. With `-- Koloss Maul/Side` that body gets its own version of a blow all share, which starts out the same.
 

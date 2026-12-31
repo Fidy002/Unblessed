@@ -4,18 +4,24 @@ extends EditorPlugin
 ## In GDScript, so that it also works where the game has not been built yet.
 
 const WORD := "--animation="
+const KEPT := "animation_desk" # where the editor remembers what is not part of the scene
 # Where the 3D editor draws what is not part of the scene: bones and frames, and from there on the rings of each of its views.
 const GIZMOS := 26
 const VIEWS := 4
 const HERO := "res://Art/Hero/Models/Hero.glb"
 const Handles := preload("handles.gd")
 const PoseBar := preload("pose_bar.gd")
+const Precise := preload("precise.gd")
+const Numbers := preload("numbers.gd")
 
 var bare: Button
 var back: Button
 var bar: HBoxContainer
 var handles: Handles
-var poses: PoseBar # the row of poses under the view
+var precise: Precise # arrows and rings around the handle that was clicked
+var numbers: Numbers # and its place and turn, to be typed
+var drawn := [] # what they were drawn for last
+var poses: PoseBar # the rows of poses in the animation panel
 var auto := false
 var body: Skeleton3D # the one whose handles are shown
 var joints: Button # of the editor: the points on the joints
@@ -26,7 +32,12 @@ var said := false # a name is on the screen
 var doll: OptionButton
 var weapon: OptionButton
 var white: Button
+var hits: Button # where the blow hurts, see DollView.Hits.cs
+var target: OptionButton # whom it is to hit
+var pulls := false # the target is being moved
+var pulled_by := Vector3.ZERO # where on the ring, seen from his feet
 var needs: Button # what each weapon has and lacks
+var owns: Button # movements for one class, weapon or foe alone
 var chosen := "" # the weapon somebody picked; it stays for as long as it goes with the movement
 var armed := " " # the movement the list of weapons was made for
 var view: Node3D # the doll and its weapon, see DollView.cs. Never saved with the scene
@@ -56,11 +67,14 @@ func _enter_tree() -> void:
 	handles = Handles.new()
 	handles.pulled.connect(_pulled)
 	add_node_3d_gizmo_plugin(handles)
+	precise = Precise.new(handles)
+	numbers = Numbers.new(precise)
+	EditorInterface.get_editor_viewport_3d(0).get_parent().get_parent().add_child(numbers)
 	poses = PoseBar.new(get_undo_redo())
-	add_control_to_container(CONTAINER_SPATIAL_EDITOR_BOTTOM, poses)
+	_place_poses()
 	bar = HBoxContainer.new()
 	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
-	_switch("Rig", "Rings to turn, cubes to move, balls for elbows and knees. Pull them, or click one and use its arrows. Ctrl while pulling a cube turns it", handles.on, _show_handles)
+	_switch("Rig", "Rings to turn, cubes to move, balls for elbows and knees. Pull them, or click one for its arrows, rings and numbers: Shift is ten times as fine, Ctrl goes in steps. Ctrl while pulling a cube turns it", handles.on, _show_handles)
 	_switch("Fingers", "Show handles for the fingers as well", handles.fingers, _show_fingers)
 	_switch("Hold feet", "Feet stay where they are while hips or back are moved", handles.hold_feet, func(yes: bool) -> void: handles.hold_feet = yes)
 	_switch("Hold hands", "Hands stay where they are while hips or back are moved", handles.hold_hands, func(yes: bool) -> void: handles.hold_hands = yes)
@@ -83,7 +97,19 @@ func _enter_tree() -> void:
 	needs.tooltip_text = "Every movement the game asks of each weapon: which it has, which it borrows and which are missing. Click one to open it"
 	needs.pressed.connect(_show_needs)
 	bar.add_child(needs)
+	owns = Button.new()
+	owns.theme_type_variation = &"FlatButton"
+	owns.text = "Own versions"
+	owns.tooltip_text = "Movements only for one class, one weapon or against one foe: open those there are, or make one of the movement that is open"
+	owns.pressed.connect(_show_owns)
+	bar.add_child(owns)
 	white = _switch("White weapons", "Show the white stand-ins in place of the weapons", true, func(yes: bool) -> void: if is_instance_valid(view): view.White(yes))
+	hits = _switch("Hit area", "Where the blow hurts: all its blade passes through while it cuts, as thick as it counts in the game. Red: it hurts, yellow: too slow for that. The numbers are seconds of the animation", _kept("hits", true), func(yes: bool) -> void:
+		_keep("hits", yes)
+		if is_instance_valid(view):
+			view.ShowHits(yes)
+		target.visible = yes and hits.visible)
+	target = _list("Whom the blow is to hit, as large as in the game. Pull the green ring at the feet to move him. The game carries whoever strikes forward, here the target comes closer by that step instead", func(_at: int) -> void: _face())
 	EditorInterface.get_selection().selection_changed.connect(_to_skeleton)
 	scene_changed.connect(_scene_changed)
 	_scene_changed.call_deferred(EditorInterface.get_edited_scene_root())
@@ -107,11 +133,20 @@ func _exit_tree() -> void:
 	back.queue_free()
 	_follow(null)
 	remove_node_3d_gizmo_plugin(handles)
+	numbers.queue_free()
 	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
 	bar.queue_free()
 	if poses:
-		remove_control_from_container(CONTAINER_SPATIAL_EDITOR_BOTTOM, poses)
+		if poses.switch == null:
+			remove_control_from_container(CONTAINER_SPATIAL_EDITOR_BOTTOM, poses)
+		poses.move_out()
 		poses.queue_free()
+
+
+## The panel for animations may only come into the window once a movement is opened, so this is tried again then.
+func _place_poses() -> void:
+	if not poses.switch and not poses.move_in() and not poses.get_parent():
+		add_control_to_container(CONTAINER_SPATIAL_EDITOR_BOTTOM, poses)
 
 
 # ---------- handles ----------
@@ -133,6 +168,8 @@ func _follow(now: Skeleton3D) -> void:
 	if is_instance_valid(body) and body.pose_updated.is_connected(body.update_gizmos):
 		body.pose_updated.disconnect(body.update_gizmos)
 	body = now
+	numbers.body = body
+	precise.chosen = -1
 	if body:
 		_ask_for_handles()
 		body.pose_updated.connect(body.update_gizmos)
@@ -168,6 +205,11 @@ func _handles(object: Object) -> bool:
 
 ## A click beside the handles does not choose something else, and K puts what was changed into the movement.
 func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
+	if _is_precise(camera, event):
+		update_overlays()
+		return AFTER_GUI_INPUT_STOP
+	if _pulls_target(camera, event):
+		return AFTER_GUI_INPUT_STOP
 	if not is_instance_valid(body) or not handles.on or not body in EditorInterface.get_selection().get_selected_nodes():
 		return AFTER_GUI_INPUT_PASS
 	if event is InputEventKey:
@@ -182,17 +224,17 @@ func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			taken = -1
-			if _on_arrows(camera, event.position):
-				return AFTER_GUI_INPUT_CUSTOM
 			taken = handles.pick(body, camera, event.position)
 			taken_at = event.position
-			_free_arrows(taken >= 0)
-			if taken < 0:
-				return AFTER_GUI_INPUT_STOP
+			precise.chosen = taken
+			handles.chosen = taken
+			body.update_gizmos()
+			update_overlays()
 		else:
 			taken = -1
 			if handles.held >= 0:
 				handles.let_go(body, false)
+		return AFTER_GUI_INPUT_STOP
 	elif event is InputEventMouseMotion:
 		if taken >= 0 and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			if handles.held < 0 and event.position.distance_to(taken_at) > 4.0:
@@ -211,19 +253,64 @@ func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 	return AFTER_GUI_INPUT_CUSTOM
 
 
-## The arrows and rings of the editor itself, around a handle that was clicked before, go on working.
-func _on_arrows(camera: Camera3D, point: Vector2) -> bool:
-	for gizmo in body.get_gizmos():
-		if gizmo is EditorNode3DGizmo and gizmo.get_plugin() == handles:
-			for id: int in gizmo.get_subgizmo_selection():
-				var off := camera.unproject_position(body.global_transform * handles.where(body, handles.handles_of(body)[id]).origin).distance_to(point) / EditorInterface.get_editor_scale()
-				if off > 22.0 and off < 125.0 and handles.pick(body, camera, point) in [-1, id]:
-					return true
+## The arrows, squares and rings go before everything else that is under the pointer.
+func _is_precise(camera: Camera3D, event: InputEvent) -> bool:
+	var pulls: bool = precise.held[0] != Precise.NONE
+	if event is InputEventKey and event.keycode == KEY_ESCAPE and pulls:
+		precise.let_go(body, true)
+		return true
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			return precise.take(body, camera, event.position)
+		if pulls:
+			precise.let_go(body, false)
+			return true
+	elif event is InputEventMouseMotion:
+		if pulls:
+			precise.drag(body, camera, event.position, event.shift_pressed, event.ctrl_pressed)
+			return true
+		var now: Array = precise.pick(body, camera, event.position) if event.button_mask == 0 and handles.held < 0 else [Precise.NONE, 0]
+		if now != precise.over:
+			precise.over = now
+			update_overlays()
+		if now[0] != Precise.NONE:
+			if handles.hovered >= 0:
+				handles.hovered = -1
+				body.update_gizmos()
+			return true
+	return false
+
+
+## By the ring at his feet, over the ground.
+func _pulls_target(camera: Camera3D, event: InputEvent) -> bool:
+	if not is_instance_valid(view) or not event is InputEventMouse or not pulls and not view.HasTarget():
+		return false
+	var feet: Vector3 = view.Feet()
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			var there: Variant = Plane(Vector3.UP, feet.y).intersects_ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
+			pulls = there != null and feet.distance_to(there) < view.Wide() and not (handles.on and handles.pick(body, camera, event.position) >= 0)
+			pulled_by = there - feet if pulls else Vector3.ZERO
+			return pulls
+		if pulls:
+			pulls = false
+			_keep("target_place", view.Place())
+			return true
+	elif pulls and event is InputEventMouseMotion:
+		var ground: Variant = Plane(Vector3.UP, feet.y).intersects_ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
+		if ground != null:
+			view.MoveTo(ground - pulled_by)
+		return true
 	return false
 
 
 ## The name of what is under the pointer.
 func _forward_3d_draw_over_viewport(over: Control) -> void:
+	if is_instance_valid(body) and handles.on and handles.held < 0:
+		for i in VIEWS:
+			var view := EditorInterface.get_editor_viewport_3d(i)
+			if view.get_parent().get_parent().is_ancestor_of(over):
+				precise.draw(over, body, view.get_camera_3d())
 	said = is_instance_valid(body) and handles.on and handles.hovered >= 0 and handles.held < 0
 	if not said:
 		return
@@ -353,7 +440,7 @@ func _look(root: Node) -> void:
 		view.Leave()
 	view = null
 	handles.seen = null
-	for shown: Control in [doll, weapon, white, needs]:
+	for shown: Control in [doll, weapon, white, needs, hits, target, owns]:
 		shown.visible = false
 	var hero := body != null and body.owner != null and body.owner.scene_file_path == HERO
 	if root == null or body == null or not hero and root.name != &"Movesets":
@@ -364,16 +451,39 @@ func _look(root: Node) -> void:
 	view = script.new()
 	EditorInterface.get_editor_viewport_3d(0).add_child(view)
 	view.Follow(body, root.get_node("Animations"), hero)
-	var was := doll.get_item_text(doll.selected) if doll.selected >= 0 else ""
+	var was := doll.get_item_text(doll.selected) if doll.selected >= 0 else "Mannequin"
 	_fill(doll, view.Dolls(), was)
 	armed = " "
 	doll.visible = hero
 	needs.visible = hero
+	owns.visible = hero
+	if hero:
+		_adopt()
 	weapon.visible = true
 	white.visible = not hero
 	view.White(white.button_pressed)
+	poses.view = view
 	if hero:
 		_wear()
+		_fill(target, view.Targets(), _kept("target", ""))
+		hits.visible = true
+		target.visible = hits.button_pressed
+		view.ShowHits(hits.button_pressed)
+		_face()
+
+
+func _face() -> void:
+	var name := target.get_item_text(target.selected)
+	_keep("target", name)
+	view.Face(name, _kept("target_place", Vector2(0, 2)))
+
+
+func _kept(what: String, otherwise: Variant) -> Variant:
+	return EditorInterface.get_editor_settings().get_project_metadata(KEPT, what, otherwise)
+
+
+func _keep(what: String, value: Variant) -> void:
+	EditorInterface.get_editor_settings().set_project_metadata(KEPT, what, value)
 
 
 func _fill(list: OptionButton, names: PackedStringArray, chosen: String) -> void:
@@ -386,6 +496,16 @@ func _fill(list: OptionButton, names: PackedStringArray, chosen: String) -> void
 # ---------- weapons ----------
 
 func _process(_delta: float) -> void:
+	# The arrows are drawn over the view: anew whenever it or the pose has moved.
+	var now := []
+	if is_instance_valid(body) and precise.is_there(body):
+		now = [precise.now(body), precise.globally, precise.chosen]
+		for i in VIEWS:
+			var camera := EditorInterface.get_editor_viewport_3d(i).get_camera_3d()
+			now.append_array([camera.global_transform, camera.fov, camera.size])
+	if now != drawn:
+		drawn = now
+		update_overlays()
 	if not is_instance_valid(view):
 		return
 	var player := _player()
@@ -396,6 +516,7 @@ func _process(_delta: float) -> void:
 ## The weapon follows the movement.
 func _arm(movement: String) -> void:
 	armed = movement
+	_place_poses()
 	weapon.clear()
 	var at := 0
 	for one: String in view.Weapons(movement):
@@ -405,6 +526,12 @@ func _arm(movement: String) -> void:
 		if one == chosen:
 			at = weapon.item_count - 1
 	weapon.select(at)
+	# One that belongs to a class is seen on its doll.
+	var of: String = view.Whose(movement)["class"]
+	for i in doll.item_count:
+		if of and doll.get_item_text(i) == of and i != doll.selected:
+			doll.select(i)
+			_wear()
 	view.Hold(weapon.get_item_metadata(at))
 
 
@@ -451,6 +578,149 @@ func _show_needs() -> void:
 	bar.add_child(panel)
 	var scale := EditorInterface.get_editor_scale()
 	panel.popup(Rect2i(Vector2i(needs.get_screen_position() + Vector2(0, needs.size.y)), Vector2i(Vector2(780, 620) * scale)))
+
+
+# ---------- movements for somebody alone ----------
+
+## Whatever lies in Animations/Hero/Own is in the list of movements, without anybody having to put it there.
+func _adopt() -> void:
+	var player := _player()
+	var library := AnimationLibrary.new()
+	if player.has_animation_library(&"Own"):
+		library = player.get_animation_library(&"Own")
+	for one: Dictionary in view.OwnOnes():
+		var name: String = one.clip.get_file()
+		if not library.has_animation(name):
+			library.add_animation(name, load("res://Animations/Hero/%s.tres" % one.clip))
+	if library.get_animation_list().size() > 0 and not player.has_animation_library(&"Own"):
+		player.add_animation_library(&"Own", library)
+
+
+## Into the bin of the computer, from where it can be fetched back.
+func _throw_away(clip: String) -> void:
+	var player := _player()
+	var file := "res://Animations/Hero/%s.tres" % clip
+	if OS.move_to_trash(ProjectSettings.globalize_path(file)) != OK:
+		EditorInterface.get_editor_toaster().push_toast("%s could not be put into the bin" % clip, EditorToaster.SEVERITY_ERROR)
+		return
+	if player.assigned_animation == clip:
+		_play("Idle_Loop")
+	var library := player.get_animation_library(&"Own")
+	library.remove_animation(clip.get_file())
+	if library.get_animation_list_size() == 0:
+		player.remove_animation_library(&"Own")
+	EditorInterface.mark_scene_as_unsaved() # it may have been in there
+	EditorInterface.get_resource_filesystem().update_file(file)
+	EditorInterface.get_editor_toaster().push_toast("%s is in the bin" % clip)
+
+
+func _show_owns() -> void:
+	var player := _player()
+	var open := String(player.assigned_animation) if player else ""
+	var held: String = weapon.get_selected_metadata()
+	var scale := EditorInterface.get_editor_scale()
+	var panel := PopupPanel.new()
+	panel.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var box := VBoxContainer.new()
+	panel.add_child(box)
+	# A new one.
+	var title := Label.new()
+	title.text = "Make one of %s for" % open
+	box.add_child(title)
+	var line := HBoxContainer.new()
+	box.add_child(line)
+	var says := Label.new()
+	says.modulate.a = 0.7
+	box.add_child(says)
+	var make := Button.new()
+	make.text = "Create"
+	var lists: Array[OptionButton] = []
+	var movements: PackedStringArray = view.Movements(open, held) if open and open != "RESET" else PackedStringArray()
+	var mine: Dictionary = view.Whose(open)
+	var picks := [["", movements, ""], ["Any class", view.Classes(), mine["class"]], ["Any weapon", view.Armoury(), mine["weapon"]], ["Any foe", view.Foes(), mine["foe"]]]
+	for pick: Array in picks:
+		var list := OptionButton.new()
+		if pick[0]:
+			list.add_item(pick[0])
+			list.set_item_metadata(0, "")
+		for one: String in pick[1]:
+			list.add_item(one)
+			list.set_item_metadata(list.item_count - 1, one)
+			if one == pick[2]:
+				list.select(list.item_count - 1)
+		lists.append(list)
+		line.add_child(list)
+	lists[0].visible = movements.size() > 1
+	line.add_child(make)
+	var picked := func() -> Array:
+		return lists.map(func(list: OptionButton) -> String: return list.get_selected_metadata() if list.item_count else "")
+	var tell := func(_at := 0) -> void:
+		var p: Array = picked.call()
+		var named: String = view.NameFor(p[0], p[1], p[2], p[3])
+		make.disabled = true
+		if p[0] == "":
+			says.text = "Open a movement first"
+		elif p[1] + p[2] + p[3] == "":
+			says.text = "Choose a class, a weapon, a foe, or more than one of them"
+		elif FileAccess.file_exists("res://Animations/Hero/%s.tres" % named):
+			says.text = "%s is there already, see below" % named
+		else:
+			make.disabled = false
+			says.text = "%s, to begin with a copy of %s" % [named, view.From(p[0], p[1], p[2], p[3], held, open)]
+	for list in lists:
+		list.item_selected.connect(tell)
+	tell.call()
+	make.pressed.connect(func() -> void:
+		var p: Array = picked.call()
+		var made: String = view.MakeOwn(p[0], p[1], p[2], p[3], held, open)
+		panel.hide()
+		if made == "":
+			EditorInterface.get_editor_toaster().push_toast("That could not be made, see the output", EditorToaster.SEVERITY_ERROR)
+			return
+		EditorInterface.get_resource_filesystem().update_file("res://Animations/Hero/%s.tres" % made)
+		_adopt()
+		_play(made))
+	box.add_child(HSeparator.new())
+	# Those there are.
+	var tree := Tree.new()
+	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tree.columns = 4
+	tree.hide_root = true
+	tree.column_titles_visible = true
+	for i in 4:
+		tree.set_column_title(i, ["Movement", "Class", "Weapon", "Foe"][i])
+		tree.set_column_title_alignment(i, HORIZONTAL_ALIGNMENT_LEFT)
+	var top := tree.create_item()
+	for one: Dictionary in view.OwnOnes():
+		var row := tree.create_item(top)
+		row.set_metadata(0, one.clip)
+		if one.known:
+			for i in 4:
+				var text: String = one[["movement", "class", "weapon", "foe"][i]]
+				row.set_text(i, text if text else "any")
+				if text == "":
+					row.set_custom_color(i, Color(1, 1, 1, 0.4))
+		else:
+			row.set_text(0, one.clip.get_file())
+			row.set_text(1, "is for nobody: unknown name")
+			row.set_custom_color(1, EditorInterface.get_editor_theme().get_color(&"error_color", &"Editor"))
+		row.add_button(3, EditorInterface.get_editor_theme().get_icon(&"Remove", &"EditorIcons"), 0, false, "Put this one into the bin: the game plays the next best again")
+	if top.get_child_count() == 0:
+		var row := tree.create_item(top)
+		row.set_text(0, "None yet")
+		row.set_selectable(0, false)
+	tree.button_clicked.connect(func(row: TreeItem, _column: int, _id: int, _mouse: int) -> void:
+		panel.hide()
+		_throw_away(row.get_metadata(0)))
+	tree.item_selected.connect(func() -> void:
+		var what: String = tree.get_selected().get_metadata(0)
+		panel.hide()
+		_play(what))
+	tree.select_mode = Tree.SELECT_ROW
+	box.add_child(tree)
+	panel.popup_hide.connect(panel.queue_free)
+	bar.add_child(panel)
+	panel.popup(Rect2i(Vector2i(owns.get_screen_position() + Vector2(0, owns.size.y)), Vector2i(Vector2(780, 460) * scale)))
 
 
 ## Opens another movement of the scene that is open.
@@ -511,6 +781,7 @@ func _scene_changed(root: Node) -> void:
 	EditorInterface.set_main_screen_editor("3D")
 	EditorInterface.edit_node(root.get_node("Animations"))
 	await get_tree().process_frame
+	_place_poses()
 	_show_joints()
 
 
@@ -532,15 +803,14 @@ func _show_joints() -> void:
 	for menu: MenuButton in EditorInterface.get_base_control().find_children("*", "MenuButton", true, false):
 		if menu.text == "Skeleton3D" and menu.is_visible_in_tree():
 			joints = menu.get_parent().get_child(menu.get_index() + 1) as Button
-	_free_arrows(false)
+	_hide_arrows()
 	_put_joints()
 
 
-## While the button for the joints is down the editor shows no arrows, neither at the feet of the skeleton nor at a handle.
-## So it is up only as long as a handle is chosen.
-func _free_arrows(yes: bool) -> void:
-	if is_instance_valid(joints) and joints.toggle_mode and joints.button_pressed == yes:
-		joints.button_pressed = not yes
+## While that button is down the editor shows no arrows of its own at the feet of the skeleton.
+func _hide_arrows() -> void:
+	if is_instance_valid(joints) and joints.toggle_mode and not joints.button_pressed:
+		joints.button_pressed = true
 		_put_joints.call_deferred()
 
 

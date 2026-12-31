@@ -51,7 +51,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     public static string[] Clips(PlayerClass kind)
     {
         IEnumerable<WeaponMove> moves = WeaponType.All.SelectMany(w => w.Moves).Concat(new[] { kind.Skill, kind.Defiance, kind.Ultimate }.Where(a => a != null).Select(a => a.Move));
-        return own.Concat(Stance.Clips).Concat(moves.SelectMany(m => new[] { m.Clip, m.Rest })).Concat(WeaponType.All.SelectMany(w => new[] { w.ChargeClip, w.Ease, w.Idle, w.GuardClip, w.Carry })).Where(c => c != "").Distinct().ToArray();
+        return own.Concat(Stance.Clips).Concat(moves.SelectMany(m => new[] { m.Clip, m.Rest })).Concat(WeaponType.All.SelectMany(w => new[] { w.ChargeClip, w.Ease, w.Idle, w.GuardClip, w.Carry })).Concat(Own.Clips).Where(c => c != "").Distinct().ToArray();
     }
 
     // ---------- setup ----------
@@ -272,9 +272,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
     /// Wound up low, the blade behind him. Heavy and ChargedHeavy both go on from here.
     public void Charge()
     {
-        // The last moment of a whole clip is left for him to sink into.
-        float to = Type.ChargeTo > 0f ? Type.ChargeTo : mixer.Length(Type.ChargeClip) - 0.034f;
-        Begin(Type.ChargeClip, Type.ChargeFrom, to, 0.3f, 0.2f, true);
+        float all = mixer.Length(Type.ChargeClip);
+        Begin(Type.ChargeClip, 0f, End, all, 0.2f, true); // just as it is in the editor
         charging = true;
     }
 
@@ -294,7 +293,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     {
         kickLeg = 5 - kickLeg;
         string clip = kickLeg == 2 ? "WallKick_L" : "WallKick_R";
-        Begin(clip, 0f, mixer.Length(clip), seconds, 0.2f, true);
+        Begin(clip, 0f, End, seconds, 0.2f, true);
         kicking = true;
         wallDistance = distance;
         Dust.Burst(at + Mathx.Way(facing) * distance + Mathx.Yaw(facing) * Mathx.Right * (kickLeg == 2 ? -0.12f : 0.12f) + Vector3.Up * 0.75f, 0.2f);
@@ -343,6 +342,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
         corpse.Fall(push, cut ? Chance.Range(1, 4) : 0, held.Pieces);
     }
 
+    const float End = -1f; // of the clip, however long it is
+
     void Begin(string clip, float from, float to, float seconds, float settle, bool holdLast = false)
     {
         actionClip = clip;
@@ -353,8 +354,9 @@ public sealed partial class HeroRig : Node3D, IHitStop
         kept = -1f;
         sweptAt = 0f;
         kneel.Set(false);
-        clipFrom = from;
-        clipTo = to;
+        float fits = mixer.Fits(clip);
+        clipFrom = from * fits;
+        clipTo = to == End ? mixer.Length(clip) : to * fits;
         actionTime = 0f;
         actionLength = Mathf.Max(seconds, 0.01f);
         cut = settle;
@@ -483,9 +485,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         if (reeling) PlayMovement(dt); // his feet catch him while the clip has his body
         if (!striking)
         {
-            float share = Mathx.Clamp01(actionTime / actionLength), when = Mathx.Lerp(clipFrom, clipTo, charging ? 1f - (1f - share) * (1f - share) : share);
-            // Held back he keeps sinking a little and trembles with the strain: never a statue.
-            if (charging) when += 0.03f * (1f - Mathf.Exp(-2.5f * actionTime)) + 0.004f * share * Mathf.Sin(actionTime * 31f);
+            float share = Mathx.Clamp01(actionTime / actionLength), when = Mathx.Lerp(clipFrom, clipTo, share);
             mixer.Show(actionClip, when, 1f);
             return;
         }

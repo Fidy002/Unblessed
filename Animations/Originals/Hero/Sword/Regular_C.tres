@@ -2,6 +2,35 @@
 
 [resource]
 resource_name = "Regular_C"
+markers = [{
+"color": Color(1, 1, 1, 1),
+"name": &"raised",
+"time": 0.45
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"hit_from",
+"time": 0.6
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"hit_to",
+"time": 0.73
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"next",
+"time": 0.83
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"roll",
+"time": 0.9633
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"walk",
+"time": 1.13
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"free",
+"time": 1.45
+}]
 length = 2.0
 tracks/0/type = "position_3d"
 tracks/0/imported = false

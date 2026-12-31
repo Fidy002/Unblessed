@@ -5,7 +5,7 @@ using Godot;
 namespace Unblessed;
 
 /// Something it can strike with, or hold what it strikes with.
-[GlobalClass]
+[Tool, GlobalClass]
 public sealed partial class BodyGrip : Resource
 {
     [Export] public string Name = "", Bone = "";

@@ -46,6 +46,7 @@ public sealed partial class HeroRig
         stance = Stance.For(type, figure, mixer);
         if (stance != null) stance.Raised = share => fitting?.Hands(held, share);
         blood?.Arm(held);
+        Resort();
     }
 
     public void SetTwoHanded(bool value) { twoHanded = value; held.Guards = !value || Type.Hands == Hands.Pair; }

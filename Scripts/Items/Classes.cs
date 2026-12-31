@@ -47,6 +47,7 @@ public static class Classes
         ["Sloth"] = new("Katana", 8, 8, 5)
     };
 
+    public static string[] Names => kinds.Keys.ToArray();
     public static Kind Of(string one) => kinds.GetValueOrDefault(one, kinds["Greed"]);
     public static WeaponType WeaponOf(string one) => WeaponType.Called(Of(one).Weapon) ?? WeaponType.All[0];
 

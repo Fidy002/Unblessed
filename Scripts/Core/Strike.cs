@@ -14,6 +14,8 @@ public readonly struct Strike
     public readonly float From, Draw, Hit, HitEnd, To;
     /// Share of the windup at which he is drawn back.
     public float Raised { get; init; } = DrawnAt;
+    /// It ends as fast as it was made, rather than running out softly: then it is seen in the game just as in the editor.
+    public bool AsMade { get; init; }
 
     public Strike(string clip, float from, float draw, float hit, float hitEnd, float to, string recovery = null)
     { Clip = clip; From = from; Draw = draw; Hit = hit; HitEnd = hitEnd; To = to; Recovery = recovery; }
@@ -31,7 +33,7 @@ public readonly struct Strike
         while (time > x[i + 1]) i++;
         float width = x[i + 1] - x[i], t = (time - x[i]) / width, t2 = t * t, t3 = t2 * t;
         return (2f * t3 - 3f * t2 + 1f) * y[i] + (t3 - 2f * t2 + t) * width * Slope(x, y, i)
-            + (3f * t2 - 2f * t3) * y[i + 1] + (t3 - t2) * width * Slope(x, y, i + 1);
+            + (3f * t2 - 2f * t3) * y[i + 1] + (t3 - t2) * width * (AsMade && i + 1 == x.Length - 1 ? (y[i + 1] - y[i]) / width : Slope(x, y, i + 1));
     }
 
     /// Of a curve that never runs backwards (Fritsch and Carlson).

@@ -5,7 +5,7 @@ using Godot;
 namespace Unblessed;
 
 /// Where it can be hit: from one bone to another, and so much beyond it.
-[GlobalClass]
+[Tool, GlobalClass]
 public sealed partial class BodyPart : Resource
 {
     [Export] public string From = "", To = "";

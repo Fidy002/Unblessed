@@ -25,6 +25,7 @@ public sealed partial class DollView : Node3D
     {
         string set = open.Contains('/') ? open[..open.IndexOf('/')] : "";
         if (!hero) return Enum.GetNames<Weapon>().Contains(set) ? new[] { set } : Everything();
+        if (set == Own.Set && Own.Read(open) is { } tag) return tag.Weapon != "" ? new[] { tag.Weapon } : WeaponType.All.Select(NameOf).ToArray();
         if (set is "" or "Climb") return Everything();
         string[] play = WeaponType.All.OrderBy(w => WeaponNeeds.SetOf(w) == set ? 0 : 1).Where(w => WeaponNeeds.SetOf(w) == set || WeaponNeeds.Plays(w, open)).Select(NameOf).ToArray();
         return play.Length > 0 ? play : Everything();
@@ -40,7 +41,7 @@ public sealed partial class DollView : Node3D
         return all;
     }
     public string[] Armoury() => WeaponType.All.Select(NameOf).ToArray();
-    static string NameOf(WeaponType type) => type.ResourcePath.GetFile().GetBaseName();
+    static string NameOf(WeaponType type) => Own.NameOf(type);
 
     Skeleton3D follows, bones;
     AnimationPlayer player;
@@ -74,13 +75,7 @@ public sealed partial class DollView : Node3D
     {
         Drop();
         bones?.QueueFree();
-        AddChild(bones = new Skeleton3D(), false, InternalMode.Back);
-        for (int i = 0; i < follows.GetBoneCount(); i++) bones.AddBone(follows.GetBoneName(i));
-        for (int i = 0; i < follows.GetBoneCount(); i++)
-        {
-            bones.SetBoneParent(i, follows.GetBoneParent(i));
-            bones.SetBoneRest(i, follows.GetBoneRest(i));
-        }
+        AddChild(bones = Copy(follows), false, InternalMode.Back);
         figure = new Figure(bones);
         fitting = figure.Shape(Differs ? Stature.Called(doll) : null);
         if (hero && doll != Himself) bones.AddChild(Wardrobe.Doll(doll));
@@ -93,6 +88,7 @@ public sealed partial class DollView : Node3D
         foreach ((Joint _, Node3D node) in carried) node.QueueFree();
         carried.Clear();
         shown = null;
+        ForgetGhost();
     }
 
     /// As holds.gd has it: for Maul/Side the maul, for Bow/Draw the bow.
@@ -100,7 +96,7 @@ public sealed partial class DollView : Node3D
     {
         if (weapon != Auto) return weapon;
         string open = player.AssignedAnimation;
-        if (open.Contains('/') && open[..open.IndexOf('/')] is var set && set is not ("Sword" or "Climb")) return set;
+        if (open.Contains('/') && open[..open.IndexOf('/')] is var set && set is not ("Sword" or "Climb" or Own.Set)) return set;
         return hero ? NameOf(WeaponType.All[0]) : "Cleaver";
     }
 
@@ -162,10 +158,15 @@ public sealed partial class DollView : Node3D
         fitting?.Hands(held);
         figure.Show();
         foreach ((Joint joint, Node3D node) in carried) node.GlobalTransform = joint.World;
-        if (held == null) return;
+        if (held != null) Hang((float)delta, stands);
+        Hits();
+    }
+
+    void Hang(float delta, Transform3D stands)
+    {
         Shoot();
         // Nobody swings it here: it hangs and goes along.
-        held.Flail?.Swing(Mathf.Min((float)delta, 0.05f), 0f, false, stands.Origin, stands.Basis.GetRotationQuaternion());
+        held.Flail?.Swing(Mathf.Min(delta, 0.05f), 0f, false, stands.Origin, stands.Basis.GetRotationQuaternion());
         held.Show();
     }
 
@@ -206,6 +207,8 @@ public sealed partial class DollView : Node3D
     {
         if (IsInstanceValid(follows) && follows.IsInsideTree()) Hide(true);
         follows = null;
+        if (reads != null) reads.Changed -= Renew;
+        reads = null;
         QueueFree();
     }
 }

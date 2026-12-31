@@ -23,7 +23,7 @@ NONE = ("", 0, 0, 0, 0, 0, "")
 # title, model, what else is true of it, its moves, those in which nobody stops him, and which of them shoot: arrows, fan, free, pierces
 WEAPONS = {
     # Slow, for both hands. It cuts nothing: it beats whoever it meets off his feet. Fully drawn back, and from the air, it shakes the ground.
-    "Club": ("Club", dict(Hands=2, Tip=1.12, Thickness=.13, Heel=.45, GuardBoth=1.25, Jolt=1.9, Blunt=True, StandOff=1.05, Pitch=.8, ChargeFrom=1.95, ChargeTo=2.4), [
+    "Club": ("Club", dict(Hands=2, Tip=1.12, Thickness=.13, Heel=.45, GuardBoth=1.25, Jolt=1.9, Blunt=True, StandOff=1.05, Pitch=.8), [
         ("Light1", "Overhead", .5, .15, .6, 27, 1.1, 0, 19, "Sword/Attack", 0, .31, .36, .5, 1.15, ""),
         ("Light2", "Side", .46, .19, .55, 29, 1.2, 0, 19, H, .02, .32, .375, .555, .76, ""),
         ("Light3", "Overhead", .64, .15, .8, 42, 1.5, 1, 24, H, 1.95, 2.4, 2.53, 2.655, 3.6, ""),
