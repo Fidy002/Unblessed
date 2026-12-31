@@ -39,7 +39,16 @@ This opens `Scenes/Animation/Hero.tscn` with that movement in the animation pane
 - Pull a cube to move a hand, a foot or the hips; arms and legs follow. With Ctrl it is turned instead.
 - Pull a ring to turn that part, a ball to say where elbow or knee point, the green ball to aim the weapon, the ring on the ground to move the whole body.
 - Click one to get the arrows and rings of the editor for exact work.
-- K puts the whole pose into the movement as ordinary keys, `Auto key` does so by itself. Ctrl+Z takes it back. Then save.
+- K puts what you have changed into the movement as ordinary keys, `Auto key` does so by itself. Bones you have not touched get none; Shift+K keys them all. Ctrl+Z takes it back. Then save.
+
+Under the view stands the movement as one row, a block for each pose. A lower block is half a pose: only some bones have keys there, the pointer on it says which.
+
+- Click a block to go there, pull it to have that pose earlier or later.
+- Pull between two blocks for more or less time there; all later poses move along.
+- Pull the end, or type another number of seconds, to stretch everything. `Fill` appears when the movement is longer than its poses and stretches them to its end.
+- The arrow at the left opens the same for left, right and middle, and in those for arm, hand, each finger, leg and so on. Such a row moves only the keys of its own bones.
+
+None of this makes keys, and no pose passes another. Weapon blows with their own seconds in `Data/Weapons` (`Windup`, `Hit` and so on) keep those until they are changed there too.
 
 `Hold feet` and `Hold hands` keep them in place while hips or back are moved, `Both hands` takes the other hand along with the weapon, `Fingers` shows those too, `Rig` hides it all for the plain joints. The first list at the end shows the white jointed doll in place of the hero, to judge a pose by, or the doll in the stature of a class; those are only looked at, without handles. In the game they are under `Figure` in admin mode. The second list is what the hands hold: the weapon of the movement that is open, another one, or none. In `Movesets`, `White weapons` switches between the stand-ins and the real ones. Neither is saved. The eye at the end of the bar, or G, shows the body alone.
 

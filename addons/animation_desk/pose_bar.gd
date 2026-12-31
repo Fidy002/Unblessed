@@ -1,0 +1,407 @@
+@tool
+extends VBoxContainer
+## The movement that is open in the animation panel as one row, a block for each pose, between the 3D view and the panel.
+## Folded away under it the same for parts of the body: left, right and middle, and in those hand, fingers, arm, leg and so on.
+## It only moves keys that are there. It makes none, and names and order of the tracks stay as they are.
+
+const Row := preload("pose_row.gd")
+
+# Which bones are what. The first that fits counts.
+const KINDS := [
+	["^(thumb)", "Thumb"], ["^index", "Index"], ["^middle", "Middle finger"], ["^ring", "Ring finger"], ["^pinky", "Pinky"],
+	["^extra_0?(\\d+)", "Extra arm "], ["^low_hand", "Lower hand"], ["^low_", "Lower arm"], ["^front", "Front leg"], ["^hind", "Hind leg"],
+	["hand|^arm._end", "Hand"], ["clavicle|arm", "Arm"], ["foot|^ball|^bein._end", "Foot"], ["thigh|calf|leg|^bein", "Leg"],
+	["pelvis|hips|^root", "Hips"], ["spine|chest", "Back"], ["neck", "Neck"], ["head", "Head"], ["jaw", "Jaw"], ["tail", "Tail"], ["wing", "Wing"],
+]
+const SIDES := ["Left", "Right", "Middle"]
+const NAMES_WIDE := 190.0
+const RIGHT_WIDE := 165.0
+const HIGHEST := 230.0 # of all groups together, from there on they scroll
+
+var undo: EditorUndoRedoManager
+var row: Row
+var open: Button
+var title: Label
+var says: Label # which bones are in a pose
+var takes: SpinBox
+var fill: Button
+var folds: ScrollContainer
+var lines: VBoxContainer
+var rows: Array[Row] = [] # of the groups that are open
+var unfolded := {} # name of a group: true
+
+var movement: Animation
+var kinds := {} # track: [side, kind]
+var cursor: SpinBox # of the animation panel: where its timeline is
+var waiting := false # it has changed and is read again in a moment
+var telling := false # the field is being filled in, nobody typed
+
+
+func _init(with: EditorUndoRedoManager = null) -> void:
+	undo = with
+	var unit := EditorInterface.get_editor_scale()
+	var line := HBoxContainer.new()
+	add_child(line)
+	var left := HBoxContainer.new()
+	left.custom_minimum_size.x = NAMES_WIDE * unit
+	line.add_child(left)
+	open = Button.new()
+	open.flat = true
+	open.text = "▸"
+	open.focus_mode = FOCUS_NONE
+	open.tooltip_text = "Show the parts of the body, each with a row of its own"
+	open.pressed.connect(_fold.bind("all"))
+	left.add_child(open)
+	var names := VBoxContainer.new()
+	names.alignment = ALIGNMENT_CENTER
+	names.size_flags_horizontal = SIZE_EXPAND_FILL
+	left.add_child(names)
+	title = Label.new()
+	says = Label.new()
+	says.add_theme_font_size_override(&"font_size", int(11 * unit))
+	says.modulate.a = 0.7
+	for label: Label in [title, says]:
+		label.clip_text = true
+		label.mouse_filter = MOUSE_FILTER_PASS
+		names.add_child(label)
+	row = _row(false)
+	line.add_child(row)
+	var right := HBoxContainer.new()
+	right.custom_minimum_size.x = RIGHT_WIDE * unit
+	right.alignment = ALIGNMENT_END
+	line.add_child(right)
+	fill = Button.new()
+	fill.text = "Fill"
+	fill.focus_mode = FOCUS_NONE
+	fill.size_flags_vertical = SIZE_SHRINK_CENTER
+	fill.tooltip_text = "The movement is longer than its poses: stretch them all until the last one is at the end"
+	fill.pressed.connect(func() -> void: row.stretch(row.length))
+	right.add_child(fill)
+	takes = SpinBox.new()
+	takes.min_value = 0.05
+	takes.max_value = 600.0
+	takes.step = 0.01
+	takes.suffix = "s"
+	takes.size_flags_vertical = SIZE_SHRINK_CENTER
+	takes.tooltip_text = "How long all of it takes. Another number stretches every pose evenly"
+	takes.value_changed.connect(_typed)
+	right.add_child(takes)
+	folds = ScrollContainer.new()
+	folds.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	folds.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	add_child(folds)
+	lines = VBoxContainer.new()
+	lines.size_flags_horizontal = SIZE_EXPAND_FILL
+	lines.add_theme_constant_override(&"separation", 1)
+	folds.add_child(lines)
+	folds.hide()
+	hide()
+
+
+func _exit_tree() -> void:
+	_watch(null)
+
+
+func _process(_delta: float) -> void:
+	var player := _player()
+	var now: Animation = null
+	if player and player.assigned_animation != &"RESET" and player.has_animation(player.assigned_animation):
+		now = player.get_animation(player.assigned_animation)
+	if now != movement:
+		_watch(now)
+		title.text = str(player.assigned_animation) if now else ""
+		title.tooltip_text = title.text
+	if movement and is_visible_in_tree():
+		if not is_instance_valid(cursor):
+			cursor = _cursor()
+		var at := cursor.value if cursor else 0.0
+		for one: Row in [row] + rows:
+			one.show_now(at)
+
+
+func _row(small: bool) -> Row:
+	var made := Row.new(small)
+	made.size_flags_horizontal = SIZE_EXPAND_FILL
+	made.retimed.connect(_retime.bind(made))
+	made.jumped.connect(_jump)
+	made.seen.connect(_say.bind(made))
+	return made
+
+
+## The one of the open scene, or the one that is selected.
+func _player() -> AnimationPlayer:
+	var root := EditorInterface.get_edited_scene_root()
+	if root == null:
+		return null
+	for node in EditorInterface.get_selection().get_selected_nodes():
+		if node is AnimationPlayer:
+			return node
+	var named := root.get_node_or_null("Animations") as AnimationPlayer
+	if named:
+		return named
+	var all := root.find_children("*", "AnimationPlayer", true, false)
+	return all[0] if all else null
+
+
+func _watch(what: Animation) -> void:
+	if movement and movement.changed.is_connected(_later):
+		movement.changed.disconnect(_later)
+	movement = what
+	visible = movement != null
+	if movement:
+		movement.changed.connect(_later)
+		_read()
+
+
+## While it is being changed it is not whole for moments, and says so many times.
+func _later() -> void:
+	if not waiting:
+		waiting = true
+		_read.call_deferred()
+
+
+func _read() -> void:
+	waiting = false
+	if movement == null:
+		return
+	_sort()
+	row.tracks = range(movement.get_track_count())
+	row.read(movement)
+	fill.visible = not row.loops and row.poses.size() > 1 and row.length - row.poses[-1] > 0.005
+	telling = true
+	takes.value = row.takes()
+	telling = false
+	_lay()
+	_say(-1, row)
+
+
+func _typed(seconds: float) -> void:
+	if telling:
+		return
+	takes.get_line_edit().release_focus() # so that Ctrl+Z means the movement again
+	row.stretch(seconds)
+	_read.call_deferred()
+
+
+## As if its number had been typed into the animation panel: the timeline and the body follow.
+func _jump(time: float) -> void:
+	if cursor:
+		cursor.value = time
+
+
+func _cursor() -> SpinBox:
+	for panel in EditorInterface.get_base_control().find_children("*", "AnimationPlayerEditor", true, false):
+		var fields := panel.find_children("*", "SpinBox", true, false)
+		if fields:
+			return fields[0]
+	return null
+
+
+# ---------- parts of the body ----------
+
+## To which side and to what each track belongs, by the name of its bone and, where that says no side, by where the bone is.
+func _sort() -> void:
+	kinds.clear()
+	var root := EditorInterface.get_edited_scene_root()
+	var left := RegEx.create_from_string("(^|_)l(_|$)|^(arm|bein)L")
+	var right := RegEx.create_from_string("(^|_)r(_|$)|^(arm|bein)R")
+	for track in movement.get_track_count():
+		var path := movement.track_get_path(track)
+		var bone := str(path.get_concatenated_subnames())
+		var side := "Middle"
+		if left.search(bone):
+			side = "Left"
+		elif right.search(bone):
+			side = "Right"
+		else:
+			var body := root.get_node_or_null(NodePath(path.get_concatenated_names())) as Skeleton3D if root else null
+			var at := body.find_bone(bone) if body else -1
+			if at >= 0:
+				var x := body.get_bone_global_rest(at).origin.x
+				side = "Middle" if absf(x) < 0.02 else "Left" if x > 0.0 else "Right"
+		var kind := "Other"
+		for one: Array in KINDS:
+			var found := RegEx.create_from_string(one[0]).search(bone.to_lower())
+			if found:
+				kind = one[1] + (found.get_string(1) if one[1].ends_with(" ") else "")
+				break
+		kinds[track] = [side, kind]
+
+
+func _fold(what: String) -> void:
+	if unfolded.has(what):
+		unfolded.erase(what)
+	else:
+		unfolded[what] = true
+	_lay()
+
+
+## One line for each group that is to be seen.
+func _lay() -> void:
+	var here := folds.scroll_vertical
+	rows.clear()
+	for line in lines.get_children():
+		lines.remove_child(line)
+		line.queue_free()
+	open.text = "▾" if unfolded.has("all") else "▸"
+	folds.visible = unfolded.has("all")
+	if not folds.visible:
+		return
+	for side: String in SIDES:
+		var all := kinds.keys().filter(func(track: int) -> bool: return kinds[track][0] == side)
+		if all.is_empty():
+			continue
+		_line(side, side, all, 0)
+		if not unfolded.has(side):
+			continue
+		var order := KINDS.map(func(one: Array) -> String: return one[1])
+		var there := []
+		for track: int in all:
+			if not kinds[track][1] in there:
+				there.append(kinds[track][1])
+		there.sort_custom(func(a: String, b: String) -> bool: return [_place(order, a), a] < [_place(order, b), b])
+		for kind: String in there:
+			_line(side + kind, kind, all.filter(func(track: int) -> bool: return kinds[track][1] == kind), 1)
+	var unit := EditorInterface.get_editor_scale()
+	folds.custom_minimum_size.y = minf(lines.get_combined_minimum_size().y, HIGHEST * unit)
+	folds.set_deferred(&"scroll_vertical", here)
+
+
+## From the shoulder down: arm, hand, fingers, then the leg.
+func _place(order: Array, kind: String) -> int:
+	var first := ["Arm", "Hand"].find(kind)
+	if first >= 0:
+		return first - 2
+	for i in order.size():
+		if kind.begins_with(order[i]):
+			return i
+	return order.size()
+
+
+func _line(key: String, text: String, tracks: Array, deep: int) -> void:
+	var unit := EditorInterface.get_editor_scale()
+	var line := HBoxContainer.new()
+	var name := Button.new()
+	name.flat = true
+	name.focus_mode = FOCUS_NONE
+	name.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	name.clip_text = true
+	name.custom_minimum_size = Vector2(NAMES_WIDE * unit, 0)
+	name.add_theme_font_size_override(&"font_size", int(12 * unit))
+	name.text = "      ".repeat(deep + 1) + (("▾ " if unfolded.has(key) else "▸ ") if deep == 0 else "") + text
+	name.tooltip_text = ", ".join(tracks.map(_bone))
+	if deep == 0:
+		name.pressed.connect(_fold.bind(key))
+	line.add_child(name)
+	var one := _row(true)
+	one.tracks = tracks
+	one.hints = row.poses
+	one.read(movement)
+	one.span = row.span
+	line.add_child(one)
+	var free := Control.new()
+	free.custom_minimum_size.x = RIGHT_WIDE * unit - folds.get_v_scroll_bar().get_combined_minimum_size().x
+	line.add_child(free)
+	lines.add_child(line)
+	rows.append(one)
+
+
+func _bone(track: int) -> String:
+	var bone := str(movement.track_get_path(track).get_concatenated_subnames())
+	return bone if bone else str(movement.track_get_path(track))
+
+
+## What is in the pose under the pointer.
+func _say(pose: int, of: Row) -> void:
+	if pose < 0:
+		says.text = "%d poses" % row.poses.size()
+		return
+	var sides := {}
+	for track: int in of.parts[pose]:
+		var side: String = kinds[track][0]
+		if not sides.has(side):
+			sides[side] = []
+		if not kinds[track][1] in sides[side]:
+			sides[side].append(kinds[track][1])
+	var texts := sides.keys().map(func(side: String) -> String: return "%s: %s" % [side, ", ".join(sides[side])])
+	var bones := []
+	for track: int in of.parts[pose]:
+		if not _bone(track) in bones:
+			bones.append(_bone(track))
+	says.text = "Full pose, %d bones" % bones.size() if of.is_whole(pose) else "Half pose: %s" % ", ".join(bones)
+	of.tooltip_text = "%s\n%s\n\n%s" % ["Full pose" if of.is_whole(pose) else "Half pose, all other bones just go on", "\n".join(texts), of.tooltip_text]
+
+
+# ---------- changing it ----------
+
+## Every pose of the row goes from its old moment to its new one, and markers in between go along with the row of all.
+func _retime(from: PackedFloat64Array, to: PackedFloat64Array, length: float, of: Row) -> void:
+	for track: int in of.tracks:
+		if movement.track_is_compressed(track):
+			EditorInterface.get_editor_toaster().push_toast("This movement is compressed and cannot be changed")
+			return
+	var was := _times(movement)
+	var now := was.duplicate(true)
+	now.length = length
+	for track: int in of.tracks:
+		var times: PackedFloat64Array = now.keys[track]
+		for key in times.size():
+			times[key] = _moved(times[key], from, to, was.length, length)
+		now.keys[track] = times
+	for marker: StringName in of.markers:
+		now.markers[marker] = minf(_moved(now.markers[marker], from, to, was.length, length), length)
+	undo.create_action("Change when poses happen", UndoRedo.MERGE_DISABLE, EditorInterface.get_edited_scene_root())
+	undo.add_do_method(self, &"_put", movement, now)
+	undo.add_do_method(movement, &"emit_changed") # so the editor knows that this file has to be saved
+	undo.add_undo_method(self, &"_put", movement, was)
+	undo.add_undo_method(movement, &"emit_changed")
+	undo.commit_action()
+
+
+func _moved(time: float, from: PackedFloat64Array, to: PackedFloat64Array, was: float, now: float) -> float:
+	for i in from.size():
+		if absf(time - from[i]) < Row.SAME:
+			return to[i] + time - from[i]
+		if time < from[i]:
+			return to[i] - (from[i] - time) if i == 0 else remap(time, from[i - 1], from[i], to[i - 1], to[i])
+	return to[-1] + time - from[-1] if was - from[-1] < Row.SAME else remap(time, from[-1], was, to[-1], now)
+
+
+func _times(of: Animation) -> Dictionary:
+	var keys := []
+	for track in of.get_track_count():
+		var times := PackedFloat64Array()
+		for key in of.track_get_key_count(track):
+			times.append(of.track_get_key_time(track, key))
+		keys.append(times)
+	var markers := {}
+	for marker in of.get_marker_names():
+		markers[marker] = of.get_marker_time(marker)
+	return { length = of.length, keys = keys, markers = markers }
+
+
+## All keys of a track are taken out and put back at their new moments. Moved one by one they would swallow each other.
+func _put(into: Animation, times: Dictionary) -> void:
+	into.length = times.length
+	for track in mini(into.get_track_count(), times.keys.size()):
+		var at: PackedFloat64Array = times.keys[track]
+		var count := into.track_get_key_count(track)
+		if count != at.size():
+			continue
+		var same := true
+		var held := []
+		for key in count:
+			same = same and into.track_get_key_time(track, key) == at[key]
+			held.append([into.track_get_key_value(track, key), into.track_get_key_transition(track, key)])
+		if same:
+			continue
+		for key in range(count - 1, -1, -1):
+			into.track_remove_key(track, key)
+		for key in count:
+			into.track_insert_key(track, at[key], held[key][0], held[key][1])
+	for marker: StringName in times.markers:
+		if into.has_marker(marker) and into.get_marker_time(marker) != times.markers[marker]:
+			var colour := into.get_marker_color(marker)
+			into.remove_marker(marker)
+			into.add_marker(marker, times.markers[marker])
+			into.set_marker_color(marker, colour)

@@ -9,11 +9,13 @@ const GIZMOS := 26
 const VIEWS := 4
 const HERO := "res://Art/Hero/Models/Hero.glb"
 const Handles := preload("handles.gd")
+const PoseBar := preload("pose_bar.gd")
 
 var bare: Button
 var back: Button
 var bar: HBoxContainer
 var handles: Handles
+var poses: PoseBar # the row of poses under the view
 var auto := false
 var body: Skeleton3D # the one whose handles are shown
 var joints: Button # of the editor: the points on the joints
@@ -51,6 +53,8 @@ func _enter_tree() -> void:
 	handles = Handles.new()
 	handles.pulled.connect(_pulled)
 	add_node_3d_gizmo_plugin(handles)
+	poses = PoseBar.new(get_undo_redo())
+	add_control_to_container(CONTAINER_SPATIAL_EDITOR_BOTTOM, poses)
 	bar = HBoxContainer.new()
 	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
 	_switch("Rig", "Rings to turn, cubes to move, balls for elbows and knees. Pull them, or click one and use its arrows. Ctrl while pulling a cube turns it", handles.on, _show_handles)
@@ -63,7 +67,7 @@ func _enter_tree() -> void:
 	whole.theme_type_variation = &"FlatButton"
 	whole.icon = EditorInterface.get_editor_theme().get_icon(&"Key", &"EditorIcons")
 	whole.text = "Key pose (K)"
-	whole.tooltip_text = "Put the whole pose into the movement, at the moment the timeline is at"
+	whole.tooltip_text = "Put what you have changed into the movement, at the moment the timeline is at. Bones you have not touched get no key. Shift+K keys them all"
 	whole.pressed.connect(_key_pose)
 	bar.add_child(whole)
 	doll = _list("Who is seen: the hero, the white jointed mannequin, or the mannequin in the stature of a class. The movement stays the same. Classes are only looked at, to change a pose go back to the hero or the mannequin", func(_at: int) -> void: _wear())
@@ -94,6 +98,9 @@ func _exit_tree() -> void:
 	remove_node_3d_gizmo_plugin(handles)
 	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
 	bar.queue_free()
+	if poses:
+		remove_control_from_container(CONTAINER_SPATIAL_EDITOR_BOTTOM, poses)
+		poses.queue_free()
 
 
 # ---------- handles ----------
@@ -138,7 +145,7 @@ func _handles(object: Object) -> bool:
 	return handles != null and handles.pulls(object)
 
 
-## A click beside the handles does not choose something else, and K puts the whole pose into the movement.
+## A click beside the handles does not choose something else, and K puts what was changed into the movement.
 func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 	if not is_instance_valid(body) or not handles.on or not body in EditorInterface.get_selection().get_selected_nodes():
 		return AFTER_GUI_INPUT_PASS
@@ -147,9 +154,9 @@ func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 			handles.let_go(body, true)
 			taken = -1
 			return AFTER_GUI_INPUT_STOP
-		if event.keycode == KEY_K and event.get_modifiers_mask() == 0:
+		if event.keycode == KEY_K and event.get_modifiers_mask() in [0, KEY_MASK_SHIFT]:
 			if event.pressed and not event.echo:
-				_key_pose()
+				_key_pose(event.shift_pressed)
 			return AFTER_GUI_INPUT_STOP
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -220,73 +227,89 @@ func _pulled(it: Skeleton3D, was: Array[Transform3D]) -> void:
 		if not now.basis.is_equal_approx(was[bone].basis):
 			undo.add_do_method(it, &"set_bone_pose_rotation", bone, now.basis.get_rotation_quaternion())
 			undo.add_undo_method(it, &"set_bone_pose_rotation", bone, was[bone].basis.get_rotation_quaternion())
-	if auto:
-		_add_keys(undo)
+	var made := _keyed() if auto and _is_open() else null
+	if made:
+		_add(undo, made)
 	undo.commit_action()
 
 
-func _key_pose() -> void:
-	var undo := get_undo_redo()
-	undo.create_action("Key pose", UndoRedo.MERGE_DISABLE, body)
-	_add_keys(undo)
-	undo.commit_action()
-
-
-## All bones have their keys at the same moments, so a pose is one column on the timeline.
-func _add_keys(undo: EditorUndoRedoManager) -> void:
-	var root := EditorInterface.get_edited_scene_root()
-	var player := root.get_node_or_null("Animations") as AnimationPlayer if root else null
-	if not is_instance_valid(body) or player == null or not player.has_animation(player.assigned_animation) or player.assigned_animation == "RESET":
+func _key_pose(whole := false) -> void:
+	if not _is_open():
 		EditorInterface.get_editor_toaster().push_toast("Open a movement in the animation panel first")
 		return
-	var now := player.get_animation(player.assigned_animation)
-	var made: Animation = now.duplicate(true)
-	var moments := _moments(made)
-	var at := player.current_animation_position
-	if made.loop_mode == Animation.LOOP_LINEAR and at > made.length - 0.01:
-		at = 0.0 # its end is its beginning
-	for moment in moments:
-		if absf(moment - at) < 0.01:
-			at = moment
-	var there := root.get_path_to(body)
-	for bone in body.get_bone_count():
-		var path := NodePath("%s:%s" % [there, body.get_bone_name(bone)])
-		var rest := body.get_bone_rest(bone)
-		_key(made, path, Animation.TYPE_ROTATION_3D, at, body.get_bone_pose_rotation(bone).normalized(), rest.basis.get_rotation_quaternion(), moments)
-		_key(made, path, Animation.TYPE_POSITION_3D, at, body.get_bone_pose_position(bone), rest.origin, moments)
+	var made := _keyed(whole)
+	if made == null:
+		EditorInterface.get_editor_toaster().push_toast("Nothing is different from the movement here. Shift+K keys the whole pose")
+		return
+	var undo := get_undo_redo()
+	undo.create_action("Key pose", UndoRedo.MERGE_DISABLE, body)
+	_add(undo, made)
+	undo.commit_action()
+
+
+func _player() -> AnimationPlayer:
+	var root := EditorInterface.get_edited_scene_root()
+	return root.get_node_or_null("Animations") as AnimationPlayer if root else null
+
+
+func _is_open() -> bool:
+	var player := _player()
+	return is_instance_valid(body) and player != null and player.has_animation(player.assigned_animation) and player.assigned_animation != "RESET"
+
+
+func _add(undo: EditorUndoRedoManager, made: Animation) -> void:
+	var now := _player().get_animation(_player().assigned_animation)
 	undo.add_do_method(self, &"_put", now, made)
 	undo.add_do_method(now, &"emit_changed") # so the editor knows that this file has to be saved
 	undo.add_undo_method(self, &"_put", now, now.duplicate(true))
 	undo.add_undo_method(now, &"emit_changed")
 
 
-## When the movement has its poses: the moments of the bone that has the most.
-func _moments(movement: Animation) -> Array[float]:
-	var all: Array[float] = []
-	for track in movement.get_track_count():
-		if movement.track_get_type(track) == Animation.TYPE_ROTATION_3D and movement.track_get_key_count(track) > all.size():
-			all.clear()
-			for key in movement.track_get_key_count(track):
-				all.append(movement.track_get_key_time(track, key))
-	return all
+## The movement with keys for the bones that are not where it has them at this moment. All others are left alone.
+## Close to a pose that is there the keys go into that one. whole: every bone that moves gets one. Null: nothing to key.
+func _keyed(whole := false) -> Animation:
+	var now := _player().get_animation(_player().assigned_animation)
+	var made: Animation = now.duplicate(true)
+	var shown := _player().current_animation_position
+	var at := shown
+	if made.loop_mode == Animation.LOOP_LINEAR and at > made.length - 0.01:
+		at = 0.0 # its end is its beginning
+	var least := 0.01
+	for track in now.get_track_count():
+		var key := now.track_find_key(track, at, Animation.FIND_MODE_NEAREST)
+		if key >= 0 and absf(now.track_get_key_time(track, key) - shown) < least:
+			least = absf(now.track_get_key_time(track, key) - shown)
+			at = now.track_get_key_time(track, key)
+	var there := EditorInterface.get_edited_scene_root().get_path_to(body)
+	var any := false
+	for bone in body.get_bone_count():
+		var path := NodePath("%s:%s" % [there, body.get_bone_name(bone)])
+		var rest := body.get_bone_rest(bone)
+		var turn := body.get_bone_pose_rotation(bone).normalized()
+		var track := now.find_track(path, Animation.TYPE_ROTATION_3D)
+		var was: Quaternion = now.rotation_track_interpolate(track, shown) if track >= 0 and now.track_get_key_count(track) > 0 else rest.basis.get_rotation_quaternion()
+		if turn.angle_to(was) > 0.002 or whole and track >= 0 and now.track_get_key_count(track) > 1:
+			_key(made, path, Animation.TYPE_ROTATION_3D, at, turn, rest.basis.get_rotation_quaternion())
+			any = true
+		var place := body.get_bone_pose_position(bone)
+		track = now.find_track(path, Animation.TYPE_POSITION_3D)
+		var stood: Vector3 = now.position_track_interpolate(track, shown) if track >= 0 and now.track_get_key_count(track) > 0 else rest.origin
+		if place.distance_to(stood) > 0.0005 or whole and track >= 0 and now.track_get_key_count(track) > 1:
+			_key(made, path, Animation.TYPE_POSITION_3D, at, place, rest.origin)
+			any = true
+	return made if any else null
 
 
-## A bone that has kept still so far gets the same keys as all others, once it moves.
-func _key(movement: Animation, path: NodePath, type: Animation.TrackType, at: float, value: Variant, rest: Variant, moments: Array[float]) -> void:
+## A bone that had no key at all also gets one at the beginning, as it stood until now. Otherwise it would hold the new pose all along.
+func _key(movement: Animation, path: NodePath, type: Animation.TrackType, at: float, value: Variant, rest: Variant) -> void:
 	var track := movement.find_track(path, type)
-	var still: Variant = rest
-	if track >= 0 and movement.track_get_key_count(track) > 0:
-		still = movement.track_get_key_value(track, 0)
-	if track < 0 or movement.track_get_key_count(track) < 2:
-		if value.is_equal_approx(still) or value is Quaternion and value.angle_to(still) < 0.002 or value is Vector3 and value.distance_to(still) < 0.0005:
-			return
-		if track < 0:
-			track = movement.add_track(type)
-			movement.track_set_path(track, path)
-			movement.track_set_interpolation_type(track, Animation.INTERPOLATION_CUBIC)
-			movement.track_set_interpolation_loop_wrap(track, movement.loop_mode == Animation.LOOP_LINEAR)
-		for moment in moments:
-			movement.track_insert_key(track, moment, still)
+	if track < 0:
+		track = movement.add_track(type)
+		movement.track_set_path(track, path)
+		movement.track_set_interpolation_type(track, Animation.INTERPOLATION_CUBIC)
+		movement.track_set_interpolation_loop_wrap(track, movement.loop_mode == Animation.LOOP_LINEAR)
+	if movement.track_get_key_count(track) == 0 and at > 0.0:
+		movement.track_insert_key(track, 0.0, rest)
 	if value is Quaternion:
 		var before := movement.track_find_key(track, at, Animation.FIND_MODE_NEAREST)
 		if before >= 0 and value.dot(movement.track_get_key_value(track, before)) < 0.0:
