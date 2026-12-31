@@ -108,6 +108,7 @@ public static class ClipLibrary
     /// One that was made on this very body: nothing has to be fitted. Bones it does not move stay as they were made.
     public static Clip Read(string name, Animation movement, Figure body, int pictures = 0)
     {
+        movement = AsPlayed(movement, body.Skeleton);
         int own = body.Joints.Length, hips = body[Bone.Hips]?.Index ?? -1, place = -1;
         var turning = new int[own];
         Array.Fill(turning, -1);
@@ -171,6 +172,11 @@ public static class ClipLibrary
             at = clip.Turns[picture * clip.Bones + i] * at + (i == hips ? clip.Hips[picture] : body.Skeleton.GetBoneRest(i).Origin);
         return at;
     }
+
+    static Resource human;
+    /// As it is played: where the engine would lead a joint between two poses in a way no man can go, a copy in which it goes another. See human.gd.
+    public static Animation AsPlayed(Animation movement, Skeleton3D body) =>
+        IsEmpty(movement) ? movement : (human ??= GD.Load<Resource>("res://Data/Human.tres")).Call("played", movement, body).As<Animation>();
 
     static Animation Find(AnimationPlayer player, string name)
     {
