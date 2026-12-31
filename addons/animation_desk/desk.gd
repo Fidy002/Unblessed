@@ -26,6 +26,9 @@ var said := false # a name is on the screen
 var doll: OptionButton
 var weapon: OptionButton
 var white: Button
+var needs: Button # what each weapon has and lacks
+var chosen := "" # the weapon somebody picked; it stays for as long as it goes with the movement
+var armed := " " # the movement the list of weapons was made for
 var view: Node3D # the doll and its weapon, see DollView.cs. Never saved with the scene
 var stands: Array[Transform3D] = [] # where the bones of a doll with its own stature were last
 
@@ -71,7 +74,15 @@ func _enter_tree() -> void:
 	whole.pressed.connect(_key_pose)
 	bar.add_child(whole)
 	doll = _list("Who is seen: the hero, the white jointed mannequin, or the mannequin in the stature of a class. The movement stays the same and is always that of the hero, also when it is changed on a class", func(_at: int) -> void: _wear())
-	weapon = _list("What is in the hands. The mannequins hold white stand-ins", func(at: int) -> void: view.Hold(weapon.get_item_text(at)))
+	weapon = _list("What is in the hands. It goes with the movement that is open: offered are the weapons that play it, or all where it belongs to none. The mannequins hold white stand-ins", func(at: int) -> void:
+		chosen = weapon.get_item_metadata(at)
+		view.Hold(chosen))
+	needs = Button.new()
+	needs.theme_type_variation = &"FlatButton"
+	needs.text = "Weapon moves"
+	needs.tooltip_text = "Every movement the game asks of each weapon: which it has, which it borrows and which are missing. Click one to open it"
+	needs.pressed.connect(_show_needs)
+	bar.add_child(needs)
 	white = _switch("White weapons", "Show the white stand-ins in place of the weapons", true, func(yes: bool) -> void: if is_instance_valid(view): view.White(yes))
 	EditorInterface.get_selection().selection_changed.connect(_to_skeleton)
 	scene_changed.connect(_scene_changed)
@@ -342,7 +353,7 @@ func _look(root: Node) -> void:
 		view.Leave()
 	view = null
 	handles.seen = null
-	for shown: Control in [doll, weapon, white]:
+	for shown: Control in [doll, weapon, white, needs]:
 		shown.visible = false
 	var hero := body != null and body.owner != null and body.owner.scene_file_path == HERO
 	if root == null or body == null or not hero and root.name != &"Movesets":
@@ -355,8 +366,9 @@ func _look(root: Node) -> void:
 	view.Follow(body, root.get_node("Animations"), hero)
 	var was := doll.get_item_text(doll.selected) if doll.selected >= 0 else ""
 	_fill(doll, view.Dolls(), was)
-	_fill(weapon, view.Weapons(), "")
+	armed = " "
 	doll.visible = hero
+	needs.visible = hero
 	weapon.visible = true
 	white.visible = not hero
 	view.White(white.button_pressed)
@@ -369,6 +381,89 @@ func _fill(list: OptionButton, names: PackedStringArray, chosen: String) -> void
 	for one in names:
 		list.add_item(one)
 	list.select(maxi(0, names.find(chosen)))
+
+
+# ---------- weapons ----------
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(view):
+		return
+	var player := _player()
+	if player and player.assigned_animation != armed and player.assigned_animation != &"RESET":
+		_arm(player.assigned_animation)
+
+
+## The weapon follows the movement.
+func _arm(movement: String) -> void:
+	armed = movement
+	weapon.clear()
+	var at := 0
+	for one: String in view.Weapons(movement):
+		var lacks: int = view.Needs(one).filter(func(need: Dictionary) -> bool: return need.state == "Missing").size()
+		weapon.add_item("%s (%d missing)" % [one, lacks] if lacks else one)
+		weapon.set_item_metadata(weapon.item_count - 1, one)
+		if one == chosen:
+			at = weapon.item_count - 1
+	weapon.select(at)
+	view.Hold(weapon.get_item_metadata(at))
+
+
+func _show_needs() -> void:
+	var held: String = weapon.get_selected_metadata()
+	if held not in view.Armoury():
+		held = view.Armoury()[0]
+	var panel := PopupPanel.new()
+	var tree := Tree.new()
+	tree.columns = 3
+	tree.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	tree.hide_root = true
+	tree.column_titles_visible = true
+	for i in 3:
+		tree.set_column_title(i, ["Move", "Animation", ""][i])
+		tree.set_column_title_alignment(i, HORIZONTAL_ALIGNMENT_LEFT)
+	var colors := { "Own": &"success_color", "Borrowed": &"warning_color", "Missing": &"error_color" }
+	var top := tree.create_item()
+	for one: String in view.Armoury():
+		var row := tree.create_item(top)
+		var count := { "Own": 0, "Borrowed": 0, "Missing": 0 }
+		for need: Dictionary in view.Needs(one):
+			count[need.state] += 1
+			var line := tree.create_item(row)
+			line.set_text(0, need.name)
+			line.set_text(1, need.clip if need.state != "Missing" else "missing")
+			line.set_text(2, { "Own": "", "Borrowed": "from " + need.from, "Missing": "plays %s instead" % need.from }[need.state])
+			line.set_custom_color(1, EditorInterface.get_editor_theme().get_color(colors[need.state], &"Editor"))
+			line.set_metadata(0, [need.clip, one])
+		row.set_text(0, one)
+		row.set_text(1, "%d own, %d borrowed, %d missing" % [count.Own, count.Borrowed, count.Missing])
+		row.collapsed = one != held
+		row.set_selectable(0, false)
+		row.set_selectable(1, false)
+		row.set_selectable(2, false)
+	tree.item_selected.connect(func() -> void:
+		var what: Array = tree.get_selected().get_metadata(0)
+		panel.hide()
+		if what[0]:
+			chosen = what[1]
+			_play(what[0]))
+	panel.add_child(tree)
+	panel.popup_hide.connect(panel.queue_free)
+	bar.add_child(panel)
+	var scale := EditorInterface.get_editor_scale()
+	panel.popup(Rect2i(Vector2i(needs.get_screen_position() + Vector2(0, needs.size.y)), Vector2i(Vector2(780, 620) * scale)))
+
+
+## Opens another movement of the scene that is open.
+func _play(clip: String) -> void:
+	var player := _player()
+	if player == null or not player.has_animation(clip):
+		return
+	player.assigned_animation = clip
+	armed = " "
+	EditorInterface.edit_node(player)
+	await get_tree().process_frame
+	player.seek(0.0, true)
+	_show_joints()
 
 
 ## Handles sit on the bones that are seen. Those of a class are elsewhere than those of the hero.

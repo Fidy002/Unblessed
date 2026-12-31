@@ -20,7 +20,26 @@ public sealed partial class DollView : Node3D
 
     /// What the lists offer.
     public static string[] Dolls() => new[] { Himself, Neutral }.Concat(DirAccess.GetFilesAt("res://Data/Statures").Where(f => f.EndsWith(".tres")).Select(f => f.GetBaseName())).ToArray();
-    public string[] Weapons() => new[] { Auto, None }.Concat(hero ? WeaponType.All.Select(NameOf).Concat(foes).Concat(coming.Select(c => c.Name)) : Enum.GetNames<Weapon>()).ToArray();
+    /// open: the movement. One that belongs to a weapon is only offered with those that play it, first the one it was made for.
+    public string[] Weapons(string open)
+    {
+        string set = open.Contains('/') ? open[..open.IndexOf('/')] : "";
+        if (!hero) return Enum.GetNames<Weapon>().Contains(set) ? new[] { set } : Everything();
+        if (set is "" or "Climb") return Everything();
+        string[] play = WeaponType.All.OrderBy(w => WeaponNeeds.SetOf(w) == set ? 0 : 1).Where(w => WeaponNeeds.SetOf(w) == set || WeaponNeeds.Plays(w, open)).Select(NameOf).ToArray();
+        return play.Length > 0 ? play : Everything();
+    }
+    string[] Everything() => new[] { Auto, None }.Concat(hero ? WeaponType.All.Select(NameOf).Concat(foes).Concat(coming.Select(c => c.Name)) : Enum.GetNames<Weapon>()).ToArray();
+    /// What the game asks of a weapon, see WeaponNeeds. Empty for what no player fights with.
+    public Godot.Collections.Array<Godot.Collections.Dictionary> Needs(string name)
+    {
+        var all = new Godot.Collections.Array<Godot.Collections.Dictionary>();
+        if (hero && WeaponType.All.FirstOrDefault(t => NameOf(t) == name) is { } type)
+            foreach (WeaponNeeds.Need need in WeaponNeeds.Of(type))
+                all.Add(new() { ["name"] = need.Name, ["clip"] = need.Clip, ["state"] = need.State.ToString(), ["from"] = need.From });
+        return all;
+    }
+    public string[] Armoury() => WeaponType.All.Select(NameOf).ToArray();
     static string NameOf(WeaponType type) => type.ResourcePath.GetFile().GetBaseName();
 
     Skeleton3D follows, bones;

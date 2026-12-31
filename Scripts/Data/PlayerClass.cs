@@ -3,7 +3,7 @@ using Godot;
 namespace Unblessed;
 
 /// Everything that makes one class that class. A new one is a new file in Data/Classes, and nothing else.
-[GlobalClass]
+[Tool, GlobalClass]
 public sealed partial class PlayerClass : Resource
 {
     [Export] public string Title = "";

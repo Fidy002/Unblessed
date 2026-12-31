@@ -3,7 +3,7 @@ using Godot;
 namespace Unblessed;
 
 /// Something only some can do: an art of the body or a spell.
-[GlobalClass]
+[Tool, GlobalClass]
 public sealed partial class Ability : Resource
 {
     [Export] public string Title = "";
