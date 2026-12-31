@@ -286,9 +286,9 @@ func _find(at: Vector2) -> void:
 		over = what
 		over_at = which
 		tooltip_text = {
-			NONE: "Click: go there. Right button: put a marker here",
+			NONE: "Click: go there. Right button: a marker or a new pose here",
 			POSE: "The first pose stays where it is. Click: go there" if first else "Pull: this pose comes earlier or later, all bones of this row together. Click: go there",
-			GAP: "Pull: more or less time between these two poses, all later ones move along",
+			GAP: "Pull: more or less time between these two poses, all later ones move along. Right button: a new pose here",
 			END: "Pull: stretch everything",
 			MARK: "%s, %s s. Pull to move it" % [_means(over_mark), _said(markers.get(over_mark, 0.0))],
 		}[what]
@@ -400,7 +400,7 @@ func _draw() -> void:
 		var x := _x(markers[marker])
 		var hurts := str(marker).begins_with("hit_")
 		var colour: Color = HURTS if hurts else LEAVES.get(marker, DRAWN)
-		draw_line(Vector2(x, 0), Vector2(x, top + high), Color.WHITE if over == MARK and over_mark == marker else colour, (3.0 if hurts else 2.0) * unit)
+		draw_line(Vector2(x, 0), Vector2(x, top - 2.0 * unit), Color.WHITE if over == MARK and over_mark == marker else colour, (3.0 if hurts else 2.0) * unit)
 		if not hurts:
 			var wide := font.get_string_size(marker, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
 			draw_string(font, Vector2(x - wide - 4.0 * unit if x - wide > 4.0 * unit else x + 4.0 * unit, letters + unit), marker, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, colour)

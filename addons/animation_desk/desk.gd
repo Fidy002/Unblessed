@@ -13,6 +13,7 @@ const Handles := preload("handles.gd")
 const PoseBar := preload("pose_bar.gd")
 const Precise := preload("precise.gd")
 const Numbers := preload("numbers.gd")
+const HIT_AREA := "Where the blow hurts: all its blade passes through while it cuts, as thick as it counts in the game. Red: it hurts, yellow: too slow for that"
 
 var bare: Button
 var back: Button
@@ -104,7 +105,7 @@ func _enter_tree() -> void:
 	owns.pressed.connect(_show_owns)
 	bar.add_child(owns)
 	white = _switch("White weapons", "Show the white stand-ins in place of the weapons", true, func(yes: bool) -> void: if is_instance_valid(view): view.White(yes))
-	hits = _switch("Hit area", "Where the blow hurts: all its blade passes through while it cuts, as thick as it counts in the game. Red: it hurts, yellow: too slow for that. The numbers are seconds of the animation", _kept("hits", true), func(yes: bool) -> void:
+	hits = _switch("Hit area", HIT_AREA, _kept("hits", true), func(yes: bool) -> void:
 		_keep("hits", yes)
 		if is_instance_valid(view):
 			view.ShowHits(yes)
@@ -382,7 +383,7 @@ func _keyed(whole := false) -> Animation:
 	var at := shown
 	if made.loop_mode == Animation.LOOP_LINEAR and at > made.length - 0.01:
 		at = 0.0 # its end is its beginning
-	var least := 0.01
+	var least := maxf(0.01, now.step * 0.75) # the timeline of the editor stops up to half a step beside a pose
 	for track in now.get_track_count():
 		var key := now.track_find_key(track, at, Animation.FIND_MODE_NEAREST)
 		if key >= 0 and absf(now.track_get_key_time(track, key) - shown) < least:
@@ -508,6 +509,9 @@ func _process(_delta: float) -> void:
 		update_overlays()
 	if not is_instance_valid(view):
 		return
+	var told: String = HIT_AREA if view.Told == "" else HIT_AREA + "\n\n" + view.Told
+	if hits.tooltip_text != told:
+		hits.tooltip_text = told
 	var player := _player()
 	if player and player.assigned_animation != armed and player.assigned_animation != &"RESET":
 		_arm(player.assigned_animation)
@@ -836,16 +840,7 @@ func _restore() -> void:
 
 ## The movement stays the same thing, only what is in it changes.
 func _put(into: Animation, from: Animation) -> void:
-	into.clear()
-	into.length = from.length
-	into.step = from.step
-	into.loop_mode = from.loop_mode
-	for track in from.get_track_count():
-		from.copy_track(track, into)
-	for marker in from.get_marker_names():
-		into.add_marker(marker, from.get_marker_time(marker))
-		into.set_marker_color(marker, from.get_marker_color(marker))
-	into.emit_changed()
+	PoseBar.copy_over(into, from)
 
 
 ## Nothing is deselected and nothing stops: the views only no longer draw it.
