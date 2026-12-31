@@ -30,6 +30,8 @@ var title: Label
 var says: Label # which bones are in a pose
 var takes: SpinBox
 var fill: Button
+var held := [] # what was copied: seconds after the first of them, path, type, value, transition
+var chosen_in: Array = [] # the tracks of the row in which poses are selected
 var doubled: Button # only there when there is something to put right
 var folds: ScrollContainer
 var lines: VBoxContainer
@@ -44,6 +46,7 @@ var movement: Animation
 var kinds := {} # track: [side, kind]
 var cursor: SpinBox # of the animation panel: where its timeline is
 var waiting := false # it has changed and is read again in a moment
+var chosen_times := PackedFloat64Array()
 var telling := false # the field is being filled in, nobody typed
 
 
@@ -227,7 +230,10 @@ func _row(small: bool) -> Row:
 	made.retimed.connect(_retime.bind(made))
 	made.jumped.connect(_jump)
 	made.marked.connect(_mark)
-	made.asked.connect(_ask)
+	made.asked.connect(_ask.bind(made))
+	made.chose.connect(_chose.bind(made))
+	made.looked.connect(_looked.bind(made))
+	made.wanted.connect(func(what: StringName) -> void: _wanted(what, made, _now()))
 	made.seen.connect(_say.bind(made))
 	return made
 
@@ -251,6 +257,11 @@ func _watch(what: Animation) -> void:
 	if movement and movement.changed.is_connected(_later):
 		movement.changed.disconnect(_later)
 	movement = what
+	row.chosen.clear()
+	chosen_in = []
+	row.look(0.0, 1.0)
+	for one in rows:
+		one.chosen.clear()
 	_show()
 	if movement:
 		movement.changed.connect(_later)
@@ -348,6 +359,10 @@ func _fold(what: String) -> void:
 ## One line for each group that is to be seen.
 func _lay() -> void:
 	var here := folds.scroll_vertical
+	var writes: Array = [] # the tracks of the row that has the keyboard: the new one gets it back
+	for one in rows:
+		if one.has_focus():
+			writes = one.tracks
 	rows.clear()
 	for line in lines.get_children():
 		lines.remove_child(line)
@@ -355,6 +370,8 @@ func _lay() -> void:
 	open.text = "▾" if unfolded.has("all") else "▸"
 	folds.visible = unfolded.has("all")
 	if not folds.visible:
+		if writes:
+			row.grab_focus()
 		return
 	for side: String in SIDES:
 		var all := kinds.keys().filter(func(track: int) -> bool: return kinds[track][0] == side)
@@ -374,6 +391,12 @@ func _lay() -> void:
 	var unit := EditorInterface.get_editor_scale()
 	folds.custom_minimum_size.y = minf(lines.get_combined_minimum_size().y, (HIGHEST if switch == null else LOWEST) * unit)
 	folds.set_deferred(&"scroll_vertical", here)
+	if writes:
+		for one: Row in [row] + rows:
+			if one.tracks == writes:
+				one.grab_focus()
+				return
+		row.grab_focus()
 
 
 ## From the shoulder down: arm, hand, fingers, then the leg.
@@ -405,8 +428,11 @@ func _line(key: String, text: String, tracks: Array, deep: int) -> void:
 	var one := _row(true)
 	one.tracks = tracks
 	one.hints = row.poses
+	if one.tracks == chosen_in:
+		one.chosen = chosen_times
 	one.read(movement)
 	one.span = row.span
+	one.look(row.start, row.zoom)
 	line.add_child(one)
 	var free := Control.new()
 	free.custom_minimum_size.x = RIGHT_WIDE * unit - folds.get_v_scroll_bar().get_combined_minimum_size().x
@@ -471,17 +497,17 @@ func _mark(marker: StringName, time: float) -> void:
 
 
 ## The markers that let him out of a blow can be put where the pointer is, and taken away again.
-func _ask(time: float, marker: StringName) -> void:
+func _ask(time: float, marker: StringName, of: Row) -> void:
 	if movement == null:
 		return
 	var menu := PopupMenu.new()
 	menu.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 	var leaves: Array[StringName] = [&"roll", &"next", &"walk", &"free"]
-	for i in leaves.size():
+	for i in leaves.size() if not of.small else 0:
 		menu.add_item("%s from here (%s)" % [["Roll", "Next blow", "Walk", "Blow is over"][i], leaves[i]], i)
 	var gap := -1
 	for i in range(1, row.poses.size()):
-		if time > row.poses[i - 1] + 0.02 and time < row.poses[i] - 0.02:
+		if not of.small and time > row.poses[i - 1] + 0.02 and time < row.poses[i] - 0.02:
 			gap = i
 	if gap >= 0:
 		menu.add_separator()
@@ -489,7 +515,24 @@ func _ask(time: float, marker: StringName) -> void:
 	if marker in leaves:
 		menu.add_separator()
 		menu.add_item("Take away %s" % marker, leaves.size())
+	if menu.item_count:
+		menu.add_separator()
+	var wants: Array[StringName] = [&"copy", &"paste", &"delete"]
+	var many := "%d poses" % of.chosen.size() if of.chosen.size() > 1 else "pose"
+	for i in wants.size():
+		menu.add_item([ "Copy %s (Ctrl+C)" % many, "Paste here (Ctrl+V: where the time is)", "Delete %s (Del)" % many][i], 20 + i)
+		menu.set_item_disabled(-1, held.is_empty() if i == 1 else of.chosen.is_empty())
+	if row.zoom > 1.0:
+		menu.add_separator()
+		menu.add_item("See all of it", 30)
 	menu.id_pressed.connect(func(id: int) -> void:
+		if id == 30:
+			row.look(0.0, 1.0)
+			_looked(row)
+			return
+		if id >= 20:
+			_wanted(wants[id - 20], of, time)
+			return
 		if id == leaves.size() + 1:
 			_straight(time, row.poses[gap - 1], row.poses[gap])
 			return
@@ -504,6 +547,118 @@ func _ask(time: float, marker: StringName) -> void:
 	add_child(menu)
 	menu.position = DisplayServer.mouse_get_position()
 	menu.popup()
+
+
+# ---------- several poses ----------
+
+## Only in one row at a time.
+func _chose(of: Row) -> void:
+	chosen_in = of.tracks
+	chosen_times = of.chosen
+	for one: Row in [row] + rows:
+		if one != of and one.chosen:
+			one.chosen = PackedFloat64Array()
+			one.queue_redraw()
+
+
+func _looked(of: Row) -> void:
+	for one: Row in [row] + rows:
+		if one != of:
+			one.look(of.start, of.zoom)
+
+
+func _now() -> float:
+	var player := _player()
+	return player.current_animation_position if player else 0.0
+
+
+func _wanted(what: StringName, of: Row, time: float) -> void:
+	if movement == null:
+		return
+	match what:
+		&"copy":
+			_copy(of)
+		&"paste":
+			_paste(time)
+		&"delete":
+			_delete(of)
+
+
+func _copy(of: Row) -> void:
+	if of.chosen.is_empty():
+		return
+	held.clear()
+	var first := Array(of.chosen).min()
+	for track: int in of.tracks:
+		for key in movement.track_get_key_count(track):
+			var time := movement.track_get_key_time(track, key)
+			if Row._is_in(of.chosen, time):
+				held.append([time - first, movement.track_get_path(track), movement.track_get_type(track), movement.track_get_key_value(track, key), movement.track_get_key_transition(track, key)])
+
+
+## From this moment on. What is there already is replaced, all else stays.
+func _paste(time: float) -> void:
+	if held.is_empty():
+		return
+	for pose in row.poses:
+		if absf(pose - time) < maxf(0.01, movement.step * 0.75):
+			time = pose
+			break
+	var made: Animation = movement.duplicate(true)
+	var strange := {}
+	var times := PackedFloat64Array()
+	for one: Array in held:
+		var track := made.find_track(one[1], one[2])
+		if track < 0 or made.track_is_compressed(track):
+			strange[one[1]] = true
+			continue
+		put_key(made, track, time + one[0], one[3], one[4])
+		if not Row._is_in(times, time + one[0]):
+			times.append(time + one[0])
+		made.length = maxf(made.length, time + one[0])
+	if strange:
+		EditorInterface.get_editor_toaster().push_toast("%d bones have no track in this movement and were left out" % strange.size())
+	if times:
+		_exchange("Paste poses", made)
+		row.chosen = times
+		_chose(row)
+		_jump(time)
+
+
+## The last key of a bone stays: without any it would fall back to how the body was modelled.
+func _delete(of: Row) -> void:
+	if of.chosen.is_empty():
+		return
+	var made: Animation = movement.duplicate(true)
+	var any := false
+	for track: int in of.tracks:
+		if made.track_is_compressed(track):
+			continue
+		for key in range(made.track_get_key_count(track) - 1, -1, -1):
+			if made.track_get_key_count(track) > 1 and Row._is_in(of.chosen, made.track_get_key_time(track, key)):
+				made.track_remove_key(track, key)
+				any = true
+	if any:
+		_exchange("Delete poses", made)
+
+
+## Two keys at almost the same moment are one pose to the eye, but the curve between them runs wild: so it takes the place of any there.
+static func put_key(into: Animation, track: int, at: float, value: Variant, transition := 1.0) -> void:
+	if value is Quaternion:
+		var before := nearest(into, track, at)
+		if before >= 0 and value.dot(into.track_get_key_value(track, before)) < 0.0:
+			value = -value
+	for key in range(into.track_get_key_count(track) - 1, -1, -1):
+		if absf(into.track_get_key_time(track, key) - at) < Row.SAME:
+			into.track_remove_key(track, key)
+	into.track_insert_key(track, at, value, transition)
+
+
+func _exchange(what: String, made: Animation) -> void:
+	undo.create_action(what, UndoRedo.MERGE_DISABLE, EditorInterface.get_edited_scene_root())
+	undo.add_do_method(self, &"copy_over", movement, made)
+	undo.add_undo_method(self, &"copy_over", movement, movement.duplicate(true))
+	undo.commit_action()
 
 
 ## The curve through the poses carries the swing of a fast blow on past its last pose, so what comes much later hardly shows at first.
@@ -522,10 +677,7 @@ func _straight(time: float, from: float, to: float) -> void:
 			made.track_insert_key(track, time, first.normalized().slerp(last.normalized(), share))
 		elif first is Vector3:
 			made.track_insert_key(track, time, first.lerp(last, share))
-	undo.create_action("New pose", UndoRedo.MERGE_DISABLE, EditorInterface.get_edited_scene_root())
-	undo.add_do_method(self, &"copy_over", movement, made)
-	undo.add_undo_method(self, &"copy_over", movement, movement.duplicate(true))
-	undo.commit_action()
+	_exchange("New pose", made)
 	_jump(time)
 
 
@@ -540,12 +692,8 @@ static func nearest(of: Animation, track: int, time: float) -> int:
 
 func _mend() -> void:
 	var made := _single(movement)
-	if made == null:
-		return
-	undo.create_action("Mend doubled keys", UndoRedo.MERGE_DISABLE, EditorInterface.get_edited_scene_root())
-	undo.add_do_method(self, &"copy_over", movement, made)
-	undo.add_undo_method(self, &"copy_over", movement, movement.duplicate(true))
-	undo.commit_action()
+	if made:
+		_exchange("Mend doubled keys", made)
 
 
 ## With one key where there were two at almost the same moment, null if there are none. K used to put the new one just before the one

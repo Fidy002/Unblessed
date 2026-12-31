@@ -3,15 +3,19 @@ extends Control
 ## One row of time with a block for each pose. A pose: all keys of its bones at one moment. A lower block holds only some of them.
 ## Pull a block and that pose moves. Pull what is between two and that time is stretched, all later poses move along.
 ## Pull the end and everything is stretched. A click goes there, and the line of the time can be pulled along, as well as from any place above or
-## below the blocks.
+## below the blocks. Shift and pull selects all poses on the way, Shift and a click one more; those selected move together.
+## Ctrl and the wheel zooms, the wheel or the middle button scrolls.
 
 signal retimed(from: PackedFloat64Array, to: PackedFloat64Array, length: float)
 signal jumped(time: float)
 signal marked(marker: StringName, time: float) # one of the moments of the blow was pulled
 signal asked(time: float, marker: StringName) # the right button: put one there, or do something with that one
+signal chose # other poses are selected now
+signal looked # it was zoomed or scrolled
+signal wanted(what: StringName) # copy, paste, delete by the keyboard
 signal seen(pose: int) # which one the pointer is on, -1: none
 
-enum { NONE, POSE, GAP, END, MARK, TIME }
+enum { NONE, POSE, GAP, END, MARK, TIME, FRAME, LOOK }
 
 const HURTS := Color(1.0, 0.25, 0.2)
 const DRAWN := Color(0.45, 0.8, 1.0)
@@ -42,10 +46,16 @@ var before := PackedFloat64Array()
 var length_before := 1.0
 var marks_before := {}
 var span := 1.0
+var zoom := 1.0
+var start := 0.0 # the moment at the left edge
+var chosen := PackedFloat64Array() # the poses that are selected
+var frame_to := 0.0
 
 
 func _init(group := false) -> void:
 	small = group
+	clip_contents = true
+	focus_mode = FOCUS_CLICK
 	custom_minimum_size.y = (22.0 if small else 62.0) * EditorInterface.get_editor_scale()
 	mouse_exited.connect(func() -> void:
 		if pulled == NONE:
@@ -79,6 +89,34 @@ func read(movement: Animation) -> void:
 		for marker in movement.get_marker_names():
 			markers[marker] = movement.get_marker_time(marker)
 		span = maxf(maxf(length, poses[-1] if poses else 0.0), 0.05) * ROOM
+	var kept := PackedFloat64Array()
+	for i in poses.size():
+		if is_chosen(i):
+			kept.append(poses[i])
+	chosen = kept
+	queue_redraw()
+
+
+func is_chosen(pose: int) -> bool:
+	return _is_in(chosen, poses[pose])
+
+
+static func _is_in(times: PackedFloat64Array, time: float) -> bool:
+	for one in times:
+		if absf(one - time) < SAME:
+			return true
+	return false
+
+
+func choose(times: PackedFloat64Array) -> void:
+	chosen = times
+	queue_redraw()
+	chose.emit()
+
+
+func look(from: float, how_near: float) -> void:
+	zoom = clampf(how_near, 1.0, 40.0)
+	start = clampf(from, 0.0, span - span / zoom)
 	queue_redraw()
 
 
@@ -125,12 +163,22 @@ func _done() -> void:
 	if pulled == MARK:
 		marked.emit(over_mark, markers[over_mark])
 	elif poses != before or not is_equal_approx(length, length_before):
+		var went := PackedFloat64Array()
+		for i in before.size():
+			if _is_in(chosen, before[i]):
+				went.append(poses[i])
+		choose(went)
 		retimed.emit(before, poses.duplicate(), length)
 
 
 # ---------- the pointer ----------
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		grab_focus() # a click alone does not do it, and Delete would mean the node in the scene
+	if _looks(event) or _selects(event):
+		accept_event()
+		return
 	if event is InputEventMouseMotion:
 		if pulled == NONE:
 			_find(event.position)
@@ -148,6 +196,7 @@ func _gui_input(event: InputEvent) -> void:
 			length_before = length
 			marks_before = markers.duplicate()
 			if pulled in [NONE, TIME]:
+				_click()
 				jumped.emit(poses[over_at] if over == POSE else _at(event.position.x))
 		elif pulled != NONE:
 			if pulled == TIME:
@@ -155,6 +204,7 @@ func _gui_input(event: InputEvent) -> void:
 			elif far:
 				_done()
 			else:
+				_click()
 				jumped.emit(poses[over_at] if pulled == POSE else clampf(_time(event.position.x), 0.0, length))
 			pulled = NONE
 			queue_redraw()
@@ -166,15 +216,102 @@ func _gui_input(event: InputEvent) -> void:
 		pulled = NONE
 		queue_redraw()
 		accept_event()
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and not small:
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		_find(event.position)
-		asked.emit(between(&"roll", clampf(_near(_time(event.position.x)), 0.0, length)), over_mark if over == MARK else &"")
+		if over == POSE and not is_chosen(over_at):
+			choose(PackedFloat64Array([poses[over_at]]))
+		asked.emit(poses[over_at] if over == POSE else between(&"roll", clampf(_near(_time(event.position.x)), 0.0, length)), over_mark if over == MARK else &"")
 		accept_event()
+
+
+## Zooming and scrolling.
+func _looks(event: InputEvent) -> bool:
+	if event is InputEventMouseMotion and pulled == LOOK:
+		look(start - event.relative.x / _scale(), zoom)
+		looked.emit()
+		return true
+	if not event is InputEventMouseButton:
+		return false
+	if event.button_index == MOUSE_BUTTON_MIDDLE and pulled in [NONE, LOOK]:
+		pulled = LOOK if event.pressed else NONE
+		return true
+	var up: bool = event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT]
+	if not up and not event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_RIGHT] or pulled != NONE:
+		return false
+	if event.ctrl_pressed:
+		if event.pressed:
+			var under := _time(event.position.x)
+			var nearer := clampf(zoom * (1.25 if up else 0.8), 1.0, 40.0)
+			look(under - (under - start) * zoom / nearer, nearer)
+			looked.emit()
+		return true
+	if small and not event.shift_pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		return false # the parts of the body scroll up and down
+	if event.pressed:
+		look(start + span / zoom * (-0.1 if up else 0.1), zoom)
+		looked.emit()
+	return true
+
+
+## The poses that are selected, and what the keyboard does with them.
+func _selects(event: InputEvent) -> bool:
+	if event is InputEventMouseMotion and pulled == FRAME:
+		far = far or absf(event.position.x - from_x) > 3.0
+		frame_to = event.position.x
+		queue_redraw()
+		return true
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed and event.shift_pressed:
+			_find(event.position)
+			pulled = FRAME
+			far = false
+			from_x = event.position.x
+			frame_to = from_x
+			return true
+		if not event.pressed and pulled == FRAME:
+			pulled = NONE
+			var times := chosen.duplicate()
+			for i in poses.size():
+				var x := _x(poses[i])
+				if far and x > minf(from_x, frame_to) and x < maxf(from_x, frame_to) and not is_chosen(i):
+					times.append(poses[i])
+				elif not far and over == POSE and over_at == i:
+					if is_chosen(i):
+						times = PackedFloat64Array(Array(times).filter(func(time: float) -> bool: return absf(time - poses[i]) >= SAME))
+					else:
+						times.append(poses[i])
+			choose(times)
+			return true
+	if event is InputEventKey and event.pressed and pulled == NONE:
+		if event.is_command_or_control_pressed() and event.keycode == KEY_A:
+			choose(poses.duplicate())
+			return true
+		var what: StringName = &""
+		if event.is_command_or_control_pressed():
+			what = { KEY_C: &"copy", KEY_V: &"paste" }.get(event.keycode, &"")
+		elif event.keycode in [KEY_DELETE, KEY_BACKSPACE]:
+			what = &"delete"
+		if what:
+			if not event.echo:
+				wanted.emit(what)
+			return true
+		if event.keycode == KEY_ESCAPE and chosen:
+			choose(PackedFloat64Array())
+			return true
+	return false
 
 
 ## The beginning stays the beginning.
 func _is_fixed() -> bool:
 	return over == POSE and poses[over_at] < SAME
+
+
+## A click selects the pose that is there and no other. On the time alone it leaves them as they are, so they can be copied to there.
+func _click() -> void:
+	if over == POSE:
+		choose(PackedFloat64Array([poses[over_at]]))
+	elif over == GAP:
+		choose(PackedFloat64Array())
 
 
 ## The moment under the pointer, or that of a pose close by.
@@ -197,6 +334,19 @@ func _pull(x: float) -> void:
 	match pulled:
 		MARK:
 			markers[over_mark] = between(over_mark, _near(marks_before[over_mark] + by))
+		POSE when chosen.size() > 1 and _is_in(chosen, before[over_at]):
+			by = _near(before[over_at] + by) - before[over_at]
+			var goes := range(before.size()).filter(func(i: int) -> bool: return before[i] >= SAME and _is_in(chosen, before[i]))
+			for i: int in goes:
+				if not i - 1 in goes:
+					by = maxf(by, minf(0.0, before[i - 1] + LEAST - before[i]))
+			for i: int in goes:
+				if i < last and not i + 1 in goes:
+					by = minf(by, maxf(0.0, before[i + 1] - LEAST - before[i]))
+			for i: int in goes:
+				poses[i] = before[i] + by
+			if last in goes:
+				length = poses[last] if at_end and not small else maxf(length_before, poses[last])
 		POSE:
 			var i := over_at
 			var to := maxf(_near(before[i] + by), minf(before[i], before[i - 1] + LEAST) if i > 0 else 0.0)
@@ -306,8 +456,8 @@ func _find(at: Vector2) -> void:
 		over_at = which
 		tooltip_text = {
 			TIME: "Pull: the body follows",
-			NONE: "Click or pull: go there. Right button: a marker or a new pose here",
-			POSE: "The first pose stays where it is. Click: go there" if first else "Pull: this pose comes earlier or later, all bones of this row together. Click: go there",
+			NONE: "Click or pull: go there. Shift and pull: select poses. Ctrl and wheel: zoom. Right button: more",
+			POSE: "The first pose stays where it is. Click: go there" if first else "Pull: this pose comes earlier or later, all bones of this row together. Click: go there. Shift and click: select it as well. Right button: copy, paste, delete",
 			GAP: "Pull: more or less time between these two poses, all later ones move along. Right button: a new pose here",
 			END: "Pull: stretch everything",
 			MARK: "%s, %s s. Pull to move it" % [_means(over_mark), _said(markers.get(over_mark, 0.0))],
@@ -332,11 +482,11 @@ func _top() -> float:
 
 
 func _scale() -> float:
-	return (size.x - 24.0 * EditorInterface.get_editor_scale()) / span
+	return (size.x - 24.0 * EditorInterface.get_editor_scale()) * zoom / span
 
 
 func _x(time: float) -> float:
-	return 12.0 * EditorInterface.get_editor_scale() + time * _scale()
+	return 12.0 * EditorInterface.get_editor_scale() + (time - start) * _scale()
 
 
 func _time(x: float) -> float:
@@ -396,7 +546,12 @@ func _draw() -> void:
 		if over == POSE and over_at == i:
 			colour = colour.lightened(0.4)
 		var tall := high if is_whole(i) else high * 0.5
-		draw_rect(Rect2(_x(poses[i]) - wide * 0.5, top + high - tall, wide, tall), colour)
+		var block := Rect2(_x(poses[i]) - wide * 0.5, top + high - tall, wide, tall)
+		draw_rect(block, colour)
+		if _is_in(chosen, before[i] if pulled == POSE and before.size() == poses.size() else poses[i]):
+			draw_rect(block.grow(1.5 * unit), accent, false, 2.0 * unit)
+	if pulled == FRAME:
+		draw_rect(Rect2(minf(from_x, frame_to), 0.0, absf(frame_to - from_x), size.y), Color(accent, 0.25))
 	if small:
 		draw_line(Vector2(_x(now), 0), Vector2(_x(now), size.y), accent, 2.0 * unit)
 		return

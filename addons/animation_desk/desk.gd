@@ -421,15 +421,7 @@ func _key(movement: Animation, path: NodePath, type: Animation.TrackType, at: fl
 		movement.track_set_interpolation_loop_wrap(track, movement.loop_mode == Animation.LOOP_LINEAR)
 	if movement.track_get_key_count(track) == 0 and at > 0.0:
 		movement.track_insert_key(track, 0.0, rest)
-	if value is Quaternion:
-		var before := PoseBar.nearest(movement, track, at)
-		if before >= 0 and value.dot(movement.track_get_key_value(track, before)) < 0.0:
-			value = -value
-	# Two keys at almost the same moment are one pose to the eye, but the curve between them runs wild.
-	for key in range(movement.track_get_key_count(track) - 1, -1, -1):
-		if absf(movement.track_get_key_time(track, key) - at) < PoseBar.Row.SAME:
-			movement.track_remove_key(track, key)
-	movement.track_insert_key(track, at, value)
+	PoseBar.put_key(movement, track, at, value)
 
 
 func _list(tip: String, does: Callable) -> OptionButton:
