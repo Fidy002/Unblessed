@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://bb514ssysaccs"]
 
-[ext_resource type="Script" path="res://Scripts/Data/Ability.cs" id="type"]
-[ext_resource type="Script" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="Script" uid="uid://d2haoyimb6hqw" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="Script" uid="uid://dviwg8oh1d5yf" path="res://Scripts/Data/Ability.cs" id="type"]
 
 [sub_resource type="Resource" id="Move"]
 script = ExtResource("move")
@@ -11,17 +11,13 @@ Windup = 0.3
 Active = 0.2
 Recovery = 0.45
 Damage = 40.0
-Lunge = 0.0
 Heavy = true
-Breath = 0.0
+Shock = 4.0
 Clip = "Sword/Heavy_Combo"
-From = 0.0
 Draw = 0.3
 Hit = 0.375
 HitEnd = 0.555
 To = 0.76
-Rest = ""
-Shock = 4.0
 
 [resource]
 script = ExtResource("type")

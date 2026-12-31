@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="Ability" format=3]
+[gd_resource type="Resource" script_class="Ability" format=3 uid="uid://cj4hdpqyqispg"]
 
-[ext_resource type="Script" path="res://Scripts/Data/Ability.cs" id="type"]
-[ext_resource type="Script" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="Script" uid="uid://d2haoyimb6hqw" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="Script" uid="uid://dviwg8oh1d5yf" path="res://Scripts/Data/Ability.cs" id="type"]
 
 [sub_resource type="Resource" id="Move"]
 script = ExtResource("move")
@@ -20,7 +20,6 @@ Draw = 1.64
 Hit = 1.74
 HitEnd = 1.94
 To = 2.12
-Rest = ""
 
 [resource]
 script = ExtResource("type")

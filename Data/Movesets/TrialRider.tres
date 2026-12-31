@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="Moveset" format=3]
+[gd_resource type="Resource" script_class="Moveset" format=3 uid="uid://boxwa8od6y7ac"]
 
-[ext_resource type="Script" path="res://Scripts/Data/MovesetMove.cs" id="1_s011v"]
-[ext_resource type="Script" path="res://Scripts/Data/Moveset.cs" id="2_0nqsy"]
+[ext_resource type="Script" uid="uid://bsu410snv2dxf" path="res://Scripts/Data/MovesetMove.cs" id="1_s011v"]
+[ext_resource type="Script" uid="uid://do4445k6k028h" path="res://Scripts/Data/Moveset.cs" id="2_0nqsy"]
 
 [sub_resource type="Resource" id="Resource_qd2rr"]
 script = ExtResource("1_s011v")
