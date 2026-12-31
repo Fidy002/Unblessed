@@ -47,7 +47,20 @@ public sealed partial class WeaponMove : Resource
     public Strike Show => Timed.show;
 
     (AttackDef blow, Strike show)? timed;
-    (AttackDef blow, Strike show) Timed => timed ??= Times(Clip == "" || To > 0f ? null : GD.Load<Animation>(ClipLibrary.FileOf("Hero", Clip)));
+    (AttackDef blow, Strike show) Timed => timed ??= Times(Clip == "" || To > 0f ? null : Movement(Clip));
+
+    static Animation Movement(string clip) => GD.Load<Animation>(ClipLibrary.FileOf("Hero", ClipLibrary.Played("Hero", clip)));
+
+    /// Rest and the seconds belong to what was played before its clip was made anew. Once that one is more than a pose it is played alone, as it was
+    /// made. Null: it is still empty, and nothing was there before.
+    public WeaponMove Made => Engine.IsEditorHint() ? Make() : (made = made.known ? made : (true, Make())).move;
+    (bool known, WeaponMove move) made;
+
+    WeaponMove Make()
+    {
+        if (Clip == "" || !ResourceLoader.Exists(ClipLibrary.FileOf("Hero", Clip)) || GD.Load<Animation>(ClipLibrary.FileOf("Hero", Clip)) is not { } clip || !clip.HasMeta(ClipLibrary.Replaces)) return this;
+        return !ClipLibrary.IsEmpty(clip) ? Own.Shown(this, Clip) : clip.GetMeta(ClipLibrary.Replaces).AsString() == "" ? null : this;
+    }
 
     /// The blow and what is seen of it, with the markers as they are in this clip right now.
     public (AttackDef blow, Strike show) Times(Animation clip)
@@ -57,7 +70,7 @@ public sealed partial class WeaponMove : Resource
         (float raised, (float from, float to)[] cuts, float end) = MovesetMove.Marks(clip);
         float Over(Animation last) => (float)(last.HasMarker(Done) ? last.GetMarkerTime(Done) : last.Length);
         if (rest == null) end = Over(clip);
-        else if (GD.Load<Animation>(ClipLibrary.FileOf("Hero", rest)) is Animation then) end += Over(then);
+        else if (Movement(rest) is Animation then) end += Over(then);
         float from = Mathf.Max(cuts[0].from, 0.02f), to = Mathf.Max(cuts[0].to, from + 0.01f);
         raised = Mathf.Clamp(raised, 0.01f, from - 0.005f);
         end = Mathf.Max(end, to + 0.02f);
@@ -75,8 +88,8 @@ public sealed partial class WeaponMove : Resource
 
     (float, float, float) Leaving()
     {
-        if (Clip == "" || To > 0f || GD.Load<Animation>(ClipLibrary.FileOf("Hero", Clip)) is not { } clip) return (-1f, -1f, -1f);
-        Animation then = Rest == "" ? null : GD.Load<Animation>(ClipLibrary.FileOf("Hero", Rest));
+        if (Clip == "" || To > 0f || Movement(Clip) is not { } clip) return (-1f, -1f, -1f);
+        Animation then = Rest == "" ? null : Movement(Rest);
         float over = Blow.Windup + Blow.Active;
         float After(string marker) =>
             clip.HasMarker(marker) ? Mathf.Max((float)clip.GetMarkerTime(marker) - over, 0f) :

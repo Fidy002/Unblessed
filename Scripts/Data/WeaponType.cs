@@ -67,7 +67,9 @@ public sealed partial class WeaponType : Resource
     [Export] public float Chain = 0.4f, Drop = 0.16f, Radius = 0.15f;
 
     /// Null: it has no such move.
-    public WeaponMove Of(PlayerAction action) => Array.Find(Moves, m => m.Action == action);
+    public WeaponMove Of(PlayerAction action) => Planned(action)?.Made;
+    /// As it is written down, also if there is nothing to be seen of it yet. See WeaponMove.Made.
+    public WeaponMove Planned(PlayerAction action) => Array.Find(Moves, m => m.Action == action);
     /// The same, or what a sword would do.
     public WeaponMove Show(PlayerAction action) => Of(action) ?? All[0].Of(action);
     /// Shoots with this move, rather than cutting.

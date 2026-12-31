@@ -53,9 +53,17 @@ public static class ClipLibrary
     /// A blow of a moveset, <moveset>/<blow>, is made once for everybody who has hands, on the mannequin of the library.
     public static string Shared(string clip) => $"res://Animations/Movesets/{clip.Split('@')[0]}.tres"; // behind the @: with which hand, see Shares
 
+    /// What a movement says that is made anew by hand, from nothing: which one it is to take the place of, "" if there was none.
+    public const string Replaces = "replaces";
+    /// It is only the pose it begins with. With a second one it counts, however unfinished it is.
+    public static bool IsEmpty(Animation movement) => movement.HasMeta(Replaces) && !Enumerable.Range(0, movement.GetTrackCount()).Any(t => movement.TrackGetKeyCount(t) > 1);
+    /// The clip that is played for this one: itself, or the one before it for as long as it is empty.
+    public static string Played(string kind, string clip) =>
+        kind == "Hero" && ResourceLoader.Exists(FileOf(kind, clip)) && GD.Load<Animation>(FileOf(kind, clip)) is { } now && IsEmpty(now) && now.GetMeta(Replaces).AsString() is not "" and var before ? before : clip;
+
     /// What is played: that of this very kind, before the one for everybody. Null: there is none but perhaps in the library.
     public static string Path(string kind, string clip) =>
-        ResourceLoader.Exists(FileOf(kind, clip)) ? FileOf(kind, clip) : clip.Contains('/') && ResourceLoader.Exists(Shared(clip)) ? Shared(clip) : null;
+        ResourceLoader.Exists(FileOf(kind, clip)) ? FileOf(kind, Played(kind, clip)) : clip.Contains('/') && ResourceLoader.Exists(Shared(clip)) ? Shared(clip) : null;
 
     /// kind: a name for this sort of body. clips: all it will ever play, or all that it now needs besides what it had.
     public static Dictionary<string, Clip> For(string kind, Figure body, IReadOnlyList<string> clips)

@@ -50,7 +50,7 @@ public sealed partial class DollView
         if (Enum.TryParse(movement, out PlayerAction action) && MoveOf(type, action) is { Clip: not "" } blow)
         {
             move = blow;
-            return blow.Clip;
+            return ClipLibrary.Played("Hero", blow.Clip);
         }
         if (WeaponNeeds.Of(type).FirstOrDefault(n => n.State != WeaponNeeds.State.Missing && Own.Movement(n.Clip) == movement) is { Clip: { } clip }) return clip;
         return open;

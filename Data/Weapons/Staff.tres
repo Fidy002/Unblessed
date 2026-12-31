@@ -35,7 +35,7 @@ Damage = 10.0
 Lunge = 1.0
 Heavy = false
 Breath = 15.0
-Clip = "Club/Light1"
+Clip = "Staff/Bash"
 
 [sub_resource type="Resource" id="Skill"]
 script = ExtResource("move")
@@ -45,7 +45,7 @@ Damage = 42.0
 Lunge = 3.0
 Heavy = true
 Breath = 28.0
-Clip = "Club/Skill"
+Clip = "Staff/Skill"
 
 [sub_resource type="Resource" id="Defiance"]
 script = ExtResource("move")
@@ -54,7 +54,7 @@ Swing = 1
 Damage = 40.0
 Heavy = true
 Shock = 4.0
-Clip = "Club/Defiance"
+Clip = "Staff/Defiance"
 
 [sub_resource type="Resource" id="Ultimate"]
 script = ExtResource("move")
@@ -63,7 +63,7 @@ Swing = 1
 Damage = 150.0
 Heavy = true
 Shock = 6.5
-Clip = "Club/Ultimate"
+Clip = "Staff/Ultimate"
 
 [sub_resource type="Resource" id="Finisher"]
 script = ExtResource("move")
@@ -71,7 +71,7 @@ Action = 21
 Swing = 2
 Damage = 120.0
 Heavy = true
-Clip = "Club/Finisher"
+Clip = "Staff/Finisher"
 
 [resource]
 script = ExtResource("type")

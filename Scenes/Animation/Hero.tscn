@@ -1,5 +1,98 @@
 [gd_scene format=3]
 
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Defiance.tres" id="Sword_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Finisher.tres" id="Sword_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/RollAttack.tres" id="Sword_RollAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Skill.tres" id="Sword_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Ultimate.tres" id="Sword_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Bow/Bash.tres" id="Bow_Bash"]
+[ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Bash.tres" id="Crossbow_Bash"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/ChargedHeavy.tres" id="Daggers_ChargedHeavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/DashAttack.tres" id="Daggers_DashAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Defiance.tres" id="Daggers_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Finisher.tres" id="Daggers_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/GuardCounter.tres" id="Daggers_GuardCounter"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Heavy2.tres" id="Daggers_Heavy2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/JumpAttack.tres" id="Daggers_JumpAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/RollAttack.tres" id="Daggers_RollAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Skill.tres" id="Daggers_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Ultimate.tres" id="Daggers_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Charge.tres" id="Katana_Charge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/ChargedHeavy.tres" id="Katana_ChargedHeavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/DashAttack.tres" id="Katana_DashAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Defiance.tres" id="Katana_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Finisher.tres" id="Katana_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/GuardCounter.tres" id="Katana_GuardCounter"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Heavy.tres" id="Katana_Heavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Heavy2.tres" id="Katana_Heavy2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/JumpAttack.tres" id="Katana_JumpAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Light1.tres" id="Katana_Light1"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Light2.tres" id="Katana_Light2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Light3.tres" id="Katana_Light3"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/RollAttack.tres" id="Katana_RollAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Skill.tres" id="Katana_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Ultimate.tres" id="Katana_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Bash.tres" id="Staff_Bash"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Defiance.tres" id="Staff_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Finisher.tres" id="Staff_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Skill.tres" id="Staff_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Ultimate.tres" id="Staff_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Defiance.tres" id="Old_Bow_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Finisher.tres" id="Old_Bow_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Shove.tres" id="Old_Bow_Shove"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Skill.tres" id="Old_Bow_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Ultimate.tres" id="Old_Bow_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Charge.tres" id="Old_Club_Charge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_ChargedHeavy.tres" id="Old_Club_ChargedHeavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_DashAttack.tres" id="Old_Club_DashAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Defiance.tres" id="Old_Club_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Finisher.tres" id="Old_Club_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_GuardCounter.tres" id="Old_Club_GuardCounter"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Heavy.tres" id="Old_Club_Heavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Heavy2.tres" id="Old_Club_Heavy2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_JumpAttack.tres" id="Old_Club_JumpAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Light1.tres" id="Old_Club_Light1"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Light2.tres" id="Old_Club_Light2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Light3.tres" id="Old_Club_Light3"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_RollAttack.tres" id="Old_Club_RollAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Skill.tres" id="Old_Club_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Ultimate.tres" id="Old_Club_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Defiance.tres" id="Old_Crossbow_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Finisher.tres" id="Old_Crossbow_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Shove.tres" id="Old_Crossbow_Shove"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Skill.tres" id="Old_Crossbow_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Ultimate.tres" id="Old_Crossbow_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Charge.tres" id="Old_Daggers_Charge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Heavy.tres" id="Old_Daggers_Heavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Light1.tres" id="Old_Daggers_Light1"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Light2.tres" id="Old_Daggers_Light2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Light3.tres" id="Old_Daggers_Light3"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Plunge.tres" id="Old_Daggers_Plunge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Charge.tres" id="Old_Morningstar_Charge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_ChargedHeavy.tres" id="Old_Morningstar_ChargedHeavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_DashAttack.tres" id="Old_Morningstar_DashAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Defiance.tres" id="Old_Morningstar_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Finisher.tres" id="Old_Morningstar_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_GuardCounter.tres" id="Old_Morningstar_GuardCounter"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Heavy.tres" id="Old_Morningstar_Heavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Heavy2.tres" id="Old_Morningstar_Heavy2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_JumpAttack.tres" id="Old_Morningstar_JumpAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Light1.tres" id="Old_Morningstar_Light1"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Light2.tres" id="Old_Morningstar_Light2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Light3.tres" id="Old_Morningstar_Light3"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_RollAttack.tres" id="Old_Morningstar_RollAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Skill.tres" id="Old_Morningstar_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Ultimate.tres" id="Old_Morningstar_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Charge.tres" id="Old_Sword_Charge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_ChargedHeavy.tres" id="Old_Sword_ChargedHeavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_DashAttack.tres" id="Old_Sword_DashAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_GuardCounter.tres" id="Old_Sword_GuardCounter"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Heavy.tres" id="Old_Sword_Heavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Heavy2.tres" id="Old_Sword_Heavy2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_JumpAttack.tres" id="Old_Sword_JumpAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Regular_A.tres" id="Old_Sword_Regular_A"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Regular_B.tres" id="Old_Sword_Regular_B"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Regular_C.tres" id="Old_Sword_Regular_C"]
 [ext_resource type="Script" path="res://addons/animation_desk/holds.gd" id="1_holds"]
 [ext_resource type="PackedScene" path="res://Art/Hero/Models/Hero.glb" id="1_tf60a"]
 [ext_resource type="Material" path="res://Art/Hero/Materials/Arms00.tres" id="2_foj0x"]
@@ -71,7 +164,6 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/DashAttack.tres" id="60_nsu4m"]
 [ext_resource type="Animation" path="res://Animations/Hero/Bow/Idle.tres" id="60_ybeh5"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Defiance.tres" id="61_bo6dx"]
-[ext_resource type="Animation" path="res://Animations/Hero/Bow/Shove.tres" id="61_l6rb8"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Finisher.tres" id="62_5vxcv"]
 [ext_resource type="Animation" path="res://Animations/Hero/Bow/Skill.tres" id="62_jroc6"]
 [ext_resource type="Animation" path="res://Animations/Hero/Morningstar/Guard.tres" id="63_21oqd"]
@@ -107,7 +199,6 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Defiance.tres" id="81_12ffh"]
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Finisher.tres" id="82_id7d4"]
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Idle.tres" id="83_mssbx"]
-[ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Shove.tres" id="84_x8qwm"]
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Skill.tres" id="85_fq0ya"]
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Ultimate.tres" id="86_eglen"]
 [ext_resource type="Animation" path="res://Animations/Hero/Daggers/Charge.tres" id="87_fqdpb"]
@@ -117,7 +208,6 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Daggers/Light1.tres" id="91_1o0jc"]
 [ext_resource type="Animation" path="res://Animations/Hero/Daggers/Light2.tres" id="92_17m7u"]
 [ext_resource type="Animation" path="res://Animations/Hero/Daggers/Light3.tres" id="93_eaax8"]
-[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Plunge.tres" id="94_eb64h"]
 [ext_resource type="Animation" path="res://Animations/Hero/Staff/Carry.tres" id="112_stcj7"]
 [ext_resource type="Animation" path="res://Animations/Hero/Staff/Cast.tres" id="113_0ccyk"]
 [ext_resource type="Animation" path="res://Animations/Hero/Staff/Hold.tres" id="114_12ffh"]
@@ -1063,6 +1153,7 @@ _data = {
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_37fsp"]
 _data = {
+&"Bash": ExtResource("Bow_Bash"),
 &"Defiance": ExtResource("58_3mah3"),
 &"Draw": ExtResource("15_4i7x8"),
 &"Finisher": ExtResource("59_jqt08"),
@@ -1070,7 +1161,6 @@ _data = {
 &"Idle": ExtResource("60_ybeh5"),
 &"Loose": ExtResource("17_e0k40"),
 &"Nock": ExtResource("18_10qjb"),
-&"Shove": ExtResource("61_l6rb8"),
 &"Skill": ExtResource("62_jroc6"),
 &"Ultimate": ExtResource("63_hb0yq")
 }
@@ -1099,12 +1189,12 @@ _data = {
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_tmfrg"]
 _data = {
 &"Aim": ExtResource("26_f0ltf"),
+&"Bash": ExtResource("Crossbow_Bash"),
 &"Defiance": ExtResource("81_12ffh"),
 &"Finisher": ExtResource("82_id7d4"),
 &"Idle": ExtResource("83_mssbx"),
 &"Loose": ExtResource("27_sb6rb"),
 &"Reload": ExtResource("28_j0yul"),
-&"Shove": ExtResource("84_x8qwm"),
 &"Skill": ExtResource("85_fq0ya"),
 &"Ultimate": ExtResource("86_eglen")
 }
@@ -1112,13 +1202,22 @@ _data = {
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_x8qwm"]
 _data = {
 &"Charge": ExtResource("87_fqdpb"),
+&"ChargedHeavy": ExtResource("Daggers_ChargedHeavy"),
+&"DashAttack": ExtResource("Daggers_DashAttack"),
+&"Defiance": ExtResource("Daggers_Defiance"),
+&"Finisher": ExtResource("Daggers_Finisher"),
 &"Guard": ExtResource("88_glrex"),
+&"GuardCounter": ExtResource("Daggers_GuardCounter"),
 &"Heavy": ExtResource("89_ysdi2"),
+&"Heavy2": ExtResource("Daggers_Heavy2"),
 &"Idle": ExtResource("90_qddym"),
+&"JumpAttack": ExtResource("Daggers_JumpAttack"),
 &"Light1": ExtResource("91_1o0jc"),
 &"Light2": ExtResource("92_17m7u"),
 &"Light3": ExtResource("93_eaax8"),
-&"Plunge": ExtResource("94_eb64h")
+&"RollAttack": ExtResource("Daggers_RollAttack"),
+&"Skill": ExtResource("Daggers_Skill"),
+&"Ultimate": ExtResource("Daggers_Ultimate")
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_jygys"]
@@ -1144,11 +1243,16 @@ _data = {
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_fq0ya"]
 _data = {
+&"Bash": ExtResource("Staff_Bash"),
 &"Carry": ExtResource("112_stcj7"),
 &"Cast": ExtResource("113_0ccyk"),
+&"Defiance": ExtResource("Staff_Defiance"),
+&"Finisher": ExtResource("Staff_Finisher"),
 &"Hold": ExtResource("114_12ffh"),
 &"Idle": ExtResource("115_id7d4"),
-&"Raise": ExtResource("116_mssbx")
+&"Raise": ExtResource("116_mssbx"),
+&"Skill": ExtResource("Staff_Skill"),
+&"Ultimate": ExtResource("Staff_Ultimate")
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_climb"]
@@ -1167,19 +1271,103 @@ _data = {
 &"Block": ExtResource("27_f0ltf"),
 &"Charge": ExtResource("sword_charge"),
 &"ChargedHeavy": ExtResource("sword_chargedheavy"),
+&"Dash": ExtResource("28_sb6rb"),
 &"DashAttack": ExtResource("sword_dashattack"),
+&"Defiance": ExtResource("Sword_Defiance"),
+&"Finisher": ExtResource("Sword_Finisher"),
 &"GuardCounter": ExtResource("sword_guardcounter"),
 &"Heavy": ExtResource("sword_heavy"),
 &"Heavy2": ExtResource("sword_heavy2"),
-&"JumpAttack": ExtResource("sword_jumpattack"),
-&"Dash": ExtResource("28_sb6rb"),
 &"Heavy_Combo": ExtResource("29_j0yul"),
 &"Idle": ExtResource("30_2bdcm"),
+&"JumpAttack": ExtResource("sword_jumpattack"),
 &"Regular_A": ExtResource("31_ktqok"),
 &"Regular_A_Rec": ExtResource("32_dmdlk"),
 &"Regular_B": ExtResource("33_10unf"),
 &"Regular_B_Rec": ExtResource("34_2b5i5"),
-&"Regular_C": ExtResource("35_1fae8")
+&"Regular_C": ExtResource("35_1fae8"),
+&"RollAttack": ExtResource("Sword_RollAttack"),
+&"Skill": ExtResource("Sword_Skill"),
+&"Ultimate": ExtResource("Sword_Ultimate")
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_katana"]
+_data = {
+&"Charge": ExtResource("Katana_Charge"),
+&"ChargedHeavy": ExtResource("Katana_ChargedHeavy"),
+&"DashAttack": ExtResource("Katana_DashAttack"),
+&"Defiance": ExtResource("Katana_Defiance"),
+&"Finisher": ExtResource("Katana_Finisher"),
+&"GuardCounter": ExtResource("Katana_GuardCounter"),
+&"Heavy": ExtResource("Katana_Heavy"),
+&"Heavy2": ExtResource("Katana_Heavy2"),
+&"JumpAttack": ExtResource("Katana_JumpAttack"),
+&"Light1": ExtResource("Katana_Light1"),
+&"Light2": ExtResource("Katana_Light2"),
+&"Light3": ExtResource("Katana_Light3"),
+&"RollAttack": ExtResource("Katana_RollAttack"),
+&"Skill": ExtResource("Katana_Skill"),
+&"Ultimate": ExtResource("Katana_Ultimate")
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_old"]
+_data = {
+&"Bow_Defiance": ExtResource("Old_Bow_Defiance"),
+&"Bow_Finisher": ExtResource("Old_Bow_Finisher"),
+&"Bow_Shove": ExtResource("Old_Bow_Shove"),
+&"Bow_Skill": ExtResource("Old_Bow_Skill"),
+&"Bow_Ultimate": ExtResource("Old_Bow_Ultimate"),
+&"Club_Charge": ExtResource("Old_Club_Charge"),
+&"Club_ChargedHeavy": ExtResource("Old_Club_ChargedHeavy"),
+&"Club_DashAttack": ExtResource("Old_Club_DashAttack"),
+&"Club_Defiance": ExtResource("Old_Club_Defiance"),
+&"Club_Finisher": ExtResource("Old_Club_Finisher"),
+&"Club_GuardCounter": ExtResource("Old_Club_GuardCounter"),
+&"Club_Heavy": ExtResource("Old_Club_Heavy"),
+&"Club_Heavy2": ExtResource("Old_Club_Heavy2"),
+&"Club_JumpAttack": ExtResource("Old_Club_JumpAttack"),
+&"Club_Light1": ExtResource("Old_Club_Light1"),
+&"Club_Light2": ExtResource("Old_Club_Light2"),
+&"Club_Light3": ExtResource("Old_Club_Light3"),
+&"Club_RollAttack": ExtResource("Old_Club_RollAttack"),
+&"Club_Skill": ExtResource("Old_Club_Skill"),
+&"Club_Ultimate": ExtResource("Old_Club_Ultimate"),
+&"Crossbow_Defiance": ExtResource("Old_Crossbow_Defiance"),
+&"Crossbow_Finisher": ExtResource("Old_Crossbow_Finisher"),
+&"Crossbow_Shove": ExtResource("Old_Crossbow_Shove"),
+&"Crossbow_Skill": ExtResource("Old_Crossbow_Skill"),
+&"Crossbow_Ultimate": ExtResource("Old_Crossbow_Ultimate"),
+&"Daggers_Charge": ExtResource("Old_Daggers_Charge"),
+&"Daggers_Heavy": ExtResource("Old_Daggers_Heavy"),
+&"Daggers_Light1": ExtResource("Old_Daggers_Light1"),
+&"Daggers_Light2": ExtResource("Old_Daggers_Light2"),
+&"Daggers_Light3": ExtResource("Old_Daggers_Light3"),
+&"Daggers_Plunge": ExtResource("Old_Daggers_Plunge"),
+&"Morningstar_Charge": ExtResource("Old_Morningstar_Charge"),
+&"Morningstar_ChargedHeavy": ExtResource("Old_Morningstar_ChargedHeavy"),
+&"Morningstar_DashAttack": ExtResource("Old_Morningstar_DashAttack"),
+&"Morningstar_Defiance": ExtResource("Old_Morningstar_Defiance"),
+&"Morningstar_Finisher": ExtResource("Old_Morningstar_Finisher"),
+&"Morningstar_GuardCounter": ExtResource("Old_Morningstar_GuardCounter"),
+&"Morningstar_Heavy": ExtResource("Old_Morningstar_Heavy"),
+&"Morningstar_Heavy2": ExtResource("Old_Morningstar_Heavy2"),
+&"Morningstar_JumpAttack": ExtResource("Old_Morningstar_JumpAttack"),
+&"Morningstar_Light1": ExtResource("Old_Morningstar_Light1"),
+&"Morningstar_Light2": ExtResource("Old_Morningstar_Light2"),
+&"Morningstar_Light3": ExtResource("Old_Morningstar_Light3"),
+&"Morningstar_RollAttack": ExtResource("Old_Morningstar_RollAttack"),
+&"Morningstar_Skill": ExtResource("Old_Morningstar_Skill"),
+&"Morningstar_Ultimate": ExtResource("Old_Morningstar_Ultimate"),
+&"Sword_Charge": ExtResource("Old_Sword_Charge"),
+&"Sword_ChargedHeavy": ExtResource("Old_Sword_ChargedHeavy"),
+&"Sword_DashAttack": ExtResource("Old_Sword_DashAttack"),
+&"Sword_GuardCounter": ExtResource("Old_Sword_GuardCounter"),
+&"Sword_Heavy": ExtResource("Old_Sword_Heavy"),
+&"Sword_Heavy2": ExtResource("Old_Sword_Heavy2"),
+&"Sword_JumpAttack": ExtResource("Old_Sword_JumpAttack"),
+&"Sword_Regular_A": ExtResource("Old_Sword_Regular_A"),
+&"Sword_Regular_B": ExtResource("Old_Sword_Regular_B"),
+&"Sword_Regular_C": ExtResource("Old_Sword_Regular_C")
 }
 
 [node name="Hero" type="Node3D" unique_id=1053194736]
@@ -1367,7 +1555,9 @@ libraries/Climb = SubResource("AnimationLibrary_climb")
 libraries/Club = SubResource("AnimationLibrary_0gvja")
 libraries/Crossbow = SubResource("AnimationLibrary_tmfrg")
 libraries/Daggers = SubResource("AnimationLibrary_x8qwm")
+libraries/Katana = SubResource("AnimationLibrary_katana")
 libraries/Morningstar = SubResource("AnimationLibrary_jygys")
+libraries/Old = SubResource("AnimationLibrary_old")
 libraries/Staff = SubResource("AnimationLibrary_fq0ya")
 libraries/Sword = SubResource("AnimationLibrary_sword")
 

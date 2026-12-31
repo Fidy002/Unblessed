@@ -26,6 +26,7 @@ var numbers: Numbers # and its place and turn, to be typed
 var drawn := [] # what they were drawn for last
 var poses: PoseBar # the rows of poses in the animation panel
 var auto := false
+var anew := "" # the movement from which somebody went to look at the one before it
 var tip_arm: Button
 var wholes: Button # K means the whole body in this movement
 var body: Skeleton3D # the one whose handles are shown
@@ -65,7 +66,7 @@ func _enter_tree() -> void:
 	back.theme_type_variation = &"FlatButton"
 	back.icon = EditorInterface.get_editor_theme().get_icon(&"UndoRedo", &"EditorIcons")
 	back.text = "Original"
-	back.tooltip_text = "Put this one movement back to how it was before its poses were thinned out. Ctrl+Z takes that back"
+	back.tooltip_text = "Put this one movement back to how it was before its poses were thinned out. Ctrl+Z takes that back. With one that is made anew: look at the one before it, and once more to go back"
 	back.pressed.connect(_restore)
 	EditorInterface.get_selection().selection_changed.connect(_hold_joints)
 	handles = Handles.new()
@@ -600,21 +601,21 @@ func _show_needs() -> void:
 	for i in 3:
 		tree.set_column_title(i, ["Move", "Animation", ""][i])
 		tree.set_column_title_alignment(i, HORIZONTAL_ALIGNMENT_LEFT)
-	var colors := { "Own": &"success_color", "Borrowed": &"warning_color", "Missing": &"error_color" }
+	var colors := { "Empty": &"disabled_font_color", "Own": &"success_color", "Borrowed": &"warning_color", "Missing": &"error_color" }
 	var top := tree.create_item()
 	for one: String in view.Armoury():
 		var row := tree.create_item(top)
-		var count := { "Own": 0, "Borrowed": 0, "Missing": 0 }
+		var count := { "Empty": 0, "Own": 0, "Borrowed": 0, "Missing": 0 }
 		for need: Dictionary in view.Needs(one):
 			count[need.state] += 1
 			var line := tree.create_item(row)
 			line.set_text(0, need.name)
 			line.set_text(1, need.clip if need.state != "Missing" else "missing")
-			line.set_text(2, { "Own": "", "Borrowed": "from " + need.from, "Missing": "plays %s instead" % need.from }[need.state])
+			line.set_text(2, { "Empty": "empty, the game plays %s" % (need.from if need.from else "nothing"), "Own": "%d poses, the game plays it" % need.poses if need.poses else "", "Borrowed": "from " + need.from, "Missing": "plays %s instead" % need.from }[need.state])
 			line.set_custom_color(1, EditorInterface.get_editor_theme().get_color(colors[need.state], &"Editor"))
 			line.set_metadata(0, [need.clip, one])
 		row.set_text(0, one)
-		row.set_text(1, "%d own, %d borrowed, %d missing" % [count.Own, count.Borrowed, count.Missing])
+		row.set_text(1, "%d empty, %d own, %d borrowed, %d missing" % [count.Empty, count.Own, count.Borrowed, count.Missing])
 		row.collapsed = one != held
 		row.set_selectable(0, false)
 		row.set_selectable(1, false)
@@ -873,6 +874,14 @@ func _restore() -> void:
 	if player == null or not player.has_animation(player.assigned_animation):
 		return
 	var now := player.get_animation(player.assigned_animation)
+	var before: String = now.get_meta(&"replaces", "")
+	if before: # one begun anew: the one before it is only looked at
+		anew = player.assigned_animation
+		_play(before)
+		return
+	if anew and player.assigned_animation.begins_with("Old/"):
+		_play(anew)
+		return
 	var file := now.resource_path.replace("res://Animations/", "res://Animations/Originals/")
 	if not FileAccess.file_exists(file):
 		EditorInterface.get_editor_toaster().push_toast("%s was never thinned out, there is nothing to put back" % player.assigned_animation)

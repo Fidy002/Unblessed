@@ -52,7 +52,7 @@ Damage = 13.0
 Lunge = 1.1
 Heavy = false
 Breath = 15.0
-Clip = "Crossbow/Shove"
+Clip = "Crossbow/Bash"
 
 [sub_resource type="Resource" id="Skill"]
 script = ExtResource("move")

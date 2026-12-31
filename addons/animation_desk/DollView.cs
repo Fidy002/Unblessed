@@ -37,7 +37,7 @@ public sealed partial class DollView : Node3D
         var all = new Godot.Collections.Array<Godot.Collections.Dictionary>();
         if (hero && WeaponType.All.FirstOrDefault(t => NameOf(t) == name) is { } type)
             foreach (WeaponNeeds.Need need in WeaponNeeds.Of(type))
-                all.Add(new() { ["name"] = need.Name, ["clip"] = need.Clip, ["state"] = need.State.ToString(), ["from"] = need.From });
+                all.Add(new() { ["name"] = need.Name, ["clip"] = need.Clip, ["state"] = need.State.ToString(), ["from"] = need.From, ["poses"] = need.Poses });
         return all;
     }
     public string[] Armoury() => WeaponType.All.Select(NameOf).ToArray();
@@ -96,7 +96,7 @@ public sealed partial class DollView : Node3D
     {
         if (weapon != Auto) return weapon;
         string open = player.AssignedAnimation;
-        if (open.Contains('/') && open[..open.IndexOf('/')] is var set && set is not ("Sword" or "Climb" or Own.Set)) return set;
+        if (open.Contains('/') && open[..open.IndexOf('/')] is var set && set is not ("Sword" or "Climb" or "Old" or Own.Set)) return set;
         return hero ? NameOf(WeaponType.All[0]) : "Cleaver";
     }
 

@@ -33,7 +33,7 @@ Damage = 9.0
 Lunge = 1.0
 Heavy = false
 Breath = 14.0
-Clip = "Bow/Shove"
+Clip = "Bow/Bash"
 
 [sub_resource type="Resource" id="Skill"]
 script = ExtResource("move")
