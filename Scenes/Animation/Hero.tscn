@@ -1,100 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ctobbu8uprk3p"]
 
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Defiance.tres" id="Sword_Defiance"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Finisher.tres" id="Sword_Finisher"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/RollAttack.tres" id="Sword_RollAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Skill.tres" id="Sword_Skill"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Ultimate.tres" id="Sword_Ultimate"]
-[ext_resource type="Animation" path="res://Animations/Hero/Bow/Bash.tres" id="Bow_Bash"]
-[ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Bash.tres" id="Crossbow_Bash"]
-[ext_resource type="Animation" path="res://Animations/Hero/Daggers/ChargedHeavy.tres" id="Daggers_ChargedHeavy"]
-[ext_resource type="Animation" path="res://Animations/Hero/Daggers/DashAttack.tres" id="Daggers_DashAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Defiance.tres" id="Daggers_Defiance"]
-[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Finisher.tres" id="Daggers_Finisher"]
-[ext_resource type="Animation" path="res://Animations/Hero/Daggers/GuardCounter.tres" id="Daggers_GuardCounter"]
-[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Heavy2.tres" id="Daggers_Heavy2"]
-[ext_resource type="Animation" path="res://Animations/Hero/Daggers/JumpAttack.tres" id="Daggers_JumpAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Daggers/RollAttack.tres" id="Daggers_RollAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Skill.tres" id="Daggers_Skill"]
-[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Ultimate.tres" id="Daggers_Ultimate"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/Charge.tres" id="Katana_Charge"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/ChargedHeavy.tres" id="Katana_ChargedHeavy"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/DashAttack.tres" id="Katana_DashAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/Defiance.tres" id="Katana_Defiance"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/Finisher.tres" id="Katana_Finisher"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/GuardCounter.tres" id="Katana_GuardCounter"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/Heavy.tres" id="Katana_Heavy"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/Heavy2.tres" id="Katana_Heavy2"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/JumpAttack.tres" id="Katana_JumpAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/Light1.tres" id="Katana_Light1"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/Light2.tres" id="Katana_Light2"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/Light3.tres" id="Katana_Light3"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/RollAttack.tres" id="Katana_RollAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/Skill.tres" id="Katana_Skill"]
-[ext_resource type="Animation" path="res://Animations/Hero/Katana/Ultimate.tres" id="Katana_Ultimate"]
-[ext_resource type="Animation" path="res://Animations/Hero/Staff/Bash.tres" id="Staff_Bash"]
-[ext_resource type="Animation" path="res://Animations/Hero/Staff/Defiance.tres" id="Staff_Defiance"]
-[ext_resource type="Animation" path="res://Animations/Hero/Staff/Finisher.tres" id="Staff_Finisher"]
-[ext_resource type="Animation" path="res://Animations/Hero/Staff/Skill.tres" id="Staff_Skill"]
-[ext_resource type="Animation" path="res://Animations/Hero/Staff/Ultimate.tres" id="Staff_Ultimate"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Defiance.tres" id="Old_Bow_Defiance"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Finisher.tres" id="Old_Bow_Finisher"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Shove.tres" id="Old_Bow_Shove"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Skill.tres" id="Old_Bow_Skill"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Ultimate.tres" id="Old_Bow_Ultimate"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Charge.tres" id="Old_Club_Charge"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_ChargedHeavy.tres" id="Old_Club_ChargedHeavy"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_DashAttack.tres" id="Old_Club_DashAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Defiance.tres" id="Old_Club_Defiance"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Finisher.tres" id="Old_Club_Finisher"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_GuardCounter.tres" id="Old_Club_GuardCounter"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Heavy.tres" id="Old_Club_Heavy"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Heavy2.tres" id="Old_Club_Heavy2"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_JumpAttack.tres" id="Old_Club_JumpAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Light1.tres" id="Old_Club_Light1"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Light2.tres" id="Old_Club_Light2"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Light3.tres" id="Old_Club_Light3"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_RollAttack.tres" id="Old_Club_RollAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Skill.tres" id="Old_Club_Skill"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Ultimate.tres" id="Old_Club_Ultimate"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Defiance.tres" id="Old_Crossbow_Defiance"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Finisher.tres" id="Old_Crossbow_Finisher"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Shove.tres" id="Old_Crossbow_Shove"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Skill.tres" id="Old_Crossbow_Skill"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Ultimate.tres" id="Old_Crossbow_Ultimate"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Charge.tres" id="Old_Daggers_Charge"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Heavy.tres" id="Old_Daggers_Heavy"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Light1.tres" id="Old_Daggers_Light1"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Light2.tres" id="Old_Daggers_Light2"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Light3.tres" id="Old_Daggers_Light3"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Plunge.tres" id="Old_Daggers_Plunge"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Charge.tres" id="Old_Morningstar_Charge"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_ChargedHeavy.tres" id="Old_Morningstar_ChargedHeavy"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_DashAttack.tres" id="Old_Morningstar_DashAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Defiance.tres" id="Old_Morningstar_Defiance"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Finisher.tres" id="Old_Morningstar_Finisher"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_GuardCounter.tres" id="Old_Morningstar_GuardCounter"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Heavy.tres" id="Old_Morningstar_Heavy"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Heavy2.tres" id="Old_Morningstar_Heavy2"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_JumpAttack.tres" id="Old_Morningstar_JumpAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Light1.tres" id="Old_Morningstar_Light1"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Light2.tres" id="Old_Morningstar_Light2"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Light3.tres" id="Old_Morningstar_Light3"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_RollAttack.tres" id="Old_Morningstar_RollAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Skill.tres" id="Old_Morningstar_Skill"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Ultimate.tres" id="Old_Morningstar_Ultimate"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Charge.tres" id="Old_Sword_Charge"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_ChargedHeavy.tres" id="Old_Sword_ChargedHeavy"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_DashAttack.tres" id="Old_Sword_DashAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_GuardCounter.tres" id="Old_Sword_GuardCounter"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Heavy.tres" id="Old_Sword_Heavy"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Heavy2.tres" id="Old_Sword_Heavy2"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_JumpAttack.tres" id="Old_Sword_JumpAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Regular_A.tres" id="Old_Sword_Regular_A"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Regular_B.tres" id="Old_Sword_Regular_B"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Regular_C.tres" id="Old_Sword_Regular_C"]
-[ext_resource type="Script" path="res://addons/animation_desk/holds.gd" id="1_holds"]
-[ext_resource type="PackedScene" path="res://Art/Hero/Models/Hero.glb" id="1_tf60a"]
+[ext_resource type="Script" uid="uid://dix48wrmp775" path="res://addons/animation_desk/holds.gd" id="1_holds"]
+[ext_resource type="PackedScene" uid="uid://clcks1d2sgg67" path="res://Art/Hero/Models/Hero.glb" id="1_tf60a"]
 [ext_resource type="Material" path="res://Art/Hero/Materials/Arms00.tres" id="2_foj0x"]
 [ext_resource type="Material" path="res://Art/Hero/Materials/Chest00.tres" id="3_x4v7k"]
 [ext_resource type="Material" path="res://Art/Hero/Materials/Head00.tres" id="4_66605"]
@@ -102,12 +9,12 @@
 [ext_resource type="Material" path="res://Art/Hero/Materials/Hood00.tres" id="6_jqco6"]
 [ext_resource type="Material" path="res://Art/Hero/Materials/Legs00.tres" id="7_2pdn4"]
 [ext_resource type="Material" path="res://Art/Hero/Materials/Neck00.tres" id="8_rccri"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Sword.glb" id="9_jvi28"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Shield.glb" id="10_dmllv"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Bow.glb" id="11_33erm"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Club.glb" id="12_4bfu5"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Crossbow.glb" id="13_mltrq"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Morningstar.glb" id="14_42j28"]
+[ext_resource type="PackedScene" uid="uid://syfqksok3cui" path="res://Art/Weapons/Sword.glb" id="9_jvi28"]
+[ext_resource type="PackedScene" uid="uid://28p7wdt8xgv4" path="res://Art/Weapons/Shield.glb" id="10_dmllv"]
+[ext_resource type="PackedScene" uid="uid://ceb2ye4fji47d" path="res://Art/Weapons/Bow.glb" id="11_33erm"]
+[ext_resource type="PackedScene" uid="uid://y63av27xdy0u" path="res://Art/Weapons/Club.glb" id="12_4bfu5"]
+[ext_resource type="PackedScene" uid="uid://n7e2ybr15t66" path="res://Art/Weapons/Crossbow.glb" id="13_mltrq"]
+[ext_resource type="PackedScene" uid="uid://chcxqu6whncfh" path="res://Art/Weapons/Morningstar.glb" id="14_42j28"]
 [ext_resource type="Animation" path="res://Animations/Hero/Bow/Draw.tres" id="15_4i7x8"]
 [ext_resource type="Animation" path="res://Animations/Hero/Climb/Up_1m.tres" id="15_icsen"]
 [ext_resource type="Animation" path="res://Animations/Hero/Bow/Hold.tres" id="16_oqhf3"]
@@ -130,13 +37,6 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Climb/Up.tres" id="24_o4rlq"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sprint.tres" id="25_o4rlq"]
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Aim.tres" id="26_f0ltf"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Charge.tres" id="sword_charge"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/ChargedHeavy.tres" id="sword_chargedheavy"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/DashAttack.tres" id="sword_dashattack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/GuardCounter.tres" id="sword_guardcounter"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Heavy.tres" id="sword_heavy"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Heavy2.tres" id="sword_heavy2"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/JumpAttack.tres" id="sword_jumpattack"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Attack.tres" id="26_f7nkx"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Block.tres" id="27_f0ltf"]
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Loose.tres" id="27_sb6rb"]
@@ -145,7 +45,7 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Heavy_Combo.tres" id="29_j0yul"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Idle.tres" id="30_2bdcm"]
 [ext_resource type="Animation" path="res://Animations/Hero/Finisher.tres" id="30_10qjb"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Regular_A.tres" id="31_ktqok"]
+[ext_resource type="Animation" uid="uid://biu6h5cjfr8eh" path="res://Animations/Hero/Sword/Regular_A.tres" id="31_ktqok"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Regular_A_Rec.tres" id="32_dmdlk"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Regular_B.tres" id="33_10unf"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Regular_B_Rec.tres" id="34_2b5i5"]
@@ -213,6 +113,106 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Staff/Hold.tres" id="114_12ffh"]
 [ext_resource type="Animation" path="res://Animations/Hero/Staff/Idle.tres" id="115_id7d4"]
 [ext_resource type="Animation" path="res://Animations/Hero/Staff/Raise.tres" id="116_mssbx"]
+[ext_resource type="Animation" path="res://Animations/Hero/Bow/Bash.tres" id="Bow_Bash"]
+[ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Bash.tres" id="Crossbow_Bash"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/ChargedHeavy.tres" id="Daggers_ChargedHeavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/DashAttack.tres" id="Daggers_DashAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Defiance.tres" id="Daggers_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Finisher.tres" id="Daggers_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/GuardCounter.tres" id="Daggers_GuardCounter"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Heavy2.tres" id="Daggers_Heavy2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/JumpAttack.tres" id="Daggers_JumpAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/RollAttack.tres" id="Daggers_RollAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Skill.tres" id="Daggers_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Ultimate.tres" id="Daggers_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Charge.tres" id="Katana_Charge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/ChargedHeavy.tres" id="Katana_ChargedHeavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/DashAttack.tres" id="Katana_DashAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Defiance.tres" id="Katana_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Finisher.tres" id="Katana_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/GuardCounter.tres" id="Katana_GuardCounter"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Heavy.tres" id="Katana_Heavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Heavy2.tres" id="Katana_Heavy2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/JumpAttack.tres" id="Katana_JumpAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Light1.tres" id="Katana_Light1"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Light2.tres" id="Katana_Light2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Light3.tres" id="Katana_Light3"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/RollAttack.tres" id="Katana_RollAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Skill.tres" id="Katana_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Katana/Ultimate.tres" id="Katana_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Defiance.tres" id="Old_Bow_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Finisher.tres" id="Old_Bow_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Shove.tres" id="Old_Bow_Shove"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Skill.tres" id="Old_Bow_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Bow_Ultimate.tres" id="Old_Bow_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Charge.tres" id="Old_Club_Charge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_ChargedHeavy.tres" id="Old_Club_ChargedHeavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_DashAttack.tres" id="Old_Club_DashAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Defiance.tres" id="Old_Club_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Finisher.tres" id="Old_Club_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_GuardCounter.tres" id="Old_Club_GuardCounter"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Heavy.tres" id="Old_Club_Heavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Heavy2.tres" id="Old_Club_Heavy2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_JumpAttack.tres" id="Old_Club_JumpAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Light1.tres" id="Old_Club_Light1"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Light2.tres" id="Old_Club_Light2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Light3.tres" id="Old_Club_Light3"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_RollAttack.tres" id="Old_Club_RollAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Skill.tres" id="Old_Club_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Club_Ultimate.tres" id="Old_Club_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Defiance.tres" id="Old_Crossbow_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Finisher.tres" id="Old_Crossbow_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Shove.tres" id="Old_Crossbow_Shove"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Skill.tres" id="Old_Crossbow_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Crossbow_Ultimate.tres" id="Old_Crossbow_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Charge.tres" id="Old_Daggers_Charge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Heavy.tres" id="Old_Daggers_Heavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Light1.tres" id="Old_Daggers_Light1"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Light2.tres" id="Old_Daggers_Light2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Light3.tres" id="Old_Daggers_Light3"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Daggers_Plunge.tres" id="Old_Daggers_Plunge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Charge.tres" id="Old_Morningstar_Charge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_ChargedHeavy.tres" id="Old_Morningstar_ChargedHeavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_DashAttack.tres" id="Old_Morningstar_DashAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Defiance.tres" id="Old_Morningstar_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Finisher.tres" id="Old_Morningstar_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_GuardCounter.tres" id="Old_Morningstar_GuardCounter"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Heavy.tres" id="Old_Morningstar_Heavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Heavy2.tres" id="Old_Morningstar_Heavy2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_JumpAttack.tres" id="Old_Morningstar_JumpAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Light1.tres" id="Old_Morningstar_Light1"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Light2.tres" id="Old_Morningstar_Light2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Light3.tres" id="Old_Morningstar_Light3"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_RollAttack.tres" id="Old_Morningstar_RollAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Skill.tres" id="Old_Morningstar_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Morningstar_Ultimate.tres" id="Old_Morningstar_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Charge.tres" id="Old_Sword_Charge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_ChargedHeavy.tres" id="Old_Sword_ChargedHeavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_DashAttack.tres" id="Old_Sword_DashAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_GuardCounter.tres" id="Old_Sword_GuardCounter"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Heavy.tres" id="Old_Sword_Heavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Heavy2.tres" id="Old_Sword_Heavy2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_JumpAttack.tres" id="Old_Sword_JumpAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Regular_A.tres" id="Old_Sword_Regular_A"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Regular_B.tres" id="Old_Sword_Regular_B"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Regular_C.tres" id="Old_Sword_Regular_C"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Bash.tres" id="Staff_Bash"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Defiance.tres" id="Staff_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Finisher.tres" id="Staff_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Skill.tres" id="Staff_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Ultimate.tres" id="Staff_Ultimate"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Charge.tres" id="sword_charge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/ChargedHeavy.tres" id="sword_chargedheavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/DashAttack.tres" id="sword_dashattack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Defiance.tres" id="Sword_Defiance"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Finisher.tres" id="Sword_Finisher"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/GuardCounter.tres" id="sword_guardcounter"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Heavy.tres" id="sword_heavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Heavy2.tres" id="sword_heavy2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/JumpAttack.tres" id="sword_jumpattack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/RollAttack.tres" id="Sword_RollAttack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Skill.tres" id="Sword_Skill"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Ultimate.tres" id="Sword_Ultimate"]
 
 [sub_resource type="Animation" id="Animation_jdf8p"]
 length = 0.001
@@ -1165,6 +1165,16 @@ _data = {
 &"Ultimate": ExtResource("63_hb0yq")
 }
 
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_climb"]
+_data = {
+&"Down": ExtResource("20_3oldl"),
+&"Hang": ExtResource("21_7c41v"),
+&"Left": ExtResource("22_diseh"),
+&"Right": ExtResource("23_cxh2r"),
+&"Up": ExtResource("24_o4rlq"),
+&"Up_1m": ExtResource("15_icsen")
+}
+
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_0gvja"]
 _data = {
 &"Charge": ExtResource("64_smw73"),
@@ -1220,6 +1230,25 @@ _data = {
 &"Ultimate": ExtResource("Daggers_Ultimate")
 }
 
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_katana"]
+_data = {
+&"Charge": ExtResource("Katana_Charge"),
+&"ChargedHeavy": ExtResource("Katana_ChargedHeavy"),
+&"DashAttack": ExtResource("Katana_DashAttack"),
+&"Defiance": ExtResource("Katana_Defiance"),
+&"Finisher": ExtResource("Katana_Finisher"),
+&"GuardCounter": ExtResource("Katana_GuardCounter"),
+&"Heavy": ExtResource("Katana_Heavy"),
+&"Heavy2": ExtResource("Katana_Heavy2"),
+&"JumpAttack": ExtResource("Katana_JumpAttack"),
+&"Light1": ExtResource("Katana_Light1"),
+&"Light2": ExtResource("Katana_Light2"),
+&"Light3": ExtResource("Katana_Light3"),
+&"RollAttack": ExtResource("Katana_RollAttack"),
+&"Skill": ExtResource("Katana_Skill"),
+&"Ultimate": ExtResource("Katana_Ultimate")
+}
+
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_jygys"]
 _data = {
 &"Charge": ExtResource("58_gr23u"),
@@ -1239,75 +1268,6 @@ _data = {
 &"RollAttack": ExtResource("72_lofgy"),
 &"Skill": ExtResource("73_2t86r"),
 &"Ultimate": ExtResource("74_5nf3f")
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_fq0ya"]
-_data = {
-&"Bash": ExtResource("Staff_Bash"),
-&"Carry": ExtResource("112_stcj7"),
-&"Cast": ExtResource("113_0ccyk"),
-&"Defiance": ExtResource("Staff_Defiance"),
-&"Finisher": ExtResource("Staff_Finisher"),
-&"Hold": ExtResource("114_12ffh"),
-&"Idle": ExtResource("115_id7d4"),
-&"Raise": ExtResource("116_mssbx"),
-&"Skill": ExtResource("Staff_Skill"),
-&"Ultimate": ExtResource("Staff_Ultimate")
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_climb"]
-_data = {
-&"Down": ExtResource("20_3oldl"),
-&"Hang": ExtResource("21_7c41v"),
-&"Left": ExtResource("22_diseh"),
-&"Right": ExtResource("23_cxh2r"),
-&"Up": ExtResource("24_o4rlq"),
-&"Up_1m": ExtResource("15_icsen")
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_sword"]
-_data = {
-&"Attack": ExtResource("26_f7nkx"),
-&"Block": ExtResource("27_f0ltf"),
-&"Charge": ExtResource("sword_charge"),
-&"ChargedHeavy": ExtResource("sword_chargedheavy"),
-&"Dash": ExtResource("28_sb6rb"),
-&"DashAttack": ExtResource("sword_dashattack"),
-&"Defiance": ExtResource("Sword_Defiance"),
-&"Finisher": ExtResource("Sword_Finisher"),
-&"GuardCounter": ExtResource("sword_guardcounter"),
-&"Heavy": ExtResource("sword_heavy"),
-&"Heavy2": ExtResource("sword_heavy2"),
-&"Heavy_Combo": ExtResource("29_j0yul"),
-&"Idle": ExtResource("30_2bdcm"),
-&"JumpAttack": ExtResource("sword_jumpattack"),
-&"Regular_A": ExtResource("31_ktqok"),
-&"Regular_A_Rec": ExtResource("32_dmdlk"),
-&"Regular_B": ExtResource("33_10unf"),
-&"Regular_B_Rec": ExtResource("34_2b5i5"),
-&"Regular_C": ExtResource("35_1fae8"),
-&"RollAttack": ExtResource("Sword_RollAttack"),
-&"Skill": ExtResource("Sword_Skill"),
-&"Ultimate": ExtResource("Sword_Ultimate")
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_katana"]
-_data = {
-&"Charge": ExtResource("Katana_Charge"),
-&"ChargedHeavy": ExtResource("Katana_ChargedHeavy"),
-&"DashAttack": ExtResource("Katana_DashAttack"),
-&"Defiance": ExtResource("Katana_Defiance"),
-&"Finisher": ExtResource("Katana_Finisher"),
-&"GuardCounter": ExtResource("Katana_GuardCounter"),
-&"Heavy": ExtResource("Katana_Heavy"),
-&"Heavy2": ExtResource("Katana_Heavy2"),
-&"JumpAttack": ExtResource("Katana_JumpAttack"),
-&"Light1": ExtResource("Katana_Light1"),
-&"Light2": ExtResource("Katana_Light2"),
-&"Light3": ExtResource("Katana_Light3"),
-&"RollAttack": ExtResource("Katana_RollAttack"),
-&"Skill": ExtResource("Katana_Skill"),
-&"Ultimate": ExtResource("Katana_Ultimate")
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_old"]
@@ -1370,180 +1330,238 @@ _data = {
 &"Sword_Regular_C": ExtResource("Old_Sword_Regular_C")
 }
 
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_fq0ya"]
+_data = {
+&"Bash": ExtResource("Staff_Bash"),
+&"Carry": ExtResource("112_stcj7"),
+&"Cast": ExtResource("113_0ccyk"),
+&"Defiance": ExtResource("Staff_Defiance"),
+&"Finisher": ExtResource("Staff_Finisher"),
+&"Hold": ExtResource("114_12ffh"),
+&"Idle": ExtResource("115_id7d4"),
+&"Raise": ExtResource("116_mssbx"),
+&"Skill": ExtResource("Staff_Skill"),
+&"Ultimate": ExtResource("Staff_Ultimate")
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_sword"]
+_data = {
+&"Attack": ExtResource("26_f7nkx"),
+&"Block": ExtResource("27_f0ltf"),
+&"Charge": ExtResource("sword_charge"),
+&"ChargedHeavy": ExtResource("sword_chargedheavy"),
+&"Dash": ExtResource("28_sb6rb"),
+&"DashAttack": ExtResource("sword_dashattack"),
+&"Defiance": ExtResource("Sword_Defiance"),
+&"Finisher": ExtResource("Sword_Finisher"),
+&"GuardCounter": ExtResource("sword_guardcounter"),
+&"Heavy": ExtResource("sword_heavy"),
+&"Heavy2": ExtResource("sword_heavy2"),
+&"Heavy_Combo": ExtResource("29_j0yul"),
+&"Idle": ExtResource("30_2bdcm"),
+&"JumpAttack": ExtResource("sword_jumpattack"),
+&"Regular_A": ExtResource("31_ktqok"),
+&"Regular_A_Rec": ExtResource("32_dmdlk"),
+&"Regular_B": ExtResource("33_10unf"),
+&"Regular_B_Rec": ExtResource("34_2b5i5"),
+&"Regular_C": ExtResource("35_1fae8"),
+&"RollAttack": ExtResource("Sword_RollAttack"),
+&"Skill": ExtResource("Sword_Skill"),
+&"Ultimate": ExtResource("Sword_Ultimate")
+}
+
 [node name="Hero" type="Node3D" unique_id=1053194736]
 script = ExtResource("1_holds")
 usual = PackedStringArray("SwordAndShield", "Shield")
 
 [node name="Model" parent="." unique_id=1852429145 instance=ExtResource("1_tf60a")]
 
-[node name="Arms00_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="0" unique_id=137294970]
+[node name="Skeleton3D" parent="Model/UnblessedRig" parent_id_path=PackedInt32Array(1852429145, 1302957725) index="0" unique_id=990375025]
+bones/2/rotation = Quaternion(-0.08515793, 3.7117573e-09, -5.3930442e-09, 0.9963675)
+bones/19/rotation = Quaternion(0.002602295, 0.7066808, -0.024416093, 0.7071064)
+bones/20/rotation = Quaternion(6.773643e-07, 9.5216616e-05, -0.0015672737, 0.9999988)
+bones/24/rotation = Quaternion(-7.40653e-06, 0.0002213368, 0.002399614, 0.9999972)
+bones/44/rotation = Quaternion(2.134614e-06, -9.3796334e-05, 0.0015676931, 0.9999988)
+bones/46/rotation = Quaternion(4.9573094e-07, 0.99982935, -8.29222e-06, -0.018475749)
+bones/48/rotation = Quaternion(-1.5550406e-06, -0.000215202, -0.0023999172, 0.9999972)
+bones/54/rotation = Quaternion(-1.06445654e-07, -0.38270876, 5.831043e-08, 0.9238691)
+bones/58/rotation = Quaternion(1.0648133e-07, 0.9731199, -0.23029944, 1.8947345e-07)
+bones/63/rotation = Quaternion(-1.1325797e-07, 0.97311985, -0.23029947, 4.2536414e-08)
+
+[node name="Arms00_L" parent="Model/UnblessedRig/Skeleton3D" index="0" unique_id=408259382]
 material_override = ExtResource("2_foj0x")
 
-[node name="Arms00_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="1" unique_id=1684321177]
+[node name="Arms00_R" parent="Model/UnblessedRig/Skeleton3D" index="1" unique_id=650858380]
 material_override = ExtResource("2_foj0x")
 
-[node name="Arms01_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="2" unique_id=1863595834]
+[node name="Arms01_L" parent="Model/UnblessedRig/Skeleton3D" index="2" unique_id=883007735]
 visible = false
 
-[node name="Arms01_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="3" unique_id=1731030600]
+[node name="Arms01_R" parent="Model/UnblessedRig/Skeleton3D" index="3" unique_id=1861156822]
 visible = false
 
-[node name="Arms02_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="4" unique_id=1195817573]
+[node name="Arms02_L" parent="Model/UnblessedRig/Skeleton3D" index="4" unique_id=843025924]
 visible = false
 
-[node name="Arms02_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="5" unique_id=531191936]
+[node name="Arms02_R" parent="Model/UnblessedRig/Skeleton3D" index="5" unique_id=582341423]
 visible = false
 
-[node name="Arms03_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="6" unique_id=341499753]
+[node name="Arms03_L" parent="Model/UnblessedRig/Skeleton3D" index="6" unique_id=1599901394]
 visible = false
 
-[node name="Arms03_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="7" unique_id=2031778158]
+[node name="Arms03_R" parent="Model/UnblessedRig/Skeleton3D" index="7" unique_id=919651494]
 visible = false
 
-[node name="Chest00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="8" unique_id=77372061]
+[node name="Chest00" parent="Model/UnblessedRig/Skeleton3D" index="8" unique_id=658265187]
 material_override = ExtResource("3_x4v7k")
 
-[node name="Chest01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="9" unique_id=413260071]
+[node name="Chest01" parent="Model/UnblessedRig/Skeleton3D" index="9" unique_id=1044093241]
 visible = false
 
-[node name="Chest02" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="10" unique_id=539352395]
+[node name="Chest02" parent="Model/UnblessedRig/Skeleton3D" index="10" unique_id=362819300]
 visible = false
 
-[node name="Chest03" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="11" unique_id=1769411808]
+[node name="Chest03" parent="Model/UnblessedRig/Skeleton3D" index="11" unique_id=845431029]
 visible = false
 
-[node name="Head00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="12" unique_id=1246657250]
+[node name="Head00" parent="Model/UnblessedRig/Skeleton3D" index="12" unique_id=64338002]
 material_override = ExtResource("4_66605")
 
-[node name="Head01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="13" unique_id=1147621562]
+[node name="Head01" parent="Model/UnblessedRig/Skeleton3D" index="13" unique_id=331863394]
 visible = false
 
-[node name="Head02" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="14" unique_id=74250698]
+[node name="Head02" parent="Model/UnblessedRig/Skeleton3D" index="14" unique_id=1310092218]
 visible = false
 
-[node name="Head03" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="15" unique_id=1357268055]
+[node name="Head03" parent="Model/UnblessedRig/Skeleton3D" index="15" unique_id=217701446]
 visible = false
 
-[node name="Head04" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="16" unique_id=652513905]
+[node name="Head04" parent="Model/UnblessedRig/Skeleton3D" index="16" unique_id=1667610635]
 visible = false
 
-[node name="Head05" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="17" unique_id=2111891455]
+[node name="Head05" parent="Model/UnblessedRig/Skeleton3D" index="17" unique_id=1589842680]
 visible = false
 
-[node name="Head06" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="18" unique_id=2017177410]
+[node name="Head06" parent="Model/UnblessedRig/Skeleton3D" index="18" unique_id=618475403]
 visible = false
 
-[node name="Head07" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="19" unique_id=1251550360]
+[node name="Head07" parent="Model/UnblessedRig/Skeleton3D" index="19" unique_id=847356672]
 visible = false
 
-[node name="Head08" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="20" unique_id=1906847154]
+[node name="Head08" parent="Model/UnblessedRig/Skeleton3D" index="20" unique_id=1236460863]
 visible = false
 
-[node name="Head09" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="21" unique_id=1156603202]
+[node name="Head09" parent="Model/UnblessedRig/Skeleton3D" index="21" unique_id=1372692939]
 visible = false
 
-[node name="Head10" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="22" unique_id=702571505]
+[node name="Head10" parent="Model/UnblessedRig/Skeleton3D" index="22" unique_id=311214243]
 visible = false
 
-[node name="Head11" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="23" unique_id=2111104186]
+[node name="Head11" parent="Model/UnblessedRig/Skeleton3D" index="23" unique_id=250511009]
 visible = false
 
-[node name="Hips00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="24" unique_id=141726886]
+[node name="Hips00" parent="Model/UnblessedRig/Skeleton3D" index="24" unique_id=115553584]
 visible = false
 
-[node name="Hips01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="25" unique_id=929023996]
+[node name="Hips01" parent="Model/UnblessedRig/Skeleton3D" index="25" unique_id=999056260]
 visible = false
 
-[node name="Hips02" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="26" unique_id=1138480384]
+[node name="Hips02" parent="Model/UnblessedRig/Skeleton3D" index="26" unique_id=552898945]
 visible = false
 
-[node name="Hips03" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="27" unique_id=704325850]
+[node name="Hips03" parent="Model/UnblessedRig/Skeleton3D" index="27" unique_id=1005410566]
 visible = false
 
-[node name="Hips04" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="28" unique_id=1010083622]
+[node name="Hips04" parent="Model/UnblessedRig/Skeleton3D" index="28" unique_id=2131202556]
 material_override = ExtResource("5_hhhbv")
 
-[node name="Hood00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="29" unique_id=327602323]
+[node name="Hood00" parent="Model/UnblessedRig/Skeleton3D" index="29" unique_id=438259029]
 material_override = ExtResource("6_jqco6")
 
-[node name="Hood01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="30" unique_id=462996419]
+[node name="Hood01" parent="Model/UnblessedRig/Skeleton3D" index="30" unique_id=1274295519]
 visible = false
 
-[node name="Legs00_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="31" unique_id=147659254]
+[node name="Legs00_L" parent="Model/UnblessedRig/Skeleton3D" index="31" unique_id=259851683]
 material_override = ExtResource("7_2pdn4")
 
-[node name="Legs00_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="32" unique_id=15388018]
+[node name="Legs00_R" parent="Model/UnblessedRig/Skeleton3D" index="32" unique_id=536018077]
 material_override = ExtResource("7_2pdn4")
 
-[node name="Legs01_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="33" unique_id=646113739]
+[node name="Legs01_L" parent="Model/UnblessedRig/Skeleton3D" index="33" unique_id=1235952172]
 visible = false
 
-[node name="Legs01_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="34" unique_id=1760473049]
+[node name="Legs01_R" parent="Model/UnblessedRig/Skeleton3D" index="34" unique_id=598703012]
 visible = false
 
-[node name="Legs02_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="35" unique_id=842252470]
+[node name="Legs02_L" parent="Model/UnblessedRig/Skeleton3D" index="35" unique_id=1483362177]
 visible = false
 
-[node name="Legs02_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="36" unique_id=1683202191]
+[node name="Legs02_R" parent="Model/UnblessedRig/Skeleton3D" index="36" unique_id=1972745723]
 visible = false
 
-[node name="Legs03_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="37" unique_id=1118501708]
+[node name="Legs03_L" parent="Model/UnblessedRig/Skeleton3D" index="37" unique_id=538103053]
 visible = false
 
-[node name="Legs03_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="38" unique_id=378200065]
+[node name="Legs03_R" parent="Model/UnblessedRig/Skeleton3D" index="38" unique_id=632684600]
 visible = false
 
-[node name="Neck00" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="39" unique_id=963786994]
+[node name="Neck00" parent="Model/UnblessedRig/Skeleton3D" index="39" unique_id=263072735]
 material_override = ExtResource("8_rccri")
 
-[node name="Neck01" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="40" unique_id=358737644]
+[node name="Neck01" parent="Model/UnblessedRig/Skeleton3D" index="40" unique_id=282735953]
 visible = false
 
-[node name="Shoulders01_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="41" unique_id=441764419]
+[node name="Shoulders01_R" parent="Model/UnblessedRig/Skeleton3D" index="41" unique_id=1277190908]
 visible = false
 
-[node name="Shoulders03_L" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="42" unique_id=237071181]
+[node name="Shoulders03_L" parent="Model/UnblessedRig/Skeleton3D" index="42" unique_id=164105420]
 visible = false
 
-[node name="Shoulders03_R" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="43" unique_id=382608061]
+[node name="Shoulders03_R" parent="Model/UnblessedRig/Skeleton3D" index="43" unique_id=1428750378]
 visible = false
 
-[node name="SwordAndShield" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="45" unique_id=649505692]
+[node name="SwordAndShield" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" index="45" unique_id=649505692]
 bone_name = "hand_r"
+bone_idx = 34
 
 [node name="Held" parent="Model/UnblessedRig/Skeleton3D/SwordAndShield" unique_id=2047197418 instance=ExtResource("9_jvi28")]
 transform = Transform3D(0.99919426, -0.037440185, -0.014460251, 0.039833616, 0.9691909, 0.24306847, 0.0049142144, -0.24344863, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
 
-[node name="Shield" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="46" unique_id=1695673456]
+[node name="Shield" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" index="46" unique_id=1695673456]
 bone_name = "hand_l"
+bone_idx = 10
 
 [node name="Held" parent="Model/UnblessedRig/Skeleton3D/Shield" unique_id=315099557 instance=ExtResource("10_dmllv")]
 transform = Transform3D(0, -1, 3.1419606e-07, 1, 0, 1.8253925e-07, -1.8253925e-07, 3.1419606e-07, 1, -0.07000005, 0, 2.1993738e-08)
 
-[node name="Bow" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="47" unique_id=1408135601]
+[node name="Bow" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" index="47" unique_id=1408135601]
 visible = false
 bone_name = "hand_l"
+bone_idx = 10
 
 [node name="Held" parent="Model/UnblessedRig/Skeleton3D/Bow" unique_id=1403367349 instance=ExtResource("11_33erm")]
 transform = Transform3D(-0.99919415, -0.00029151142, 0.040134802, 0.039833948, -0.1296252, 0.99076265, 0.0049136635, 0.991563, 0.1295324, 0.03398037, 0.09825885, 0.012846352)
 
-[node name="Club" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="48" unique_id=800061118]
+[node name="Club" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" index="48" unique_id=800061118]
 visible = false
 bone_name = "hand_r"
+bone_idx = 34
 
 [node name="Held" parent="Model/UnblessedRig/Skeleton3D/Club" unique_id=33954399 instance=ExtResource("12_4bfu5")]
 transform = Transform3D(-0.03744018, -0.99919426, -0.014460266, 0.96919096, -0.039833665, 0.24306849, -0.24344864, -0.0049142167, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
 
-[node name="Crossbow" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="49" unique_id=1730738253]
+[node name="Crossbow" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" index="49" unique_id=1730738253]
 visible = false
 bone_name = "hand_r"
+bone_idx = 34
 
 [node name="Held" parent="Model/UnblessedRig/Skeleton3D/Crossbow" unique_id=538831272 instance=ExtResource("13_mltrq")]
 transform = Transform3D(0.47228187, -0.88132894, -0.014460251, 0.8566413, 0.45506424, 0.24306849, -0.20764296, -0.1271841, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
 
-[node name="Morningstar" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="50" unique_id=1193721527]
+[node name="Morningstar" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" index="50" unique_id=1193721527]
 visible = false
 bone_name = "hand_r"
+bone_idx = 34
 
 [node name="Held" parent="Model/UnblessedRig/Skeleton3D/Morningstar" unique_id=390411060 instance=ExtResource("14_42j28")]
 transform = Transform3D(-0.03744018, -0.99919426, -0.014460266, 0.96919096, -0.039833665, 0.24306849, -0.24344864, -0.0049142167, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
