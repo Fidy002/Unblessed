@@ -73,7 +73,7 @@ The markers above the keys of a blow say what happens when: `raised` drawn back 
 
 A new movement can start as a few written poses, `Bake.tscn -- Pose Hero Shoulder_Idle poses.json` (several at once, with the weapon in hand: `Poses Hero many.json`): where hips, feet and fists are, where the blade points. All bones get their keys at the same moments, and the rest is done in the editor. That one is how he stands with his sword when nobody is after him (`Ease` of the weapon).
 
-Movements with too many poses to work on can be thinned out, `Bake.tscn -- Few Hero Roll`. What they were lies in `Animations/Originals`, and the button "Original" next to the eye puts back the one that is open.
+Movements with too many poses to work on can be thinned out, `Bake.tscn -- Few Hero Roll`. What they were lies in `Animations/Originals`, and the button "Original" next to the eye puts back the one that is open. Where a handful of poses is worth more than the last bit of likeness, say how many: `Bake.tscn -- Least Hero Sword/Regular_A=4` puts four of them where they come closest to the original, and bones that hardly move keep one key at the beginning. That is how the sword's light blows were made.
 
 `addons/animation_desk/Bake.tscn` writes what is missing there from the animation library, makes the scenes to work in, and never touches a movement that exists: `Godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Sword_Regular_A`. With `-- Koloss Maul/Side` that body gets its own version of a blow all share, which starts out the same.
 
