@@ -15,7 +15,7 @@ var bare: Button
 var back: Button
 var bar: HBoxContainer
 var handles: Handles
-var poses: PoseBar # the row of poses under the view
+var poses: PoseBar # the rows of poses in the animation panel
 var auto := false
 var body: Skeleton3D # the one whose handles are shown
 var joints: Button # of the editor: the points on the joints
@@ -57,7 +57,7 @@ func _enter_tree() -> void:
 	handles.pulled.connect(_pulled)
 	add_node_3d_gizmo_plugin(handles)
 	poses = PoseBar.new(get_undo_redo())
-	add_control_to_container(CONTAINER_SPATIAL_EDITOR_BOTTOM, poses)
+	_place_poses()
 	bar = HBoxContainer.new()
 	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
 	_switch("Rig", "Rings to turn, cubes to move, balls for elbows and knees. Pull them, or click one and use its arrows. Ctrl while pulling a cube turns it", handles.on, _show_handles)
@@ -110,8 +110,16 @@ func _exit_tree() -> void:
 	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
 	bar.queue_free()
 	if poses:
-		remove_control_from_container(CONTAINER_SPATIAL_EDITOR_BOTTOM, poses)
+		if poses.switch == null:
+			remove_control_from_container(CONTAINER_SPATIAL_EDITOR_BOTTOM, poses)
+		poses.move_out()
 		poses.queue_free()
+
+
+## The panel for animations may only come into the window once a movement is opened, so this is tried again then.
+func _place_poses() -> void:
+	if not poses.switch and not poses.move_in() and not poses.get_parent():
+		add_control_to_container(CONTAINER_SPATIAL_EDITOR_BOTTOM, poses)
 
 
 # ---------- handles ----------
@@ -396,6 +404,7 @@ func _process(_delta: float) -> void:
 ## The weapon follows the movement.
 func _arm(movement: String) -> void:
 	armed = movement
+	_place_poses()
 	weapon.clear()
 	var at := 0
 	for one: String in view.Weapons(movement):
@@ -511,6 +520,7 @@ func _scene_changed(root: Node) -> void:
 	EditorInterface.set_main_screen_editor("3D")
 	EditorInterface.edit_node(root.get_node("Animations"))
 	await get_tree().process_frame
+	_place_poses()
 	_show_joints()
 
 

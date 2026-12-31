@@ -1,7 +1,9 @@
 @tool
 extends VBoxContainer
-## The movement that is open in the animation panel as one row, a block for each pose, between the 3D view and the panel.
-## Folded away under it the same for parts of the body: left, right and middle, and in those hand, fingers, arm, leg and so on.
+## The movement that is open in the animation panel as one row, a block for each pose. It lies in that panel in place of the tracks, and the
+## buttons Poses and Tracks beside the list of movements change between the two. Should a later Godot build its panel another way, so that the
+## place is not found, it lies between the 3D view and the panel.
+## Under it the same for parts of the body: left, right and middle, and in those hand, fingers, arm, leg and so on.
 ## It only moves keys that are there. It makes none, and names and order of the tracks stay as they are.
 
 const Row := preload("pose_row.gd")
@@ -16,7 +18,8 @@ const KINDS := [
 const SIDES := ["Left", "Right", "Middle"]
 const NAMES_WIDE := 190.0
 const RIGHT_WIDE := 165.0
-const HIGHEST := 230.0 # of all groups together, from there on they scroll
+const HIGHEST := 230.0 # of all groups together under the 3D view, from there on they scroll. In the panel they get all there is
+const KEPT := ["animation_desk", "poses"] # where the editor remembers which of the two was seen last
 
 var undo: EditorUndoRedoManager
 var row: Row
@@ -29,6 +32,10 @@ var folds: ScrollContainer
 var lines: VBoxContainer
 var rows: Array[Row] = [] # of the groups that are open
 var unfolded := {} # name of a group: true
+
+var switch: HBoxContainer # the two buttons. Null: it is not in the panel
+var theirs: Array[Control] = [] # what the panel shows of the tracks
+var wanted := true # poses, not tracks
 
 var movement: Animation
 var kinds := {} # track: [side, kind]
@@ -80,7 +87,8 @@ func _init(with: EditorUndoRedoManager = null) -> void:
 	takes = SpinBox.new()
 	takes.min_value = 0.05
 	takes.max_value = 600.0
-	takes.step = 0.01
+	takes.step = 0.001
+	takes.custom_arrow_step = 0.01
 	takes.suffix = "s"
 	takes.size_flags_vertical = SIZE_SHRINK_CENTER
 	takes.tooltip_text = "How long all of it takes. Another number stretches every pose evenly"
@@ -100,6 +108,83 @@ func _init(with: EditorUndoRedoManager = null) -> void:
 
 func _exit_tree() -> void:
 	_watch(null)
+
+
+# ---------- its place ----------
+
+## Into the animation panel. False: it is not built as it was, and nothing has been touched.
+func move_in() -> bool:
+	var panels := EditorInterface.get_base_control().find_children("*", "AnimationPlayerEditor", true, false)
+	var all := panels[0].find_children("*", "AnimationTrackEditor", true, false) if panels else []
+	var list: OptionButton = null # of the movements
+	if all:
+		for box in panels[0].find_children("*", "HBoxContainer", true, false):
+			if list == null and not all[0].is_ancestor_of(box):
+				for child in box.get_children():
+					if child is OptionButton:
+						list = child
+	var parts: Array[Control] = []
+	if all:
+		for child in all[0].get_children():
+			if child is MarginContainer or child is HFlowContainer:
+				parts.append(child)
+	if list == null or not parts.any(func(one: Control) -> bool: return one is MarginContainer):
+		return false
+	theirs = parts
+	wanted = EditorInterface.get_editor_settings().get_project_metadata(KEPT[0], KEPT[1], true)
+	switch = HBoxContainer.new()
+	switch.add_theme_constant_override(&"separation", 0)
+	var either := ButtonGroup.new()
+	for poses: bool in [true, false]:
+		var button := Button.new()
+		button.toggle_mode = true
+		button.button_group = either
+		button.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+		button.focus_mode = FOCUS_NONE
+		button.text = "Poses" if poses else "Tracks"
+		button.tooltip_text = "Show the movement as poses, for the whole body and for its parts" if poses else "Show every track with its keys"
+		button.button_pressed = poses == wanted
+		button.pressed.connect(_choose.bind(poses))
+		switch.add_child(button)
+	list.get_parent().add_child(switch)
+	list.get_parent().move_child(switch, list.get_index() + 1)
+	if get_parent():
+		get_parent().remove_child(self)
+		folds.custom_minimum_size.y = 0.0
+	all[0].add_child(self)
+	all[0].move_child(self, 0)
+	size_flags_vertical = SIZE_EXPAND_FILL
+	folds.size_flags_vertical = SIZE_EXPAND_FILL
+	unfolded["all"] = true
+	_show()
+	return true
+
+
+## Everything in the panel is as it was before.
+func move_out() -> void:
+	for one in theirs:
+		if is_instance_valid(one):
+			one.show()
+	theirs = []
+	if switch:
+		switch.queue_free()
+	if get_parent():
+		get_parent().remove_child(self)
+
+
+func _choose(poses: bool) -> void:
+	wanted = poses
+	EditorInterface.get_editor_settings().set_project_metadata(KEPT[0], KEPT[1], wanted)
+	_show()
+
+
+func _show() -> void:
+	visible = movement != null and (switch == null or wanted)
+	if switch:
+		switch.visible = movement != null
+	for one in theirs:
+		if is_instance_valid(one):
+			one.visible = not visible
 
 
 func _process(_delta: float) -> void:
@@ -147,7 +232,7 @@ func _watch(what: Animation) -> void:
 	if movement and movement.changed.is_connected(_later):
 		movement.changed.disconnect(_later)
 	movement = what
-	visible = movement != null
+	_show()
 	if movement:
 		movement.changed.connect(_later)
 		_read()
@@ -169,7 +254,7 @@ func _read() -> void:
 	row.read(movement)
 	fill.visible = not row.loops and row.poses.size() > 1 and row.length - row.poses[-1] > 0.005
 	telling = true
-	takes.value = row.takes()
+	takes.value = row.length
 	telling = false
 	_lay()
 	_say(-1, row)
@@ -179,7 +264,7 @@ func _typed(seconds: float) -> void:
 	if telling:
 		return
 	takes.get_line_edit().release_focus() # so that Ctrl+Z means the movement again
-	row.stretch(seconds)
+	row.scale_to(seconds)
 	_read.call_deferred()
 
 
@@ -263,7 +348,8 @@ func _lay() -> void:
 		for kind: String in there:
 			_line(side + kind, kind, all.filter(func(track: int) -> bool: return kinds[track][1] == kind), 1)
 	var unit := EditorInterface.get_editor_scale()
-	folds.custom_minimum_size.y = minf(lines.get_combined_minimum_size().y, HIGHEST * unit)
+	if switch == null:
+		folds.custom_minimum_size.y = minf(lines.get_combined_minimum_size().y, HIGHEST * unit)
 	folds.set_deferred(&"scroll_vertical", here)
 
 

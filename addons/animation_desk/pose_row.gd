@@ -83,25 +83,29 @@ func is_whole(pose: int) -> bool:
 	return parts[pose].size() >= moving * 0.9 # one finger that has a key of its own somewhere does not make all others half
 
 
-## How long all of it takes: to the last pose, or, if it goes round, until it is at the first again.
-func takes() -> float:
-	return length if loops or poses.size() < 2 else poses[-1]
-
-
+## All poses in the same proportion until the last one is at this moment, and there the movement ends.
 func stretch(seconds: float) -> void:
-	if pulled != NONE or poses.size() < 2 or takes() <= 0.0:
+	_change(func() -> void: _stretch(seconds, length_before if loops else before[-1]))
+
+
+## All of it takes this long, and what comes after the last pose is stretched with it.
+func scale_to(seconds: float) -> void:
+	_change(func() -> void: _stretch(seconds, length_before))
+
+
+func _change(how: Callable) -> void:
+	if pulled != NONE or poses.size() < 2 or length <= 0.0 or poses[-1] <= 0.0:
 		return
 	before = poses.duplicate()
 	length_before = length
-	_stretch(seconds)
+	how.call()
 	_done()
 
 
-func _stretch(seconds: float) -> void:
+func _stretch(seconds: float, whole: float) -> void:
 	var least := INF
 	for i in range(1, before.size()):
 		least = minf(least, before[i] - before[i - 1])
-	var whole := length_before if loops else before[-1]
 	seconds = maxf(seconds, whole * minf(1.0, LEAST / least))
 	for i in before.size():
 		poses[i] = before[i] * seconds / whole
@@ -176,7 +180,7 @@ func _pull(x: float) -> void:
 				poses[later] = before[later] + by
 			length = length_before + by if (at_end or loops) and not small else maxf(length_before, poses[-1])
 		END:
-			_stretch(_round(length_before + by))
+			_stretch(_round(length_before + by), length_before)
 
 
 func _find(at: Vector2) -> void:
@@ -232,6 +236,11 @@ func _round(time: float) -> float:
 	return snappedf(time, 0.005)
 
 
+## Exactly, but no longer than it has to be.
+func _said(time: float) -> String:
+	return String.num(time, 3).pad_decimals(2) if is_equal_approx(snappedf(time, 0.01), snappedf(time, 0.001)) else String.num(time, 3)
+
+
 ## A pose of a group goes to a moment where others have one, if it is pulled close to it.
 func _near(time: float) -> float:
 	for hint in hints:
@@ -263,7 +272,7 @@ func _draw() -> void:
 		var right := _x(poses[i])
 		if over == GAP and over_at == i:
 			draw_rect(Rect2(left, top, right - left, high), Color(accent, 0.3))
-		var says := "%.2f" % (poses[i] - poses[i - 1])
+		var says := _said(poses[i] - poses[i - 1])
 		var wide := font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
 		if right - left - _wide(i) * 0.5 - _wide(i - 1) * 0.5 > wide + 4.0:
 			draw_string(font, Vector2((left + right - wide) * 0.5, top + high * 0.5 + letters * 0.35), says, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, Color(1, 1, 1, 0.5))
@@ -280,7 +289,7 @@ func _draw() -> void:
 		return
 	var free_from := -INF
 	for i in poses.size():
-		var says := "%.2f" % poses[i]
+		var says := _said(poses[i])
 		var wide := font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
 		var at := _x(poses[i]) - wide * 0.5
 		if at > free_from or i == over_at and over == POSE:
@@ -293,5 +302,5 @@ func _draw() -> void:
 			draw_string(font, Vector2(x + 3.0, letters - 1.0), marker, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, Color(0.4, 1.0, 0.5))
 	var end := _x(length)
 	draw_rect(Rect2(end + 3.0 * unit, top - 4.0 * unit, 6.0 * unit, high + 8.0 * unit), Color.WHITE if over == END else Color(1, 1, 1, 0.55))
-	draw_string(font, Vector2(end + 14.0 * unit, top + high * 0.5 + letters * 0.35), "%.2f s" % length, HORIZONTAL_ALIGNMENT_LEFT, -1, letters)
+	draw_string(font, Vector2(end + 14.0 * unit, top + high * 0.5 + letters * 0.35), _said(length) + " s", HORIZONTAL_ALIGNMENT_LEFT, -1, letters)
 	draw_line(Vector2(_x(now), 0), Vector2(_x(now), size.y), accent, 2.0 * unit)

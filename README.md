@@ -41,12 +41,12 @@ This opens `Scenes/Animation/Hero.tscn` with that movement in the animation pane
 - Click one to get the arrows and rings of the editor for exact work.
 - K puts what you have changed into the movement as ordinary keys, `Auto key` does so by itself. Bones you have not touched get none; Shift+K keys them all. Ctrl+Z takes it back. Then save.
 
-Under the view stands the movement as one row, a block for each pose. A lower block is half a pose: only some bones have keys there, the pointer on it says which.
+In the animation panel, `Poses` and `Tracks` beside the list of movements change between two ways to see the one that is open; the editor remembers which. `Tracks` is what Godot shows. `Poses` is one row with a block for each pose, and under it the same for the parts of the body. A lower block is half a pose: only some bones have keys there, the pointer on it says which.
 
 - Click a block to go there, pull it to have that pose earlier or later.
 - Pull between two blocks for more or less time there; all later poses move along.
-- Pull the end, or type another number of seconds, to stretch everything. `Fill` appears when the movement is longer than its poses and stretches them to its end.
-- The arrow at the left opens the same for left, right and middle, and in those for arm, hand, each finger, leg and so on. Such a row moves only the keys of its own bones.
+- Pull the end, or type another number of seconds at the right, to stretch everything. `Fill` appears when the movement is longer than its poses and stretches them to its end.
+- Left, right and middle open into arm, hand, each finger, leg and so on. Such a row moves only the keys of its own bones.
 
 None of this makes keys, and no pose passes another. Weapon blows with their own seconds in `Data/Weapons` (`Windup`, `Hit` and so on) keep those until they are changed there too.
 
