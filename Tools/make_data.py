@@ -1,30 +1,30 @@
 """Writes the first class and the weapons. Change them in the editor afterwards; this only saved typing."""
-H = "Sword/Heavy_Combo"
+H = "Old/Sword_Heavy_Combo"
 ACTIONS = "Free Light1 Light2 Light3 Charge Heavy Heavy2 ChargedHeavy GuardCounter JumpAttack DashAttack Skill Jump Fall Dodge Flask Stagger Stunned Down Defiance Ultimate Finisher Cling Climb Draw Loose Bash RollAttack Reload Item".split()
 SWINGS = "Side Overhead Thrust Spin Back Cast".split()
 MOVES = [
-    ("Light1", "Side", .2, .12, .34, 16, 1, 0, 14, "Sword/Regular_A", 0, .15, .2, .305, .8, "Sword/Regular_A_Rec"),
-    ("Light2", "Side", .2, .13, .4, 19, 1.2, 0, 14, "Sword/Regular_B", .02, .16, .2, .325, 1, "Sword/Regular_B_Rec"),
-    ("Light3", "Overhead", .42, .13, .5, 28, 1.6, 0, 14, "Sword/Regular_C", .03, .45, .6, .73, 1.45, ""),
+    ("Light1", "Side", .2, .12, .34, 16, 1, 0, 14, "Sword/Light1", 0, .15, .2, .305, .8, "Old/Sword_Light1_Rec"),
+    ("Light2", "Side", .2, .13, .4, 19, 1.2, 0, 14, "Sword/Light2", .02, .16, .2, .325, 1, "Old/Sword_Light2_Rec"),
+    ("Light3", "Overhead", .42, .13, .5, 28, 1.6, 0, 14, "Sword/Light3", .03, .45, .6, .73, 1.45, ""),
     ("Heavy", "Side", .12, .18, .5, 34, 1.4, 1, 0, H, .31, .34, .375, .55, .76, ""),
     ("Heavy2", "Side", .58, .21, .62, 38, 1.4, 1, 26, H, .76, .98, 1.08, 1.22, 1.42, ""),
     ("ChargedHeavy", "Overhead", .26, .14, .65, 62, 1.8, 1, 0, H, 2.27, 2.45, 2.53, 2.655, 3.75, ""),
-    ("GuardCounter", "Overhead", .24, .14, .45, 46, 1.4, 1, 26, "Sword/Regular_C", .4, .53, .6, .73, 1.45, ""),
+    ("GuardCounter", "Overhead", .24, .14, .45, 46, 1.4, 1, 26, "Sword/Light3", .4, .53, .6, .73, 1.45, ""),
     ("JumpAttack", "Overhead", .24, .15, .45, 38, 0, 1, 26, H, 2.27, 2.45, 2.53, 2.655, 3.75, ""),
     # The windup ends with the blade in the belly. It stays there, is turned, and torn out at the end of Active.
     ("Finisher", "Thrust", .72, .75, .85, 120, 0, 1, 0, "Finisher", 0, .45, .72, 1.47, 2.32, ""),
-    ("DashAttack", "Side", .2, .14, .42, 26, 3, 0, 18, "Sword/Dash", .08, .22, .275, .39, 1.35, ""),
+    ("DashAttack", "Side", .2, .14, .42, 26, 3, 0, 18, "Old/Sword_Dash", .08, .22, .275, .39, 1.35, ""),
 ]
 SKILL = ("Skill", "Spin", .32, .24, .5, 48, 4.5, 1, 28, H, 1.42, 1.64, 1.74, 1.94, 2.12, "")
 DEFIANCE = ("Defiance", "Spin", .3, .2, .45, 40, 0, 1, 0, H, 0, .3, .375, .555, .76, "", 4)
 ULTIMATE = ("Ultimate", "Overhead", .7, .16, .8, 150, 0, 1, 0, H, 1.95, 2.4, 2.53, 2.655, 3.75, "", 6.5)
-A, B, C = "Sword/Regular_A", "Sword/Regular_B", "Sword/Regular_C"
+A, B, C = "Sword/Light1", "Sword/Light2", "Sword/Light3"
 NONE = ("", 0, 0, 0, 0, 0, "")
 # title, model, what else is true of it, its moves, those in which nobody stops him, and which of them shoot: arrows, fan, free, pierces
 WEAPONS = {
     # Slow, for both hands. It cuts nothing: it beats whoever it meets off his feet. Fully drawn back, and from the air, it shakes the ground.
     "Club": ("Club", dict(Hands=2, Tip=1.12, Thickness=.13, Heel=.45, GuardBoth=1.25, Jolt=1.9, Blunt=True, StandOff=1.05, Pitch=.8), [
-        ("Light1", "Overhead", .5, .15, .6, 27, 1.1, 0, 19, "Sword/Attack", 0, .31, .36, .5, 1.15, ""),
+        ("Light1", "Overhead", .5, .15, .6, 27, 1.1, 0, 19, "Old/Sword_Attack", 0, .31, .36, .5, 1.15, ""),
         ("Light2", "Side", .46, .19, .55, 29, 1.2, 0, 19, H, .02, .32, .375, .555, .76, ""),
         ("Light3", "Overhead", .64, .15, .8, 42, 1.5, 1, 24, H, 1.95, 2.4, 2.53, 2.655, 3.6, ""),
         ("Heavy", "Overhead", .22, .15, .75, 48, 1.2, 1, 0, H, 2.36, 2.43, 2.53, 2.655, 3.6, ""),
@@ -32,7 +32,7 @@ WEAPONS = {
         ("ChargedHeavy", "Overhead", .26, .14, .95, 84, 1.6, 1, 0, H, 2.4, 2.45, 2.53, 2.655, 3.75, "", 3.6),
         ("GuardCounter", "Side", .34, .18, .6, 50, 1.3, 1, 30, H, .05, .33, .375, .555, .76, ""),
         ("JumpAttack", "Overhead", .3, .15, .75, 50, 0, 1, 32, H, 2.27, 2.45, 2.53, 2.655, 3.75, "", 2.6),
-        ("DashAttack", "Side", .32, .16, .6, 36, 2.6, 1, 25, "Sword/Dash", .08, .22, .275, .39, 1.35, ""),
+        ("DashAttack", "Side", .32, .16, .6, 36, 2.6, 1, 25, "Old/Sword_Dash", .08, .22, .275, .39, 1.35, ""),
         ("RollAttack", "Back", .3, .16, .5, 24, 1.3, 0, 18, B, .02, .16, .2, .325, 1, B + "_Rec"),
     ], "Light3 Heavy Heavy2 ChargedHeavy JumpAttack DashAttack GuardCounter", {}, None),
     # A spiked ball on a chain. It comes a little later than the hand, reaches further, and tears wounds that bleed whatever is on it.
@@ -46,7 +46,7 @@ WEAPONS = {
         ("ChargedHeavy", "Overhead", .3, .2, .75, 70, 1.8, 1, 0, H, 2.3, 2.45, 2.53, 2.67, 3.75, ""),
         ("GuardCounter", "Overhead", .28, .19, .48, 44, 1.4, 1, 26, C, .4, .53, .6, .74, 1.45, ""),
         ("JumpAttack", "Overhead", .26, .2, .5, 42, 0, 1, 27, H, 2.27, 2.45, 2.53, 2.67, 3.75, ""),
-        ("DashAttack", "Side", .24, .2, .45, 28, 2.8, 0, 19, "Sword/Dash", .08, .22, .275, .41, 1.35, ""),
+        ("DashAttack", "Side", .24, .2, .45, 28, 2.8, 0, 19, "Old/Sword_Dash", .08, .22, .275, .41, 1.35, ""),
         ("RollAttack", "Back", .22, .2, .4, 19, 1.4, 0, 15, B, .05, .16, .2, .35, 1, B + "_Rec"),
         ("Skill", "Spin", .4, .32, .55, 54, 4, 1, 30, H, 1.42, 1.64, 1.74, 1.96, 2.12, ""),
     ], "ChargedHeavy Heavy2 Skill", {}, None),

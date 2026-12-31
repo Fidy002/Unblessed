@@ -394,4 +394,4 @@ tracks/51/interp = 2
 tracks/51/loop_wrap = false
 tracks/51/keys = PackedFloat32Array(0, 1, -0.08515793, 3.7117571e-09, -5.3930442e-09, 0.99636745)
 metadata/whole_poses = true
-metadata/replaces = "Old/Sword_Regular_B"
+metadata/replaces = "Old/Sword_Light2"

@@ -90,9 +90,9 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Heavy.tres" id="Old_Sword_Heavy"]
 [ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Heavy2.tres" id="Old_Sword_Heavy2"]
 [ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_JumpAttack.tres" id="Old_Sword_JumpAttack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Regular_A.tres" id="Old_Sword_Regular_A"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Regular_B.tres" id="Old_Sword_Regular_B"]
-[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Regular_C.tres" id="Old_Sword_Regular_C"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Light1.tres" id="Old_Sword_Light1"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Light2.tres" id="Old_Sword_Light2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Light3.tres" id="Old_Sword_Light3"]
 [ext_resource type="Script" path="res://addons/animation_desk/holds.gd" id="1_holds"]
 [ext_resource type="PackedScene" path="res://Art/Hero/Models/Hero.glb" id="1_tf60a"]
 [ext_resource type="Material" path="res://Art/Hero/Materials/Arms00.tres" id="2_foj0x"]
@@ -137,20 +137,20 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Heavy.tres" id="sword_heavy"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Heavy2.tres" id="sword_heavy2"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/JumpAttack.tres" id="sword_jumpattack"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Attack.tres" id="26_f7nkx"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Attack.tres" id="26_f7nkx"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Block.tres" id="27_f0ltf"]
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Loose.tres" id="27_sb6rb"]
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Reload.tres" id="28_j0yul"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Dash.tres" id="28_sb6rb"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Heavy_Combo.tres" id="29_j0yul"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Dash.tres" id="28_sb6rb"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Heavy_Combo.tres" id="29_j0yul"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Idle.tres" id="30_2bdcm"]
 [ext_resource type="Animation" path="res://Animations/Hero/Finisher.tres" id="30_10qjb"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Regular_A.tres" id="31_ktqok"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Regular_A_Rec.tres" id="32_dmdlk"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Regular_B.tres" id="33_10unf"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Regular_B_Rec.tres" id="34_2b5i5"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Light1.tres" id="31_ktqok"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Light1_Rec.tres" id="32_dmdlk"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Light2.tres" id="33_10unf"]
+[ext_resource type="Animation" path="res://Animations/Hero/Old/Sword_Light2_Rec.tres" id="34_2b5i5"]
 [ext_resource type="Animation" path="res://Animations/Hero/Kneel_Down.tres" id="34_2bdcm"]
-[ext_resource type="Animation" path="res://Animations/Hero/Sword/Regular_C.tres" id="35_1fae8"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Light3.tres" id="35_1fae8"]
 [ext_resource type="Animation" path="res://Animations/Hero/Kneel_Loop.tres" id="35_ktqok"]
 [ext_resource type="Animation" path="res://Animations/Hero/Walk.tres" id="36_2b0ne"]
 [ext_resource type="Animation" path="res://Animations/Hero/Shoulder_Loop.tres" id="41_3oldl"]
@@ -1267,25 +1267,20 @@ _data = {
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_sword"]
 _data = {
-&"Attack": ExtResource("26_f7nkx"),
 &"Block": ExtResource("27_f0ltf"),
 &"Charge": ExtResource("sword_charge"),
 &"ChargedHeavy": ExtResource("sword_chargedheavy"),
-&"Dash": ExtResource("28_sb6rb"),
 &"DashAttack": ExtResource("sword_dashattack"),
 &"Defiance": ExtResource("Sword_Defiance"),
 &"Finisher": ExtResource("Sword_Finisher"),
 &"GuardCounter": ExtResource("sword_guardcounter"),
 &"Heavy": ExtResource("sword_heavy"),
 &"Heavy2": ExtResource("sword_heavy2"),
-&"Heavy_Combo": ExtResource("29_j0yul"),
 &"Idle": ExtResource("30_2bdcm"),
 &"JumpAttack": ExtResource("sword_jumpattack"),
-&"Regular_A": ExtResource("31_ktqok"),
-&"Regular_A_Rec": ExtResource("32_dmdlk"),
-&"Regular_B": ExtResource("33_10unf"),
-&"Regular_B_Rec": ExtResource("34_2b5i5"),
-&"Regular_C": ExtResource("35_1fae8"),
+&"Light1": ExtResource("31_ktqok"),
+&"Light2": ExtResource("33_10unf"),
+&"Light3": ExtResource("35_1fae8"),
 &"RollAttack": ExtResource("Sword_RollAttack"),
 &"Skill": ExtResource("Sword_Skill"),
 &"Ultimate": ExtResource("Sword_Ultimate")
@@ -1358,16 +1353,21 @@ _data = {
 &"Morningstar_RollAttack": ExtResource("Old_Morningstar_RollAttack"),
 &"Morningstar_Skill": ExtResource("Old_Morningstar_Skill"),
 &"Morningstar_Ultimate": ExtResource("Old_Morningstar_Ultimate"),
+&"Sword_Attack": ExtResource("26_f7nkx"),
 &"Sword_Charge": ExtResource("Old_Sword_Charge"),
 &"Sword_ChargedHeavy": ExtResource("Old_Sword_ChargedHeavy"),
+&"Sword_Dash": ExtResource("28_sb6rb"),
 &"Sword_DashAttack": ExtResource("Old_Sword_DashAttack"),
 &"Sword_GuardCounter": ExtResource("Old_Sword_GuardCounter"),
 &"Sword_Heavy": ExtResource("Old_Sword_Heavy"),
 &"Sword_Heavy2": ExtResource("Old_Sword_Heavy2"),
+&"Sword_Heavy_Combo": ExtResource("29_j0yul"),
 &"Sword_JumpAttack": ExtResource("Old_Sword_JumpAttack"),
-&"Sword_Regular_A": ExtResource("Old_Sword_Regular_A"),
-&"Sword_Regular_B": ExtResource("Old_Sword_Regular_B"),
-&"Sword_Regular_C": ExtResource("Old_Sword_Regular_C")
+&"Sword_Light1": ExtResource("Old_Sword_Light1"),
+&"Sword_Light1_Rec": ExtResource("32_dmdlk"),
+&"Sword_Light2": ExtResource("Old_Sword_Light2"),
+&"Sword_Light2_Rec": ExtResource("34_2b5i5"),
+&"Sword_Light3": ExtResource("Old_Sword_Light3")
 }
 
 [node name="Hero" type="Node3D" unique_id=1053194736]

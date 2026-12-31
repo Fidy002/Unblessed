@@ -8,7 +8,7 @@ namespace Unblessed;
 
 /// The same movement in as many poses as are asked for and no more, put where they come closest to it. Bones that hardly move get one key at the
 /// beginning. It starts out from what lies in Animations/Originals, or lays the movement there first.
-///   godot --headless --path . res://addons/animation_desk/Bake.tscn -- Least Hero Sword/Regular_A=4 Sword/Regular_B=4
+///   godot --headless --path . res://addons/animation_desk/Bake.tscn -- Least Hero Sword/Light1=4 Sword/Light2=4
 public sealed partial class ClipBaker
 {
     const float Hardly = 5f, HardlyCurls = 40f; // degrees

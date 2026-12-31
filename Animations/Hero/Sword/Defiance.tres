@@ -382,4 +382,4 @@ tracks/51/interp = 2
 tracks/51/loop_wrap = false
 tracks/51/keys = PackedFloat32Array(0, 1, -0.085157946, 3.7117578e-09, -5.393045e-09, 0.9963676)
 metadata/whole_poses = true
-metadata/replaces = "Sword/Heavy_Combo"
+metadata/replaces = "Old/Sword_Heavy_Combo"

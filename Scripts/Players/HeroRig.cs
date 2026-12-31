@@ -16,7 +16,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     static readonly string[] own =
     {
         "Idle_Loop", "Walk", "Run", "Sprint", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01", "Climb/Up_1m",
-        "Sword/Idle", "Sword/Block", "Sword/Attack", "Climb/Up", "Climb/Down", "Climb/Left", "Climb/Right", "Climb/Hang", "WallKick_L", "WallKick_R",
+        "Sword/Idle", "Sword/Block", "Old/Sword_Attack", "Climb/Up", "Climb/Down", "Climb/Left", "Climb/Right", "Climb/Hang", "WallKick_L", "WallKick_R",
         "Kneel_Down", "Kneel_Loop", Pulls, Carries
     };
 

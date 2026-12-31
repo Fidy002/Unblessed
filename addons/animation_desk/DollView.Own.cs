@@ -28,7 +28,7 @@ public sealed partial class DollView
         return new() { ["clip"] = clip, ["known"] = tag != null, ["movement"] = tag?.Movement ?? "", ["class"] = tag?.Class ?? "", ["weapon"] = tag?.Weapon ?? "", ["foe"] = tag?.Foe ?? "" };
     }
 
-    /// What the movement that is open is to the game: Regular_C is two different blows. weapon: the one it is seen with.
+    /// What the movement that is open is to the game: one movement may be two different blows. weapon: the one it is seen with.
     public string[] Movements(string open, string weapon)
     {
         if (open.StartsWith(Own.Set + "/")) return Own.Read(open) is { } tag ? new[] { tag.Movement } : Array.Empty<string>();
