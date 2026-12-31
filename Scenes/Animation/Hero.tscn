@@ -38,6 +38,12 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Sprint.tres" id="25_o4rlq"]
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Aim.tres" id="26_f0ltf"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Charge.tres" id="sword_charge"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/ChargedHeavy.tres" id="sword_chargedheavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/DashAttack.tres" id="sword_dashattack"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/GuardCounter.tres" id="sword_guardcounter"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Heavy.tres" id="sword_heavy"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/Heavy2.tres" id="sword_heavy2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Sword/JumpAttack.tres" id="sword_jumpattack"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Attack.tres" id="26_f7nkx"]
 [ext_resource type="Animation" path="res://Animations/Hero/Sword/Block.tres" id="27_f0ltf"]
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Loose.tres" id="27_sb6rb"]
@@ -1160,6 +1166,12 @@ _data = {
 &"Attack": ExtResource("26_f7nkx"),
 &"Block": ExtResource("27_f0ltf"),
 &"Charge": ExtResource("sword_charge"),
+&"ChargedHeavy": ExtResource("sword_chargedheavy"),
+&"DashAttack": ExtResource("sword_dashattack"),
+&"GuardCounter": ExtResource("sword_guardcounter"),
+&"Heavy": ExtResource("sword_heavy"),
+&"Heavy2": ExtResource("sword_heavy2"),
+&"JumpAttack": ExtResource("sword_jumpattack"),
 &"Dash": ExtResource("28_sb6rb"),
 &"Heavy_Combo": ExtResource("29_j0yul"),
 &"Idle": ExtResource("30_2bdcm"),

@@ -13,6 +13,7 @@ const Handles := preload("handles.gd")
 const PoseBar := preload("pose_bar.gd")
 const Precise := preload("precise.gd")
 const Numbers := preload("numbers.gd")
+const Fly := preload("fly.gd")
 const HIT_AREA := "Where the blow hurts: all its blade passes through while it cuts, as thick as it counts in the game. Red: it hurts, yellow: too slow for that"
 
 var bare: Button
@@ -46,6 +47,7 @@ var stands: Array[Transform3D] = [] # where the bones of a doll with its own sta
 
 
 func _enter_tree() -> void:
+	add_child(Fly.new())
 	bare = Button.new()
 	bare.toggle_mode = true
 	bare.theme_type_variation = &"FlatButton"
@@ -385,7 +387,7 @@ func _keyed(whole := false) -> Animation:
 		at = 0.0 # its end is its beginning
 	var least := maxf(0.01, now.step * 0.75) # the timeline of the editor stops up to half a step beside a pose
 	for track in now.get_track_count():
-		var key := now.track_find_key(track, at, Animation.FIND_MODE_NEAREST)
+		var key := PoseBar.nearest(now, track, shown)
 		if key >= 0 and absf(now.track_get_key_time(track, key) - shown) < least:
 			least = absf(now.track_get_key_time(track, key) - shown)
 			at = now.track_get_key_time(track, key)
@@ -420,9 +422,13 @@ func _key(movement: Animation, path: NodePath, type: Animation.TrackType, at: fl
 	if movement.track_get_key_count(track) == 0 and at > 0.0:
 		movement.track_insert_key(track, 0.0, rest)
 	if value is Quaternion:
-		var before := movement.track_find_key(track, at, Animation.FIND_MODE_NEAREST)
+		var before := PoseBar.nearest(movement, track, at)
 		if before >= 0 and value.dot(movement.track_get_key_value(track, before)) < 0.0:
 			value = -value
+	# Two keys at almost the same moment are one pose to the eye, but the curve between them runs wild.
+	for key in range(movement.track_get_key_count(track) - 1, -1, -1):
+		if absf(movement.track_get_key_time(track, key) - at) < PoseBar.Row.SAME:
+			movement.track_remove_key(track, key)
 	movement.track_insert_key(track, at, value)
 
 
