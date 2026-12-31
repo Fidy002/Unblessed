@@ -716,7 +716,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
     /// What the light of his cuts is made of. None: steel.
     public void Imbue(Element e) => slash.Tint = e < Element.None ? Elements.Of(e).Rim * 1.3f : steelLight;
 
-    readonly BladeTrace blade = new();
+    readonly BladeTrace blade = new(), hurts = new(true, HitShape.Most - 1); // the steel, and what of it hurts: see HitShape
+    readonly Edge[] shape = new Edge[HitShape.Most];
     Wade wade;
     BladeTrail slash;
     float kept = -1f, sweptAt;
@@ -729,12 +730,14 @@ public sealed partial class HeroRig : Node3D, IHitStop
     {
         Vector3 fist = Sword.Position, along = Along;
         blade.Push(held.Flail?.Edge ?? new Edge(fist + along * Type.Heel, fist + along * (Type.Tip * (striking ? 1f + attack.Longer : 1f))), dt);
+        int lines = HitShape.Of(held, chest.Position, striking ? attack.Longer : 0f, shape);
+        for (int i = 0; i < HitShape.Most; i++) (i == 0 ? hurts : hurts.With[i - 1]).Push(shape[Mathf.Min(i, lines - 1)], dt);
         bool live = striking && attack.WasLive(sweptAt, actionTime), near = striking && actionTime > attack.Windup - 0.05f && actionTime < attack.Windup + attack.Active + 0.03f;
         bool torn = finishing && stance == null && actionTime > attack.Windup + attack.Active - 0.04f && actionTime < attack.Windup + attack.Active + 0.2f;
         slash.Add(blade, torn ? 1.6f : live ? attack.Heavy ? 1.5f : 1f : near ? 0.12f : 0f, dt);
         sweptAt = actionTime;
         if (!live) return;
-        Swept?.Invoke(blade);
+        Swept?.Invoke(hurts);
         Snow.Cut(blade, attack.Heavy ? 0.16f : 0.11f);
         // A heavy blow from above ends in the ground.
         if (thudded || !attack.Heavy || attack.Swing != Swing.Overhead || blade.Now.Tip.Y > at.Y + 0.3f) return;

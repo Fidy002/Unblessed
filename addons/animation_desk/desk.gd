@@ -15,7 +15,7 @@ const PoseBar := preload("pose_bar.gd")
 const Precise := preload("precise.gd")
 const Numbers := preload("numbers.gd")
 const Fly := preload("fly.gd")
-const HIT_AREA := "Where the blow hurts: all its blade passes through while it cuts, as thick as it counts in the game. Red: it hurts, yellow: too slow for that"
+const HIT_AREA := "Where the blow hurts, exactly as in the game: all the weapon and the arm that holds it pass through from hit_from to hit_to. It is thicker than the steel: HitThick and HitOver in Data/Weapons"
 
 var bare: Button
 var back: Button

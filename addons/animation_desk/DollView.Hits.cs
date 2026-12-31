@@ -6,17 +6,17 @@ using Godot;
 
 namespace Unblessed;
 
-/// When and where the blow that is open hurts: all that its blade passes through while it cuts, the blade itself as thick as it counts, and
+/// When and where the blow that is open hurts: all that its HitShape passes through between its markers, as thick as it counts, and
 /// somebody to be hit. It is worked out as the game does it, picture by picture with the same BladeTrace, and with the step the blow carries him.
 /// He stays where he is on the desk, so whoever stands before him comes closer by that step instead.
 public sealed partial class DollView
 {
     const string Nobody = "No target", Man = "Man";
     const float Picture = 1f / 60f, Settles = 0.4f; // seconds a chain has to come to rest before
-    static readonly Color cuts = new(1f, 0.12f, 0.08f), slow = new(1f, 0.8f, 0.1f), calm = new(0.8f, 0.9f, 1f);
+    static readonly Color cuts = new(1f, 0.12f, 0.08f), calm = new(0.8f, 0.9f, 1f);
 
-    /// One picture of the blow. Edge: as if he had not stepped.
-    readonly record struct Look(float Time, float Moment, float Step, Edge Edge, bool Live, bool Cuts);
+    /// One picture of the blow. Edges: the lines of its HitShape, as if he had not stepped.
+    readonly record struct Look(float Time, float Moment, float Step, Edge[] Edges, bool Live);
 
     sealed class Blow
     {
@@ -40,7 +40,8 @@ public sealed partial class DollView
     Fitting ghostFitting;
     HeldWeapon ghostHeld;
     Node3D hidden, seen;
-    MeshInstance3D swept, lines, blade;
+    MeshInstance3D swept, lines;
+    readonly MeshInstance3D[] blade = new MeshInstance3D[HitShape.Most];
     readonly StandardMaterial3D glass = Glass(0.26f), wire = Glass(0.95f);
 
     static StandardMaterial3D Glass(float alpha) => new()
@@ -97,7 +98,7 @@ public sealed partial class DollView
             AddChild(seen = new Node3D { TopLevel = true }, false, InternalMode.Back);
             seen.AddChild(swept = new MeshInstance3D { MaterialOverride = glass });
             seen.AddChild(lines = new MeshInstance3D { MaterialOverride = wire });
-            seen.AddChild(blade = new MeshInstance3D { Mesh = new CapsuleMesh(), MaterialOverride = Glass(0.45f) });
+            for (int i = 0; i < blade.Length; i++) seen.AddChild(blade[i] = new MeshInstance3D { Mesh = new CapsuleMesh(), MaterialOverride = Glass(0.45f) });
         }
         string open = player.AssignedAnimation;
         Animation clip = player.HasAnimation(open) ? player.GetAnimation(open) : null;
@@ -123,13 +124,19 @@ public sealed partial class DollView
         Blow at = blows.OrderBy(b => Mathf.Max(b.Show.From - now, now - b.Show.To)).FirstOrDefault();
         Look? look = at == null || at.Looks.Count == 0 ? null : at.Looks.MinBy(l => Mathf.Abs(l.Moment - now));
         Stand(look?.Step ?? 0f, at);
-        blade.Visible = look != null && held != null;
-        if (!blade.Visible) return;
+        foreach (MeshInstance3D one in blade) one.Visible = false;
+        if (look == null || held == null) return;
         Look l = look.Value;
         bool live = now >= at.Show.Hit - 0.0005f && now <= at.Show.HitEnd + 0.0005f;
         // A ball only flies while the blow is running, on the desk it hangs.
-        Edge edge = held.Flail != null ? l.Edge : new Edge(held.Grip.Position + held.Along * held.Type.Heel, held.Grip.Position + held.Along * held.Type.Tip);
-        Put(blade, new Capsule(edge.Heel, edge.Tip, held.Type.Thickness), !live ? calm with { A = 0.35f } : l.Cuts || at.Looks.Any(o => o.Cuts && Mathf.Abs(o.Moment - now) < 0.02f) ? cuts : slow);
+        var edges = new Edge[HitShape.Most];
+        int count = HitShape.Of(held, figure[Bone.UpperChest].Position, 0f, edges);
+        if (held.Flail != null) (edges, count) = (l.Edges, l.Edges.Length);
+        for (int i = 0; i < count; i++)
+        {
+            blade[i].Visible = true;
+            Put(blade[i], new Capsule(edges[i].Heel, edges[i].Tip, held.Type.HitThick), live ? cuts : calm with { A = 0.35f });
+        }
     }
 
     static void Put(MeshInstance3D what, in Capsule c, Color colour)
@@ -185,7 +192,8 @@ public sealed partial class DollView
         Vector3 ahead = facing * Mathx.Ahead;
         blow.Stepped = def.Lunge <= 0f ? 0f : StepFor(def.Lunge);
         float begins = def.Windup * 0.35f, lasts = def.Windup * 0.65f + def.Active, size = stands.Basis.Scale.X;
-        var trace = new BladeTrace();
+        var trace = new BladeTrace(true, HitShape.Most - 1);
+        var shape = new Edge[HitShape.Most];
         float before = -Settles;
         for (float time = -Settles; time <= def.Duration + Picture; time += Picture)
         {
@@ -196,13 +204,13 @@ public sealed partial class DollView
             ghostFitting?.Feet();
             ghostFitting?.Hands(ghostHeld);
             ghostHeld.Flail?.Swing(Picture, Drag(def, time), false, stands.Origin + ahead * step, facing);
-            Vector3 fist = ghostHeld.Grip.Position, along = ghostHeld.Along;
-            trace.Push(ghostHeld.Flail?.Edge ?? new Edge(fist + along * held.Type.Heel, fist + along * held.Type.Tip), Picture);
+            int count = HitShape.Of(ghostHeld, ghost[Bone.UpperChest].Position, def.Longer, shape);
+            for (int i = 0; i < HitShape.Most; i++) (i == 0 ? trace : trace.With[i - 1]).Push(shape[Mathf.Min(i, count - 1)], Picture);
             if (time >= 0f)
             {
                 bool live = def.WasLive(before, time);
                 Vector3 back = ahead * -step;
-                blow.Looks.Add(new Look(time, moment, step, new Edge(trace.Now.Heel + back, trace.Now.Tip + back), live, live && trace.Cuts));
+                blow.Looks.Add(new Look(time, moment, step, shape.Take(count).Select(e => new Edge(e.Heel + back, e.Tip + back)).ToArray(), live));
                 if (live && target != null) Judge(blow, trace, moment);
             }
             before = time;
@@ -258,35 +266,33 @@ public sealed partial class DollView
         foreach (Blow blow in blows)
         {
             // In between the pictures as well, on the arcs the game itself looks at.
-            var edges = new List<(Edge edge, Color colour)>();
-            for (int i = 1; i < blow.Looks.Count; i++)
+            float far = 0f, low = float.MaxValue, high = 0f, thick = held.Type.HitThick;
+            for (int line = 0; line < (blow.Looks.Count > 0 ? blow.Looks[0].Edges.Length : 0); line++)
             {
-                if (!blow.Looks[i].Live) continue;
-                Edge a = blow.Looks[i - 1].Edge, b = blow.Looks[i].Edge;
-                int parts = Mathf.Clamp(Mathf.CeilToInt((b.Tip - a.Tip).Length() / 0.08f), 1, 10);
-                for (int p = edges.Count == 0 ? 0 : 1; p <= parts; p++) edges.Add((Edge.Between(a, b, p / (float)parts), blow.Looks[i].Cuts ? cuts : slow));
-            }
-            if (edges.Count < 2) continue;
-            Sweep(skin, strokes, edges, held.Type.Thickness);
-            float far = 0f, low = float.MaxValue, high = 0f;
-            foreach ((Edge edge, Color colour) in edges)
-            {
-                if (colour != cuts) continue;
-                foreach (Vector3 end in new[] { edge.Heel, edge.Tip })
+                var edges = new List<(Edge edge, Color colour)>();
+                for (int i = 1; i < blow.Looks.Count; i++)
+                {
+                    if (!blow.Looks[i].Live) continue;
+                    Edge a = blow.Looks[i - 1].Edges[line], b = blow.Looks[i].Edges[line];
+                    int parts = Mathf.Clamp(Mathf.CeilToInt((b.Tip - a.Tip).Length() / 0.08f), 1, 10);
+                    for (int p = edges.Count == 0 ? 0 : 1; p <= parts; p++) edges.Add((Edge.Between(a, b, p / (float)parts), cuts));
+                }
+                if (edges.Count < 2) continue;
+                Sweep(skin, strokes, edges, thick);
+                foreach (Vector3 end in edges.SelectMany(e => new[] { e.edge.Heel, e.edge.Tip }))
                 {
                     Vector3 off = end - stands.Origin;
-                    far = Mathf.Max(far, Mathx.Dot(off, ahead) + held.Type.Thickness);
-                    low = Mathf.Min(low, off.Y - held.Type.Thickness);
-                    high = Mathf.Max(high, off.Y + held.Type.Thickness);
+                    far = Mathf.Max(far, Mathx.Dot(off, ahead) + thick);
+                    low = Mathf.Min(low, off.Y - thick);
+                    high = Mathf.Max(high, off.Y + thick);
                 }
             }
-            bool never = low > high;
+            if (low > high) continue;
             furthest = Mathf.Max(furthest, far);
             string text = FormattableString.Invariant($"{blow.Move.Action}: {blow.Show.Hit:0.00} to {blow.Show.HitEnd:0.00} s");
-            text += never ? ", too slow to hurt anybody" : FormattableString.Invariant($", {far:0.0} m ahead, {Mathf.Max(low, 0f):0.0} to {high:0.0} m high");
+            text += FormattableString.Invariant($", {far:0.0} m ahead, {Mathf.Max(low, 0f):0.0} to {high:0.0} m high");
             if (blow.Stepped > 0f) text += FormattableString.Invariant($", and a step of {blow.Stepped:0.0} m");
-            if (!never && edges.Any(e => e.colour == slow)) text += "\nyellow: too slow there to hurt";
-            if (target != null) text += blow.Hit is { } hit ? FormattableString.Invariant($"\nhits {targetName} at {hit.when:0.00} s, {blow.Spot switch { Spot.Head => "head", Spot.Feet => "feet", _ => "body" }}") : never ? "" : FormattableString.Invariant($"\nmisses {targetName} by {blow.Nearest:0.00} m");
+            if (target != null) text += blow.Hit is { } hit ? FormattableString.Invariant($"\nhits {targetName} at {hit.when:0.00} s, {blow.Spot switch { Spot.Head => "head", Spot.Feet => "feet", _ => "body" }}") : FormattableString.Invariant($"\nmisses {targetName} by {blow.Nearest:0.00} m");
             says.Add(text);
         }
         if (says.Count == 0) return;

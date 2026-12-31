@@ -154,6 +154,7 @@ Link = ExtResource("Link")
 Hands = 1
 Tip = 1.174
 Thickness = 0.15
+HitThick = 0.3
 GuardBoth = 1.6
 Jolt = 1.25
 Bleed = 0.55

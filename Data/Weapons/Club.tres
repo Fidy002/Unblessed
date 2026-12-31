@@ -158,6 +158,7 @@ Model = ExtResource("Club")
 Hands = 2
 Tip = 1.12
 Thickness = 0.13
+HitThick = 0.32
 Heel = 0.45
 GuardBoth = 1.25
 Jolt = 1.9
