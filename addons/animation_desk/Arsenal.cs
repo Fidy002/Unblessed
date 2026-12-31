@@ -119,7 +119,7 @@ static partial class TrialBodies
         string path = "Model/" + model.GetPathTo(skeleton);
         var body = new Figure(skeleton);
         Clip Of(string name) => ClipLibrary.Read(name, GD.Load<Animation>(ClipLibrary.FileOf("Hero", name)), body);
-        Clip stands = Of("Sword_Idle");
+        Clip stands = Of("Sword/Idle");
         var upper = body.Joints.Where(j => { for (Joint a = j; a != null; a = a.Parent) if (a == body[Bone.Spine]) return true; return false; }).ToArray();
 
         // deep: how far he goes down with it, in metres. up: degrees he aims higher.
@@ -159,12 +159,12 @@ static partial class TrialBodies
             Hand(on, name, made, skeleton, Array.ConvertAll(poses, p => p.at), raised, hit, hit + 0.1f);
         }
 
-        Make("Bow/Shot", 0.8f, 1.05f, 2f, (0f, "Bow_Nock", 0f, 0f, 0f), (0.38f, "Bow_Nock", 1f, 0f, 0.04f), (0.8f, "Bow_Draw", 1f, 0f, 0.08f), (1.05f, "Bow_Hold", 0f, 0f, 0.08f), (1.2f, "Bow_Loose", 0.3f, 0f, 0.05f), (2f, "Bow_Nock", 0f, 0f, 0f));
-        Make("Bow/Fan", 1f, 1.35f, 2.4f, (0f, "Bow_Nock", 0f, 0f, 0f), (0.48f, "Bow_Nock", 1f, -8f, 0.12f), (1f, "Bow_Draw", 1f, 0f, 0.22f), (1.35f, "Bow_Hold", 0f, 0f, 0.22f), (1.52f, "Bow_Loose", 0.3f, 4f, 0.14f), (2.4f, "Bow_Nock", 0f, 0f, 0f));
-        Make("Bow/Rain", 0.95f, 1.25f, 2.3f, (0f, "Bow_Nock", 0f, 0f, 0f), (0.45f, "Bow_Nock", 1f, 15f, 0.02f), (0.95f, "Bow_Draw", 1f, 48f, 0.08f), (1.25f, "Bow_Hold", 0f, 52f, 0.08f), (1.42f, "Bow_Loose", 0.3f, 46f, 0.04f), (2.3f, "Bow_Nock", 0f, 0f, 0f));
-        Make("Crossbow/Shot", 0.5f, 0.85f, 1.7f, (0f, "Crossbow_Aim", 0f, -28f, 0f), (0.5f, "Crossbow_Aim", 0f, 0f, 0.08f), (0.85f, "Crossbow_Aim", 0.5f, 0f, 0.1f), (0.95f, "Crossbow_Loose", 0.3f, 6f, 0.07f), (1.7f, "Crossbow_Aim", 0f, -28f, 0f));
-        Make("Crossbow/Fan", 0.8f, 1.25f, 2.3f, (0f, "Crossbow_Aim", 0f, -28f, 0f), (0.4f, "Crossbow_Aim", 0f, -36f, 0.1f), (0.8f, "Crossbow_Aim", 0f, 0f, 0.24f), (1.25f, "Crossbow_Aim", 0.5f, 0f, 0.26f), (1.37f, "Crossbow_Loose", 0.3f, 10f, 0.16f), (2.3f, "Crossbow_Aim", 0f, -28f, 0f));
-        Make("Crossbow/Rain", 0.7f, 1.1f, 2.1f, (0f, "Crossbow_Aim", 0f, -28f, 0f), (0.7f, "Crossbow_Aim", 0f, 46f, 0.06f), (1.1f, "Crossbow_Aim", 0.5f, 52f, 0.08f), (1.22f, "Crossbow_Loose", 0.3f, 58f, 0.04f), (2.1f, "Crossbow_Aim", 0f, -28f, 0f));
+        Make("Bow/Shot", 0.8f, 1.05f, 2f, (0f, "Bow/Nock", 0f, 0f, 0f), (0.38f, "Bow/Nock", 1f, 0f, 0.04f), (0.8f, "Bow/Draw", 1f, 0f, 0.08f), (1.05f, "Bow/Hold", 0f, 0f, 0.08f), (1.2f, "Bow/Loose", 0.3f, 0f, 0.05f), (2f, "Bow/Nock", 0f, 0f, 0f));
+        Make("Bow/Fan", 1f, 1.35f, 2.4f, (0f, "Bow/Nock", 0f, 0f, 0f), (0.48f, "Bow/Nock", 1f, -8f, 0.12f), (1f, "Bow/Draw", 1f, 0f, 0.22f), (1.35f, "Bow/Hold", 0f, 0f, 0.22f), (1.52f, "Bow/Loose", 0.3f, 4f, 0.14f), (2.4f, "Bow/Nock", 0f, 0f, 0f));
+        Make("Bow/Rain", 0.95f, 1.25f, 2.3f, (0f, "Bow/Nock", 0f, 0f, 0f), (0.45f, "Bow/Nock", 1f, 15f, 0.02f), (0.95f, "Bow/Draw", 1f, 48f, 0.08f), (1.25f, "Bow/Hold", 0f, 52f, 0.08f), (1.42f, "Bow/Loose", 0.3f, 46f, 0.04f), (2.3f, "Bow/Nock", 0f, 0f, 0f));
+        Make("Crossbow/Shot", 0.5f, 0.85f, 1.7f, (0f, "Crossbow/Aim", 0f, -28f, 0f), (0.5f, "Crossbow/Aim", 0f, 0f, 0.08f), (0.85f, "Crossbow/Aim", 0.5f, 0f, 0.1f), (0.95f, "Crossbow/Loose", 0.3f, 6f, 0.07f), (1.7f, "Crossbow/Aim", 0f, -28f, 0f));
+        Make("Crossbow/Fan", 0.8f, 1.25f, 2.3f, (0f, "Crossbow/Aim", 0f, -28f, 0f), (0.4f, "Crossbow/Aim", 0f, -36f, 0.1f), (0.8f, "Crossbow/Aim", 0f, 0f, 0.24f), (1.25f, "Crossbow/Aim", 0.5f, 0f, 0.26f), (1.37f, "Crossbow/Loose", 0.3f, 10f, 0.16f), (2.3f, "Crossbow/Aim", 0f, -28f, 0f));
+        Make("Crossbow/Rain", 0.7f, 1.1f, 2.1f, (0f, "Crossbow/Aim", 0f, -28f, 0f), (0.7f, "Crossbow/Aim", 0f, 46f, 0.06f), (1.1f, "Crossbow/Aim", 0.5f, 52f, 0.08f), (1.22f, "Crossbow/Loose", 0.3f, 58f, 0.04f), (2.1f, "Crossbow/Aim", 0f, -28f, 0f));
         model.Free();
     }
 

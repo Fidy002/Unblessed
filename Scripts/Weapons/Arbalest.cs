@@ -2,14 +2,14 @@ using Godot;
 
 namespace Unblessed;
 
-/// How somebody shoots and loads a crossbow: Crossbow_Aim with the stock at his shoulder, Crossbow_Loose when it kicks, and Crossbow_Reload,
+/// How somebody shoots and loads a crossbow: Crossbow/Aim with the stock at his shoulder, Crossbow/Loose when it kicks, and Crossbow/Reload,
 /// which takes as long as the weapon says. The string follows the marks below, so his left hand has to be there at those moments.
 public sealed class Arbalest : Stance
 {
-    const string Aims = "Crossbow_Aim", Looses = "Crossbow_Loose", Loads = "Crossbow_Reload";
+    const string Aims = "Crossbow/Aim", Looses = "Crossbow/Loose", Loads = "Crossbow/Reload";
     public static readonly string[] Own = { Aims, Looses, Loads };
 
-    // Shares of Crossbow_Reload: he begins to haul the string, it is on the catch, he has the bolt, it lies in there.
+    // Shares of Crossbow/Reload: he begins to haul the string, it is on the catch, he has the bolt, it lies in there.
     const float Hauls = 0.14f, Hauled = 0.52f, Fetched = 0.74f, Laid = 0.93f;
 
     bool loading, loaded = true;

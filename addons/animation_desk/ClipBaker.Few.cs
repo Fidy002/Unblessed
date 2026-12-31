@@ -31,9 +31,10 @@ public sealed partial class ClipBaker
             var before = GD.Load<Animation>(file);
             Clip clip = ClipLibrary.Read(name, before, body);
             Animation made = Fewest(clip, body, path, before.LoopMode != Animation.LoopModeEnum.None, Moments(name));
+            DirAccess.MakeDirRecursiveAbsolute(kept.GetBaseDir());
             Error error = DirAccess.CopyAbsolute(file, kept);
             if (error != Error.Ok) throw new InvalidOperationException(kept + ": " + error);
-            made.ResourceName = name;
+            made.ResourceName = name.GetFile();
             made.Step = 1f / 60f;
             error = ResourceSaver.Save(made, file);
             if (error != Error.Ok) throw new InvalidOperationException(file + ": " + error);

@@ -2,14 +2,14 @@ using Godot;
 
 namespace Unblessed;
 
-/// How somebody shoots a bow: an arrow from over his shoulder onto the string, back to his cheek, and away. Bow_Nock and Bow_Draw take as long
-/// as the weapon says, Bow_Hold goes on until he lets go. String and arrow follow his right hand, wherever the clips take it.
+/// How somebody shoots a bow: an arrow from over his shoulder onto the string, back to his cheek, and away. Bow/Nock and Bow/Draw take as long
+/// as the weapon says, Bow/Hold goes on until he lets go. String and arrow follow his right hand, wherever the clips take it.
 public sealed class Archery : Stance
 {
-    const string Nocks = "Bow_Nock", Draws = "Bow_Draw", Holds = "Bow_Hold", Looses = "Bow_Loose";
+    const string Nocks = "Bow/Nock", Draws = "Bow/Draw", Holds = "Bow/Hold", Looses = "Bow/Loose";
     public static readonly string[] Own = { Nocks, Draws, Holds, Looses };
 
-    // Shares of Bow_Nock: he has hold of an arrow, his hand sets out from the quiver, it is on the string.
+    // Shares of Bow/Nock: he has hold of an arrow, his hand sets out from the quiver, it is on the string.
     const float Taken = 0.4f, Leaves = 0.42f, Strung = 0.92f;
     const float Palm = 0.09f; // metres from the wrist to where the fingers hold the string
 

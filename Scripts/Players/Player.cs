@@ -22,7 +22,7 @@ public sealed partial class Player : CharacterBody3D
     const float NearDeathFirst = 45f, NearDeathStep = 30f;
     const float LightMana = 3f, HeavyMana = 5f; // what a hit with an element on the blade costs
     const float LedgeMin = 0.5f, LedgeMax = 1.9f, ClimbPull = 0.28f, ClimbOver = 0.52f;
-    const float HangBelow = 0.87f; // how far his feet hang under a ledge while his hands are on it, plus his chest: see ClimbUp_1m
+    const float HangBelow = 0.87f; // how far his feet hang under a ledge while his hands are on it, plus his chest: see Climb/Up_1m
     const float ClimbSpeed = 1.75f, ShimmySpeed = 1.5f, ClimbEase = 7f, ClimbDrain = 11f, HangDrain = 3f, GrabAfter = 0.12f;
     const int MostKicks = 3; // how often he pushes himself up a wall before he has to stand on something again
     const float KickVelocity = 8.4f; // metres per second: a little higher than from the ground

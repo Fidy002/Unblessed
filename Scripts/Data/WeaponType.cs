@@ -45,7 +45,7 @@ public sealed partial class WeaponType : Resource
 
     /// How he holds back a strong blow.
     [ExportGroup("Charge")]
-    [Export] public string ChargeClip = "Sword_Heavy_Combo";
+    [Export] public string ChargeClip = "Sword/Heavy_Combo";
     /// ChargeTo 0: all of the clip.
     [Export] public float ChargeFrom = 0.02f, ChargeTo = 0.31f;
 

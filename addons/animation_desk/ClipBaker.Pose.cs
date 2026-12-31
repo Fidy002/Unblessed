@@ -30,7 +30,7 @@ public sealed partial class ClipBaker
         var skeleton = (Skeleton3D)model.FindChildren("*", "Skeleton3D", true, false)[0];
         string path = "Model/" + model.GetPathTo(skeleton);
         var body = new Figure(skeleton);
-        var weapon = new HeldWeapon(name.Contains('/') ? WeaponType.Called(name.Split('/')[0]) : WeaponType.All[0], body, this);
+        var weapon = new HeldWeapon(name.Contains('/') && !name.StartsWith("Sword/") && !name.StartsWith("Climb/") ? WeaponType.Called(name.Split('/')[0]) : WeaponType.All[0], body, this);
         float length = said["length"].AsSingle();
         bool loops = said.TryGetValue("loop", out Variant l) && l.AsBool();
         var poses = said["poses"].AsGodotArray();

@@ -15,8 +15,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
 
     static readonly string[] own =
     {
-        "Idle_Loop", "Walk", "Run", "Sprint", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01", "ClimbUp_1m",
-        "Sword_Idle", "Sword_Block", "Sword_Attack", "Climb_Up", "Climb_Down", "Climb_Left", "Climb_Right", "Climb_Hang", "WallKick_L", "WallKick_R",
+        "Idle_Loop", "Walk", "Run", "Sprint", "Idle_Shield_Loop", "Jump_Start", "Roll", "Consume", "Hit_Head", "Death01", "Climb/Up_1m",
+        "Sword/Idle", "Sword/Block", "Sword/Attack", "Climb/Up", "Climb/Down", "Climb/Left", "Climb/Right", "Climb/Hang", "WallKick_L", "WallKick_R",
         "Kneel_Down", "Kneel_Loop", Pulls, Carries
     };
 
@@ -283,7 +283,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     /// Hands to the ledge, then up and over it.
     public void Climb(float pull, float over)
     {
-        Begin("ClimbUp_1m", 0.08f, 0.15f, pull, 0.2f, true);
+        Begin("Climb/Up_1m", 0.08f, 0.15f, pull, 0.2f, true);
         climbOver = over;
     }
     /// On a wall this far in front of him, see Touch().
@@ -427,7 +427,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
             if (climbOver > 0f && actionTime >= actionLength)
             {
                 float spare = actionTime - actionLength;
-                Begin("ClimbUp_1m", 0.15f, 0.65f, climbOver, 0.2f, true);
+                Begin("Climb/Up_1m", 0.15f, 0.65f, climbOver, 0.2f, true);
                 actionTime = spare;
             }
             if (pounding && !again && actionTime >= attack.Duration) { float spare = actionTime - attack.Duration; Pound(true); actionTime = spare; }
@@ -449,11 +449,11 @@ public sealed partial class HeroRig : Node3D, IHitStop
         float step = cut > 0f ? 1f : Mathx.Fade(12f, dt);
         if (cut > 0f) { momentum.Change(cut); cut = 0f; }
         mixer.Pose(step);
-        if (clinging) mixer.Add("Climb_Hang", Mathx.Repeat(Clock.Now, mixer.Length("Climb_Hang")));
+        if (clinging) mixer.Add("Climb/Hang", Mathx.Repeat(Clock.Now, mixer.Length("Climb/Hang")));
         shieldBlend = Mathx.Damp(shieldBlend, blocking && !BothHands ? 1f : 0f, ref shieldPace, 0.06f, dt);
         bladeBlend = Mathx.Damp(bladeBlend, blocking && BothHands ? 1f : 0f, ref bladePace, 0.06f, dt);
         mixer.Over("Idle_Shield_Loop", Clock.Now % 2.5f, shieldBlend, leftArm);
-        if (Type.GuardClip == "") mixer.Over("Sword_Block", 0.4f, bladeBlend, upperBody);
+        if (Type.GuardClip == "") mixer.Over("Sword/Block", 0.4f, bladeBlend, upperBody);
         else mixer.Over(Type.GuardClip, Mathx.Repeat(Clock.Now, mixer.Length(Type.GuardClip)), bladeBlend, upperBody);
     }
 
@@ -509,7 +509,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         float run = Mathx.Inverse(Walks, Runs, speed), sprint = Mathx.Inverse(StillRuns, Sprints, speed);
         float stride = Mathx.Lerp(Mathx.Lerp(mixer.Stride("Walk"), mixer.Stride("Run"), run), mixer.Stride("Sprint"), sprint);
         phase = Mathx.Repeat(phase + direction * speed / stride * dt, 1f);
-        mixer.Loop(Type.Idle != "" ? Type.Idle : twoHanded ? "Sword_Idle" : "Idle_Loop", Clock.Now, 1f - moving);
+        mixer.Loop(Type.Idle != "" ? Type.Idle : twoHanded ? "Sword/Idle" : "Idle_Loop", Clock.Now, 1f - moving);
         Cycle("Walk", moving * (1f - run));
         Cycle("Run", moving * run * (1f - sprint));
         Cycle("Sprint", moving * sprint);
@@ -624,8 +624,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
         float all = Mathf.Abs(way.X) + Mathf.Abs(way.Y);
         return new[]
         {
-            ("Climb_Up", Mathf.Max(way.Y, 0f) / all), ("Climb_Down", Mathf.Max(-way.Y, 0f) / all),
-            ("Climb_Right", Mathf.Max(way.X, 0f) / all), ("Climb_Left", Mathf.Max(-way.X, 0f) / all)
+            ("Climb/Up", Mathf.Max(way.Y, 0f) / all), ("Climb/Down", Mathf.Max(-way.Y, 0f) / all),
+            ("Climb/Right", Mathf.Max(way.X, 0f) / all), ("Climb/Left", Mathf.Max(-way.X, 0f) / all)
         };
     }
 
@@ -634,7 +634,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     {
         float metres = 0f;
         foreach ((string clip, float share) in Climbing())
-            metres += share * mixer.Climbs(clip, clip switch { "Climb_Up" => Vector3.Up, "Climb_Down" => Vector3.Down, "Climb_Right" => Mathx.Right, _ => -Mathx.Right });
+            metres += share * mixer.Climbs(clip, clip switch { "Climb/Up" => Vector3.Up, "Climb/Down" => Vector3.Down, "Climb/Right" => Mathx.Right, _ => -Mathx.Right });
         return metres;
     }
 

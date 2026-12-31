@@ -76,13 +76,13 @@ public sealed partial class DollView : Node3D
         shown = null;
     }
 
-    /// As holds.gd has it: for Maul/Side the maul, for Bow_Draw the bow.
+    /// As holds.gd has it: for Maul/Side the maul, for Bow/Draw the bow.
     string Wanted()
     {
         if (weapon != Auto) return weapon;
         string open = player.AssignedAnimation;
-        if (open.Contains('/')) return open[..open.IndexOf('/')];
-        return open.StartsWith("Bow_") ? "Bow" : open.StartsWith("Crossbow_") ? "Crossbow" : hero ? NameOf(WeaponType.All[0]) : "Cleaver";
+        if (open.Contains('/') && open[..open.IndexOf('/')] is var set && set is not ("Sword" or "Climb")) return set;
+        return hero ? NameOf(WeaponType.All[0]) : "Cleaver";
     }
 
     void Take(string name, bool plain)
@@ -162,7 +162,7 @@ public sealed partial class DollView : Node3D
             return;
         }
         string open = player.AssignedAnimation;
-        bool draws = open == "Bow_Draw", holds = open == "Bow_Hold";
+        bool draws = open == "Bow/Draw", holds = open == "Bow/Hold";
         if (!draws && !holds) { held.Bend(null, 0f, 0f); held.ShowArrow(false); return; }
         Vector3 hand = figure[Bone.RightHand].Position, grip = held.Grip.Position, aim = (grip - hand).Normalized(), thread = hand + aim * 0.09f;
         held.Bend(thread, holds ? 1f : Mathx.Clamp01((float)(player.CurrentAnimationPosition / Math.Max(player.CurrentAnimationLength, 0.01))), 0f);
