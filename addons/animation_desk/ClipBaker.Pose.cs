@@ -11,6 +11,7 @@ namespace Unblessed;
 /// What a pose does not say it has from the one before. All bones have their keys at the moments of the poses, the engine does the rest.
 /// Bake.tscn -- Poses Hero path/to/many.json [Club/Light1 ...] makes several: the file has one entry for each, by its name. In front of the
 /// slash stands the weapon that is in his hand (Data/Weapons), and "marks" are the markers of the movement.
+/// Of a second blade "blade_l" and "knuckles_l" say the same.
 /// "haft": his other hand holds it so many metres behind the first one. "tip": its end lies so high above the ground. "around": all of him is turned.
 public sealed partial class ClipBaker
 {
@@ -109,25 +110,27 @@ public sealed partial class ClipBaker
             Quaternion trunk = chest.Rotation * body.Rest[chest.Index].Basis.GetRotationQuaternion().Inverse();
             Joint upper = body.Find("upperarm_" + side), lower = body.Find("lowerarm_" + side), hand = body.Find("hand_" + side);
             Vector3 goal = upper.Position + trunk * Vector(pose["hand_" + side]), elbow = trunk * Vector(pose["elbow_" + side]);
-            if (side == holds && pose.TryGetValue("blade", out Variant blade))
+            string its = side == holds ? "" : "_" + side;
+            if ((side == holds || weapon.Type.Hands == Hands.Pair) && pose.TryGetValue("blade" + its, out Variant blade))
             {
                 // The hand is where the fist is, blade where the weapon points or shoots, knuckles where they do; of what shoots: where its upper
                 // side is. Without them the wrist is straight, and the knuckles go on from the forearm.
                 Vector3 points = trunk * Vector(blade);
-                if (pose.TryGetValue("tip", out Variant tip) && tip.AsSingle() >= 0f)
+                Joint fist = side == holds ? grip : weapon.Guard;
+                if (side == holds && pose.TryGetValue("tip", out Variant tip) && tip.AsSingle() >= 0f)
                 {
                     // Its end lies so high above the ground: only which way it goes is said.
                     float drop = Mathf.Clamp((goal.Y - tip.AsSingle()) / weapon.Type.Tip, -0.99f, 0.99f);
                     points = points.Flat().Normalized() * Mathf.Sqrt(1f - drop * drop) + Vector3.Down * drop;
                 }
-                bool said = pose.TryGetValue("knuckles", out Variant knuckles), haft = weapon.Type.Hands is Hands.One or Hands.Both or Hands.Pair;
+                bool said = pose.TryGetValue("knuckles" + its, out Variant knuckles), haft = weapon.Type.Hands is Hands.One or Hands.Both or Hands.Pair;
                 for (int again = said ? 1 : 4; again > 0; again--)
                 {
                     Vector3 on = said ? trunk * Vector(knuckles) : (hand.Position - lower.Position).Normalized();
                     // Where the weapon goes on from the arm in one line, that says nothing: then they look down, as with a hammer.
                     if (!said) on += trunk * new Vector3(0f, -1f, -0.3f) * (0.1f + 0.7f * Mathf.Pow(Mathf.Abs(on.Dot(points.Normalized())), 4f));
-                    Quaternion held = Mathx.Look(points, haft ? Mathx.Cross(on, points) : on), wrist = held * grip.LocalRotation.Inverse();
-                    TwoBone.Bend(upper, lower, hand, goal - wrist * grip.LocalPosition, elbow, 1f);
+                    Quaternion held = Mathx.Look(points, haft ? Mathx.Cross(on, points) : on), wrist = held * fist.LocalRotation.Inverse();
+                    TwoBone.Bend(upper, lower, hand, goal - wrist * fist.LocalPosition, elbow, 1f);
                     hand.Rotation = wrist;
                 }
                 Wring(body, lower, hand);

@@ -47,12 +47,13 @@ This opens `Scenes/Animation/Hero.tscn` with that movement in the animation pane
 | --- | --- |
 | `Hero` | everything he does, climbing, kicking off a wall, kneeling, bow and crossbow, the blow that ends a warlord (`Finisher`) and how he shoulders what is heavy (`Shoulder_Loop`) included |
 | `Hero/Morningstar` `Club` `Bow` `Crossbow` | everything a player does with that weapon: standing, guard, chain, heavy blows, abilities, finisher. The markers `raised`, `hit_from` and `hit_to` time the blow itself; at the finisher they are its two pounds |
+| `Hero/Staff` `Daggers` | the same for the staff and the two daggers. The staff: `Idle` standing, `Carry` on his way, `Raise` while the light grows, `Hold` until he lets go, `Cast` as he throws it. Its blows are still those of the club |
 | `Movesets` | every blow with a weapon, a folder for each: `Cleaver` `Maul` `Spear` `TwinBlades`. Made once on a mannequin and with the right hand, and fitted to whoever strikes it |
 | `Bell` `Saint` `Root` `Wax` `Veil` `Koloss` | how each of them stands, walks, runs, kneels, and goes down while arms that have grown on it strike (`Arms_`). Also blows of its own: `Koloss/Maul/Side.tres` goes before `Movesets/Maul/Side.tres` |
 | `Loading` | how the loading screen comes (`In`) and goes (`Out`). Open `Scenes/Loading.tscn` for them; its node `Picture` takes a background picture. Loading begins when `In` has ended |
 | `Arm` | the arms that grow on warlords: five blows and what they do for themselves, on a right arm. A left one is its mirror image |
 | `Croucher` `Wolf` `Pilgrim` `Sexton` | everything they do |
-| `Greed` `Wrath` `Envy` `Pride` `Gluttony` `Lust` `Sloth` | `Choice`: how each class passes its time in the class choice. `Chosen`: with its arms crossed, once it is taken |
+| `Greed` `Wrath` `Envy` `Pride` `Gluttony` `Lust` `Sloth` | `Choice`: how each class passes its time in the class choice. `Chosen`: with its arms crossed, once it is taken. `Wrath/Stow`: how the arrow goes into the quiver of Envy in between, at the marker `given`; back out of it the same movement runs backwards |
 | `Lever` `Portcullis` | how a lever falls and the grille of a gate goes up. To change those, open `Scenes/Modules/Lever.tscn` or `Portcullis.tscn` |
 
 The game only lays on top what it cannot know beforehand: where somebody aims, how far away the wall or the ground is, how long the limbs of this one have grown, where a blow has to land. How far a step or a grip carries is measured from the movement, so feet and hands stay where they are however it is changed.
@@ -67,7 +68,7 @@ Movements with too many poses to work on can be thinned out, `Bake.tscn -- Few H
 
 ## Classes
 
-`Scenes/ClassChoice.tscn` shows all seven side by side, as in Fidy's picture of them, and below them perks, weapon and stats (`ClassPage.cs`). It is in the title menu, and on the training ground in the menu there as well, where a change shows at once. Left and right go through the seven, A takes one: it crosses its arms and is played from then on. The one looked at stands in a light from above. Every class has one weapon that is always its own, and its stats: both are in the list `kinds` in `Scripts/Items/Classes.cs`. A weapon he finds and puts on lasts until the run is over. The stats do nothing yet, the places for perks are empty. By itself it starts with F6 or `-- --classes`.
+`Scenes/ClassChoice.tscn` shows all seven side by side, as in Fidy's picture of them, and below them perks, weapon and stats (`ClassPage.cs`). It is in the title menu, and on the training ground in the menu there as well, where a change shows at once. Left and right go through the seven, A takes one: it crosses its arms and is played from then on. The one looked at stands in a light from above. Every class has one weapon that is always its own, and its stats: both are in the list `kinds` in `Scripts/Items/Classes.cs`. Staff, katana and daggers have `Bound` ticked in `Data/Weapons`: they belong to their class and are never found. A weapon he finds and puts on lasts until the run is over. The stats do nothing yet, the places for perks are empty. By itself it starts with F6 or `-- --classes`.
 
 It stands in for Appearance for now. `Classes.On` in `Scripts/Items/Classes.cs` is the one switch that brings Appearance back; found items and boons are the same either way. The admin mode is under Controls meanwhile. Where each one stands and how large it is there are the nodes under `Classes`, how it is seen is `Camera`.
 

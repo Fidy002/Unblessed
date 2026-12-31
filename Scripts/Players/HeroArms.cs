@@ -17,7 +17,7 @@ public sealed partial class HeroRig
     Joint Sword => held.Grip;
     Joint Shield => held.Guard;
     Vector3 Along => held.Along;
-    bool BothHands => twoHanded || Type.Hands is Hands.Both or Hands.One;
+    bool BothHands => twoHanded || Type.Hands is Hands.Both or Hands.One || Type.Hands == Hands.Pair && Type.GuardClip != "";
 
     /// The weapon in his hand.
     public WeaponType Type { get; private set; }
@@ -41,14 +41,14 @@ public sealed partial class HeroRig
         stowed = false;
         held?.Free();
         Type = type;
-        held = new HeldWeapon(type, figure, this, plain: White) { Guards = !twoHanded };
+        held = new HeldWeapon(type, figure, this, plain: White) { Guards = !twoHanded || type.Hands == Hands.Pair };
         stance?.Rest();
         stance = Stance.For(type, figure, mixer);
         if (stance != null) stance.Raised = share => fitting?.Hands(held, share);
         blood?.Arm(held);
     }
 
-    public void SetTwoHanded(bool value) { twoHanded = value; held.Guards = !value; }
+    public void SetTwoHanded(bool value) { twoHanded = value; held.Guards = !value || Type.Hands == Hands.Pair; }
 
     /// He reaches for an arrow, for so many seconds, and draws it back, for so many more. Then he holds it.
     public void Draw(float nock, float draw)
@@ -94,7 +94,8 @@ public sealed partial class HeroRig
         shouldered = Mathx.Damp(shouldered, heavy && actionClip == null && !works && !clinging && kneel.Share < 0.1f ? Type.Idle != "" ? moving : 1f : 0f, ref shoulderedPace, 0.13f, dt);
         helps = Mathx.Damp(helps, heavy && works ? 1f : 0f, ref helpsPace, works ? 0.08f : 0.14f, dt);
         Vector3 right = Mathx.Yaw(facing) * Mathx.Right, up = Vector3.Up;
-        mixer.Over(Carries, Mathx.Repeat(Clock.Now, mixer.Length(Carries)), shouldered, rightArm);
+        string carries = Type.Carry != "" ? Type.Carry : Carries;
+        mixer.Over(carries, Mathx.Repeat(Clock.Now, mixer.Length(carries)), shouldered * (1f - (stance?.Share ?? 0f)), rightArm);
         if (helps > 0.002f)
         {
             Limb arm = limbs[0];

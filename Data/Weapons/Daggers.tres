@@ -1,0 +1,117 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/WeaponType.cs" id="type"]
+[ext_resource type="Script" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Dagger.tscn" id="Dagger"]
+
+[sub_resource type="Resource" id="Light1"]
+script = ExtResource("move")
+Action = 1
+Swing = 0
+Damage = 12.0
+Lunge = 1.2
+Heavy = false
+Breath = 10.0
+Clip = "Daggers/Light1"
+
+[sub_resource type="Resource" id="Light2"]
+script = ExtResource("move")
+Action = 2
+Swing = 0
+Damage = 13.0
+Lunge = 1.2
+Heavy = false
+Breath = 10.0
+Clip = "Daggers/Light2"
+
+[sub_resource type="Resource" id="Light3"]
+script = ExtResource("move")
+Action = 3
+Swing = 3
+Damage = 25.0
+Lunge = 1.6
+Heavy = false
+Breath = 14.0
+Clip = "Daggers/Light3"
+
+[sub_resource type="Resource" id="Heavy"]
+script = ExtResource("move")
+Action = 5
+Swing = 1
+Damage = 32.0
+Lunge = 1.7
+Heavy = true
+Breath = 0.0
+Clip = "Daggers/Heavy"
+
+[sub_resource type="Resource" id="Heavy2"]
+script = ExtResource("move")
+Action = 6
+Swing = 1
+Damage = 34.0
+Lunge = 1.6
+Heavy = true
+Breath = 22.0
+Clip = "Daggers/Plunge"
+
+[sub_resource type="Resource" id="ChargedHeavy"]
+script = ExtResource("move")
+Action = 7
+Swing = 1
+Damage = 56.0
+Lunge = 2.2
+Heavy = true
+Breath = 0.0
+Clip = "Daggers/Heavy"
+
+[sub_resource type="Resource" id="GuardCounter"]
+script = ExtResource("move")
+Action = 8
+Swing = 3
+Damage = 40.0
+Lunge = 1.6
+Heavy = true
+Breath = 20.0
+Clip = "Daggers/Light3"
+
+[sub_resource type="Resource" id="JumpAttack"]
+script = ExtResource("move")
+Action = 9
+Swing = 1
+Damage = 36.0
+Lunge = 0.0
+Heavy = true
+Breath = 22.0
+Clip = "Daggers/Plunge"
+
+[sub_resource type="Resource" id="DashAttack"]
+script = ExtResource("move")
+Action = 10
+Swing = 3
+Damage = 24.0
+Lunge = 3.0
+Heavy = false
+Breath = 15.0
+Clip = "Daggers/Light3"
+
+[resource]
+script = ExtResource("type")
+Title = "Two daggers"
+Model = ExtResource("Dagger")
+OffHand = ExtResource("Dagger")
+Hands = 5
+Bound = true
+Heel = 0.05
+Tip = 0.325
+Thickness = 0.09
+GuardBoth = 1.7
+Pitch = 1.3
+StandOff = 0.6
+Idle = "Daggers/Idle"
+GuardClip = "Daggers/Guard"
+Jolt = 0.7
+Bleed = 0.7
+ChargeClip = "Daggers/Charge"
+ChargeFrom = 0.0
+ChargeTo = 0.0
+Moves = [SubResource("Light1"), SubResource("Light2"), SubResource("Light3"), SubResource("Heavy"), SubResource("Heavy2"), SubResource("ChargedHeavy"), SubResource("GuardCounter"), SubResource("JumpAttack"), SubResource("DashAttack")]

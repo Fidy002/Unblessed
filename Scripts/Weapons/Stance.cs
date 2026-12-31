@@ -33,6 +33,9 @@ public abstract class Stance
     /// Both arms are raised, by this share, and nothing has been measured on them yet: for whoever has longer or shorter ones than the clips.
     public Action<float> Raised { get; set; }
 
+    /// How much of him it has, 0 to 1.
+    public float Share => weight;
+
     /// Where the arrow leaves from.
     public Vector3 From { get; protected set; }
 
@@ -55,14 +58,14 @@ public abstract class Stance
     }
 
     /// Everything that is played from here.
-    public static readonly string[] Clips = Archery.Own.Concat(Arbalest.Own).ToArray();
+    public static readonly string[] Clips = Archery.Own.Concat(Arbalest.Own).Concat(Casting.Own).ToArray();
 
     /// The right one for this weapon. Null: it does not shoot.
     public static Stance For(WeaponType type, Figure body, Mixer mixer) => type.Hands switch
     {
         Hands.Bow => new Archery(body, mixer),
         Hands.Crossbow => new Arbalest(body, mixer),
-        _ => null
+        _ => type.Shot != null ? new Casting(body, mixer) : null
     };
 
     public virtual void Draw(float nockTime, float drawTime)

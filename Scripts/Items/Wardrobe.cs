@@ -88,7 +88,7 @@ public sealed class Wardrobe
         var start = GD.Load<PlayerClass>("res://Data/Classes/Wanderer.tres").Weapon;
         yield return new Part(Slot.Weapon, start.Title, "", "", 0, false) { Weapon = start };
         foreach (string file in ResourceLoader.ListDirectory(Weapons).Order(StringComparer.Ordinal))
-            if (GD.Load(Weapons + file) is WeaponType weapon && weapon != start) yield return new Part(Slot.Weapon, weapon.Title, "", "", 0, true) { Weapon = weapon };
+            if (GD.Load(Weapons + file) is WeaponType weapon && weapon != start) yield return new Part(Slot.Weapon, weapon.Title, "", "", 0, true) { Weapon = weapon, Secret = weapon.Bound };
     }
 
     /// Under everything else there is nothing: without it he would have a hole. The heads are open at the back, so a hood belongs to it.

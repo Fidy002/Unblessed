@@ -101,11 +101,13 @@ public sealed partial class ClassChoice : Node3D
             float lit = Mathx.Smooth(0f, 1f, p.Lit), more = p.Flares * p.Flares;
             p.Pool.SetShaderParameter("share", Mathf.Min(1f, lit * (0.85f + 0.15f * more)));
             p.Shaft.SetShaderParameter("share", lit * (0.85f + 0.15f * more));
-            p.Lamp.LightEnergy = (Classes.Dolls ? 0.5f : 1f) * Shines * lit * (1f + 0.5f * more); // white takes less of it
-            p.Ground.LightEnergy = (Classes.Dolls ? 0.4f : 1f) * Glows * lit * (1f + 0.5f * more);
+            p.Lamp.LightEnergy = (Classes.Dolls ? 0.4f : 1f) * Shines * lit * (1f + 0.5f * more); // white takes less of it
+            p.Ground.LightEnergy = (Classes.Dolls ? 0.2f : 1f) * Glows * lit * (1f + 0.5f * more);
             p.Lamp.Visible = p.Ground.Visible = lit > 0f;
             p.Figure.Do(p.Figure.Class == Classes.Chosen, now);
             p.Figure.Step(dt, i == at || (Engine.GetProcessFrames() + (ulong)i) % 2 == 0); // the cloaks of the others move in every second picture
         }
+        bool back = places.Exists(p => p.Figure.Gave);
+        foreach (Place p in places) p.Figure.Has(back);
     }
 }

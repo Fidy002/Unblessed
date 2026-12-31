@@ -18,6 +18,8 @@ public sealed partial class WeaponType : Resource
     [Export] public string Title = "";
     [Export] public PackedScene Model, OffHand;
     [Export] public Hands Hands;
+    /// Belongs to a class, see Classes. Nobody finds it.
+    [Export] public bool Bound;
 
     [ExportGroup("Steel, in metres")]
     /// From the fist to where it begins to cut, and to its point.
@@ -35,6 +37,8 @@ public sealed partial class WeaponType : Resource
     [Export] public string Ease = "";
     /// How he stands with it otherwise, and how he holds it before him, both for as long as he likes. None: as with a sword.
     [Export] public string Idle = "", GuardClip = "";
+    /// How his right arm carries it while he walks, if it takes both hands. None: on his shoulder.
+    [Export] public string Carry = "";
     /// See Force.
     [Export] public float Jolt = 1f, Bleed;
     [Export] public bool Blunt;
@@ -50,7 +54,7 @@ public sealed partial class WeaponType : Resource
     /// Null: it does not shoot.
     [ExportGroup("Bows")]
     [Export] public Shot Shot;
-    /// Where the string is tied, where it is caught, and where the left hand holds a crossbow.
+    /// Where the string is tied, both the same: there is none. Where it is caught, and where the left hand holds a crossbow.
     [Export] public Vector3 Top, Bottom, Latch, Fore;
     /// By how much of its height it gives when it is drawn, and how thick its string is.
     [Export] public float Gives = 0.09f, String = 0.006f;

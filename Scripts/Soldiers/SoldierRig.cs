@@ -4,7 +4,7 @@ using Godot;
 
 namespace Unblessed;
 
-/// What only soldiers need of the body they share with the players: the blows of the weapons no player holds, and a second blade.
+/// What soldiers need of the body they share with the players: the blows of the weapons no player holds. And a second blade, for both.
 public sealed partial class HeroRig
 {
     readonly BladeTrace second = new();
@@ -28,7 +28,11 @@ public sealed partial class HeroRig
     /// Right after Step: the blade in his left hand cuts along with the other.
     public void StepSecond(float dt)
     {
-        if (Type.Hands != Hands.Pair || corpse.Lies || dt <= 0f) return;
+        if (Type.Hands != Hands.Pair || corpse.Lies || dt <= 0f)
+        {
+            if (IsInstanceValid(secondSlash)) secondSlash.Draw(dt);
+            return;
+        }
         secondSlash ??= Stage.Add(new BladeTrail(steelLight, 0.2f));
         second.Push(Steel(Shield), dt);
         bool live = striking && attack.WasLive(secondAt, actionTime);

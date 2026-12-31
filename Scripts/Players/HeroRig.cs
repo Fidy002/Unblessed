@@ -51,7 +51,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     public static string[] Clips(PlayerClass kind)
     {
         IEnumerable<WeaponMove> moves = WeaponType.All.SelectMany(w => w.Moves).Concat(new[] { kind.Skill, kind.Defiance, kind.Ultimate }.Where(a => a != null).Select(a => a.Move));
-        return own.Concat(Stance.Clips).Concat(moves.SelectMany(m => new[] { m.Clip, m.Rest })).Concat(WeaponType.All.SelectMany(w => new[] { w.ChargeClip, w.Ease, w.Idle, w.GuardClip })).Where(c => c != "").Distinct().ToArray();
+        return own.Concat(Stance.Clips).Concat(moves.SelectMany(m => new[] { m.Clip, m.Rest })).Concat(WeaponType.All.SelectMany(w => new[] { w.ChargeClip, w.Ease, w.Idle, w.GuardClip, w.Carry })).Where(c => c != "").Distinct().ToArray();
     }
 
     // ---------- setup ----------
@@ -208,6 +208,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     public override void _ExitTree()
     {
         if (IsInstanceValid(slash)) slash.QueueFree();
+        PutAway();
     }
 
     // ---------- cues from gameplay ----------
@@ -237,13 +238,15 @@ public sealed partial class HeroRig : Node3D, IHitStop
 
     void Lead(float dt)
     {
-        bool on = striking && (pounding || Goal.HasValue) && stance == null && actionTime < attack.Windup + attack.Active + 0.05f;
+        bool on = striking && (pounding || Goal.HasValue) && (stance == null || pounding) && actionTime < attack.Windup + attack.Active + 0.05f;
         if (on) goal = pounding ? wound() : Goal.Value;
         lead = Mathx.Damp(lead, on ? 1f : 0f, ref leadPace, on ? 0.05f : 0.14f, dt);
         if (lead < 0.002f) return;
 
-        // The chest leans that way, and the arm does the rest.
-        chest.Rotation = Mathx.Turn(-0.3f * lead * Mathf.Clamp(Rise(goal - armR.Position), -50f, 60f), Mathx.Yaw(facing) * Mathx.Right) * chest.Rotation;
+        // The chest leans that way, and the arm does the rest. With a blade in each hand it is up to the chest.
+        bool pair = Type.Hands == Hands.Pair;
+        chest.Rotation = Mathx.Turn((pair ? -0.6f : -0.3f) * lead * Mathf.Clamp(Rise(goal - armR.Position), -50f, 60f), Mathx.Yaw(facing) * Mathx.Right) * chest.Rotation;
+        if (pair) return;
 
         // The part of the blade that is as far from the shoulder as what he wants to strike.
         Vector3 shoulder = armR.Position, to = goal - shoulder, fist = Sword.Position, along = Along, now = fist + along * Type.Tip;
@@ -553,7 +556,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
     {
         wound = where;
         Strike shown = move.Show;
-        if (Type.Hands is Hands.Both or Hands.One) { finish = def; pounds = shown; Pound(false); return; }
+        if (Type.Blunt && Type.Hands is (Hands.Both or Hands.One)) { finish = def; pounds = shown; Pound(false); return; }
         Begin(shown.Clip, shown.From, shown.To, def.Duration, 0.3f);
         attack = def;
         finishing = true;
@@ -578,7 +581,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         float holds = grip * drive * (1f - tear);
         // Of a sword most goes in, of a crossbow only its foremost end.
         bool rams = Type.Hands == Hands.Crossbow;
-        float off = rams ? Mathx.Lerp(Type.Tip - 0.08f, Type.Tip - 0.2f, deeper) : Mathx.Lerp(0.3f, 0.22f, deeper);
+        float off = Type.Tip < 0.5f ? Mathx.Lerp(Type.Tip - 0.1f, Type.Tip - 0.2f, deeper) : rams ? Mathx.Lerp(Type.Tip - 0.08f, Type.Tip - 0.2f, deeper) : Mathx.Lerp(0.3f, 0.22f, deeper);
         TwoBone.Bend(arm.Upper, arm.Lower, arm.End, goal - aim * off, right * 0.8f + Vector3.Down * 0.6f, holds);
         // An archer does it with an arrow.
         if (stance == null || rams) { TwoBone.Aim(arm.End, Along, aim, holds); return; }
@@ -695,6 +698,12 @@ public sealed partial class HeroRig : Node3D, IHitStop
         Sword.Rotation = Mathx.FromTo(Along, Vector3.Down - right * 0.5f) * Sword.Rotation;
         Sword.Position = on + back * ((cape?.Depth ?? 0f) + 0.03f) + Vector3.Up * 0.42f + right * 0.2f;
         if (Shield == null) return;
+        if (Type.Hands == Hands.Pair)
+        {
+            Shield.Rotation = Mathx.FromTo(Shield.Forward, Vector3.Down + right * 0.5f) * Shield.Rotation;
+            Shield.Position = on + back * ((cape?.Depth ?? 0f) + 0.03f) + Vector3.Up * 0.42f - right * 0.2f;
+            return;
+        }
         Shield.Rotation = Mathx.FromTo(Shield.Up, back) * Shield.Rotation;
         Shield.Position = on + back * ((cape?.Depth ?? 0f) + 0.1f) + Vector3.Up * 0.08f;
     }

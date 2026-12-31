@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://Art/Shaders/missile.gdshader" id="shader"]
+
+[sub_resource type="ShaderMaterial" id="Light"]
+shader = ExtResource("shader")
+
+[sub_resource type="SphereMesh" id="Drop"]
+material = SubResource("Light")
+radius = 0.075
+height = 0.15
+radial_segments = 24
+rings = 12
+
+[node name="Missile" type="Node3D"]
+
+[node name="Drop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 2.4, 0, 0, 0.12)
+cast_shadow = 0
+mesh = SubResource("Drop")
+
+[node name="Lamp" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.2)
+light_color = Color(0.5, 0.72, 1, 1)
+light_energy = 1.6
+omni_range = 3.5

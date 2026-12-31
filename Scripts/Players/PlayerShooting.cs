@@ -30,7 +30,9 @@ public sealed partial class Player
     /// Whom his moves go for right now.
     Foe Focus => Aiming ? null : Target;
 
-    public int Arrows => (int)quiver;
+    /// He never runs out of them.
+    bool Endless => Type.Shot is { Most: 0 };
+    public int Arrows => Endless ? 99 : (int)quiver;
     /// 0 to 1: how much of the next arrow is there.
     public float NextArrow => Type.Shot != null && Arrows < Type.Shot.Most ? quiver - Arrows : 0f;
     /// 0 to 1.
@@ -168,7 +170,7 @@ public sealed partial class Player
         Shot shot = Type.Shot;
         if (!free) count = Mathf.Min(count, Arrows);
         if (count <= 0) return;
-        if (!free) quiver -= count;
+        if (!free && !Endless) quiver -= count;
         loaded = shot.Reload <= 0f;
         float speed = shot.Speed * Mathx.Lerp(share, 1f, 0.35f); // even a weak shot flies fairly straight
         Vector3 chest = GlobalPosition + Vector3.Up * Eyes, from = rig.ArrowFrom;
@@ -198,7 +200,7 @@ public sealed partial class Player
     void Loosed(Vector3 from)
     {
         rig.Loose();
-        Sfx.Play(Sound.Loose, from, 0.6f);
+        Sfx.Play(Type.Shot is { Magic: true } ? Sound.Magic : Sound.Loose, from, 0.6f);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]

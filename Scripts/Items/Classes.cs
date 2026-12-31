@@ -41,10 +41,10 @@ public static class Classes
         ["Greed"] = new("Sword and shield", 8, 8, 8),
         ["Wrath"] = new("Club", 5, 8, 5),
         ["Envy"] = new("Bow", 8, 5, 5),
-        ["Pride"] = new("Sword and shield", 5, 5, 8),
+        ["Pride"] = new("Staff", 5, 5, 8),
         ["Gluttony"] = new("Morning star", 5, 8, 8),
-        ["Lust"] = new("Sword and shield", 8, 5, 8),
-        ["Sloth"] = new("Sword and shield", 8, 8, 5)
+        ["Lust"] = new("Two daggers", 8, 5, 8),
+        ["Sloth"] = new("Katana", 8, 8, 5)
     };
 
     public static Kind Of(string one) => kinds.GetValueOrDefault(one, kinds["Greed"]);

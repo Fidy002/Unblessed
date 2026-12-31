@@ -595,6 +595,51 @@ msgstr "Armbrust"
 msgid "Morning star"
 msgstr "Morgenstern"
 
+msgid "Staff"
+msgstr "Magierstab"
+
+msgid "Katana"
+msgstr "Katana"
+
+msgid "Two daggers"
+msgstr "Zwei Dolche"
+
+msgid "Staff"
+msgstr "Magierstab"
+
+msgid "Katana"
+msgstr "Katana"
+
+msgid "Two daggers"
+msgstr "Zwei Dolche"
+
+msgid "Staff"
+msgstr "Magierstab"
+
+msgid "Katana"
+msgstr "Katana"
+
+msgid "Two daggers"
+msgstr "Zwei Dolche"
+
+msgid "Staff"
+msgstr "Magierstab"
+
+msgid "Katana"
+msgstr "Katana"
+
+msgid "Two daggers"
+msgstr "Zwei Dolche"
+
+msgid "Staff"
+msgstr "Magierstab"
+
+msgid "Katana"
+msgstr "Katana"
+
+msgid "Two daggers"
+msgstr "Zwei Dolche"
+
 # ---------- Boons. {0}: the number ----------
 
 msgid "Fire fills foes {0}% faster"

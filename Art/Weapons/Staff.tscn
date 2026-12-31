@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Mannequin/Weapons/Staff.glb" id="model"]
+[ext_resource type="Material" path="res://Art/Props/Carried/Staff.tres" id="colours"]
+
+[node name="Staff" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("model")]
+
+[node name="Staff" parent="Model" index="0"]
+material_override = ExtResource("colours")
+
+[editable path="Model"]

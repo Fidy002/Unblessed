@@ -9,6 +9,9 @@ public sealed partial class Shot : Resource
     /// What it shoots, and how long that is.
     [Export] public PackedScene Arrow;
     [Export] public float Length = 0.8f;
+    /// What it shoots is made of light, of this colour: it goes out where it hits. Black: it is a thing, and sticks there.
+    [Export] public Color Light = Colors.Black;
+    public bool Magic => Light != Colors.Black;
 
     [ExportGroup("Blow")]
     /// Fully drawn, and the share of it left when it is hardly drawn.
@@ -33,7 +36,7 @@ public sealed partial class Shot : Resource
     [ExportGroup("Flight")]
     [Export] public float Speed = 48f, Gravity = 7f;
 
-    /// Arrows he carries, seconds until one more is there, and how many he gets back for striking somebody with it.
+    /// Arrows he carries, 0: he never runs out; seconds until one more is there, and how many he gets back for striking somebody with it.
     [ExportGroup("Quiver")]
     [Export] public int Most = 16;
     [Export] public float Back = 4f;

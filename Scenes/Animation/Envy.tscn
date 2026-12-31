@@ -6,6 +6,7 @@
 [ext_resource type="Animation" path="res://Animations/Envy/Chosen.tres" id="chosen"]
 [ext_resource type="PackedScene" path="res://Art/Mannequin/Weapons/Bow.glb" id="Bow"]
 [ext_resource type="PackedScene" path="res://Art/Mannequin/Weapons/Quiver.glb" id="Quiver"]
+[ext_resource type="PackedScene" path="res://Art/Mannequin/Weapons/Arrow.glb" id="Arrow"]
 
 [sub_resource type="Animation" id="RESET"]
 length = 0.001
@@ -962,6 +963,10 @@ bone_idx = 4
 
 [node name="Held" parent="Model/MannequinRig/Skeleton3D/Quiver" instance=ExtResource("Quiver")]
 transform = Transform3D(0.7922712, 0.1910115, -0.2414974, -0.1595046, 0.8248531, 0.129134, 0.2633717, -0.07504615, 0.804676, -0.05268991, 0.2881504, -0.1612313)
+
+[node name="Returned" parent="Model/MannequinRig/Skeleton3D/Quiver/Held" instance=ExtResource("Arrow")]
+visible = false
+transform = Transform3D(0.6462869, 0, 0.0127961, 0.01279572, -0.004977237, -0.6462678, 9.852706e-05, 0.6463944, -0.004976262, -0.036, 0.235, 0.014)
 
 [node name="Animations" type="AnimationPlayer" parent="."]
 root_node = NodePath("..")

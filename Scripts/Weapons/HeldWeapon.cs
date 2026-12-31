@@ -24,6 +24,7 @@ public sealed class HeldWeapon
     readonly MeshInstance3D[] halves;
     Vector3 stretch = Vector3.One, middle, end;
     Quaternion way = Quaternion.Identity;
+    float share = 1f;
     bool laid;
 
     /// Metres behind the fist: of the string at rest.
@@ -91,12 +92,15 @@ public sealed class HeldWeapon
         }
         if (type.Shot != null)
         {
+            arrow = Part(type.Shot.Arrow, Body);
+            arrow.Visible = false;
+        }
+        if (type.Shot != null && type.Top != type.Bottom)
+        {
             var thread = new CylinderMesh { TopRadius = type.String * 0.5f, BottomRadius = type.String * 0.5f, Height = 1f, RadialSegments = 6, Rings = 1, Material = GD.Load<Material>("res://Art/Weapons/Gut.tres") };
             halves = new[] { new MeshInstance3D { Mesh = thread }, new MeshInstance3D { Mesh = thread } };
             foreach (MeshInstance3D half in halves) Body.AddChild(half);
             middle = (type.Top + type.Bottom) * 0.5f;
-            arrow = Part(type.Shot.Arrow, Body);
-            arrow.Visible = false;
         }
         if (type.Ball != null) Flail = new Flail(this);
     }
@@ -121,16 +125,16 @@ public sealed class HeldWeapon
     /// The string, held back to there. Null: it hangs straight. shiver: metres it still swings after a shot.
     public void Bend(Vector3? held, float pulled, float shiver)
     {
-        if (Type.Shot == null) return;
+        if (halves == null) return;
         float gives = Type.Gives * pulled;
         stretch = new Vector3(1f, 1f - gives, 1f + 5.5f * gives);
         middle = held.HasValue ? Grip.InverseTransformPoint(held.Value) : (Type.Top + Type.Bottom) * 0.5f * stretch + Mathx.Ahead * shiver;
     }
 
-    /// The arrow in his hand. Its end is here, and it points there.
-    public void Lay(Vector3 at, Vector3 toward)
+    /// The arrow in his hand. Its end is here, and it points there. size: 1 as it flies.
+    public void Lay(Vector3 at, Vector3 toward, float size = 1f)
     {
-        (end, way) = (at, Mathx.Look(toward, Grip.Up));
+        (end, way, share) = (at, Mathx.Look(toward, Grip.Up), size);
         laid = true;
     }
 
@@ -146,11 +150,11 @@ public sealed class HeldWeapon
             Shield.GlobalTransform = Guard.World;
         }
         Flail?.Show(Grip.Scale);
-        if (Type.Shot == null) return;
+        if (laid) arrow.GlobalTransform = new Transform3D(new Basis(way).Scaled(Vector3.One * (Grip.Scale * share)), end);
+        if (halves == null) return;
         stave.Transform = new Transform3D(Basis.FromScale(stretch), Vector3.Zero);
         String(halves[0], Type.Top * stretch, middle);
         String(halves[1], middle, Type.Bottom * stretch);
-        if (laid) arrow.GlobalTransform = new Transform3D(new Basis(way).Scaled(Vector3.One * Grip.Scale), end);
     }
 
     static void String(Node3D half, Vector3 from, Vector3 to)

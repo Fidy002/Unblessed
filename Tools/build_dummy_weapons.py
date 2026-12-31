@@ -5,7 +5,8 @@
 
 Measures, grip and point are those of the real ones, in the game's axes, so poses and hits stay true. Those for the hand lie along +Z with an edge
 to both sides (X), those of the foes stand along +Y as theirs do. What is held is grey, what strikes a lighter grey, and an edge has its bevel.
-Hammer, Dagger and Katana stand for nothing yet: their holds are nodes in the file, GripRight, GripLeft and Tip.
+The hammer stands for nothing yet: its holds are nodes in the file, GripRight, GripLeft and Tip. Staff, Katana and Dagger are the only models of
+those weapons there are: Art/Weapons/<name>.tscn has them in the colours of Art/Props/Carried.
 Behind them comes what the classes have with them where one is chosen, see Scenes/ClassChoice.tscn.
 """
 import sys
@@ -275,7 +276,7 @@ CURVE = [(0.095, -0.032, 0.034), (0.20, -0.030, 0.038), (0.30, -0.036, 0.0405), 
 blade('y', [(y, smooth(y, CURVE), smooth(y, CURVE, 2)) for y in np.linspace(0.095, 0.93, 26)], 0.009, bevel=0.35, edges=(False, True))
 save('Blade', 0)
 
-# ---------- of the classes, without a moveset ----------
+# ---------- of the classes ----------
 
 # The great hammer of Wrath: as long as he is high to the belt, a block of iron at its end.
 turned('z', [(-0.42, 0.012), (-0.412, 0.032), (-0.385, 0.043), (-0.355, 0.040), (-0.335, 0.027)], WHITE)
@@ -285,21 +286,45 @@ head = lambda x, w, h: [(x, y, 0.82 + z) for y, z in ((-w, -h), (w, -h), (w, h),
 loft([head(x, w, h) for x, w, h in ((-0.195, 0.104, 0.120), (-0.145, 0.122, 0.140), (0.145, 0.122, 0.140), (0.195, 0.104, 0.120))], lambda i: WHITE if i == 1 else STRIKE)
 save('Hammer', 0.007, dict(GripRight=(0, 0, 0), GripLeft=(0, 0, -0.27), Tip=(0, 0, 0.96)))
 
-# One of the two daggers of Lust.
-turned('z', [(-0.118, 0.008), (-0.113, 0.016), (-0.100, 0.019), (-0.086, 0.015), (-0.080, 0.012)], WHITE)
-turned('z', [(-0.082, 0.0125), (-0.02, 0.0155), (0.052, 0.0125)], GRIP)
-rod([(x, 0, 0.060 + 0.016 * abs(x / 0.066) ** 2) for x in np.linspace(-0.066, 0.066, 9)], [0.008, 0.007, 0.0075, 0.009, 0.0105, 0.009, 0.0075, 0.007, 0.008], WHITE)
-blade('z', [(0.062, -0.0175, 0.0175), (0.15, -0.0165, 0.0165), (0.28, -0.0130, 0.0130), (0.36, -0.0070, 0.0070), (0.395, -0.0006, 0.0006)], 0.0052)
-save('Dagger', 0, dict(Grip=(0, 0, 0), Tip=(0, 0, 0.395)))
+# One of the two daggers of Lust, out of its sheath: the same hilt as DaggerSheathed below, the hand in the middle of the grip.
+def hilt(z): return 0.050 - z
+turned('z', [(hilt(y), r) for y, r in ((0.126, 0.0063), (0.1218, 0.0126), (0.112, 0.014), (0.1022, 0.0126), (0.098, 0.0063))], WHITE)
+turned('z', [(hilt(y), r) for y, r in ((0.102, 0.0090), (0.049, 0.0125), (0.0, 0.0100))], GRIP)
+for k in range(1, 5): ring((0, 0, hilt(0.098 * k / 5)), (1, 0, 0), (0, 1, 0), 0.0116, 0.0020, EDGE, 24, 8)
+rod([(x, 0, hilt(-0.0052 * (x / 0.052) ** 2)) for x in np.linspace(-0.052, 0.052, 13)], [0.0125 * (0.75 if k in (0, 12) else 0.62 if k in (1, 11) else 0.5) for k in range(13)], WHITE)
+blade('z', [(0.052, -0.0185, 0.0185), (0.12, -0.0180, 0.0180), (0.22, -0.0150, 0.0150), (0.285, -0.0090, 0.0090), (0.325, -0.0006, 0.0006)], 0.0050)
+save('Dagger', 0, dict(Grip=(0, 0, 0), Tip=(0, 0, 0.325)))
 
-# One of the two katanas of Sloth: the edge towards +X, the back towards -X. Its curve is in the steel, not in the grip.
-bend = lambda z: -0.055 * max(0.0, (z - 0.05) / 0.73) ** 2
-turned('z', [(-0.176, 0.012, 0.009), (-0.172, 0.0185, 0.014), (-0.158, 0.0185, 0.014)], WHITE)
-turned('z', [(-0.160, 0.0172, 0.0128), (-0.05, 0.0160, 0.0118), (0.038, 0.0178, 0.0132)], GRIP)
-turned('z', [(0.038, 0.036, 0.034), (0.040, 0.040, 0.038), (0.047, 0.040, 0.038), (0.049, 0.036, 0.034)], WHITE, n=40)
-turned('z', [(0.047, 0.0185, 0.0075), (0.072, 0.0178, 0.0068)], EDGE)
-blade('z', [(z, bend(z) - 0.016 + 0.003 * z / 0.78, bend(z) + 0.0155 - 0.004 * z / 0.78) for z in np.linspace(0.06, 0.735, 24)] + [(0.76, bend(0.76) - 0.013, bend(0.76) + 0.004), (0.78, bend(0.78) - 0.0128, bend(0.78) - 0.0118)], 0.0042, bevel=0.42, edges=(False, True))
-save('Katana', 0, dict(Grip=(0, 0, 0), Tip=(-0.068, 0, 0.78)))
+# One of the two katanas of Sloth, out of its sheath: the same hilt as KatanaSheathed below, the hand on it right behind the guard. The edge is
+# towards +X, the back towards -X, and it bends no more than its sheath lets it.
+def drawn(y): return 1.085 - y
+bend = lambda z: -0.022 * max(0.0, (z - 0.10) / 0.88) ** 2
+turned('z', [(drawn(y), r) for y, r in ((1.262, 0.006), (1.258, 0.019), (1.246, 0.0270), (1.228, 0.0275), (1.220, 0.024))], WHITE)
+turned('z', [(drawn(y), r) for y, r in ((1.225, 0.0225), (1.12, 0.0205), (1.008, 0.0215))], GRIP)
+for k in range(5): ring((0, 0, drawn(1.035 + 0.038 * k)), (1, 0, 0), (0, 1, 0), 0.0205, 0.0032, EDGE, 24, 8)
+turned('z', [(drawn(y), r) for y, r in ((1.010, 0.026), (1.004, 0.046), (0.985, 0.046), (0.980, 0.026))], WHITE, n=40)
+turned('z', [(0.100, 0.0200, 0.0085), (0.132, 0.0190, 0.0078)], WHITE)
+blade('z', [(z, bend(z) - 0.0175 + 0.003 * z, bend(z) + 0.0175 - 0.004 * z) for z in np.linspace(0.125, 0.93, 24)] + [(0.955, bend(0.955) - 0.0145, bend(0.955) + 0.004), (0.98, bend(0.98) - 0.0144, bend(0.98) - 0.0134)], 0.0045, STRIKE, bevel=0.40, edges=(False, True))
+save('Katana', 0, dict(Grip=(0, 0, 0), Tip=(-0.036, 0, 0.98)))
+
+# The staff of Pride: one piece of wood as it has grown, thicker towards its head, where the root was. The hand is at the origin.
+def grown(z): return 0.010 * sin(3.1 * z + 0.7) + 0.004 * sin(8.3 * z), 0.008 * sin(2.6 * z + 2.0) + 0.003 * sin(9.1 * z + 1.0)
+off = grown(0.0)
+def wood(z): x, y = grown(z); s = min(1.0, abs(z) / 0.25); return vec((x - off[0]) * s, (y - off[1]) * s, z)
+def gnarled(z, r, deep, n=28):
+    lumps = [1 + deep * (0.55 * cos(3 * t + 5 * z) + 0.45 * cos(5 * t - 9 * z + 1.0)) for t in np.arange(n) * 2 * pi / n]
+    return [wood(z) + vec(cos(t), sin(t), 0) * r * k for t, k in zip(np.arange(n) * 2 * pi / n, lumps)]
+SHAFT = [(-1.00, 0.0150), (-0.60, 0.0165), (-0.30, 0.0180), (0.0, 0.0195), (0.30, 0.0200), (0.52, 0.0225), (0.62, 0.0290), (0.68, 0.0390), (0.735, 0.0465), (0.785, 0.0440), (0.82, 0.0330), (0.838, 0.0180)]
+loft([gnarled(z, smooth(z, SHAFT), 0.05 + 0.13 * max(0.0, min(1.0, (z - 0.45) / 0.25))) for z in np.linspace(-1.0, 0.838, 96)], WHITE)
+# Where branches were cut off.
+for z, a, long in ((-0.42, 0.6, 0.011), (0.41, 2.6, 0.014), (0.55, 5.1, 0.017)):
+    out, r = vec(cos(a), sin(a), 0.35), smooth(z, SHAFT)
+    rod([wood(z) + out * s for s in (r * 0.3, r * 0.9, r + long * 0.8, r + long)], [0.016, 0.0125, 0.0095, 0.006], WHITE, 14)
+# Leather where he holds it, wound round and round, and iron at its foot.
+wound = np.linspace(-0.17, 0.12, 170)
+loft([[wood(z) + vec(cos(t), sin(t), 0) * (0.0225 + 0.0016 * abs(sin((z * 34 + t / (2 * pi)) * pi))) for t in np.arange(24) * 2 * pi / 24] for z in wound], GRIP)
+turned('z', [(-1.025, 0.008), (-1.015, 0.0165), (-0.96, 0.0190), (-0.955, 0.0165)], STRIKE, tuple(wood(-0.99) * vec(1, 1, 0)), 24)
+save('Staff', 0, dict(Grip=(0, 0, 0), Tip=(0, 0, 0.838)))
 
 # ---------- what the classes have with them ----------
 

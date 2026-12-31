@@ -16,8 +16,9 @@ public sealed partial class Arrow : Node3D
     Action<Foe, Vector3, Vector3> hits;
     Func<BladeTrace, bool> meets;
     Vector3 velocity, tip, at;
+    Color dye;
     float gravity, age, length;
-    bool pierces, spares, sticks;
+    bool pierces, spares, sticks, light;
 
     Foe host; // whom it sits in
     Joint bone;
@@ -34,14 +35,16 @@ public sealed partial class Arrow : Node3D
         Vector3 way = velocity.Normalized();
         var arrow = new Arrow
         {
-            Name = "Arrow", velocity = velocity, gravity = gravity ?? shot.Gravity, pierces = pierces, spares = !foes, hits = hits, meets = meets, length = shot.Length, tip = chest,
+            Name = "Arrow", velocity = velocity, gravity = gravity ?? shot.Gravity, pierces = pierces, spares = !foes, hits = hits, meets = meets, light = shot.Magic, length = shot.Length, tip = chest,
             ProcessPriority = 1000, // after everybody has moved
             Transform = new Transform3D(new Basis(Mathx.Look(way, Vector3.Up)), from)
         };
         arrow.trace.Push(new Edge(chest - way * 0.2f, chest), 0f);
         arrow.AddChild(shot.Arrow.Instantiate());
+        arrow.dye = element < Element.None ? Elements.Of(element).Rim : shot.Light;
+        if (shot.Magic) arrow.AddChild(new Tail(arrow.dye, 0.2f, 0.2f, true));
         Color light = element < Element.None ? Elements.Of(element).Rim : new Color(0.5f, 0.55f, 0.6f) * (pierces ? 1.6f : 0.6f);
-        arrow.AddChild(new Tail(light, pierces ? 0.3f : 0.14f, pierces ? 0.16f : 0.045f));
+        if (!shot.Magic) arrow.AddChild(new Tail(light, pierces ? 0.3f : 0.14f, pierces ? 0.16f : 0.045f));
         Stage.Add(arrow);
     }
 
@@ -87,8 +90,7 @@ public sealed partial class Arrow : Node3D
         }
         if (meets != null && meets(trace)) { QueueFree(); return; }
         if (!stone) return;
-        Sparks.Burst(wall, normal, 0.3f);
-        Sfx.Play(Sound.Stick, wall, 0.5f);
+        if (!light) { Sparks.Burst(wall, normal, 0.3f); Sfx.Play(Sound.Stick, wall, 0.5f); }
         Snow.Blow(wall, 0.2f, 0.25f);
         Stick(wall, way, null);
     }
@@ -110,6 +112,13 @@ public sealed partial class Arrow : Node3D
 
     void Stick(Vector3 where, Vector3 way, Foe into)
     {
+        if (light)
+        {
+            Sparks.Burst(where, -way, 0.35f, dye);
+            Sfx.Play(Sound.Kindle, where, 0.45f, 1.5f);
+            QueueFree();
+            return;
+        }
         GlobalPosition = where + way * (Deep - length);
         sticks = true;
         age = 0f;
@@ -150,12 +159,13 @@ public sealed partial class Tail : MeshInstance3D
     readonly List<(Vector3 at, float age)> points = new();
     readonly ImmediateMesh band = new();
     readonly float life, wide;
+    readonly bool soft;
 
     public Tail() : this(Colors.White, 0.1f, 0.05f) { }
-    /// life: seconds until the light is gone. wide: metres at its head.
-    public Tail(Color tint, float life, float wide)
+    /// life: seconds until the light is gone. wide: metres at its head. soft: it fades towards both sides.
+    public Tail(Color tint, float life, float wide, bool soft = false)
     {
-        (this.life, this.wide) = (life, wide);
+        (this.life, this.wide, this.soft) = (life, wide, soft);
         Mesh = band;
         TopLevel = true;
         ProcessPriority = 1001; // after what it follows
@@ -178,16 +188,24 @@ public sealed partial class Tail : MeshInstance3D
         band.ClearSurfaces();
         Vector3? eye = GetViewport().GetCamera3D()?.GlobalPosition;
         if (eye == null || points.Count < 2) return;
+        if (soft) { Strip(eye.Value, -1f, 0f); Strip(eye.Value, 0f, 1f); }
+        else Strip(eye.Value, -1f, 1f);
+    }
+
+    /// From one side to the other: -1 and 1 are the rims, 0 is the middle.
+    void Strip(Vector3 eye, float one, float other)
+    {
         band.SurfaceBegin(Mesh.PrimitiveType.TriangleStrip);
         for (int i = 0; i < points.Count; i++)
         {
             Vector3 at = points[i].at, along = points[Mathf.Min(i + 1, points.Count - 1)].at - points[Mathf.Max(i - 1, 0)].at;
             float left = 1f - points[i].age / life;
-            Vector3 side = along.Cross(eye.Value - at).Normalized() * (wide * 0.5f * left);
-            foreach (Vector3 edge in new[] { at - side, at + side })
+            Vector3 side = along.Cross(eye - at).Normalized() * (wide * 0.5f * (soft && i == points.Count - 1 ? 0f : left)); // a soft one begins in a point, inside what flies
+            foreach (float across in new[] { one, other })
             {
-                band.SurfaceSetColor(new Color(left, left, left));
-                band.SurfaceAddVertex(edge);
+                float lit = soft ? left * left * (1f - Mathf.Abs(across)) : left;
+                band.SurfaceSetColor(new Color(lit, lit, lit));
+                band.SurfaceAddVertex(at + side * across);
             }
         }
         band.SurfaceEnd();

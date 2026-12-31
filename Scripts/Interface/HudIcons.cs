@@ -36,7 +36,7 @@ public sealed partial class Hud
         defiance.Show(true);
         defiance.Light(me.DefianceLeft <= 0f && me.Mana >= me.Class.Defiance.Mana);
         defiance.Ring(me.DefianceLeft > 0f ? 1f - me.DefianceLeft / me.Class.Defiance.Cooldown : 0f); // fills until it is ready
-        arrows.Show(me.Type.Shot != null);
+        arrows.Show(me.Type.Shot is { Most: > 0 });
         arrows.Count(me.Arrows, true);
         arrows.Light(me.Arrows > 0);
         arrows.Ring(me.NextArrow); // the next one on its way

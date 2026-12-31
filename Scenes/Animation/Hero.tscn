@@ -103,6 +103,19 @@
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Shove.tres" id="84_x8qwm"]
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Skill.tres" id="85_fq0ya"]
 [ext_resource type="Animation" path="res://Animations/Hero/Crossbow/Ultimate.tres" id="86_eglen"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Charge.tres" id="87_fqdpb"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Guard.tres" id="88_glrex"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Heavy.tres" id="89_ysdi2"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Idle.tres" id="90_qddym"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Light1.tres" id="91_1o0jc"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Light2.tres" id="92_17m7u"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Light3.tres" id="93_eaax8"]
+[ext_resource type="Animation" path="res://Animations/Hero/Daggers/Plunge.tres" id="94_eb64h"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Carry.tres" id="112_stcj7"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Cast.tres" id="113_0ccyk"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Hold.tres" id="114_12ffh"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Idle.tres" id="115_id7d4"]
+[ext_resource type="Animation" path="res://Animations/Hero/Staff/Raise.tres" id="116_mssbx"]
 
 [sub_resource type="Animation" id="Animation_jdf8p"]
 length = 0.001
@@ -1105,6 +1118,18 @@ _data = {
 &"Ultimate": ExtResource("86_eglen")
 }
 
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_x8qwm"]
+_data = {
+&"Charge": ExtResource("87_fqdpb"),
+&"Guard": ExtResource("88_glrex"),
+&"Heavy": ExtResource("89_ysdi2"),
+&"Idle": ExtResource("90_qddym"),
+&"Light1": ExtResource("91_1o0jc"),
+&"Light2": ExtResource("92_17m7u"),
+&"Light3": ExtResource("93_eaax8"),
+&"Plunge": ExtResource("94_eb64h")
+}
+
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_jygys"]
 _data = {
 &"Charge": ExtResource("58_gr23u"),
@@ -1124,6 +1149,15 @@ _data = {
 &"RollAttack": ExtResource("72_lofgy"),
 &"Skill": ExtResource("73_2t86r"),
 &"Ultimate": ExtResource("74_5nf3f")
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_fq0ya"]
+_data = {
+&"Carry": ExtResource("112_stcj7"),
+&"Cast": ExtResource("113_0ccyk"),
+&"Hold": ExtResource("114_12ffh"),
+&"Idle": ExtResource("115_id7d4"),
+&"Raise": ExtResource("116_mssbx")
 }
 
 [node name="Hero" type="Node3D" unique_id=1053194736]
@@ -1267,34 +1301,34 @@ visible = false
 [node name="SwordAndShield" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="45" unique_id=649505692]
 bone_name = "hand_r"
 
-[node name="Held" parent="Model/UnblessedRig/Skeleton3D/SwordAndShield" unique_id=2047197418 instance=ExtResource("9_jvi28")]
+[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Morningstar" unique_id=390411060 instance=ExtResource("14_42j28")]
 transform = Transform3D(0.99919426, -0.037440185, -0.014460251, 0.039833616, 0.9691909, 0.24306847, 0.0049142144, -0.24344863, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
 
 [node name="Shield" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="46" unique_id=1695673456]
 bone_name = "hand_l"
 
-[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Shield" unique_id=315099557 instance=ExtResource("10_dmllv")]
+[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Morningstar" unique_id=390411060 instance=ExtResource("14_42j28")]
 transform = Transform3D(0, -1, 3.1419606e-07, 1, 0, 1.8253925e-07, -1.8253925e-07, 3.1419606e-07, 1, -0.07000005, 0, 2.1993738e-08)
 
 [node name="Bow" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="47" unique_id=1408135601]
 visible = false
 bone_name = "hand_l"
 
-[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Bow" unique_id=1403367349 instance=ExtResource("11_33erm")]
+[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Morningstar" unique_id=390411060 instance=ExtResource("14_42j28")]
 transform = Transform3D(-0.99919415, -0.00029151142, 0.040134802, 0.039833948, -0.1296252, 0.99076265, 0.0049136635, 0.991563, 0.1295324, 0.03398037, 0.09825885, 0.012846352)
 
 [node name="Club" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="48" unique_id=800061118]
 visible = false
 bone_name = "hand_r"
 
-[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Club" unique_id=33954399 instance=ExtResource("12_4bfu5")]
+[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Morningstar" unique_id=390411060 instance=ExtResource("14_42j28")]
 transform = Transform3D(-0.03744018, -0.99919426, -0.014460266, 0.96919096, -0.039833665, 0.24306849, -0.24344864, -0.0049142167, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
 
 [node name="Crossbow" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="49" unique_id=1730738253]
 visible = false
 bone_name = "hand_r"
 
-[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Crossbow" unique_id=538831272 instance=ExtResource("13_mltrq")]
+[node name="Held" parent="Model/UnblessedRig/Skeleton3D/Morningstar" unique_id=390411060 instance=ExtResource("14_42j28")]
 transform = Transform3D(0.47228187, -0.88132894, -0.014460251, 0.8566413, 0.45506424, 0.24306849, -0.20764296, -0.1271841, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
 
 [node name="Morningstar" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="50" unique_id=1193721527]
@@ -1309,6 +1343,8 @@ libraries/ = SubResource("AnimationLibrary_kpnau")
 libraries/Bow = SubResource("AnimationLibrary_37fsp")
 libraries/Club = SubResource("AnimationLibrary_0gvja")
 libraries/Crossbow = SubResource("AnimationLibrary_tmfrg")
+libraries/Daggers = SubResource("AnimationLibrary_x8qwm")
 libraries/Morningstar = SubResource("AnimationLibrary_jygys")
+libraries/Staff = SubResource("AnimationLibrary_fq0ya")
 
 [editable path="Model"]

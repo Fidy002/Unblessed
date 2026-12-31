@@ -47,7 +47,7 @@ public sealed partial class WeaponPicture : TextureRect
         Vector3 size = Around(body).Size;
         Basis up = size.Y > size.Z ? new Basis(Vector3.Up, -Mathf.Pi * 0.5f) : new Basis(Vector3.Right, -Mathf.Pi * 0.5f);
         weapon.Basis = new Basis(Vector3.Back, Mathf.DegToRad(Tilt)) * up;
-        if (type.Shot != null)
+        if (type.Top != type.Bottom)
         {
             Vector3 way = type.Top - type.Bottom;
             weapon.AddChild(new MeshInstance3D
@@ -57,7 +57,17 @@ public sealed partial class WeaponPicture : TextureRect
             });
         }
         if (type.Ball != null) Hang(type, weapon.Basis * type.Eye, Part);
-        if (type.OffHand != null)
+        if (type.Hands == Hands.Pair)
+        {
+            // Both blades, one across the other.
+            var second = new Node3D { Basis = new Basis(Vector3.Back, -Mathf.DegToRad(Tilt)) * up };
+            hangs.AddChild(second);
+            Part(type.OffHand, second);
+            Vector3 middle = Vector3.Back * (type.Tip * 0.5f);
+            weapon.Position = -(weapon.Basis * middle);
+            second.Position = -(second.Basis * middle) + Vector3.Forward * 0.03f;
+        }
+        else if (type.OffHand != null)
         {
             Node3D shield = Part(type.OffHand, hangs);
             shield.Basis = new Basis(Vector3.Right, Mathf.Pi * 0.5f); // its boss to the eye

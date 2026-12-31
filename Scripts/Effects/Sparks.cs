@@ -6,6 +6,7 @@ namespace Unblessed;
 public sealed partial class Sparks : Node3D
 {
     const int Lamps = 4;
+    static readonly Color glow = new(1f, 0.62f, 0.28f);
     static Sparks shared;
 
     readonly OmniLight3D[] lamps = new OmniLight3D[Lamps];
@@ -27,7 +28,7 @@ public sealed partial class Sparks : Node3D
         AddChild(tinted = new Motes(120, true, Stage.Texture<Texture2D>("Spark")) { Gravity = -0.15f, Drag = 0.3f });
         tinted.Look.SetShaderParameter("strength", 7f);
         tinted.Look.SetShaderParameter("cools", Vector3.One * 0.6f); // they keep their colour
-        for (int i = 0; i < Lamps; i++) AddChild(lamps[i] = new OmniLight3D { LightColor = new Color(1f, 0.62f, 0.28f), OmniRange = 7f, OmniAttenuation = 2f, Visible = false });
+        for (int i = 0; i < Lamps; i++) AddChild(lamps[i] = new OmniLight3D { OmniRange = 7f, OmniAttenuation = 2f, Visible = false });
     }
 
     /// way: where most of them fly. force: 0.4 for a tap, 1 for a heavy blow.
@@ -40,12 +41,26 @@ public sealed partial class Sparks : Node3D
             Vector3 off = Chance.InSphere();
             s.splinters.Throw(at + off * 0.05f, (way * Chance.Range(0.4f, 1f) + off * 0.75f + Vector3.Up * 0.25f) * (Chance.Range(2.5f, 8f) * Mathx.Lerp(0.7f, 1.15f, force)), Chance.Range(0.012f, 0.032f), Chance.Range(0.25f, 0.95f));
         }
-        int k = s.next = (s.next + 1) % Lamps;
-        s.lamps[k].GlobalPosition = at + way * 0.25f;
-        s.strength[k] = 14f * force;
-        s.age[k] = 0f;
-        s.lamps[k].LightEnergy = s.strength[k];
-        s.lamps[k].Visible = true;
+        s.Flash(at + way * 0.25f, 14f * force, glow);
+    }
+
+    /// Light that bursts, in its own colour: no splinters.
+    public static void Burst(Vector3 at, Vector3 way, float force, Color dye)
+    {
+        Sparks s = Here;
+        for (int i = Mathf.RoundToInt(60f * force); i > 0; i--)
+            s.tinted.Throw(at, (way.Normalized() * 0.6f + Chance.InSphere()) * Chance.Range(1f, 4.5f), Chance.Range(0.02f, 0.05f), Chance.Range(0.2f, 0.55f), dye);
+        s.Flash(at + way.Normalized() * 0.25f, 14f * force, dye);
+    }
+
+    void Flash(Vector3 at, float bright, Color dye)
+    {
+        int k = next = (next + 1) % Lamps;
+        lamps[k].GlobalPosition = at;
+        lamps[k].LightColor = dye;
+        lamps[k].LightEnergy = strength[k] = bright;
+        lamps[k].Visible = true;
+        age[k] = 0f;
     }
 
     /// One glowing crumb torn out of the ground.

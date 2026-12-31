@@ -14,7 +14,7 @@ public sealed partial class Drenched : Node3D
     const int AtOnce = 2; // bursts reckoned in one picture
 
     static readonly List<Drenched> all = new();
-    static readonly Shader shader = GD.Load<Shader>("res://Art/Shaders/drenched.gdshader");
+    static readonly Shader shader = GD.Load<Shader>("res://Art/Shaders/drenched.gdshader"), carried = GD.Load<Shader>("res://Art/Shaders/drenched_carried.gdshader");
 
     /// Something with a net of its own.
     sealed class Piece
@@ -146,14 +146,24 @@ public sealed partial class Drenched : Node3D
         for (int s = 0; s < part.Mesh.GetSurfaceCount(); s++)
         {
             var was = part.MaterialOverride as BaseMaterial3D ?? part.Mesh.SurfaceGetMaterial(s) as BaseMaterial3D;
-            if (was == null) continue;
-            var look = new ShaderMaterial { Shader = shader };
-            look.SetShaderParameter("tint", was.AlbedoColor);
-            if (was.AlbedoTexture != null) look.SetShaderParameter("colour_map", was.AlbedoTexture);
-            if (was is OrmMaterial3D orm) look.SetShaderParameter("orm_map", orm.OrmTexture);
-            else look.SetShaderParameter("orm", new Vector3(1f, was.Roughness, was.Metallic));
-            if (was.NormalEnabled) look.SetShaderParameter("normal_map", was.NormalTexture);
-            look.SetShaderParameter("bump", was.NormalEnabled ? was.NormalScale : 0f);
+            ShaderMaterial look;
+            if (part.MaterialOverride is ShaderMaterial colours)
+            {
+                // Its colours go along: both have them from carried.gdshaderinc.
+                look = (ShaderMaterial)colours.Duplicate();
+                look.Shader = carried;
+            }
+            else if (was == null) continue;
+            else
+            {
+                look = new ShaderMaterial { Shader = shader };
+                look.SetShaderParameter("tint", was.AlbedoColor);
+                if (was.AlbedoTexture != null) look.SetShaderParameter("colour_map", was.AlbedoTexture);
+                if (was is OrmMaterial3D orm) look.SetShaderParameter("orm_map", orm.OrmTexture);
+                else look.SetShaderParameter("orm", new Vector3(1f, was.Roughness, was.Metallic));
+                if (was.NormalEnabled) look.SetShaderParameter("normal_map", was.NormalTexture);
+                look.SetShaderParameter("bump", was.NormalEnabled ? was.NormalScale : 0f);
+            }
             look.SetShaderParameter("blood_pattern", Pattern);
             BloodLook.Now.On(look);
             look.SetShaderParameter("blood_cells", piece.Net);

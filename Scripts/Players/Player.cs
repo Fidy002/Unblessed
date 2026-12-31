@@ -168,6 +168,7 @@ public sealed partial class Player : CharacterBody3D
         if (shockIn > 0f && (shockIn -= dt) <= 0f) SendShock(MoveOf(Action)?.Shock ?? 0f);
         rig.Calm = Action == PlayerAction.Free && !Aiming && Focus == null && !Hunted();
         rig.Step(dt, GlobalPosition, Yaw);
+        rig.StepSecond(dt);
         armour.Step(dt, GlobalPosition);
         aura.Ailing = IsDown ? 0 : Mine ? Ails.Mask : ailing;
         aura.Step(dt, Flesh, rig.Blade, 1f, !IsDown);
@@ -206,7 +207,7 @@ public sealed partial class Player : CharacterBody3D
             case PlayerAction.Charge: rig.Charge(); break;
             case PlayerAction.Draw when Type.Shot != null:
                 rig.Draw(Type.Shot.Nock * drawTempo, Type.Shot.Draw * drawTempo);
-                Sfx.Play(Sound.Draw, at, 0.45f);
+                Sfx.Play(Type.Shot.Magic ? Sound.Kindle : Sound.Draw, at, 0.45f);
                 break;
             case PlayerAction.Loose: rig.Loose(); break;
             case PlayerAction.Reload when Type.Shot != null: rig.Reload(Type.Shot.Reload * drawTempo); Sfx.Play(Sound.Draw, at, 0.5f, 0.8f); break;
@@ -1106,7 +1107,7 @@ public sealed partial class Player : CharacterBody3D
         bool stunned = Action == PlayerAction.Stunned, broken = false;
         if (guarding && Mathx.Angle(Ahead, toAttacker) < 75f)
         {
-            if (!gifts.Blocks(damage)) Breath.Take(damage * (Both || Type.Hands == Hands.One ? Type.GuardBoth : Type.Guard) * (blow.Heavy ? 1.5f : 1f) * Firm, 0.8f);
+            if (!gifts.Blocks(damage)) Breath.Take(damage * (Both || Type.Hands is Hands.One or Hands.Pair ? Type.GuardBoth : Type.Guard) * (blow.Heavy ? 1.5f : 1f) * Firm, 0.8f);
             Fill(Gains.Share(BoonKind.GuardArt));
             counterLeft = GuardCounterWindow;
             Rpc(MethodName.BlockedRpc, at, toAttacker, blow.Heavy);

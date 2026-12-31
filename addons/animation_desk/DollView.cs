@@ -16,7 +16,7 @@ public sealed partial class DollView : Node3D
     static readonly string[] foes = { "Cleaver", "Maul", "Spear", "TwinBlades" };
 
     /// Weapons nobody can fight with yet.
-    static readonly (string Name, string Model, Hands Hands)[] coming = { ("Hammer", "Hammer", Hands.Both), ("Daggers", "Dagger", Hands.Pair), ("Katanas", "Katana", Hands.Pair) };
+    static readonly (string Name, string Model, Hands Hands)[] coming = { ("Hammer", "Hammer", Hands.Both) };
 
     /// What the lists offer.
     public static string[] Dolls() => new[] { Himself, Neutral }.Concat(DirAccess.GetFilesAt("res://Data/Statures").Where(f => f.EndsWith(".tres")).Select(f => f.GetBaseName())).ToArray();
