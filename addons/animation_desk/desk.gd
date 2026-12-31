@@ -13,6 +13,7 @@ const Handles := preload("handles.gd")
 const PoseBar := preload("pose_bar.gd")
 const Precise := preload("precise.gd")
 const Numbers := preload("numbers.gd")
+const HIT_AREA := "Where the blow hurts: all its blade passes through while it cuts, as thick as it counts in the game. Red: it hurts, yellow: too slow for that"
 
 var bare: Button
 var back: Button
@@ -104,7 +105,7 @@ func _enter_tree() -> void:
 	owns.pressed.connect(_show_owns)
 	bar.add_child(owns)
 	white = _switch("White weapons", "Show the white stand-ins in place of the weapons", true, func(yes: bool) -> void: if is_instance_valid(view): view.White(yes))
-	hits = _switch("Hit area", "Where the blow hurts: all its blade passes through while it cuts, as thick as it counts in the game. Red: it hurts, yellow: too slow for that. The numbers are seconds of the animation", _kept("hits", true), func(yes: bool) -> void:
+	hits = _switch("Hit area", HIT_AREA, _kept("hits", true), func(yes: bool) -> void:
 		_keep("hits", yes)
 		if is_instance_valid(view):
 			view.ShowHits(yes)
@@ -508,6 +509,9 @@ func _process(_delta: float) -> void:
 		update_overlays()
 	if not is_instance_valid(view):
 		return
+	var told: String = HIT_AREA if view.Told == "" else HIT_AREA + "\n\n" + view.Told
+	if hits.tooltip_text != told:
+		hits.tooltip_text = told
 	var player := _player()
 	if player and player.assigned_animation != armed and player.assigned_animation != &"RESET":
 		_arm(player.assigned_animation)

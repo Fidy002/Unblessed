@@ -41,7 +41,6 @@ public sealed partial class DollView
     HeldWeapon ghostHeld;
     Node3D hidden, seen;
     MeshInstance3D swept, lines, blade;
-    Label3D tells;
     readonly StandardMaterial3D glass = Glass(0.26f), wire = Glass(0.95f);
 
     static StandardMaterial3D Glass(float alpha) => new()
@@ -55,6 +54,9 @@ public sealed partial class DollView
         hits = yes;
         stale = true;
     }
+
+    /// The same in words and numbers, for the tooltip of the button. "" if there is nothing to tell.
+    public string Told { get; private set; } = "";
 
     void Renew() => stale = true;
 
@@ -94,11 +96,6 @@ public sealed partial class DollView
             seen.AddChild(swept = new MeshInstance3D { MaterialOverride = glass });
             seen.AddChild(lines = new MeshInstance3D { MaterialOverride = wire });
             seen.AddChild(blade = new MeshInstance3D { Mesh = new CapsuleMesh(), MaterialOverride = Glass(0.45f) });
-            seen.AddChild(tells = new Label3D
-            {
-                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FixedSize = true, PixelSize = 0.0011f, FontSize = 30, OutlineSize = 10, NoDepthTest = true, RenderPriority = 20, OutlineRenderPriority = 19,
-                AutoTranslateMode = AutoTranslateModeEnum.Disabled, VerticalAlignment = VerticalAlignment.Top
-            });
         }
         string open = player.AssignedAnimation;
         Animation clip = player.HasAnimation(open) ? player.GetAnimation(open) : null;
@@ -251,7 +248,7 @@ public sealed partial class DollView
         var skin = new ImmediateMesh();
         var strokes = new ImmediateMesh();
         swept.Mesh = lines.Mesh = null;
-        tells.Text = "";
+        Told = "";
         Transform3D stands = follows.GlobalTransform;
         Vector3 ahead = stands.Basis.GetRotationQuaternion() * Mathx.Ahead;
         var says = new List<string>();
@@ -306,8 +303,7 @@ public sealed partial class DollView
         }
         swept.GlobalTransform = lines.GlobalTransform = Transform3D.Identity;
         (swept.Mesh, lines.Mesh) = (skin, strokes);
-        tells.Text = string.Join("\n", says);
-        tells.GlobalPosition = stands.Origin + ahead * 0.4f + Vector3.Down * 0.15f;
+        Told = string.Join("\n", says);
     }
 
     /// The outline of a blade as thick as it counts, drawn along its way.
