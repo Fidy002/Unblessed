@@ -55,7 +55,7 @@ public sealed partial class WeaponMove : Resource
         string rest = Rest == "" ? null : Rest;
         if (clip == null || To > 0f) return (new(Swing, Windup, Active, Recovery, Damage, Lunge, Heavy, Shock), new(Clip, From, Draw, Hit, HitEnd, To, rest));
         (float raised, (float from, float to)[] cuts, float end) = MovesetMove.Marks(clip);
-        float Over(Animation last) => (float)(last.HasMarker(Free) ? last.GetMarkerTime(Free) : last.Length);
+        float Over(Animation last) => (float)(last.HasMarker(Done) ? last.GetMarkerTime(Done) : last.Length);
         if (rest == null) end = Over(clip);
         else if (GD.Load<Animation>(ClipLibrary.FileOf("Hero", rest)) is Animation then) end += Over(then);
         float from = Mathf.Max(cuts[0].from, 0.02f), to = Mathf.Max(cuts[0].to, from + 0.01f);
@@ -65,7 +65,7 @@ public sealed partial class WeaponMove : Resource
     }
 
     /// The marker from which on he can do anything else.
-    public const string Free = "free";
+    public const string Done = "free";
     /// And before that, once the blade has passed: he can roll out of it, strike or do whatever else has a button, walk away. In the clip or in its Rest.
     public const string Roll = "roll", Next = "next", Walk = "walk";
 
