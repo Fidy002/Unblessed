@@ -19,7 +19,7 @@ const HIT_AREA := "Where the blow hurts: all its blade passes through while it c
 
 var bare: Button
 var back: Button
-var bar: HBoxContainer
+var bar: HFlowContainer
 var handles: Handles
 var precise: Precise # arrows and rings around the handle that was clicked
 var numbers: Numbers # and its place and turn, to be typed
@@ -61,14 +61,12 @@ func _enter_tree() -> void:
 	key.keycode = KEY_G
 	bare.shortcut.events = [key]
 	bare.toggled.connect(_strip)
-	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, bare)
 	back = Button.new()
 	back.theme_type_variation = &"FlatButton"
 	back.icon = EditorInterface.get_editor_theme().get_icon(&"UndoRedo", &"EditorIcons")
 	back.text = "Original"
 	back.tooltip_text = "Put this one movement back to how it was before its poses were thinned out. Ctrl+Z takes that back"
 	back.pressed.connect(_restore)
-	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, back)
 	EditorInterface.get_selection().selection_changed.connect(_hold_joints)
 	handles = Handles.new()
 	handles.pulled.connect(_pulled)
@@ -78,19 +76,28 @@ func _enter_tree() -> void:
 	EditorInterface.get_editor_viewport_3d(0).get_parent().get_parent().add_child(numbers)
 	poses = PoseBar.new(get_undo_redo())
 	_place_poses()
-	bar = HBoxContainer.new()
-	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
-	_switch("Rig", "Rings to turn, cubes to move, balls for elbows and knees. Pull them, or click one for its arrows, rings and numbers: Shift is ten times as fine, Ctrl goes in steps. Ctrl while pulling a cube turns it", handles.on, _show_handles)
-	_switch("Fingers", "Show handles for the fingers as well", handles.fingers, _show_fingers)
-	_switch("Hold feet", "Feet stay where they are while hips or back are moved", handles.hold_feet, func(yes: bool) -> void: handles.hold_feet = yes)
-	_switch("Hold hands", "Hands stay where they are while hips or back are moved", handles.hold_hands, func(yes: bool) -> void: handles.hold_hands = yes)
-	_switch("Both hands", "The other hand stays on the weapon and goes along with the one that is pulled", handles.both_hands, func(yes: bool) -> void: handles.both_hands = yes)
+	bar = HFlowContainer.new()
+	var rows := EditorInterface.get_editor_viewport_3d(0) as Node
+	while rows and rows.get_class() != "Node3DEditor":
+		rows = rows.get_parent()
+	if rows and rows.get_child(0) is VBoxContainer: # a row of its own, which breaks where the window ends
+		rows.get_child(0).add_child(bar)
+		rows.get_child(0).move_child(bar, 1)
+	else:
+		add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
+	bar.add_child(bare)
+	bar.add_child(back)
+	_switch("rig", "Rig", "Rings to turn, cubes to move, balls for elbows and knees. Pull them, or click one for its arrows, rings and numbers: Shift is ten times as fine, Ctrl goes in steps. Ctrl while pulling a cube turns it", handles.on, _show_handles)
+	_switch("fingers", "Fingers", "Show handles for the fingers as well", handles.fingers, _show_fingers)
+	_switch("hold_feet", "Hold feet", "Feet stay where they are while hips or back are moved", handles.hold_feet, func(yes: bool) -> void: handles.hold_feet = yes)
+	_switch("hold_hands", "Hold hands", "Hands stay where they are while hips or back are moved", handles.hold_hands, func(yes: bool) -> void: handles.hold_hands = yes)
+	_switch("both_hands", "Both hands", "The other hand stays on the weapon and goes along with the one that is pulled", handles.both_hands, func(yes: bool) -> void: handles.both_hands = yes)
 	handles.tip_arm = _kept("tip_arm", false)
-	tip_arm = _switch("Tip: whole arm", "On: the green ball at the tip of the weapon takes the whole arm along, and the tip lands where it is pulled. Off: the hand stays where it is and only the wrist turns. B in the 3D view changes it, also while pulling", handles.tip_arm, func(yes: bool) -> void:
+	tip_arm = _switch("tip_arm", "Tip: whole arm", "On: the green ball at the tip of the weapon takes the whole arm along, and the tip lands where it is pulled. Off: the hand stays where it is and only the wrist turns. B in the 3D view changes it, also while pulling", handles.tip_arm, func(yes: bool) -> void:
 		handles.tip_arm = yes
 		_keep("tip_arm", yes))
-	_switch("Auto key", "Whatever is pulled is put into the movement at once, at the moment the timeline is at", auto, func(yes: bool) -> void: auto = yes)
-	wholes = _switch("Whole poses", "For a movement made from nothing: K always sets all bones, so no pose changes when a later one is made. Off, only those you have changed. It is kept with the movement that is open", false, _set_wholes)
+	_switch("auto_key", "Auto key", "Whatever is pulled is put into the movement at once, at the moment the timeline is at", auto, func(yes: bool) -> void: auto = yes)
+	wholes = _switch("whole_poses", "Whole poses", "For a movement made from nothing: K always sets all bones, so no pose changes when a later one is made. Off, only those you have changed. It is kept with the movement that is open", false, _set_wholes)
 	var whole := Button.new()
 	whole.theme_type_variation = &"FlatButton"
 	whole.icon = EditorInterface.get_editor_theme().get_icon(&"Key", &"EditorIcons")
@@ -98,29 +105,31 @@ func _enter_tree() -> void:
 	whole.tooltip_text = "Put what you have changed into the movement, at the moment the timeline is at. Bones you have not touched get no key. Shift+K keys them all"
 	whole.pressed.connect(_key_pose)
 	bar.add_child(whole)
-	doll = _list("Who is seen: the hero, the white jointed mannequin, or the mannequin in the stature of a class. The movement stays the same and is always that of the hero, also when it is changed on a class", func(_at: int) -> void: _wear())
-	weapon = _list("What is in the hands. It goes with the movement that is open: offered are the weapons that play it, or all where it belongs to none. The mannequins hold white stand-ins", func(at: int) -> void:
+	doll = _list("body", "Who is seen: the hero, the white jointed mannequin, or the mannequin in the stature of a class. The movement stays the same and is always that of the hero, also when it is changed on a class", func(_at: int) -> void: _wear())
+	weapon = _list("weapon", "What is in the hands. It goes with the movement that is open: offered are the weapons that play it, or all where it belongs to none. The mannequins hold white stand-ins", func(at: int) -> void:
 		chosen = weapon.get_item_metadata(at)
 		view.Hold(chosen))
 	needs = Button.new()
 	needs.theme_type_variation = &"FlatButton"
 	needs.text = "Weapon moves"
+	needs.icon = _icon("weapon_moves")
 	needs.tooltip_text = "Every movement the game asks of each weapon: which it has, which it borrows and which are missing. Click one to open it"
 	needs.pressed.connect(_show_needs)
 	bar.add_child(needs)
 	owns = Button.new()
 	owns.theme_type_variation = &"FlatButton"
 	owns.text = "Own versions"
+	owns.icon = _icon("own_versions")
 	owns.tooltip_text = "Movements only for one class, one weapon or against one foe: open those there are, or make one of the movement that is open"
 	owns.pressed.connect(_show_owns)
 	bar.add_child(owns)
-	white = _switch("White weapons", "Show the white stand-ins in place of the weapons", true, func(yes: bool) -> void: if is_instance_valid(view): view.White(yes))
-	hits = _switch("Hit area", HIT_AREA, _kept("hits", true), func(yes: bool) -> void:
+	white = _switch("white_weapons", "White weapons", "Show the white stand-ins in place of the weapons", true, func(yes: bool) -> void: if is_instance_valid(view): view.White(yes))
+	hits = _switch("hit_area", "Hit area", HIT_AREA, _kept("hits", true), func(yes: bool) -> void:
 		_keep("hits", yes)
 		if is_instance_valid(view):
 			view.ShowHits(yes)
 		target.visible = yes and hits.visible)
-	target = _list("Whom the blow is to hit, as large as in the game. Pull the green ring at the feet to move him. The game carries whoever strikes forward, here the target comes closer by that step instead", func(_at: int) -> void: _face())
+	target = _list("target", "Whom the blow is to hit, as large as in the game. Pull the green ring at the feet to move him. The game carries whoever strikes forward, here the target comes closer by that step instead", func(_at: int) -> void: _face())
 	EditorInterface.get_selection().selection_changed.connect(_to_skeleton)
 	scene_changed.connect(_scene_changed)
 	_scene_changed.call_deferred(EditorInterface.get_edited_scene_root())
@@ -138,14 +147,9 @@ func _exit_tree() -> void:
 	scene_changed.disconnect(_scene_changed)
 	_strip(false)
 	_look(null)
-	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, bare)
-	bare.queue_free()
-	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, back)
-	back.queue_free()
 	_follow(null)
 	remove_node_3d_gizmo_plugin(handles)
 	numbers.queue_free()
-	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
 	bar.queue_free()
 	if poses:
 		if poses.switch == null:
@@ -162,13 +166,25 @@ func _place_poses() -> void:
 
 # ---------- handles ----------
 
-func _switch(text: String, tip: String, now: bool, does: Callable) -> Button:
+func _icon(name: String) -> Texture2D:
+	var path := "res://addons/animation_desk/icons/%s.svg" % name
+	return load(path) if ResourceLoader.exists(path) else null # not imported yet: the text is enough
+
+
+func _switch(icon: String, text: String, tip: String, now: bool, does: Callable) -> Button:
 	var button := Button.new()
 	button.toggle_mode = true
 	button.theme_type_variation = &"FlatButton"
 	button.text = text
 	button.tooltip_text = tip
 	button.button_pressed = now
+	button.icon = _icon(icon)
+	var look := EditorInterface.get_editor_theme()
+	var on := look.get_color(&"accent_color", &"Editor")
+	for state in ["font_pressed_color", "font_hover_pressed_color", "icon_pressed_color", "icon_hover_pressed_color"]:
+		button.add_theme_color_override(state, on)
+	button.add_theme_color_override(&"icon_normal_color", Color(1, 1, 1, 0.6))
+	button.add_theme_color_override(&"font_color", look.get_color(&"font_color", &"Editor") * Color(1, 1, 1, 0.7))
 	button.toggled.connect(does)
 	bar.add_child(button)
 	return button
@@ -455,9 +471,10 @@ func _key(movement: Animation, path: NodePath, type: Animation.TrackType, at: fl
 	PoseBar.put_key(movement, track, at, value)
 
 
-func _list(tip: String, does: Callable) -> OptionButton:
+func _list(icon: String, tip: String, does: Callable) -> OptionButton:
 	var list := OptionButton.new()
 	list.flat = true
+	list.set_meta(&"icon", _icon(icon))
 	list.tooltip_text = tip
 	list.item_selected.connect(does)
 	bar.add_child(list)
@@ -519,7 +536,7 @@ func _keep(what: String, value: Variant) -> void:
 func _fill(list: OptionButton, names: PackedStringArray, chosen: String) -> void:
 	list.clear()
 	for one in names:
-		list.add_item(one)
+		list.add_icon_item(list.get_meta(&"icon"), one)
 	list.select(maxi(0, names.find(chosen)))
 
 
@@ -556,7 +573,7 @@ func _arm(movement: String) -> void:
 	var at := 0
 	for one: String in view.Weapons(movement):
 		var lacks: int = view.Needs(one).filter(func(need: Dictionary) -> bool: return need.state == "Missing").size()
-		weapon.add_item("%s (%d missing)" % [one, lacks] if lacks else one)
+		weapon.add_icon_item(weapon.get_meta(&"icon"), "%s (%d missing)" % [one, lacks] if lacks else one)
 		weapon.set_item_metadata(weapon.item_count - 1, one)
 		if one == chosen:
 			at = weapon.item_count - 1
