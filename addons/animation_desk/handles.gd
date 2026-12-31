@@ -27,6 +27,7 @@ var fingers := false
 var hold_feet := true
 var hold_hands := false
 var both_hands := false
+var tip_arm := false # the tip of the weapon takes the whole arm along, not only the wrist
 
 var known := {} # skeleton: its handles
 var tall := {} # skeleton: how tall it is
@@ -517,6 +518,8 @@ func _pull(body: Skeleton3D) -> void:
 			BEND:
 				if to.origin.distance_to(was.origin) > 0.0005:
 					_bend(body, handle.limb, to.origin)
+			TIP when tip_arm:
+				_carry(body, handle.limb, was.origin, to.origin, (to.basis * was.basis.inverse()).get_rotation_quaternion())
 			TIP:
 				var turn := _arc(was.origin - before_global[end].origin, to.origin - before_global[end].origin) * (to.basis * was.basis.inverse()).get_rotation_quaternion()
 				_turn_to(body, end, turn * body.get_bone_global_pose(end).basis.get_rotation_quaternion())
@@ -586,6 +589,22 @@ func _reach(body: Skeleton3D, limb: Dictionary, to: Transform3D) -> void:
 	elbow = body.get_bone_global_pose(limb.lower).origin
 	_turn_by(body, limb.lower, _arc(body.get_bone_global_pose(limb.end).origin - elbow, a + way * far - elbow))
 	_turn_to(body, limb.end, to.basis.get_rotation_quaternion())
+
+
+## The tip of what the hand holds goes there: the arm swings around the shoulder with all it holds, the elbow makes it longer or shorter,
+## and only where that is not enough the wrist turns as well.
+func _carry(body: Skeleton3D, limb: Dictionary, tip: Vector3, to: Vector3, by: Quaternion) -> void:
+	var a := body.get_bone_global_pose(limb.upper).origin
+	var hand := body.get_bone_global_pose(limb.end)
+	var out := before_global[limb.end].affine_inverse() * tip # as the hand sees it
+	var turn := (by * _arc(hand * out - a, to - a) * hand.basis.get_rotation_quaternion()).normalized()
+	for i in 6:
+		_reach(body, limb, Transform3D(Basis(turn), to - turn * out))
+		hand = body.get_bone_global_pose(limb.end)
+		if (hand.origin + turn * out).distance_to(to) < 0.0005:
+			return
+		turn = (_arc(turn * out, to - hand.origin) * turn).normalized()
+	_turn_to(body, limb.end, turn)
 
 
 ## Elbow or knee point there. The end stays where it is.

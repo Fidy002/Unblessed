@@ -26,6 +26,7 @@ var numbers: Numbers # and its place and turn, to be typed
 var drawn := [] # what they were drawn for last
 var poses: PoseBar # the rows of poses in the animation panel
 var auto := false
+var tip_arm: Button
 var wholes: Button # K means the whole body in this movement
 var body: Skeleton3D # the one whose handles are shown
 var joints: Button # of the editor: the points on the joints
@@ -84,6 +85,10 @@ func _enter_tree() -> void:
 	_switch("Hold feet", "Feet stay where they are while hips or back are moved", handles.hold_feet, func(yes: bool) -> void: handles.hold_feet = yes)
 	_switch("Hold hands", "Hands stay where they are while hips or back are moved", handles.hold_hands, func(yes: bool) -> void: handles.hold_hands = yes)
 	_switch("Both hands", "The other hand stays on the weapon and goes along with the one that is pulled", handles.both_hands, func(yes: bool) -> void: handles.both_hands = yes)
+	handles.tip_arm = _kept("tip_arm", false)
+	tip_arm = _switch("Tip: whole arm", "On: the green ball at the tip of the weapon takes the whole arm along, and the tip lands where it is pulled. Off: the hand stays where it is and only the wrist turns. B in the 3D view changes it, also while pulling", handles.tip_arm, func(yes: bool) -> void:
+		handles.tip_arm = yes
+		_keep("tip_arm", yes))
 	_switch("Auto key", "Whatever is pulled is put into the movement at once, at the moment the timeline is at", auto, func(yes: bool) -> void: auto = yes)
 	wholes = _switch("Whole poses", "For a movement made from nothing: K always sets all bones, so no pose changes when a later one is made. Off, only those you have changed. It is kept with the movement that is open", false, _set_wholes)
 	var whole := Button.new()
@@ -222,6 +227,10 @@ func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 		if event.keycode == KEY_ESCAPE and handles.held >= 0:
 			handles.let_go(body, true)
 			taken = -1
+			return AFTER_GUI_INPUT_STOP
+		if event.keycode == KEY_B and event.get_modifiers_mask() == 0:
+			if event.pressed and not event.echo:
+				tip_arm.button_pressed = not tip_arm.button_pressed
 			return AFTER_GUI_INPUT_STOP
 		if event.keycode == KEY_K and event.get_modifiers_mask() in [0, KEY_MASK_SHIFT]:
 			if event.pressed and not event.echo:
