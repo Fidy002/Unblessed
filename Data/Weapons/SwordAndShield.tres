@@ -1,17 +1,15 @@
-[gd_resource type="Resource" script_class="WeaponType" format=3]
+[gd_resource type="Resource" script_class="WeaponType" format=3 uid="uid://cf1mcik53vs0d"]
 
-[ext_resource type="Script" path="res://Scripts/Data/WeaponType.cs" id="type"]
-[ext_resource type="Script" path="res://Scripts/Data/WeaponMove.cs" id="move"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Sword.glb" id="sword"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Shield.glb" id="shield"]
+[ext_resource type="Script" uid="uid://d2haoyimb6hqw" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="PackedScene" uid="uid://28p7wdt8xgv4" path="res://Art/Weapons/Shield.glb" id="shield"]
+[ext_resource type="PackedScene" uid="uid://syfqksok3cui" path="res://Art/Weapons/Sword.glb" id="sword"]
+[ext_resource type="Script" uid="uid://cys58j1ot08av" path="res://Scripts/Data/WeaponType.cs" id="type"]
 
 [sub_resource type="Resource" id="Light1"]
 script = ExtResource("move")
 Action = 1
-Swing = 0
 Damage = 16.0
 Lunge = 1.0
-Heavy = false
 Breath = 14.0
 Clip = "Sword/Regular_A"
 Rest = "Sword/Regular_A_Rec"
@@ -19,10 +17,8 @@ Rest = "Sword/Regular_A_Rec"
 [sub_resource type="Resource" id="Light2"]
 script = ExtResource("move")
 Action = 2
-Swing = 0
 Damage = 19.0
 Lunge = 1.2
-Heavy = false
 Breath = 14.0
 Clip = "Sword/Regular_B"
 Rest = "Sword/Regular_B_Rec"
@@ -33,34 +29,28 @@ Action = 3
 Swing = 1
 Damage = 28.0
 Lunge = 1.6
-Heavy = false
 Breath = 14.0
 Clip = "Sword/Regular_C"
-Rest = ""
 
 [sub_resource type="Resource" id="Heavy"]
 script = ExtResource("move")
 Action = 5
-Swing = 0
 Windup = 0.12
 Active = 0.18
 Recovery = 0.5
 Damage = 34.0
 Lunge = 1.4
 Heavy = true
-Breath = 0.0
 Clip = "Sword/Heavy_Combo"
 From = 0.31
 Draw = 0.34
 Hit = 0.375
 HitEnd = 0.55
 To = 0.76
-Rest = ""
 
 [sub_resource type="Resource" id="Heavy2"]
 script = ExtResource("move")
 Action = 6
-Swing = 0
 Windup = 0.58
 Active = 0.21
 Recovery = 0.62
@@ -74,7 +64,6 @@ Draw = 0.98
 Hit = 1.08
 HitEnd = 1.22
 To = 1.42
-Rest = ""
 
 [sub_resource type="Resource" id="ChargedHeavy"]
 script = ExtResource("move")
@@ -86,14 +75,12 @@ Recovery = 0.65
 Damage = 62.0
 Lunge = 1.8
 Heavy = true
-Breath = 0.0
 Clip = "Sword/Heavy_Combo"
 From = 2.27
 Draw = 2.45
 Hit = 2.53
 HitEnd = 2.655
 To = 3.75
-Rest = ""
 
 [sub_resource type="Resource" id="GuardCounter"]
 script = ExtResource("move")
@@ -112,7 +99,6 @@ Draw = 0.341
 Hit = 0.42
 HitEnd = 0.55
 To = 1.05
-Rest = ""
 
 [sub_resource type="Resource" id="JumpAttack"]
 script = ExtResource("move")
@@ -122,7 +108,6 @@ Windup = 0.24
 Active = 0.15
 Recovery = 0.45
 Damage = 38.0
-Lunge = 0.0
 Heavy = true
 Breath = 26.0
 Clip = "Sword/Heavy_Combo"
@@ -131,7 +116,6 @@ Draw = 2.45
 Hit = 2.53
 HitEnd = 2.655
 To = 3.75
-Rest = ""
 
 [sub_resource type="Resource" id="Finisher"]
 script = ExtResource("move")
@@ -141,27 +125,21 @@ Windup = 0.72
 Active = 0.75
 Recovery = 0.85
 Damage = 120.0
-Lunge = 0.0
 Heavy = true
-Breath = 0.0
 Clip = "Finisher"
-From = 0.0
 Draw = 0.45
 Hit = 0.72
 HitEnd = 1.47
 To = 2.32
-Rest = ""
 
 [sub_resource type="Resource" id="DashAttack"]
 script = ExtResource("move")
 Action = 10
-Swing = 0
 Windup = 0.2
 Active = 0.14
 Recovery = 0.42
 Damage = 26.0
 Lunge = 3.0
-Heavy = false
 Breath = 18.0
 Clip = "Sword/Dash"
 From = 0.08
@@ -169,7 +147,6 @@ Draw = 0.22
 Hit = 0.275
 HitEnd = 0.39
 To = 1.35
-Rest = ""
 
 [resource]
 script = ExtResource("type")

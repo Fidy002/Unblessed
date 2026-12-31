@@ -2,7 +2,7 @@
 
 [resource]
 resource_name = "Regular_A"
-length = 0.995
+length = 1.0333333
 step = 0.016666668
 markers = [{
 "color": Color(1, 1, 1, 1),
