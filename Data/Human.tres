@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Bodies/human.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+shoulder_middle = Vector3(0.75, -0.1, 0.65)
+shoulder_cone = 108.0
+shoulder_twist = Vector2(-110, 90)
+elbow_bend = 150.0
+wrist_twist = Vector2(-120, 70)
+wrist_bend = Vector2(-80, 80)
+wrist_side = Vector2(-40, 40)
+hip_middle = Vector3(0.25, -0.7, 0.65)
+hip_cone = 80.0
+hip_twist = Vector2(-65, 45)
+knee_bend = 150.0
+ankle_twist = Vector2(-40, 40)
+ankle_bend = Vector2(-40, 60)
+ankle_side = Vector2(-30, 30)
+trunk = {
+"Head": PackedFloat32Array(-40, 40, 25, 60),
+"clavicle_l": PackedFloat32Array(-15, 35, 30, 15),
+"clavicle_r": PackedFloat32Array(-15, 35, 30, 15),
+"neck_01": PackedFloat32Array(-40, 30, 25, 40),
+"spine_01": PackedFloat32Array(-20, 30, 20, 25),
+"spine_02": PackedFloat32Array(-20, 45, 20, 25),
+"spine_03": PackedFloat32Array(-20, 40, 25, 45)
+}
+patience = 8.0
+detour = 60.0

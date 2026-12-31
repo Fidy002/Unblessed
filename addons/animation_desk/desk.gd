@@ -9,6 +9,7 @@ const KEPT := "animation_desk" # where the editor remembers what is not part of 
 const GIZMOS := 26
 const VIEWS := 4
 const WHOLE := &"whole_poses"
+const FREE := &"free_joints"
 const HERO := "res://Art/Hero/Models/Hero.glb"
 const Handles := preload("handles.gd")
 const PoseBar := preload("pose_bar.gd")
@@ -29,6 +30,9 @@ var auto := false
 var anew := "" # the movement from which somebody went to look at the one before it
 var tip_arm: Button
 var wholes: Button # K means the whole body in this movement
+var limits: Button # his joints go only as far as those of a man
+var made_of: Animation # the movement that is open
+var as_played: Animation # and how the game plays it, see human.gd. Null: to be worked out anew
 var body: Skeleton3D # the one whose handles are shown
 var joints: Button # of the editor: the points on the joints
 var taken := -1 # the handle the button went down on
@@ -72,6 +76,7 @@ func _enter_tree() -> void:
 	handles = Handles.new()
 	handles.pulled.connect(_pulled)
 	add_node_3d_gizmo_plugin(handles)
+	EditorInterface.get_editor_viewport_3d(0).add_child(handles.grips)
 	precise = Precise.new(handles)
 	numbers = Numbers.new(precise)
 	EditorInterface.get_editor_viewport_3d(0).get_parent().get_parent().add_child(numbers)
@@ -88,7 +93,14 @@ func _enter_tree() -> void:
 		add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
 	bar.add_child(bare)
 	bar.add_child(back)
-	_switch("rig", "Rig", "Rings to turn, cubes to move, balls for elbows and knees. Pull them, or click one for its arrows, rings and numbers: Shift is ten times as fine, Ctrl goes in steps. Ctrl while pulling a cube turns it", handles.on, _show_handles)
+	_switch("rig", "Rig", "Frames to move hips, hands and feet, rings to turn chest and head, the ring on the ground for the whole body. Click one for its arrows, rings and numbers, and for what belongs to it: with a hand its elbow and shoulder, with the chest each part of the back. Shift is ten times as fine, Ctrl goes in steps. Ctrl while pulling a frame turns it", handles.on, _show_handles)
+	handles.everything = _kept("all_handles", false)
+	_switch("all_handles", "All handles", "Show every handle at once, not only the main ones and what belongs to the one you clicked", handles.everything, func(yes: bool) -> void:
+		handles.everything = yes
+		_keep("all_handles", yes)
+		if is_instance_valid(body):
+			body.update_gizmos())
+	limits = _switch("human_joints", "Human joints", "On: elbows, knees, wrists, shoulders, neck and back stop where those of a man do, and between two poses no limb takes a way he could not. Your poses stay as they are. Off: for this movement everything goes, and the engine's shortest way counts. It is kept with the movement. The values are in Data/Human.tres", true, _set_limits)
 	_switch("fingers", "Fingers", "Show handles for the fingers as well", handles.fingers, _show_fingers)
 	_switch("hold_feet", "Hold feet", "Feet stay where they are while hips or back are moved", handles.hold_feet, func(yes: bool) -> void: handles.hold_feet = yes)
 	_switch("hold_hands", "Hold hands", "Hands stay where they are while hips or back are moved", handles.hold_hands, func(yes: bool) -> void: handles.hold_hands = yes)
@@ -145,11 +157,14 @@ func _exit_tree() -> void:
 		return # this file was replaced while an older one was running
 	EditorInterface.get_selection().selection_changed.disconnect(_hold_joints)
 	EditorInterface.get_selection().selection_changed.disconnect(_to_skeleton)
+	_show_frame(true)
+	_listen(null)
 	scene_changed.disconnect(_scene_changed)
 	_strip(false)
 	_look(null)
 	_follow(null)
 	remove_node_3d_gizmo_plugin(handles)
+	handles.grips.queue_free()
 	numbers.queue_free()
 	bar.queue_free()
 	if poses:
@@ -412,6 +427,57 @@ func _set_wholes(yes: bool) -> void:
 	now.emit_changed()
 
 
+func _set_limits(yes: bool) -> void:
+	if not _is_open():
+		return
+	var now := _player().get_animation(_player().assigned_animation)
+	if yes:
+		now.remove_meta(FREE)
+	else:
+		now.set_meta(FREE, true)
+	now.emit_changed()
+	_player().seek(_player().current_animation_position, true)
+
+
+# ---------- between two poses ----------
+
+## The movement as the game plays it. Mostly the one that is open itself.
+func _played() -> Animation:
+	var player := _player()
+	if player == null or not player.has_animation(player.assigned_animation) or not is_instance_valid(body) or not limits.visible:
+		return null
+	var now := player.get_animation(player.assigned_animation)
+	if now != made_of:
+		_listen(now)
+	if as_played == null:
+		as_played = load(Handles.HUMAN).played(now, body)
+	return as_played
+
+
+func _listen(to: Animation) -> void:
+	if made_of and made_of.changed.is_connected(_forget_played):
+		made_of.changed.disconnect(_forget_played)
+	made_of = to
+	as_played = null
+	if made_of:
+		made_of.changed.connect(_forget_played)
+
+
+func _forget_played() -> void:
+	as_played = null
+
+
+## The editor has put the body where the movement has it at this moment. Limbs that go another way in the game do so here as well.
+func _go_as_played() -> void:
+	var now := _played()
+	if now == null or not now.has_meta(&"held") or not handles.before.is_empty() or _player().current_animation == "":
+		return
+	var there := EditorInterface.get_edited_scene_root().get_path_to(body)
+	for bone: int in now.get_meta(&"held"):
+		var track := now.find_track(NodePath("%s:%s" % [there, body.get_bone_name(bone)]), Animation.TYPE_ROTATION_3D)
+		body.set_bone_pose_rotation(bone, now.rotation_track_interpolate(track, _player().current_animation_position))
+
+
 func _add(undo: EditorUndoRedoManager, made: Animation) -> void:
 	var now := _player().get_animation(_player().assigned_animation)
 	undo.add_do_method(self, &"_put", now, made)
@@ -429,6 +495,9 @@ func _keyed(whole := false) -> Animation:
 	var at := shown
 	if made.loop_mode == Animation.LOOP_LINEAR and at > made.length - 0.01:
 		at = 0.0 # its end is its beginning
+	var stands := _played() # what he stands in while nobody has pulled him
+	if stands == null:
+		stands = now
 	var least := maxf(0.01, now.step * 0.75) # the timeline of the editor stops up to half a step beside a pose
 	for track in now.get_track_count():
 		var key := PoseBar.nearest(now, track, shown)
@@ -443,7 +512,7 @@ func _keyed(whole := false) -> Animation:
 		var rest := body.get_bone_rest(bone)
 		var turn := body.get_bone_pose_rotation(bone).normalized()
 		var track := now.find_track(path, Animation.TYPE_ROTATION_3D)
-		var was: Quaternion = now.rotation_track_interpolate(track, shown) if track >= 0 and now.track_get_key_count(track) > 0 else rest.basis.get_rotation_quaternion()
+		var was: Quaternion = stands.rotation_track_interpolate(track, shown) if track >= 0 and now.track_get_key_count(track) > 0 else rest.basis.get_rotation_quaternion()
 		if turn.angle_to(was) > 0.002 or track >= 0 and (always or whole and now.track_get_key_count(track) > 1):
 			_key(made, path, Animation.TYPE_ROTATION_3D, at, turn, rest.basis.get_rotation_quaternion())
 			any = true
@@ -488,9 +557,13 @@ func _look(root: Node) -> void:
 		view.Leave()
 	view = null
 	handles.seen = null
-	for shown: Control in [doll, weapon, white, needs, hits, target, owns]:
+	for shown: Control in [doll, weapon, white, needs, hits, target, owns, limits]:
 		shown.visible = false
 	var hero := body != null and body.owner != null and body.owner.scene_file_path == HERO
+	limits.visible = hero and ResourceLoader.exists(Handles.HUMAN)
+	_listen(null)
+	if root and hero and not root.get_node("Animations").mixer_applied.is_connected(_go_as_played):
+		root.get_node("Animations").mixer_applied.connect(_go_as_played)
 	if root == null or body == null or not hero and root.name != &"Movesets":
 		return
 	var script: Script = load("res://addons/animation_desk/DollView.cs")
@@ -546,6 +619,11 @@ func _fill(list: OptionButton, names: PackedStringArray, chosen: String) -> void
 func _process(_delta: float) -> void:
 	wholes.disabled = not _is_open()
 	wholes.set_pressed_no_signal(_is_whole())
+	handles.free = _is_open() and _player().get_animation(_player().assigned_animation).get_meta(FREE, false)
+	limits.disabled = not _is_open()
+	limits.set_pressed_no_signal(not handles.free)
+	_show_frame(not bare.button_pressed and not (is_instance_valid(body) and handles.on and body in EditorInterface.get_selection().get_selected_nodes()))
+	handles.grips.visible = not bare.button_pressed
 	# The arrows are drawn over the view: anew whenever it or the pose has moved.
 	var now := []
 	if is_instance_valid(body) and precise.is_there(body):
@@ -898,6 +976,15 @@ func _restore() -> void:
 ## The movement stays the same thing, only what is in it changes.
 func _put(into: Animation, from: Animation) -> void:
 	PoseBar.copy_over(into, from)
+
+
+## The orange box of the editor around what is selected. Around a whole body it is only in the way.
+func _show_frame(yes: bool) -> void:
+	for i in VIEWS:
+		var camera := EditorInterface.get_editor_viewport_3d(i).get_camera_3d()
+		var mask := camera.cull_mask | 1 << GIZMOS if yes else camera.cull_mask & ~(1 << GIZMOS)
+		if mask != camera.cull_mask:
+			camera.cull_mask = mask
 
 
 ## Nothing is deselected and nothing stops: the views only no longer draw it.
