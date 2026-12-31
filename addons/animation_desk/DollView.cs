@@ -25,6 +25,7 @@ public sealed partial class DollView : Node3D
     {
         string set = open.Contains('/') ? open[..open.IndexOf('/')] : "";
         if (!hero) return Enum.GetNames<Weapon>().Contains(set) ? new[] { set } : Everything();
+        if (set == Own.Set && Own.Read(open) is { } tag) return tag.Weapon != "" ? new[] { tag.Weapon } : WeaponType.All.Select(NameOf).ToArray();
         if (set is "" or "Climb") return Everything();
         string[] play = WeaponType.All.OrderBy(w => WeaponNeeds.SetOf(w) == set ? 0 : 1).Where(w => WeaponNeeds.SetOf(w) == set || WeaponNeeds.Plays(w, open)).Select(NameOf).ToArray();
         return play.Length > 0 ? play : Everything();
@@ -40,7 +41,7 @@ public sealed partial class DollView : Node3D
         return all;
     }
     public string[] Armoury() => WeaponType.All.Select(NameOf).ToArray();
-    static string NameOf(WeaponType type) => type.ResourcePath.GetFile().GetBaseName();
+    static string NameOf(WeaponType type) => Own.NameOf(type);
 
     Skeleton3D follows, bones;
     AnimationPlayer player;
@@ -95,7 +96,7 @@ public sealed partial class DollView : Node3D
     {
         if (weapon != Auto) return weapon;
         string open = player.AssignedAnimation;
-        if (open.Contains('/') && open[..open.IndexOf('/')] is var set && set is not ("Sword" or "Climb")) return set;
+        if (open.Contains('/') && open[..open.IndexOf('/')] is var set && set is not ("Sword" or "Climb" or Own.Set)) return set;
         return hero ? NameOf(WeaponType.All[0]) : "Cleaver";
     }
 

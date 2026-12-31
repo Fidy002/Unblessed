@@ -32,6 +32,7 @@ var target: OptionButton # whom it is to hit
 var pulls := false # the target is being moved
 var pulled_by := Vector3.ZERO # where on the ring, seen from his feet
 var needs: Button # what each weapon has and lacks
+var owns: Button # movements for one class, weapon or foe alone
 var chosen := "" # the weapon somebody picked; it stays for as long as it goes with the movement
 var armed := " " # the movement the list of weapons was made for
 var view: Node3D # the doll and its weapon, see DollView.cs. Never saved with the scene
@@ -88,6 +89,12 @@ func _enter_tree() -> void:
 	needs.tooltip_text = "Every movement the game asks of each weapon: which it has, which it borrows and which are missing. Click one to open it"
 	needs.pressed.connect(_show_needs)
 	bar.add_child(needs)
+	owns = Button.new()
+	owns.theme_type_variation = &"FlatButton"
+	owns.text = "Own versions"
+	owns.tooltip_text = "Movements only for one class, one weapon or against one foe: open those there are, or make one of the movement that is open"
+	owns.pressed.connect(_show_owns)
+	bar.add_child(owns)
 	white = _switch("White weapons", "Show the white stand-ins in place of the weapons", true, func(yes: bool) -> void: if is_instance_valid(view): view.White(yes))
 	hits = _switch("Hit area", "Where the blow hurts: all its blade passes through while it cuts, as thick as it counts in the game. Red: it hurts, yellow: too slow for that. The numbers are seconds of the animation", _kept("hits", true), func(yes: bool) -> void:
 		_keep("hits", yes)
@@ -397,7 +404,7 @@ func _look(root: Node) -> void:
 		view.Leave()
 	view = null
 	handles.seen = null
-	for shown: Control in [doll, weapon, white, needs, hits, target]:
+	for shown: Control in [doll, weapon, white, needs, hits, target, owns]:
 		shown.visible = false
 	var hero := body != null and body.owner != null and body.owner.scene_file_path == HERO
 	if root == null or body == null or not hero and root.name != &"Movesets":
@@ -413,6 +420,9 @@ func _look(root: Node) -> void:
 	armed = " "
 	doll.visible = hero
 	needs.visible = hero
+	owns.visible = hero
+	if hero:
+		_adopt()
 	weapon.visible = true
 	white.visible = not hero
 	view.White(white.button_pressed)
@@ -470,6 +480,12 @@ func _arm(movement: String) -> void:
 		if one == chosen:
 			at = weapon.item_count - 1
 	weapon.select(at)
+	# One that belongs to a class is seen on its doll.
+	var of: String = view.Whose(movement)["class"]
+	for i in doll.item_count:
+		if of and doll.get_item_text(i) == of and i != doll.selected:
+			doll.select(i)
+			_wear()
 	view.Hold(weapon.get_item_metadata(at))
 
 
@@ -516,6 +532,149 @@ func _show_needs() -> void:
 	bar.add_child(panel)
 	var scale := EditorInterface.get_editor_scale()
 	panel.popup(Rect2i(Vector2i(needs.get_screen_position() + Vector2(0, needs.size.y)), Vector2i(Vector2(780, 620) * scale)))
+
+
+# ---------- movements for somebody alone ----------
+
+## Whatever lies in Animations/Hero/Own is in the list of movements, without anybody having to put it there.
+func _adopt() -> void:
+	var player := _player()
+	var library := AnimationLibrary.new()
+	if player.has_animation_library(&"Own"):
+		library = player.get_animation_library(&"Own")
+	for one: Dictionary in view.OwnOnes():
+		var name: String = one.clip.get_file()
+		if not library.has_animation(name):
+			library.add_animation(name, load("res://Animations/Hero/%s.tres" % one.clip))
+	if library.get_animation_list().size() > 0 and not player.has_animation_library(&"Own"):
+		player.add_animation_library(&"Own", library)
+
+
+## Into the bin of the computer, from where it can be fetched back.
+func _throw_away(clip: String) -> void:
+	var player := _player()
+	var file := "res://Animations/Hero/%s.tres" % clip
+	if OS.move_to_trash(ProjectSettings.globalize_path(file)) != OK:
+		EditorInterface.get_editor_toaster().push_toast("%s could not be put into the bin" % clip, EditorToaster.SEVERITY_ERROR)
+		return
+	if player.assigned_animation == clip:
+		_play("Idle_Loop")
+	var library := player.get_animation_library(&"Own")
+	library.remove_animation(clip.get_file())
+	if library.get_animation_list_size() == 0:
+		player.remove_animation_library(&"Own")
+	EditorInterface.mark_scene_as_unsaved() # it may have been in there
+	EditorInterface.get_resource_filesystem().update_file(file)
+	EditorInterface.get_editor_toaster().push_toast("%s is in the bin" % clip)
+
+
+func _show_owns() -> void:
+	var player := _player()
+	var open := String(player.assigned_animation) if player else ""
+	var held: String = weapon.get_selected_metadata()
+	var scale := EditorInterface.get_editor_scale()
+	var panel := PopupPanel.new()
+	panel.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var box := VBoxContainer.new()
+	panel.add_child(box)
+	# A new one.
+	var title := Label.new()
+	title.text = "Make one of %s for" % open
+	box.add_child(title)
+	var line := HBoxContainer.new()
+	box.add_child(line)
+	var says := Label.new()
+	says.modulate.a = 0.7
+	box.add_child(says)
+	var make := Button.new()
+	make.text = "Create"
+	var lists: Array[OptionButton] = []
+	var movements: PackedStringArray = view.Movements(open, held) if open and open != "RESET" else PackedStringArray()
+	var mine: Dictionary = view.Whose(open)
+	var picks := [["", movements, ""], ["Any class", view.Classes(), mine["class"]], ["Any weapon", view.Armoury(), mine["weapon"]], ["Any foe", view.Foes(), mine["foe"]]]
+	for pick: Array in picks:
+		var list := OptionButton.new()
+		if pick[0]:
+			list.add_item(pick[0])
+			list.set_item_metadata(0, "")
+		for one: String in pick[1]:
+			list.add_item(one)
+			list.set_item_metadata(list.item_count - 1, one)
+			if one == pick[2]:
+				list.select(list.item_count - 1)
+		lists.append(list)
+		line.add_child(list)
+	lists[0].visible = movements.size() > 1
+	line.add_child(make)
+	var picked := func() -> Array:
+		return lists.map(func(list: OptionButton) -> String: return list.get_selected_metadata() if list.item_count else "")
+	var tell := func(_at := 0) -> void:
+		var p: Array = picked.call()
+		var named: String = view.NameFor(p[0], p[1], p[2], p[3])
+		make.disabled = true
+		if p[0] == "":
+			says.text = "Open a movement first"
+		elif p[1] + p[2] + p[3] == "":
+			says.text = "Choose a class, a weapon, a foe, or more than one of them"
+		elif FileAccess.file_exists("res://Animations/Hero/%s.tres" % named):
+			says.text = "%s is there already, see below" % named
+		else:
+			make.disabled = false
+			says.text = "%s, to begin with a copy of %s" % [named, view.From(p[0], p[1], p[2], p[3], held, open)]
+	for list in lists:
+		list.item_selected.connect(tell)
+	tell.call()
+	make.pressed.connect(func() -> void:
+		var p: Array = picked.call()
+		var made: String = view.MakeOwn(p[0], p[1], p[2], p[3], held, open)
+		panel.hide()
+		if made == "":
+			EditorInterface.get_editor_toaster().push_toast("That could not be made, see the output", EditorToaster.SEVERITY_ERROR)
+			return
+		EditorInterface.get_resource_filesystem().update_file("res://Animations/Hero/%s.tres" % made)
+		_adopt()
+		_play(made))
+	box.add_child(HSeparator.new())
+	# Those there are.
+	var tree := Tree.new()
+	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tree.columns = 4
+	tree.hide_root = true
+	tree.column_titles_visible = true
+	for i in 4:
+		tree.set_column_title(i, ["Movement", "Class", "Weapon", "Foe"][i])
+		tree.set_column_title_alignment(i, HORIZONTAL_ALIGNMENT_LEFT)
+	var top := tree.create_item()
+	for one: Dictionary in view.OwnOnes():
+		var row := tree.create_item(top)
+		row.set_metadata(0, one.clip)
+		if one.known:
+			for i in 4:
+				var text: String = one[["movement", "class", "weapon", "foe"][i]]
+				row.set_text(i, text if text else "any")
+				if text == "":
+					row.set_custom_color(i, Color(1, 1, 1, 0.4))
+		else:
+			row.set_text(0, one.clip.get_file())
+			row.set_text(1, "is for nobody: unknown name")
+			row.set_custom_color(1, EditorInterface.get_editor_theme().get_color(&"error_color", &"Editor"))
+		row.add_button(3, EditorInterface.get_editor_theme().get_icon(&"Remove", &"EditorIcons"), 0, false, "Put this one into the bin: the game plays the next best again")
+	if top.get_child_count() == 0:
+		var row := tree.create_item(top)
+		row.set_text(0, "None yet")
+		row.set_selectable(0, false)
+	tree.button_clicked.connect(func(row: TreeItem, _column: int, _id: int, _mouse: int) -> void:
+		panel.hide()
+		_throw_away(row.get_metadata(0)))
+	tree.item_selected.connect(func() -> void:
+		var what: String = tree.get_selected().get_metadata(0)
+		panel.hide()
+		_play(what))
+	tree.select_mode = Tree.SELECT_ROW
+	box.add_child(tree)
+	panel.popup_hide.connect(panel.queue_free)
+	bar.add_child(panel)
+	panel.popup(Rect2i(Vector2i(owns.get_screen_position() + Vector2(0, owns.size.y)), Vector2i(Vector2(780, 460) * scale)))
 
 
 ## Opens another movement of the scene that is open.

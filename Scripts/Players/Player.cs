@@ -178,8 +178,15 @@ public sealed partial class Player : CharacterBody3D
 
     // ---------- presentation, on every machine ----------
 
-    /// As his weapon does it, or else his class, or else a sword.
-    WeaponMove MoveOf(PlayerAction a) => Type.Of(a) ?? Class.Of(a)?.Move ?? Type.Show(a);
+    /// His class, as in Classes, and whom he has to do with, as in Own. On every machine.
+    string calling = "", against = "";
+
+    /// As his weapon does it, or else his class, or else a sword. Shown by a movement made just for him, his weapon or that foe, if there is one.
+    WeaponMove MoveOf(PlayerAction a)
+    {
+        WeaponMove move = Type.Of(a) ?? Class.Of(a)?.Move ?? Type.Show(a);
+        return move is { Clip: not "" } && Own.Find(a.ToString(), calling, Own.NameOf(Type), against) is string own ? Own.Shown(move, own) : move;
+    }
     AttackDef BlowOf(PlayerAction a)
     {
         if (MoveOf(a) is not WeaponMove move) return default;
@@ -189,6 +196,7 @@ public sealed partial class Player : CharacterBody3D
 
     void Animate(PlayerAction now, in AttackDef def)
     {
+        rig.Suit(calling, against);
         rig.SetDown(now == PlayerAction.Down);
         armour.Begin(now, def.Heavy);
         shockIn = 0f;
@@ -904,6 +912,7 @@ public sealed partial class Player : CharacterBody3D
         actionTime = 0f;
         applied = false;
         struck.Clear();
+        against = Own.Against(next == PlayerAction.Finisher ? victim : Focus);
         attack = Empowered(next);
         if (PlayerMoves.IsAttack(next))
         {
@@ -914,7 +923,7 @@ public sealed partial class Player : CharacterBody3D
         if (next == PlayerAction.Finisher) victim?.Seize(attack.Duration + 0.2f);
         Action = next;
         Animate(next, attack);
-        Rpc(MethodName.ActRpc, (int)next, GlobalPosition, Yaw, blownAway);
+        Rpc(MethodName.ActRpc, (int)next, GlobalPosition, Yaw, blownAway, against);
     }
 
     Vector3 AimDirection(Vector3 otherwise) => Sighting ? (sight - GlobalPosition).Flat().Normalized() : Focus != null ? (Focus.GlobalPosition - GlobalPosition).Flat().Normalized() : otherwise;
@@ -1199,12 +1208,13 @@ public sealed partial class Player : CharacterBody3D
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void ActRpc(int action, Vector3 at, float yaw, Vector3 away)
+    void ActRpc(int action, Vector3 at, float yaw, Vector3 away, string foe)
     {
         toldAt = at;
         toldYaw = yaw;
         toldSince = 0f;
         blownAway = away;
+        against = foe;
         Action = (PlayerAction)action;
         actionTime = 0f;
         Animate(Action, BlowOf(Action));

@@ -22,7 +22,7 @@ public static class WeaponNeeds
     static readonly PlayerAction[] always = { PlayerAction.Skill, PlayerAction.Defiance, PlayerAction.Ultimate, PlayerAction.Finisher };
 
     /// The folder in Animations/Hero with what was made for it.
-    public static string SetOf(WeaponType type) => type == WeaponType.All[0] ? "Sword" : type.ResourcePath.GetFile().GetBaseName();
+    public static string SetOf(WeaponType type) => Own.SetOf(type);
 
     public static List<Need> Of(WeaponType type)
     {

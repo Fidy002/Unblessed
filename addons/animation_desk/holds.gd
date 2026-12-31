@@ -5,7 +5,7 @@ extends Node3D
 ## What it holds in all others, and in the sets of PLAIN.
 @export var usual: PackedStringArray = ["Cleaver"]
 
-const PLAIN: PackedStringArray = ["Sword", "Climb"]
+const PLAIN: PackedStringArray = ["Sword", "Climb", "Own"]
 
 var folder := " "
 

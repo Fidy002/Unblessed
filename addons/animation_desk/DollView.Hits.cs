@@ -74,9 +74,12 @@ public sealed partial class DollView
     {
         blows.Clear();
         if (!hero || held == null || !WeaponType.All.Contains(held.Type)) return;
+        string own = open.StartsWith(Own.Set + "/") ? Own.Read(open)?.Movement : null;
         foreach (PlayerAction action in Enum.GetValues<PlayerAction>())
         {
-            if (action == PlayerAction.Finisher || MoveOf(held.Type, action) is not { Arrows: 0 } move || move.Clip != open || move.Swing == Swing.Cast) continue;
+            if (action == PlayerAction.Finisher || MoveOf(held.Type, action) is not { Arrows: 0 } move || move.Swing == Swing.Cast) continue;
+            if (own == action.ToString()) move = Own.Shown(move, open);
+            if (move.Clip != open) continue;
             (AttackDef def, Strike show) = move.Times(clip);
             if (blows.Any(b => Mathf.Abs(b.Show.Hit - show.Hit) < 0.02f && Mathf.Abs(b.Show.HitEnd - show.HitEnd) < 0.02f)) continue;
             blows.Add(new Blow { Move = move, Def = def, Show = show });

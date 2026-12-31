@@ -61,7 +61,7 @@ public sealed partial class Player
         GainElement(gifts.Birthmark());
         if (Gains.Has(BoonKind.OldPower)) GainPower((Strength)Chance.Range(0, TraitText.StrengthCount));
         PutOn(Classes.Look());
-        if (tell) Rpc(MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second, Gains.Third);
+        if (tell) Rpc(MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second, Gains.Third, calling);
         Refresh();
     }
 
@@ -73,14 +73,16 @@ public sealed partial class Player
         Health = Mathf.Min(Health, MostHealth);
         Mana = Mathf.Min(Mana, MostMana);
         PutOn(Classes.Look());
-        Rpc(MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second, Gains.Third);
+        Rpc(MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second, Gains.Third, calling);
     }
 
     void PutOn(Look look)
     {
+        if (Mine) calling = Classes.Chosen;
         Worn = look;
         rig.Wear(look);
         Take(Wardrobe.WeaponOf(look));
+        rig.Suit(calling, against);
         armour.Dress(Wardrobe.Worn(look));
     }
 
@@ -90,12 +92,13 @@ public sealed partial class Player
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     void AskLookRpc()
     {
-        if (Mine) RpcId(Multiplayer.GetRemoteSenderId(), MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second, Gains.Third);
+        if (Mine) RpcId(Multiplayer.GetRemoteSenderId(), MethodName.LookRpc, Worn.Told, Gains.First, Gains.Second, Gains.Third, calling);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void LookRpc(long[] look, long first, long second, long third)
+    void LookRpc(long[] look, long first, long second, long third, string kind)
     {
+        calling = kind;
         Gains = new BoonSet(first, second, third);
         PutOn(Unblessed.Look.From(look));
     }
