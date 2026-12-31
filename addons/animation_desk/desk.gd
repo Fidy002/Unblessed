@@ -27,7 +27,7 @@ var doll: OptionButton
 var weapon: OptionButton
 var white: Button
 var view: Node3D # the doll and its weapon, see DollView.cs. Never saved with the scene
-var rig_on := true # whether there were handles before a doll of another stature was shown
+var stands: Array[Transform3D] = [] # where the bones of a doll with its own stature were last
 
 
 func _enter_tree() -> void:
@@ -70,7 +70,7 @@ func _enter_tree() -> void:
 	whole.tooltip_text = "Put what you have changed into the movement, at the moment the timeline is at. Bones you have not touched get no key. Shift+K keys them all"
 	whole.pressed.connect(_key_pose)
 	bar.add_child(whole)
-	doll = _list("Who is seen: the hero, the white jointed mannequin, or the mannequin in the stature of a class. The movement stays the same. Classes are only looked at, to change a pose go back to the hero or the mannequin", func(_at: int) -> void: _wear())
+	doll = _list("Who is seen: the hero, the white jointed mannequin, or the mannequin in the stature of a class. The movement stays the same and is always that of the hero, also when it is changed on a class", func(_at: int) -> void: _wear())
 	weapon = _list("What is in the hands. The mannequins hold white stand-ins", func(at: int) -> void: view.Hold(weapon.get_item_text(at)))
 	white = _switch("White weapons", "Show the white stand-ins in place of the weapons", true, func(yes: bool) -> void: if is_instance_valid(view): view.White(yes))
 	EditorInterface.get_selection().selection_changed.connect(_to_skeleton)
@@ -123,8 +123,18 @@ func _follow(now: Skeleton3D) -> void:
 		body.pose_updated.disconnect(body.update_gizmos)
 	body = now
 	if body:
+		_ask_for_handles()
 		body.pose_updated.connect(body.update_gizmos)
 		body.update_gizmos()
+
+
+## The editor gives a node its gizmos once, when it comes into the tree. If this plugin was switched on later, it has to do so again.
+func _ask_for_handles() -> void:
+	for gizmo in body.get_gizmos():
+		if gizmo is EditorNode3DGizmo and gizmo.get_plugin() == handles:
+			return
+	body.clear_gizmos()
+	get_tree().call_group(&"_spatial_editor_group", &"_request_gizmo", body)
 
 
 func _show_handles(yes: bool) -> void:
@@ -331,6 +341,7 @@ func _look(root: Node) -> void:
 	if is_instance_valid(view):
 		view.Leave()
 	view = null
+	handles.seen = null
 	for shown: Control in [doll, weapon, white]:
 		shown.visible = false
 	var hero := body != null and body.owner != null and body.owner.scene_file_path == HERO
@@ -360,17 +371,32 @@ func _fill(list: OptionButton, names: PackedStringArray, chosen: String) -> void
 	list.select(maxi(0, names.find(chosen)))
 
 
-## Handles sit on the bones of the hero, and those of a class are elsewhere.
+## Handles sit on the bones that are seen. Those of a class are elsewhere than those of the hero.
 func _wear() -> void:
 	if not is_instance_valid(view):
 		return
-	var before: bool = view.Differs
 	view.Wear(doll.get_item_text(doll.selected))
-	if view.Differs == before:
-		return
+	handles.forget()
+	handles.seen = null
 	if view.Differs:
-		rig_on = handles.on
-	_show_handles(rig_on and not view.Differs)
+		for child in view.get_children(true):
+			if child is Skeleton3D and not child.is_queued_for_deletion():
+				handles.seen = child
+		handles.seen.pose_updated.connect(_doll_moved)
+	_show_handles(handles.on)
+
+
+## The doll is posed again in every picture, also while it stands still.
+func _doll_moved() -> void:
+	var doll_bones := handles.seen
+	if not is_instance_valid(doll_bones) or not is_instance_valid(body):
+		return
+	var now: Array[Transform3D] = []
+	for bone in doll_bones.get_bone_count():
+		now.append(doll_bones.get_bone_pose(bone))
+	if now != stands:
+		stands = now
+		body.update_gizmos()
 
 
 # ---------- the skeleton ----------
@@ -380,8 +406,6 @@ func _scene_changed(root: Node) -> void:
 	handles.forget()
 	bar.visible = Handles.body_of(root) != null
 	_follow(Handles.body_of(root))
-	if is_instance_valid(view) and view.Differs:
-		handles.on = rig_on
 	_look(root)
 	if body == null:
 		return

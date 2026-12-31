@@ -31,6 +31,8 @@ var both_hands := false
 var known := {} # skeleton: its handles
 var tall := {} # skeleton: how tall it is
 var hovered := -1
+## What is seen in place of the body, a doll with longer or shorter bones: the handles sit on that one. Null: the body itself.
+var seen: Skeleton3D
 var ends := RegEx.create_from_string("(^|_)(hand|foot|end)(_[lr])?$")
 var helpers := RegEx.create_from_string("^root$|_root$|_bend\\d$|_leaf|_grip$")
 var details := RegEx.create_from_string("^(index|middle|ring|pinky|thumb)_")
@@ -38,6 +40,7 @@ var details := RegEx.create_from_string("^(index|middle|ring|pinky|thumb)_")
 # While something is pulled: how the body was before, and where every handle that is pulled wants to go.
 var before: Array[Transform3D] = []
 var before_global: Array[Transform3D] = []
+var before_seen: Array[Transform3D] = []
 var wanted := {}
 
 var ring := TorusMesh.new()
@@ -94,11 +97,12 @@ func handles_of(body: Skeleton3D) -> Array:
 	if known.has(body.get_instance_id()):
 		return known[body.get_instance_id()]
 	var all := []
+	var there := _seen(body)
 	var taken := {}
 	var low := Vector3.INF
 	var high := -Vector3.INF
 	for bone in body.get_bone_count():
-		var rest := body.get_bone_global_rest(bone).origin
+		var rest := there.get_bone_global_rest(bone).origin
 		low = low.min(rest)
 		high = high.max(rest)
 		var lower := body.get_bone_parent(bone)
@@ -116,7 +120,7 @@ func handles_of(body: Skeleton3D) -> Array:
 	for bone in body.get_bone_count():
 		var name := body.get_bone_name(bone)
 		if not taken.has(bone) and not helpers.search(name):
-			all.append({ kind = TURN, bone = bone, small = details.search(name) != null, along = _along(body, bone) })
+			all.append({ kind = TURN, bone = bone, small = details.search(name) != null, along = _along(there, bone) })
 	if hips >= 0:
 		all.append({ kind = MOVE, bone = hips })
 		all.append({ kind = ALL, bone = hips })
@@ -137,7 +141,7 @@ func handles_of(body: Skeleton3D) -> Array:
 			handle.limb = limb
 		all.append(handle)
 	for handle: Dictionary in all:
-		var x := body.get_bone_global_rest(handle.bone).origin.x
+		var x := there.get_bone_global_rest(handle.bone).origin.x
 		handle.colour = WEAPON if handle.kind == TIP else GROUND if handle.kind == ALL else MIDDLE if absf(x) < 0.02 else LEFT if x > 0.0 else RIGHT
 		handle.name = _name_of(body.get_bone_name(handle.bone), handle, x)
 	known[body.get_instance_id()] = all
@@ -221,7 +225,35 @@ func _is_there(handle: Dictionary) -> bool:
 
 ## Where a handle is, and around what it turns.
 func where(body: Skeleton3D, handle: Dictionary) -> Transform3D:
-	return _place(handle, body.get_bone_global_pose(handle.bone))
+	return _place(handle, _seen_pose(body, handle.bone))
+
+
+func _seen(body: Skeleton3D) -> Skeleton3D:
+	return seen if is_instance_valid(seen) and seen.get_bone_count() == body.get_bone_count() else body
+
+
+func _seen_pose(body: Skeleton3D, bone: int) -> Transform3D:
+	var there := _seen(body)
+	if there == body:
+		return body.get_bone_global_pose(bone)
+	return body.global_transform.affine_inverse() * there.global_transform * there.get_bone_global_pose(bone)
+
+
+## How far this has to go on the body for the doll to go one metre. A longer arm goes further with the same turns.
+func _share(body: Skeleton3D, handle: Dictionary) -> float:
+	var there := _seen(body)
+	if there == body or handle.kind == TIP: # the weapon is as long as ever
+		return 1.0
+	if handle.has("limb"):
+		return _long(body, handle.limb) / maxf(_long(there, handle.limb), 0.001)
+	for other: Dictionary in handles_of(body): # hips: as with the legs
+		if other.kind == END and not _is_hand(body, other.bone):
+			return _long(body, other.limb) / maxf(_long(there, other.limb), 0.001)
+	return 1.0
+
+
+func _long(body: Skeleton3D, limb: Dictionary) -> float:
+	return body.get_bone_rest(limb.lower).origin.length() + body.get_bone_rest(limb.end).origin.length()
 
 
 func _place(handle: Dictionary, bone: Transform3D) -> Transform3D:
@@ -238,7 +270,7 @@ func _shape(body: Skeleton3D, handle: Dictionary) -> Transform3D:
 	var size: float = tall[body.get_instance_id()]
 	var at := where(body, handle)
 	match handle.kind:
-		END: return at.scaled_local(Vector3.ONE * minf(0.05 * size, 0.35 * body.get_bone_rest(handle.bone).origin.length())) # thin arms get small ones
+		END: return at.scaled_local(Vector3.ONE * minf(0.05 * size, 0.35 * _seen(body).get_bone_rest(handle.bone).origin.length())) # thin arms get small ones
 		MOVE: return at.scaled_local(Vector3.ONE * 0.045 * size)
 		BEND: return at.scaled_local(Vector3.ONE * 0.017 * size)
 		TIP: return at.scaled_local(Vector3.ONE * 0.02 * size)
@@ -416,7 +448,11 @@ func pull(body: Skeleton3D, id: int, to: Transform3D) -> void:
 		for bone in body.get_bone_count():
 			before.append(body.get_bone_pose(bone))
 			before_global.append(body.get_bone_global_pose(bone))
-	wanted[id] = to.orthonormalized()
+			before_seen.append(_seen_pose(body, bone))
+	var handle: Dictionary = handles_of(body)[id]
+	var was := _where_before(handle)
+	var shown := _place(handle, before_seen[handle.bone])
+	wanted[id] = Transform3D(to.basis * shown.basis.inverse() * was.basis, was.origin + (to.origin - shown.origin) * _share(body, handle)).orthonormalized()
 	put(body, before)
 	_pull(body)
 
@@ -429,6 +465,7 @@ func finish(body: Skeleton3D, cancel: bool) -> void:
 	var was := before.duplicate()
 	before.clear()
 	before_global.clear()
+	before_seen.clear()
 	wanted.clear()
 	if not cancel:
 		pulled.emit(body, was)
