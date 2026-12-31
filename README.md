@@ -38,7 +38,7 @@ This opens `Scenes/Animation/Hero.tscn` with that movement in the animation pane
 
 - Pull a cube to move a hand, a foot or the hips; arms and legs follow. With Ctrl it is turned instead.
 - Pull a ring to turn that part, a ball to say where elbow or knee point, the green ball to aim the weapon, the ring on the ground to move the whole body.
-- Click one to get the arrows and rings of the editor for exact work.
+- Click one for exact work: arrows move it along one axis, squares along two, rings turn it around one, and moving never turns it nor the other way round. With Shift ten times as fine, with Ctrl in steps of 5 cm or 15°, with both 1 cm or 1°. Place and turn can also be typed at the lower left; the button there changes between the axes of the room and those of the bone. Escape while pulling puts it back.
 - K puts what you have changed into the movement as ordinary keys, `Auto key` does so by itself. Bones you have not touched get none; Shift+K keys them all. Ctrl+Z takes it back. Then save.
 
 In the animation panel, `Poses` and `Tracks` beside the list of movements change between two ways to see the one that is open; the editor remembers which. `Tracks` is what Godot shows. `Poses` is one row with a block for each pose, and under it the same for the parts of the body. A lower block is half a pose: only some bones have keys there, the pointer on it says which.

@@ -11,11 +11,16 @@ const VIEWS := 4
 const HERO := "res://Art/Hero/Models/Hero.glb"
 const Handles := preload("handles.gd")
 const PoseBar := preload("pose_bar.gd")
+const Precise := preload("precise.gd")
+const Numbers := preload("numbers.gd")
 
 var bare: Button
 var back: Button
 var bar: HBoxContainer
 var handles: Handles
+var precise: Precise # arrows and rings around the handle that was clicked
+var numbers: Numbers # and its place and turn, to be typed
+var drawn := [] # what they were drawn for last
 var poses: PoseBar # the rows of poses in the animation panel
 var auto := false
 var body: Skeleton3D # the one whose handles are shown
@@ -62,11 +67,14 @@ func _enter_tree() -> void:
 	handles = Handles.new()
 	handles.pulled.connect(_pulled)
 	add_node_3d_gizmo_plugin(handles)
+	precise = Precise.new(handles)
+	numbers = Numbers.new(precise)
+	EditorInterface.get_editor_viewport_3d(0).get_parent().get_parent().add_child(numbers)
 	poses = PoseBar.new(get_undo_redo())
 	_place_poses()
 	bar = HBoxContainer.new()
 	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
-	_switch("Rig", "Rings to turn, cubes to move, balls for elbows and knees. Pull them, or click one and use its arrows. Ctrl while pulling a cube turns it", handles.on, _show_handles)
+	_switch("Rig", "Rings to turn, cubes to move, balls for elbows and knees. Pull them, or click one for its arrows, rings and numbers: Shift is ten times as fine, Ctrl goes in steps. Ctrl while pulling a cube turns it", handles.on, _show_handles)
 	_switch("Fingers", "Show handles for the fingers as well", handles.fingers, _show_fingers)
 	_switch("Hold feet", "Feet stay where they are while hips or back are moved", handles.hold_feet, func(yes: bool) -> void: handles.hold_feet = yes)
 	_switch("Hold hands", "Hands stay where they are while hips or back are moved", handles.hold_hands, func(yes: bool) -> void: handles.hold_hands = yes)
@@ -125,6 +133,7 @@ func _exit_tree() -> void:
 	back.queue_free()
 	_follow(null)
 	remove_node_3d_gizmo_plugin(handles)
+	numbers.queue_free()
 	remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, bar)
 	bar.queue_free()
 	if poses:
@@ -159,6 +168,8 @@ func _follow(now: Skeleton3D) -> void:
 	if is_instance_valid(body) and body.pose_updated.is_connected(body.update_gizmos):
 		body.pose_updated.disconnect(body.update_gizmos)
 	body = now
+	numbers.body = body
+	precise.chosen = -1
 	if body:
 		_ask_for_handles()
 		body.pose_updated.connect(body.update_gizmos)
@@ -194,6 +205,9 @@ func _handles(object: Object) -> bool:
 
 ## A click beside the handles does not choose something else, and K puts what was changed into the movement.
 func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
+	if _is_precise(camera, event):
+		update_overlays()
+		return AFTER_GUI_INPUT_STOP
 	if _pulls_target(camera, event):
 		return AFTER_GUI_INPUT_STOP
 	if not is_instance_valid(body) or not handles.on or not body in EditorInterface.get_selection().get_selected_nodes():
@@ -210,17 +224,17 @@ func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			taken = -1
-			if _on_arrows(camera, event.position):
-				return AFTER_GUI_INPUT_CUSTOM
 			taken = handles.pick(body, camera, event.position)
 			taken_at = event.position
-			_free_arrows(taken >= 0)
-			if taken < 0:
-				return AFTER_GUI_INPUT_STOP
+			precise.chosen = taken
+			handles.chosen = taken
+			body.update_gizmos()
+			update_overlays()
 		else:
 			taken = -1
 			if handles.held >= 0:
 				handles.let_go(body, false)
+		return AFTER_GUI_INPUT_STOP
 	elif event is InputEventMouseMotion:
 		if taken >= 0 and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			if handles.held < 0 and event.position.distance_to(taken_at) > 4.0:
@@ -239,6 +253,34 @@ func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 	return AFTER_GUI_INPUT_CUSTOM
 
 
+## The arrows, squares and rings go before everything else that is under the pointer.
+func _is_precise(camera: Camera3D, event: InputEvent) -> bool:
+	var pulls: bool = precise.held[0] != Precise.NONE
+	if event is InputEventKey and event.keycode == KEY_ESCAPE and pulls:
+		precise.let_go(body, true)
+		return true
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			return precise.take(body, camera, event.position)
+		if pulls:
+			precise.let_go(body, false)
+			return true
+	elif event is InputEventMouseMotion:
+		if pulls:
+			precise.drag(body, camera, event.position, event.shift_pressed, event.ctrl_pressed)
+			return true
+		var now: Array = precise.pick(body, camera, event.position) if event.button_mask == 0 and handles.held < 0 else [Precise.NONE, 0]
+		if now != precise.over:
+			precise.over = now
+			update_overlays()
+		if now[0] != Precise.NONE:
+			if handles.hovered >= 0:
+				handles.hovered = -1
+				body.update_gizmos()
+			return true
+	return false
+
+
 ## By the ring at his feet, over the ground.
 func _pulls_target(camera: Camera3D, event: InputEvent) -> bool:
 	if not is_instance_valid(view) or not event is InputEventMouse or not pulls and not view.HasTarget():
@@ -247,7 +289,7 @@ func _pulls_target(camera: Camera3D, event: InputEvent) -> bool:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			var there: Variant = Plane(Vector3.UP, feet.y).intersects_ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
-			pulls = there != null and feet.distance_to(there) < view.Wide() and not (handles.on and handles.pick(body, camera, event.position) >= 0) and not _on_arrows(camera, event.position)
+			pulls = there != null and feet.distance_to(there) < view.Wide() and not (handles.on and handles.pick(body, camera, event.position) >= 0)
 			pulled_by = there - feet if pulls else Vector3.ZERO
 			return pulls
 		if pulls:
@@ -262,19 +304,13 @@ func _pulls_target(camera: Camera3D, event: InputEvent) -> bool:
 	return false
 
 
-## The arrows and rings of the editor itself, around a handle that was clicked before, go on working.
-func _on_arrows(camera: Camera3D, point: Vector2) -> bool:
-	for gizmo in body.get_gizmos():
-		if gizmo is EditorNode3DGizmo and gizmo.get_plugin() == handles:
-			for id: int in gizmo.get_subgizmo_selection():
-				var off := camera.unproject_position(body.global_transform * handles.where(body, handles.handles_of(body)[id]).origin).distance_to(point) / EditorInterface.get_editor_scale()
-				if off > 22.0 and off < 125.0 and handles.pick(body, camera, point) in [-1, id]:
-					return true
-	return false
-
-
 ## The name of what is under the pointer.
 func _forward_3d_draw_over_viewport(over: Control) -> void:
+	if is_instance_valid(body) and handles.on and handles.held < 0:
+		for i in VIEWS:
+			var view := EditorInterface.get_editor_viewport_3d(i)
+			if view.get_parent().get_parent().is_ancestor_of(over):
+				precise.draw(over, body, view.get_camera_3d())
 	said = is_instance_valid(body) and handles.on and handles.hovered >= 0 and handles.held < 0
 	if not said:
 		return
@@ -460,6 +496,16 @@ func _fill(list: OptionButton, names: PackedStringArray, chosen: String) -> void
 # ---------- weapons ----------
 
 func _process(_delta: float) -> void:
+	# The arrows are drawn over the view: anew whenever it or the pose has moved.
+	var now := []
+	if is_instance_valid(body) and precise.is_there(body):
+		now = [precise.now(body), precise.globally, precise.chosen]
+		for i in VIEWS:
+			var camera := EditorInterface.get_editor_viewport_3d(i).get_camera_3d()
+			now.append_array([camera.global_transform, camera.fov, camera.size])
+	if now != drawn:
+		drawn = now
+		update_overlays()
 	if not is_instance_valid(view):
 		return
 	var player := _player()
@@ -757,15 +803,14 @@ func _show_joints() -> void:
 	for menu: MenuButton in EditorInterface.get_base_control().find_children("*", "MenuButton", true, false):
 		if menu.text == "Skeleton3D" and menu.is_visible_in_tree():
 			joints = menu.get_parent().get_child(menu.get_index() + 1) as Button
-	_free_arrows(false)
+	_hide_arrows()
 	_put_joints()
 
 
-## While the button for the joints is down the editor shows no arrows, neither at the feet of the skeleton nor at a handle.
-## So it is up only as long as a handle is chosen.
-func _free_arrows(yes: bool) -> void:
-	if is_instance_valid(joints) and joints.toggle_mode and joints.button_pressed == yes:
-		joints.button_pressed = not yes
+## While that button is down the editor shows no arrows of its own at the feet of the skeleton.
+func _hide_arrows() -> void:
+	if is_instance_valid(joints) and joints.toggle_mode and not joints.button_pressed:
+		joints.button_pressed = true
 		_put_joints.call_deferred()
 
 
