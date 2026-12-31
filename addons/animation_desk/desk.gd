@@ -383,7 +383,7 @@ func _keyed(whole := false) -> Animation:
 	var at := shown
 	if made.loop_mode == Animation.LOOP_LINEAR and at > made.length - 0.01:
 		at = 0.0 # its end is its beginning
-	var least := 0.01
+	var least := maxf(0.01, now.step * 0.75) # the timeline of the editor stops up to half a step beside a pose
 	for track in now.get_track_count():
 		var key := now.track_find_key(track, at, Animation.FIND_MODE_NEAREST)
 		if key >= 0 and absf(now.track_get_key_time(track, key) - shown) < least:
@@ -840,16 +840,7 @@ func _restore() -> void:
 
 ## The movement stays the same thing, only what is in it changes.
 func _put(into: Animation, from: Animation) -> void:
-	into.clear()
-	into.length = from.length
-	into.step = from.step
-	into.loop_mode = from.loop_mode
-	for track in from.get_track_count():
-		from.copy_track(track, into)
-	for marker in from.get_marker_names():
-		into.add_marker(marker, from.get_marker_time(marker))
-		into.set_marker_color(marker, from.get_marker_color(marker))
-	into.emit_changed()
+	PoseBar.copy_over(into, from)
 
 
 ## Nothing is deselected and nothing stops: the views only no longer draw it.

@@ -202,6 +202,8 @@ func _process(_delta: float) -> void:
 		if not is_instance_valid(cursor):
 			cursor = _cursor()
 		var at := cursor.value if cursor else 0.0
+		if absf(player.current_animation_position - at) < movement.step: # exact, where that is rounded
+			at = player.current_animation_position
 		var hurts: PackedVector2Array = view.Fixed() if is_instance_valid(view) else PackedVector2Array()
 		for one: Row in [row] + rows:
 			one.show_now(at)
@@ -281,6 +283,10 @@ func _typed(seconds: float) -> void:
 func _jump(time: float) -> void:
 	if cursor:
 		cursor.value = time
+	# The field of the editor rounds to its steps, but a click on a pose means that pose.
+	var player := _player()
+	if player and movement:
+		player.seek(time, true)
 
 
 func _cursor() -> SpinBox:
@@ -464,10 +470,20 @@ func _ask(time: float, marker: StringName) -> void:
 	var leaves: Array[StringName] = [&"roll", &"next", &"walk", &"free"]
 	for i in leaves.size():
 		menu.add_item("%s from here (%s)" % [["Roll", "Next blow", "Walk", "Blow is over"][i], leaves[i]], i)
+	var gap := -1
+	for i in range(1, row.poses.size()):
+		if time > row.poses[i - 1] + 0.02 and time < row.poses[i] - 0.02:
+			gap = i
+	if gap >= 0:
+		menu.add_separator()
+		menu.add_item("New pose here, straight between the two beside it", leaves.size() + 1)
 	if marker in leaves:
 		menu.add_separator()
 		menu.add_item("Take away %s" % marker, leaves.size())
 	menu.id_pressed.connect(func(id: int) -> void:
+		if id == leaves.size() + 1:
+			_straight(time, row.poses[gap - 1], row.poses[gap])
+			return
 		var was := _times(movement)
 		var now := was.duplicate(true)
 		if id < leaves.size():
@@ -479,6 +495,42 @@ func _ask(time: float, marker: StringName) -> void:
 	add_child(menu)
 	menu.position = DisplayServer.mouse_get_position()
 	menu.popup()
+
+
+## The curve through the poses carries the swing of a fast blow on past its last pose, so what comes much later hardly shows at first.
+## One pose more on the straight way holds it to that.
+func _straight(time: float, from: float, to: float) -> void:
+	var made: Animation = movement.duplicate(true)
+	var share := (time - from) / (to - from)
+	for track in movement.get_track_count():
+		var a := movement.track_find_key(track, from, Animation.FIND_MODE_NEAREST)
+		var b := movement.track_find_key(track, to, Animation.FIND_MODE_NEAREST)
+		if a < 0 or b != a + 1 or absf(movement.track_get_key_time(track, a) - from) > 0.003 or absf(movement.track_get_key_time(track, b) - to) > 0.003:
+			continue # a part of the body that has no key in one of the two
+		var first: Variant = movement.track_get_key_value(track, a)
+		var last: Variant = movement.track_get_key_value(track, b)
+		if first is Quaternion:
+			made.track_insert_key(track, time, first.normalized().slerp(last.normalized(), share))
+		elif first is Vector3:
+			made.track_insert_key(track, time, first.lerp(last, share))
+	undo.create_action("New pose", UndoRedo.MERGE_DISABLE, EditorInterface.get_edited_scene_root())
+	undo.add_do_method(self, &"copy_over", movement, made)
+	undo.add_undo_method(self, &"copy_over", movement, movement.duplicate(true))
+	undo.commit_action()
+	_jump(time)
+
+
+static func copy_over(into: Animation, from: Animation) -> void:
+	into.clear()
+	into.length = from.length
+	into.step = from.step
+	into.loop_mode = from.loop_mode
+	for track in from.get_track_count():
+		from.copy_track(track, into)
+	for marker in from.get_marker_names():
+		into.add_marker(marker, from.get_marker_time(marker))
+		into.set_marker_color(marker, from.get_marker_color(marker))
+	into.emit_changed()
 
 
 ## Two markers at one moment: the editor would throw one of them away.
