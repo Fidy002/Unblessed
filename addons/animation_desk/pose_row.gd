@@ -2,7 +2,8 @@
 extends Control
 ## One row of time with a block for each pose. A pose: all keys of its bones at one moment. A lower block holds only some of them.
 ## Pull a block and that pose moves. Pull what is between two and that time is stretched, all later poses move along.
-## Pull the end and everything is stretched. A click goes there.
+## Pull the end and everything is stretched. A click goes there, and the line of the time can be pulled along, as well as from any place above or
+## below the blocks.
 
 signal retimed(from: PackedFloat64Array, to: PackedFloat64Array, length: float)
 signal jumped(time: float)
@@ -10,7 +11,7 @@ signal marked(marker: StringName, time: float) # one of the moments of the blow 
 signal asked(time: float, marker: StringName) # the right button: put one there, or do something with that one
 signal seen(pose: int) # which one the pointer is on, -1: none
 
-enum { NONE, POSE, GAP, END, MARK }
+enum { NONE, POSE, GAP, END, MARK, TIME }
 
 const HURTS := Color(1.0, 0.25, 0.2)
 const DRAWN := Color(0.45, 0.8, 1.0)
@@ -140,16 +141,18 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_find(event.position)
-			pulled = NONE if _is_fixed() else over
+			pulled = NONE if _is_fixed() else TIME if over == NONE else over
 			far = false
 			from_x = event.position.x
 			before = poses.duplicate()
 			length_before = length
 			marks_before = markers.duplicate()
-			if pulled == NONE:
-				jumped.emit(poses[over_at] if over == POSE else clampf(_time(event.position.x), 0.0, length))
+			if pulled in [NONE, TIME]:
+				jumped.emit(poses[over_at] if over == POSE else _at(event.position.x))
 		elif pulled != NONE:
-			if far:
+			if pulled == TIME:
+				pass
+			elif far:
 				_done()
 			else:
 				jumped.emit(poses[over_at] if pulled == POSE else clampf(_time(event.position.x), 0.0, length))
@@ -174,7 +177,18 @@ func _is_fixed() -> bool:
 	return over == POSE and poses[over_at] < SAME
 
 
+## The moment under the pointer, or that of a pose close by.
+func _at(x: float) -> float:
+	for pose in poses:
+		if absf(x - _x(pose)) < 4.0 * EditorInterface.get_editor_scale():
+			return pose
+	return clampf(_time(x), 0.0, length)
+
+
 func _pull(x: float) -> void:
+	if pulled == TIME:
+		jumped.emit(_at(x))
+		return
 	var by := (x - from_x) / _scale()
 	poses = before.duplicate()
 	length = length_before
@@ -272,7 +286,12 @@ func _find(at: Vector2) -> void:
 				what = MARK
 				which = markers.keys().find(marker)
 				over_mark = marker
-	if what == NONE:
+	if what in [NONE, END] and absf(at.x - _x(now)) < 4.0 * EditorInterface.get_editor_scale():
+		what = TIME
+	elif what in [NONE, POSE] and not small and (at.y < _top() or at.y > _top() + 26.0 * EditorInterface.get_editor_scale()):
+		what = NONE # the strips above and below the blocks belong to the time
+		which = -1
+	elif what == NONE:
 		for i in range(1, poses.size()):
 			if at.x > _x(poses[i - 1]) and at.x < _x(poses[i]):
 				what = GAP
@@ -281,12 +300,13 @@ func _find(at: Vector2) -> void:
 	if first:
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	else:
-		mouse_default_cursor_shape = CURSOR_ARROW if what == NONE else CURSOR_MOVE if what == POSE else CURSOR_HSIZE
+		mouse_default_cursor_shape = CURSOR_POINTING_HAND if what == NONE else CURSOR_MOVE if what == POSE else CURSOR_HSIZE
 	if what != over or which != over_at:
 		over = what
 		over_at = which
 		tooltip_text = {
-			NONE: "Click: go there. Right button: a marker or a new pose here",
+			TIME: "Pull: the body follows",
+			NONE: "Click or pull: go there. Right button: a marker or a new pose here",
 			POSE: "The first pose stays where it is. Click: go there" if first else "Pull: this pose comes earlier or later, all bones of this row together. Click: go there",
 			GAP: "Pull: more or less time between these two poses, all later ones move along. Right button: a new pose here",
 			END: "Pull: stretch everything",

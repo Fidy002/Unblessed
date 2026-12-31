@@ -30,6 +30,7 @@ var title: Label
 var says: Label # which bones are in a pose
 var takes: SpinBox
 var fill: Button
+var doubled: Button # only there when there is something to put right
 var folds: ScrollContainer
 var lines: VBoxContainer
 var rows: Array[Row] = [] # of the groups that are open
@@ -86,6 +87,13 @@ func _init(with: EditorUndoRedoManager = null) -> void:
 	fill.tooltip_text = "The movement is longer than its poses: stretch them all until the last one is at the end"
 	fill.pressed.connect(func() -> void: row.stretch(row.length))
 	right.add_child(fill)
+	doubled = Button.new()
+	doubled.text = "Mend"
+	doubled.focus_mode = FOCUS_NONE
+	doubled.size_flags_vertical = SIZE_SHRINK_CENTER
+	doubled.tooltip_text = "Some bones have two keys at almost the same moment, and between those they spin. This makes one of them, with what was keyed last"
+	doubled.pressed.connect(_mend)
+	right.add_child(doubled)
 	takes = SpinBox.new()
 	takes.min_value = 0.05
 	takes.max_value = 600.0
@@ -264,6 +272,7 @@ func _read() -> void:
 	row.tracks = range(movement.get_track_count())
 	row.read(movement)
 	fill.visible = not row.loops and row.poses.size() > 1 and row.length - row.poses[-1] > 0.005
+	doubled.visible = _single(movement) != null
 	telling = true
 	takes.value = row.length
 	telling = false
@@ -503,8 +512,8 @@ func _straight(time: float, from: float, to: float) -> void:
 	var made: Animation = movement.duplicate(true)
 	var share := (time - from) / (to - from)
 	for track in movement.get_track_count():
-		var a := movement.track_find_key(track, from, Animation.FIND_MODE_NEAREST)
-		var b := movement.track_find_key(track, to, Animation.FIND_MODE_NEAREST)
+		var a := nearest(movement, track, from)
+		var b := nearest(movement, track, to)
 		if a < 0 or b != a + 1 or absf(movement.track_get_key_time(track, a) - from) > 0.003 or absf(movement.track_get_key_time(track, b) - to) > 0.003:
 			continue # a part of the body that has no key in one of the two
 		var first: Variant = movement.track_get_key_value(track, a)
@@ -518,6 +527,42 @@ func _straight(time: float, from: float, to: float) -> void:
 	undo.add_undo_method(self, &"copy_over", movement, movement.duplicate(true))
 	undo.commit_action()
 	_jump(time)
+
+
+## Godot's own search for the nearest key only finds the one before.
+static func nearest(of: Animation, track: int, time: float) -> int:
+	var best := -1
+	for key in of.track_get_key_count(track):
+		if best < 0 or absf(of.track_get_key_time(track, key) - time) < absf(of.track_get_key_time(track, best) - time):
+			best = key
+	return best
+
+
+func _mend() -> void:
+	var made := _single(movement)
+	if made == null:
+		return
+	undo.create_action("Mend doubled keys", UndoRedo.MERGE_DISABLE, EditorInterface.get_edited_scene_root())
+	undo.add_do_method(self, &"copy_over", movement, made)
+	undo.add_undo_method(self, &"copy_over", movement, movement.duplicate(true))
+	undo.commit_action()
+
+
+## With one key where there were two at almost the same moment, null if there are none. K used to put the new one just before the one
+## that was there: so the first has the pose, the last the moment.
+static func _single(of: Animation) -> Animation:
+	var made: Animation = null
+	for track in of.get_track_count():
+		if of.track_is_compressed(track) or not of.track_get_type(track) in [Animation.TYPE_ROTATION_3D, Animation.TYPE_POSITION_3D]:
+			continue
+		for key in range(of.track_get_key_count(track) - 1, 0, -1):
+			if of.track_get_key_time(track, key) - of.track_get_key_time(track, key - 1) >= Row.SAME:
+				continue
+			if made == null:
+				made = of.duplicate(true)
+			made.track_set_key_value(track, key, made.track_get_key_value(track, key - 1))
+			made.track_remove_key(track, key - 1)
+	return made
 
 
 static func copy_over(into: Animation, from: Animation) -> void:
