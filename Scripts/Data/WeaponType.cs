@@ -25,6 +25,8 @@ public sealed partial class WeaponType : Resource
     /// From the fist to where it begins to cut, and to its point.
     [Export] public float Heel = 0.12f, Tip = 0.93f;
     [Export] public float Thickness = 0.07f;
+    /// What hurts in the hands of a player is thicker than the steel, and goes on beyond its point: metres around it, and metres further. See HitShape.
+    [Export] public float HitThick = 0.25f, HitOver = 0.05f;
 
     [ExportGroup("Feel")]
     /// Times the breath a blocked blow takes: with a shield, and with both hands on the weapon.

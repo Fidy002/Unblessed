@@ -13,8 +13,8 @@ Damage = 16.0
 Lunge = 1.0
 Heavy = false
 Breath = 14.0
-Clip = "Sword/Regular_A"
-Rest = "Sword/Regular_A_Rec"
+Clip = "Sword/Light1"
+Rest = "Old/Sword_Light1_Rec"
 
 [sub_resource type="Resource" id="Light2"]
 script = ExtResource("move")
@@ -24,8 +24,8 @@ Damage = 19.0
 Lunge = 1.2
 Heavy = false
 Breath = 14.0
-Clip = "Sword/Regular_B"
-Rest = "Sword/Regular_B_Rec"
+Clip = "Sword/Light2"
+Rest = "Old/Sword_Light2_Rec"
 
 [sub_resource type="Resource" id="Light3"]
 script = ExtResource("move")
@@ -35,7 +35,7 @@ Damage = 28.0
 Lunge = 1.6
 Heavy = false
 Breath = 14.0
-Clip = "Sword/Regular_C"
+Clip = "Sword/Light3"
 Rest = ""
 
 [sub_resource type="Resource" id="Heavy"]

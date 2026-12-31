@@ -49,13 +49,24 @@ public sealed class BladeTrace
     /// Fast enough to cut.
     public bool Cuts { get; private set; }
     bool known;
+    readonly bool always;
+    /// What belongs to it and hurts as well.
+    public readonly BladeTrace[] With;
+
+    /// always: it also counts where it is hardly moved. more: so many others go with it, see With.
+    public BladeTrace(bool always = false, int more = 0)
+    {
+        this.always = always;
+        With = new BladeTrace[more];
+        for (int i = 0; i < more; i++) With[i] = new BladeTrace(always);
+    }
 
     public void Push(in Edge edge, float dt)
     {
         Last = known ? Now : edge;
         Now = edge;
         known = true;
-        Cuts = dt > 0f && (Now.Tip - Last.Tip).Length() > Slowest * dt;
+        Cuts = dt > 0f && (always || (Now.Tip - Last.Tip).Length() > Slowest * dt);
     }
 
     /// at: where it went in.
@@ -63,7 +74,7 @@ public sealed class BladeTrace
     {
         at = default;
         if (!Cuts) return false;
-        int looks = Mathf.Clamp(Mathf.CeilToInt((Now.Tip - Last.Tip).Length() / Finest), 1, 80);
+        int looks = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max((Now.Tip - Last.Tip).Length(), (Now.Heel - Last.Heel).Length()) / Finest), 1, 80);
         for (int i = 0; i <= looks; i++)
         {
             Edge edge = Edge.Between(Last, Now, i / (float)looks);
@@ -77,6 +88,7 @@ public sealed class BladeTrace
                 return true;
             }
         }
+        foreach (BladeTrace other in With) if (other.Touches(body, thickness, out at)) return true;
         return false;
     }
 

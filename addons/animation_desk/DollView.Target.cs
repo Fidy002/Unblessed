@@ -165,11 +165,11 @@ public sealed partial class DollView
         if (blow.Hit != null) return;
         Transform3D there = Start();
         Capsule[] all = stands.Select(c => new Capsule(there * c.A, there * c.B, c.Radius)).ToArray();
-        float thick = held.Type.Thickness;
-        foreach (Capsule c in all)
+        float thick = held.Type.HitThick;
+        foreach (Capsule c in all) foreach (BladeTrace line in trace.With.Prepend(trace))
         {
-            BladeTrace.Nearest(trace.Now.Heel, trace.Now.Tip, c.A, c.B, out Vector3 on, out Vector3 inside);
-            if (trace.Cuts) blow.Nearest = Mathf.Min(blow.Nearest, Mathf.Max((on - inside).Length() - c.Radius - thick, 0f));
+            BladeTrace.Nearest(line.Now.Heel, line.Now.Tip, c.A, c.B, out Vector3 on, out Vector3 inside);
+            blow.Nearest = Mathf.Min(blow.Nearest, Mathf.Max((on - inside).Length() - c.Radius - thick, 0f));
         }
         if (!trace.Touches(all, thick, out Vector3 at)) return;
         blow.Hit = (Mathf.Clamp(moment, blow.Show.Hit, blow.Show.HitEnd), at);

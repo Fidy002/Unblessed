@@ -975,14 +975,14 @@ public sealed partial class Player : CharacterBody3D
     bool Meets(BladeTrace blade, in Capsule what, out Vector3 at)
     {
         single[0] = what;
-        return blade.Touches(single, Type.Thickness, out at);
+        return blade.Touches(single, Type.HitThick, out at);
     }
 
-    /// The rig calls this for every picture in which the blade can cut. Only what the steel has passed through is hit.
+    /// The rig calls this for every picture in which the blade can cut. Only what it has passed through is hit, see HitShape.
     void Strike(BladeTrace blade)
     {
         if (Action == PlayerAction.Finisher) return; // that one is settled in FinishStep
-        float thick = Type.Thickness;
+        float thick = Type.HitThick;
         foreach (Foe foe in Foe.All)
         {
             if (!foe.IsAlive || struck.Contains(foe)) continue;

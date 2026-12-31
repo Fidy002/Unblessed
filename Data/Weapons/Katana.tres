@@ -13,7 +13,7 @@ Lunge = 1.0
 Heavy = false
 Breath = 14.0
 Clip = "Katana/Light1"
-Rest = "Sword/Regular_A_Rec"
+Rest = "Old/Sword_Light1_Rec"
 
 [sub_resource type="Resource" id="Light2"]
 script = ExtResource("move")
@@ -24,7 +24,7 @@ Lunge = 1.2
 Heavy = false
 Breath = 14.0
 Clip = "Katana/Light2"
-Rest = "Sword/Regular_B_Rec"
+Rest = "Old/Sword_Light2_Rec"
 
 [sub_resource type="Resource" id="Light3"]
 script = ExtResource("move")

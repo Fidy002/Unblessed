@@ -9,7 +9,7 @@ namespace Unblessed;
 /// Writes the movements of a body as files that can be changed by hand in the editor, and the scene to do that in.
 /// What is there already is never written again: from then on the file belongs to whoever works on it.
 ///   godot --headless --path . res://addons/animation_desk/Bake.tscn -- Hero
-///   godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Sword_Regular_A
+///   godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Sword_Idle
 /// A blow with a weapon is there once for everybody, on the mannequin (Movesets). This gives one body its own, to begin with the same:
 ///   godot --headless --path . res://addons/animation_desk/Bake.tscn -- Koloss Maul/Side
 /// The strays (Croucher, Wolf, Pilgrim, Sexton) and the arms that grow on warlords (Arm) have nothing from the library: for them it only makes the scene.
