@@ -8,6 +8,7 @@ const KEPT := "animation_desk" # where the editor remembers what is not part of 
 # Where the 3D editor draws what is not part of the scene: bones and frames, and from there on the rings of each of its views.
 const GIZMOS := 26
 const VIEWS := 4
+const WHOLE := &"whole_poses"
 const HERO := "res://Art/Hero/Models/Hero.glb"
 const Handles := preload("handles.gd")
 const PoseBar := preload("pose_bar.gd")
@@ -25,6 +26,7 @@ var numbers: Numbers # and its place and turn, to be typed
 var drawn := [] # what they were drawn for last
 var poses: PoseBar # the rows of poses in the animation panel
 var auto := false
+var wholes: Button # K means the whole body in this movement
 var body: Skeleton3D # the one whose handles are shown
 var joints: Button # of the editor: the points on the joints
 var taken := -1 # the handle the button went down on
@@ -83,6 +85,7 @@ func _enter_tree() -> void:
 	_switch("Hold hands", "Hands stay where they are while hips or back are moved", handles.hold_hands, func(yes: bool) -> void: handles.hold_hands = yes)
 	_switch("Both hands", "The other hand stays on the weapon and goes along with the one that is pulled", handles.both_hands, func(yes: bool) -> void: handles.both_hands = yes)
 	_switch("Auto key", "Whatever is pulled is put into the movement at once, at the moment the timeline is at", auto, func(yes: bool) -> void: auto = yes)
+	wholes = _switch("Whole poses", "For a movement made from nothing: K always sets all bones, so no pose changes when a later one is made. Off, only those you have changed. It is kept with the movement that is open", false, _set_wholes)
 	var whole := Button.new()
 	whole.theme_type_variation = &"FlatButton"
 	whole.icon = EditorInterface.get_editor_theme().get_icon(&"Key", &"EditorIcons")
@@ -368,6 +371,21 @@ func _is_open() -> bool:
 	return is_instance_valid(body) and player != null and player.has_animation(player.assigned_animation) and player.assigned_animation != "RESET"
 
 
+func _is_whole() -> bool:
+	return _is_open() and _player().get_animation(_player().assigned_animation).get_meta(WHOLE, false)
+
+
+func _set_wholes(yes: bool) -> void:
+	if not _is_open():
+		return
+	var now := _player().get_animation(_player().assigned_animation)
+	if yes:
+		now.set_meta(WHOLE, true)
+	else:
+		now.remove_meta(WHOLE)
+	now.emit_changed()
+
+
 func _add(undo: EditorUndoRedoManager, made: Animation) -> void:
 	var now := _player().get_animation(_player().assigned_animation)
 	undo.add_do_method(self, &"_put", now, made)
@@ -393,19 +411,20 @@ func _keyed(whole := false) -> Animation:
 			at = now.track_get_key_time(track, key)
 	var there := EditorInterface.get_edited_scene_root().get_path_to(body)
 	var any := false
+	var always := _is_whole()
 	for bone in body.get_bone_count():
 		var path := NodePath("%s:%s" % [there, body.get_bone_name(bone)])
 		var rest := body.get_bone_rest(bone)
 		var turn := body.get_bone_pose_rotation(bone).normalized()
 		var track := now.find_track(path, Animation.TYPE_ROTATION_3D)
 		var was: Quaternion = now.rotation_track_interpolate(track, shown) if track >= 0 and now.track_get_key_count(track) > 0 else rest.basis.get_rotation_quaternion()
-		if turn.angle_to(was) > 0.002 or whole and track >= 0 and now.track_get_key_count(track) > 1:
+		if turn.angle_to(was) > 0.002 or track >= 0 and (always or whole and now.track_get_key_count(track) > 1):
 			_key(made, path, Animation.TYPE_ROTATION_3D, at, turn, rest.basis.get_rotation_quaternion())
 			any = true
 		var place := body.get_bone_pose_position(bone)
 		track = now.find_track(path, Animation.TYPE_POSITION_3D)
 		var stood: Vector3 = now.position_track_interpolate(track, shown) if track >= 0 and now.track_get_key_count(track) > 0 else rest.origin
-		if place.distance_to(stood) > 0.0005 or whole and track >= 0 and now.track_get_key_count(track) > 1:
+		if place.distance_to(stood) > 0.0005 or track >= 0 and (always or whole and now.track_get_key_count(track) > 1):
 			_key(made, path, Animation.TYPE_POSITION_3D, at, place, rest.origin)
 			any = true
 	return made if any else null
@@ -419,8 +438,11 @@ func _key(movement: Animation, path: NodePath, type: Animation.TrackType, at: fl
 		movement.track_set_path(track, path)
 		movement.track_set_interpolation_type(track, Animation.INTERPOLATION_CUBIC)
 		movement.track_set_interpolation_loop_wrap(track, movement.loop_mode == Animation.LOOP_LINEAR)
-	if movement.track_get_key_count(track) == 0 and at > 0.0:
-		movement.track_insert_key(track, 0.0, rest)
+	if movement.track_get_key_count(track) == 0:
+		if at > 0.0:
+			movement.track_insert_key(track, 0.0, rest)
+		for pose in poses.row.poses if _is_whole() else PackedFloat64Array():
+			PoseBar.put_key(movement, track, pose, rest)
 	PoseBar.put_key(movement, track, at, value)
 
 
@@ -495,6 +517,8 @@ func _fill(list: OptionButton, names: PackedStringArray, chosen: String) -> void
 # ---------- weapons ----------
 
 func _process(_delta: float) -> void:
+	wholes.disabled = not _is_open()
+	wholes.set_pressed_no_signal(_is_whole())
 	# The arrows are drawn over the view: anew whenever it or the pose has moved.
 	var now := []
 	if is_instance_valid(body) and precise.is_there(body):
