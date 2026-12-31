@@ -81,6 +81,8 @@ public sealed partial class World : Node3D
         if (Plan != null && Plan.Seed == seed && Fresh) yield break;
         Node3D last = root;
         if (last != null) { last.Visible = false; last.ProcessMode = ProcessModeEnum.Disabled; }
+        // Their mirrors go at once. Even unseen each keeps its place in the engine's atlas, which has 8 of them, and one mirror too many crashes the engine (4.8).
+        foreach (Arena old in Arenas) old.GetNodeOrNull("Mirror")?.Free();
         Task<WorldPlan> drawn = Task.Run(() => new WorldPlan(seed)); // only numbers
         yield return drawn;
         Plan = drawn.Result;
