@@ -1,26 +1,10 @@
-[gd_resource type="Resource" script_class="WeaponType" format=3]
+[gd_resource type="Resource" script_class="WeaponType" format=3 uid="uid://k62d36qdxxx0"]
 
-[ext_resource type="Script" path="res://Scripts/Data/WeaponType.cs" id="type"]
-[ext_resource type="Script" path="res://Scripts/Data/WeaponMove.cs" id="move"]
-[ext_resource type="Script" path="res://Scripts/Data/Shot.cs" id="shot"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Staff.tscn" id="Staff"]
 [ext_resource type="PackedScene" path="res://Art/Weapons/Missile.tscn" id="Missile"]
-
-[sub_resource type="Resource" id="Shot"]
-script = ExtResource("shot")
-Arrow = ExtResource("Missile")
-Length = 0.3
-Light = Color(0.6, 0.85, 1.45, 1)
-Damage = 26.0
-Jolt = 0.7
-Nock = 0.12
-Draw = 0.6
-After = 0.42
-Least = 0.3
-Quick = 0.5
-Speed = 34.0
-Gravity = 0.0
-Most = 0
+[ext_resource type="Script" uid="uid://d2haoyimb6hqw" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="Script" uid="uid://cvce83stj1bwu" path="res://Scripts/Data/Shot.cs" id="shot"]
+[ext_resource type="PackedScene" path="res://Art/Weapons/Staff.tscn" id="Staff"]
+[ext_resource type="Script" uid="uid://cys58j1ot08av" path="res://Scripts/Data/WeaponType.cs" id="type"]
 
 [sub_resource type="Resource" id="Draw"]
 script = ExtResource("move")
@@ -33,7 +17,6 @@ Action = 26
 Swing = 1
 Damage = 10.0
 Lunge = 1.0
-Heavy = false
 Breath = 15.0
 Clip = "Club/Light1"
 
@@ -73,6 +56,21 @@ Damage = 120.0
 Heavy = true
 Clip = "Club/Finisher"
 
+[sub_resource type="Resource" id="Shot"]
+script = ExtResource("shot")
+Arrow = ExtResource("Missile")
+Length = 0.3
+Light = Color(0.6, 0.85, 1.45, 1)
+Damage = 26.0
+Jolt = 0.7
+Nock = 0.12
+After = 0.42
+Least = 0.3
+Quick = 0.5
+Speed = 34.0
+Gravity = 0.0
+Most = 0
+
 [resource]
 script = ExtResource("type")
 Title = "Staff"
@@ -82,9 +80,9 @@ Bound = true
 Heel = 0.3
 Tip = 0.838
 Thickness = 0.09
-Blunt = true
 StandOff = 0.9
 Idle = "Staff/Idle"
 Carry = "Staff/Carry"
-Shot = SubResource("Shot")
+Blunt = true
 Moves = [SubResource("Draw"), SubResource("Bash"), SubResource("Skill"), SubResource("Defiance"), SubResource("Ultimate"), SubResource("Finisher")]
+Shot = SubResource("Shot")

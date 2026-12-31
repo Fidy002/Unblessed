@@ -1,26 +1,22 @@
-[gd_resource type="Resource" script_class="WeaponType" format=3]
+[gd_resource type="Resource" script_class="WeaponType" format=3 uid="uid://brfdur2yyhw3x"]
 
-[ext_resource type="Script" path="res://Scripts/Data/WeaponType.cs" id="type"]
-[ext_resource type="Script" path="res://Scripts/Data/WeaponMove.cs" id="move"]
 [ext_resource type="PackedScene" path="res://Art/Weapons/Dagger.tscn" id="Dagger"]
+[ext_resource type="Script" uid="uid://d2haoyimb6hqw" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="Script" uid="uid://cys58j1ot08av" path="res://Scripts/Data/WeaponType.cs" id="type"]
 
 [sub_resource type="Resource" id="Light1"]
 script = ExtResource("move")
 Action = 1
-Swing = 0
 Damage = 12.0
 Lunge = 1.2
-Heavy = false
 Breath = 10.0
 Clip = "Daggers/Light1"
 
 [sub_resource type="Resource" id="Light2"]
 script = ExtResource("move")
 Action = 2
-Swing = 0
 Damage = 13.0
 Lunge = 1.2
-Heavy = false
 Breath = 10.0
 Clip = "Daggers/Light2"
 
@@ -30,7 +26,6 @@ Action = 3
 Swing = 3
 Damage = 25.0
 Lunge = 1.6
-Heavy = false
 Breath = 14.0
 Clip = "Daggers/Light3"
 
@@ -41,7 +36,6 @@ Swing = 1
 Damage = 32.0
 Lunge = 1.7
 Heavy = true
-Breath = 0.0
 Clip = "Daggers/Heavy"
 
 [sub_resource type="Resource" id="Heavy2"]
@@ -61,7 +55,6 @@ Swing = 1
 Damage = 56.0
 Lunge = 2.2
 Heavy = true
-Breath = 0.0
 Clip = "Daggers/Heavy"
 
 [sub_resource type="Resource" id="GuardCounter"]
@@ -79,7 +72,6 @@ script = ExtResource("move")
 Action = 9
 Swing = 1
 Damage = 36.0
-Lunge = 0.0
 Heavy = true
 Breath = 22.0
 Clip = "Daggers/Plunge"
@@ -90,7 +82,6 @@ Action = 10
 Swing = 3
 Damage = 24.0
 Lunge = 3.0
-Heavy = false
 Breath = 15.0
 Clip = "Daggers/Light3"
 

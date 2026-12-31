@@ -1,18 +1,16 @@
-[gd_resource type="Resource" script_class="WeaponType" format=3]
+[gd_resource type="Resource" script_class="WeaponType" format=3 uid="uid://wcr4kix0rt3k"]
 
-[ext_resource type="Script" path="res://Scripts/Data/WeaponType.cs" id="type"]
-[ext_resource type="Script" path="res://Scripts/Data/WeaponMove.cs" id="move"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Morningstar.glb" id="Morningstar"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Ball.glb" id="Ball"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Link.glb" id="Link"]
+[ext_resource type="PackedScene" uid="uid://bjb6ktbqsrma0" path="res://Art/Weapons/Ball.glb" id="Ball"]
+[ext_resource type="PackedScene" uid="uid://ckkh2ekxnwi24" path="res://Art/Weapons/Link.glb" id="Link"]
+[ext_resource type="PackedScene" uid="uid://chcxqu6whncfh" path="res://Art/Weapons/Morningstar.glb" id="Morningstar"]
+[ext_resource type="Script" uid="uid://d2haoyimb6hqw" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="Script" uid="uid://cys58j1ot08av" path="res://Scripts/Data/WeaponType.cs" id="type"]
 
 [sub_resource type="Resource" id="Light1"]
 script = ExtResource("move")
 Action = 1
-Swing = 0
 Damage = 18.0
 Lunge = 1.0
-Heavy = false
 Breath = 15.0
 Clip = "Morningstar/Light1"
 
@@ -22,7 +20,6 @@ Action = 2
 Swing = 4
 Damage = 20.0
 Lunge = 1.1
-Heavy = false
 Breath = 15.0
 Clip = "Morningstar/Light2"
 
@@ -32,18 +29,15 @@ Action = 3
 Swing = 1
 Damage = 30.0
 Lunge = 1.6
-Heavy = false
 Breath = 18.0
 Clip = "Morningstar/Light3"
 
 [sub_resource type="Resource" id="Heavy"]
 script = ExtResource("move")
 Action = 5
-Swing = 0
 Damage = 36.0
 Lunge = 1.5
 Heavy = true
-Breath = 0.0
 Clip = "Morningstar/Heavy"
 
 [sub_resource type="Resource" id="Heavy2"]
@@ -53,8 +47,8 @@ Swing = 4
 Damage = 40.0
 Lunge = 1.5
 Heavy = true
-Breath = 28.0
 Firm = true
+Breath = 28.0
 Clip = "Morningstar/Heavy2"
 
 [sub_resource type="Resource" id="ChargedHeavy"]
@@ -64,7 +58,6 @@ Swing = 1
 Damage = 70.0
 Lunge = 1.8
 Heavy = true
-Breath = 0.0
 Firm = true
 Clip = "Morningstar/ChargedHeavy"
 
@@ -83,7 +76,6 @@ script = ExtResource("move")
 Action = 9
 Swing = 1
 Damage = 42.0
-Lunge = 0.0
 Heavy = true
 Breath = 27.0
 Clip = "Morningstar/JumpAttack"
@@ -91,20 +83,16 @@ Clip = "Morningstar/JumpAttack"
 [sub_resource type="Resource" id="DashAttack"]
 script = ExtResource("move")
 Action = 10
-Swing = 0
 Damage = 28.0
 Lunge = 2.8
-Heavy = false
 Breath = 19.0
 Clip = "Morningstar/DashAttack"
 
 [sub_resource type="Resource" id="RollAttack"]
 script = ExtResource("move")
 Action = 27
-Swing = 0
 Damage = 19.0
 Lunge = 1.4
-Heavy = false
 Breath = 15.0
 Clip = "Morningstar/RollAttack"
 
@@ -115,8 +103,8 @@ Swing = 3
 Damage = 54.0
 Lunge = 4.0
 Heavy = true
-Breath = 30.0
 Firm = true
+Breath = 30.0
 Clip = "Morningstar/Skill"
 
 [sub_resource type="Resource" id="Defiance"]
@@ -149,24 +137,23 @@ Clip = "Morningstar/Finisher"
 script = ExtResource("type")
 Title = "Morning star"
 Model = ExtResource("Morningstar")
-Ball = ExtResource("Ball")
-Link = ExtResource("Link")
 Hands = 1
 Tip = 1.174
 Thickness = 0.15
 GuardBoth = 1.6
+Pitch = 0.92
+StandOff = 1.1
+Idle = "Morningstar/Idle"
+GuardClip = "Morningstar/Guard"
 Jolt = 1.25
 Bleed = 0.55
 Blunt = true
-StandOff = 1.1
-Pitch = 0.92
-Eye = Vector3(0.0009, 0, 0.426)
-Chain = 0.4
-Drop = 0.2182
-Radius = 0.1605
-Idle = "Morningstar/Idle"
-GuardClip = "Morningstar/Guard"
 ChargeClip = "Morningstar/Charge"
 ChargeFrom = 0.0
 ChargeTo = 0.0
 Moves = [SubResource("Light1"), SubResource("Light2"), SubResource("Light3"), SubResource("Heavy"), SubResource("Heavy2"), SubResource("ChargedHeavy"), SubResource("GuardCounter"), SubResource("JumpAttack"), SubResource("DashAttack"), SubResource("RollAttack"), SubResource("Skill"), SubResource("Defiance"), SubResource("Ultimate"), SubResource("Finisher")]
+Ball = ExtResource("Ball")
+Link = ExtResource("Link")
+Eye = Vector3(0.0009, 0, 0.426)
+Drop = 0.2182
+Radius = 0.1605

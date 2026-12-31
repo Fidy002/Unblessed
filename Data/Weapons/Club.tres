@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="WeaponType" format=3]
+[gd_resource type="Resource" script_class="WeaponType" format=3 uid="uid://dgssn7qkyqb1l"]
 
-[ext_resource type="Script" path="res://Scripts/Data/WeaponType.cs" id="type"]
-[ext_resource type="Script" path="res://Scripts/Data/WeaponMove.cs" id="move"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Club.glb" id="Club"]
+[ext_resource type="PackedScene" uid="uid://y63av27xdy0u" path="res://Art/Weapons/Club.glb" id="Club"]
+[ext_resource type="Script" uid="uid://d2haoyimb6hqw" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="Script" uid="uid://cys58j1ot08av" path="res://Scripts/Data/WeaponType.cs" id="type"]
 
 [sub_resource type="Resource" id="Light1"]
 script = ExtResource("move")
@@ -10,17 +10,14 @@ Action = 1
 Swing = 1
 Damage = 27.0
 Lunge = 1.1
-Heavy = false
 Breath = 19.0
 Clip = "Club/Light1"
 
 [sub_resource type="Resource" id="Light2"]
 script = ExtResource("move")
 Action = 2
-Swing = 0
 Damage = 29.0
 Lunge = 1.2
-Heavy = false
 Breath = 19.0
 Clip = "Club/Light2"
 
@@ -31,18 +28,16 @@ Swing = 1
 Damage = 42.0
 Lunge = 1.5
 Heavy = true
-Breath = 24.0
 Firm = true
+Breath = 24.0
 Clip = "Club/Light3"
 
 [sub_resource type="Resource" id="Heavy"]
 script = ExtResource("move")
 Action = 5
-Swing = 0
 Damage = 48.0
 Lunge = 1.2
 Heavy = true
-Breath = 0.0
 Firm = true
 Clip = "Club/Heavy"
 
@@ -53,8 +48,8 @@ Swing = 3
 Damage = 46.0
 Lunge = 1.8
 Heavy = true
-Breath = 32.0
 Firm = true
+Breath = 32.0
 Clip = "Club/Heavy2"
 
 [sub_resource type="Resource" id="ChargedHeavy"]
@@ -64,9 +59,8 @@ Swing = 1
 Damage = 84.0
 Lunge = 1.6
 Heavy = true
-Breath = 0.0
-Shock = 3.6
 Firm = true
+Shock = 3.6
 Clip = "Club/ChargedHeavy"
 
 [sub_resource type="Resource" id="GuardCounter"]
@@ -76,8 +70,8 @@ Swing = 2
 Damage = 50.0
 Lunge = 1.3
 Heavy = true
-Breath = 30.0
 Firm = true
+Breath = 30.0
 Clip = "Club/GuardCounter"
 
 [sub_resource type="Resource" id="JumpAttack"]
@@ -85,22 +79,20 @@ script = ExtResource("move")
 Action = 9
 Swing = 1
 Damage = 50.0
-Lunge = 0.0
 Heavy = true
-Breath = 32.0
-Shock = 2.6
 Firm = true
+Shock = 2.6
+Breath = 32.0
 Clip = "Club/JumpAttack"
 
 [sub_resource type="Resource" id="DashAttack"]
 script = ExtResource("move")
 Action = 10
-Swing = 0
 Damage = 36.0
 Lunge = 2.6
 Heavy = true
-Breath = 25.0
 Firm = true
+Breath = 25.0
 Clip = "Club/DashAttack"
 
 [sub_resource type="Resource" id="RollAttack"]
@@ -109,7 +101,6 @@ Action = 27
 Swing = 4
 Damage = 24.0
 Lunge = 1.3
-Heavy = false
 Breath = 18.0
 Clip = "Club/RollAttack"
 
@@ -120,9 +111,9 @@ Swing = 1
 Damage = 58.0
 Lunge = 4.0
 Heavy = true
-Breath = 28.0
-Shock = 2.8
 Firm = true
+Shock = 2.8
+Breath = 28.0
 Clip = "Club/Skill"
 
 [sub_resource type="Resource" id="Defiance"]
@@ -156,16 +147,16 @@ script = ExtResource("type")
 Title = "Club"
 Model = ExtResource("Club")
 Hands = 2
+Heel = 0.45
 Tip = 1.12
 Thickness = 0.13
-Heel = 0.45
 GuardBoth = 1.25
-Jolt = 1.9
-Blunt = true
-StandOff = 1.05
 Pitch = 0.8
+StandOff = 1.05
 Idle = "Club/Idle"
 GuardClip = "Club/Guard"
+Jolt = 1.9
+Blunt = true
 ChargeClip = "Club/Charge"
 ChargeFrom = 0.0
 ChargeTo = 0.0
