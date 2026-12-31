@@ -43,11 +43,9 @@ public sealed partial class WeaponType : Resource
     [Export] public float Jolt = 1f, Bleed;
     [Export] public bool Blunt;
 
-    /// How he holds back a strong blow.
+    /// How he draws back for a strong blow. As long as that takes at most, Player.ChargeFull, and moving until its end: never a statue.
     [ExportGroup("Charge")]
-    [Export] public string ChargeClip = "Sword/Heavy_Combo";
-    /// ChargeTo 0: all of the clip.
-    [Export] public float ChargeFrom = 0.02f, ChargeTo = 0.31f;
+    [Export] public string ChargeClip = "Sword/Charge";
 
     [Export] public WeaponMove[] Moves = Array.Empty<WeaponMove>();
 

@@ -55,7 +55,7 @@ None of this makes keys, and no pose passes another. Weapon blows with their own
 | Folder | What is in there |
 | --- | --- |
 | `Hero` | everything he does, kicking off a wall, kneeling, the blow that ends a warlord (`Finisher`) and how he shoulders what is heavy (`Shoulder_Loop`) included |
-| `Hero/Sword` | what he does with the sword: standing with both hands on it, guard, blows. The katana plays the same. `Data/Weapons` says which seconds of a clip belong to which blow |
+| `Hero/Sword` | what he does with the sword: standing with both hands on it, guard, blows. The katana plays the same. `Data/Weapons` says which seconds of a clip belong to which blow. `Charge`, here and with every other weapon for close combat, is how he draws back while the strong button is held. The game plays it just as it is, and after 0.85 seconds the charged blow follows: keep it that long, and moving until its end |
 | `Hero/Climb` | up, down, sideways and hanging on a wall, and over its edge (`Up_1m`) |
 | `Hero/Morningstar` `Club` `Bow` `Crossbow` | everything a player does with that weapon: standing, guard, chain, heavy blows, abilities, finisher. The markers `raised`, `hit_from` and `hit_to` time the blow itself; at the finisher they are its two pounds |
 | `Hero/Staff` `Daggers` | the same for the staff and the two daggers. The staff: `Idle` standing, `Carry` on his way, `Raise` while the light grows, `Hold` until he lets go, `Cast` as he throws it. Its blows are still those of the club |

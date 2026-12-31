@@ -272,9 +272,8 @@ public sealed partial class HeroRig : Node3D, IHitStop
     /// Wound up low, the blade behind him. Heavy and ChargedHeavy both go on from here.
     public void Charge()
     {
-        // The last moment of a whole clip is left for him to sink into.
-        float to = Type.ChargeTo > 0f ? Type.ChargeTo : mixer.Length(Type.ChargeClip) - 0.034f;
-        Begin(Type.ChargeClip, Type.ChargeFrom, to, 0.3f, 0.2f, true);
+        float all = mixer.Length(Type.ChargeClip);
+        Begin(Type.ChargeClip, 0f, all, all, 0.2f, true); // just as it is in the editor
         charging = true;
     }
 
@@ -483,9 +482,7 @@ public sealed partial class HeroRig : Node3D, IHitStop
         if (reeling) PlayMovement(dt); // his feet catch him while the clip has his body
         if (!striking)
         {
-            float share = Mathx.Clamp01(actionTime / actionLength), when = Mathx.Lerp(clipFrom, clipTo, charging ? 1f - (1f - share) * (1f - share) : share);
-            // Held back he keeps sinking a little and trembles with the strain: never a statue.
-            if (charging) when += 0.03f * (1f - Mathf.Exp(-2.5f * actionTime)) + 0.004f * share * Mathf.Sin(actionTime * 31f);
+            float share = Mathx.Clamp01(actionTime / actionLength), when = Mathx.Lerp(clipFrom, clipTo, share);
             mixer.Show(actionClip, when, 1f);
             return;
         }
