@@ -2,6 +2,11 @@
 
 [resource]
 resource_name = "Regular_A_Rec"
+markers = [{
+"color": Color(1, 1, 1, 1),
+"name": &"free",
+"time": 0.367
+}]
 length = 0.96666664
 tracks/0/type = "position_3d"
 tracks/0/imported = false

@@ -28,6 +28,7 @@ public sealed partial class WeaponMove : Resource
     /// Seconds of the clip: where it begins, where he is drawn back, where the blade begins and ceases to cut, where it ends.
     /// To 0: the clip belongs to this move alone and runs as it was made. Its markers raised, hit_from and hit_to say when he is drawn
     /// back, when it begins and when it ceases to hurt, so whoever moves them in the editor changes the blow itself.
+    /// Rest then goes on as it was made as well. The marker free, in the last of them, says from when on he can do anything else, or else its end.
     [ExportGroup("Clip")]
     [Export] public string Clip = "";
     [Export] public float From, Draw, Hit, HitEnd, To;
@@ -41,24 +42,27 @@ public sealed partial class WeaponMove : Resource
     /// Takes none out of the quiver; goes through everybody.
     [Export] public bool Costless, Pierces;
 
-    public AttackDef Blow => Marks is { } m ? new(Swing, m.from, m.to - m.from, m.end - m.to, Damage, Lunge, Heavy, Shock)
-        : new(Swing, Windup, Active, Recovery, Damage, Lunge, Heavy, Shock);
-    public Strike Show => Marks is { } m ? new(Clip, 0f, m.raised, m.from, m.to, m.end) { Raised = m.raised / m.from }
-        : new(Clip, From, Draw, Hit, HitEnd, To, Rest == "" ? null : Rest);
+    public AttackDef Blow => Timed.blow;
+    public Strike Show => Timed.show;
 
-    (float raised, float from, float to, float end)? marks;
-    bool read;
+    (AttackDef blow, Strike show)? timed;
+    (AttackDef blow, Strike show) Timed => timed ??= Times(Clip == "" || To > 0f ? null : GD.Load<Animation>(ClipLibrary.FileOf("Hero", Clip)));
 
-    (float raised, float from, float to, float end)? Marks
+    /// The blow and what is seen of it, with the markers as they are in this clip right now.
+    public (AttackDef blow, Strike show) Times(Animation clip)
     {
-        get
-        {
-            if (read) return marks;
-            read = true;
-            if (Clip == "" || To > 0f || GD.Load<Animation>(ClipLibrary.FileOf("Hero", Clip)) is not Animation clip) return null;
-            (float raised, (float from, float to)[] cuts, float end) = MovesetMove.Marks(clip);
-            float from = Mathf.Max(cuts[0].from, 0.02f);
-            return marks = (Mathf.Clamp(raised, 0.01f, from - 0.005f), from, Mathf.Max(cuts[0].to, from + 0.01f), Mathf.Max(end, cuts[0].to + 0.02f));
-        }
+        string rest = Rest == "" ? null : Rest;
+        if (clip == null || To > 0f) return (new(Swing, Windup, Active, Recovery, Damage, Lunge, Heavy, Shock), new(Clip, From, Draw, Hit, HitEnd, To, rest));
+        (float raised, (float from, float to)[] cuts, float end) = MovesetMove.Marks(clip);
+        float Over(Animation last) => (float)(last.HasMarker(Free) ? last.GetMarkerTime(Free) : last.Length);
+        if (rest == null) end = Over(clip);
+        else if (GD.Load<Animation>(ClipLibrary.FileOf("Hero", rest)) is Animation then) end += Over(then);
+        float from = Mathf.Max(cuts[0].from, 0.02f), to = Mathf.Max(cuts[0].to, from + 0.01f);
+        raised = Mathf.Clamp(raised, 0.01f, from - 0.005f);
+        end = Mathf.Max(end, to + 0.02f);
+        return (new(Swing, from, to - from, end - to, Damage, Lunge, Heavy, Shock), new(Clip, 0f, raised, from, to, end, rest) { Raised = raised / from, AsMade = true });
     }
+
+    /// The marker from which on he can do anything else.
+    public const string Free = "free";
 }

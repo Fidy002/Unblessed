@@ -4,6 +4,7 @@ extends EditorPlugin
 ## In GDScript, so that it also works where the game has not been built yet.
 
 const WORD := "--animation="
+const KEPT := "animation_desk" # where the editor remembers what is not part of the scene
 # Where the 3D editor draws what is not part of the scene: bones and frames, and from there on the rings of each of its views.
 const GIZMOS := 26
 const VIEWS := 4
@@ -26,6 +27,10 @@ var said := false # a name is on the screen
 var doll: OptionButton
 var weapon: OptionButton
 var white: Button
+var hits: Button # where the blow hurts, see DollView.Hits.cs
+var target: OptionButton # whom it is to hit
+var pulls := false # the target is being moved
+var pulled_by := Vector3.ZERO # where on the ring, seen from his feet
 var needs: Button # what each weapon has and lacks
 var chosen := "" # the weapon somebody picked; it stays for as long as it goes with the movement
 var armed := " " # the movement the list of weapons was made for
@@ -84,6 +89,12 @@ func _enter_tree() -> void:
 	needs.pressed.connect(_show_needs)
 	bar.add_child(needs)
 	white = _switch("White weapons", "Show the white stand-ins in place of the weapons", true, func(yes: bool) -> void: if is_instance_valid(view): view.White(yes))
+	hits = _switch("Hit area", "Where the blow hurts: all its blade passes through while it cuts, as thick as it counts in the game. Red: it hurts, yellow: too slow for that. The numbers are seconds of the animation", _kept("hits", true), func(yes: bool) -> void:
+		_keep("hits", yes)
+		if is_instance_valid(view):
+			view.ShowHits(yes)
+		target.visible = yes and hits.visible)
+	target = _list("Whom the blow is to hit, as large as in the game. Pull the green ring at the feet to move him. The game carries whoever strikes forward, here the target comes closer by that step instead", func(_at: int) -> void: _face())
 	EditorInterface.get_selection().selection_changed.connect(_to_skeleton)
 	scene_changed.connect(_scene_changed)
 	_scene_changed.call_deferred(EditorInterface.get_edited_scene_root())
@@ -176,6 +187,8 @@ func _handles(object: Object) -> bool:
 
 ## A click beside the handles does not choose something else, and K puts what was changed into the movement.
 func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
+	if _pulls_target(camera, event):
+		return AFTER_GUI_INPUT_STOP
 	if not is_instance_valid(body) or not handles.on or not body in EditorInterface.get_selection().get_selected_nodes():
 		return AFTER_GUI_INPUT_PASS
 	if event is InputEventKey:
@@ -217,6 +230,29 @@ func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 		if over >= 0 or said:
 			update_overlays()
 	return AFTER_GUI_INPUT_CUSTOM
+
+
+## By the ring at his feet, over the ground.
+func _pulls_target(camera: Camera3D, event: InputEvent) -> bool:
+	if not is_instance_valid(view) or not event is InputEventMouse or not pulls and not view.HasTarget():
+		return false
+	var feet: Vector3 = view.Feet()
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			var there: Variant = Plane(Vector3.UP, feet.y).intersects_ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
+			pulls = there != null and feet.distance_to(there) < view.Wide() and not (handles.on and handles.pick(body, camera, event.position) >= 0) and not _on_arrows(camera, event.position)
+			pulled_by = there - feet if pulls else Vector3.ZERO
+			return pulls
+		if pulls:
+			pulls = false
+			_keep("target_place", view.Place())
+			return true
+	elif pulls and event is InputEventMouseMotion:
+		var ground: Variant = Plane(Vector3.UP, feet.y).intersects_ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
+		if ground != null:
+			view.MoveTo(ground - pulled_by)
+		return true
+	return false
 
 
 ## The arrows and rings of the editor itself, around a handle that was clicked before, go on working.
@@ -361,7 +397,7 @@ func _look(root: Node) -> void:
 		view.Leave()
 	view = null
 	handles.seen = null
-	for shown: Control in [doll, weapon, white, needs]:
+	for shown: Control in [doll, weapon, white, needs, hits, target]:
 		shown.visible = false
 	var hero := body != null and body.owner != null and body.owner.scene_file_path == HERO
 	if root == null or body == null or not hero and root.name != &"Movesets":
@@ -372,7 +408,7 @@ func _look(root: Node) -> void:
 	view = script.new()
 	EditorInterface.get_editor_viewport_3d(0).add_child(view)
 	view.Follow(body, root.get_node("Animations"), hero)
-	var was := doll.get_item_text(doll.selected) if doll.selected >= 0 else ""
+	var was := doll.get_item_text(doll.selected) if doll.selected >= 0 else "Mannequin"
 	_fill(doll, view.Dolls(), was)
 	armed = " "
 	doll.visible = hero
@@ -380,8 +416,28 @@ func _look(root: Node) -> void:
 	weapon.visible = true
 	white.visible = not hero
 	view.White(white.button_pressed)
+	poses.view = view
 	if hero:
 		_wear()
+		_fill(target, view.Targets(), _kept("target", ""))
+		hits.visible = true
+		target.visible = hits.button_pressed
+		view.ShowHits(hits.button_pressed)
+		_face()
+
+
+func _face() -> void:
+	var name := target.get_item_text(target.selected)
+	_keep("target", name)
+	view.Face(name, _kept("target_place", Vector2(0, 2)))
+
+
+func _kept(what: String, otherwise: Variant) -> Variant:
+	return EditorInterface.get_editor_settings().get_project_metadata(KEPT, what, otherwise)
+
+
+func _keep(what: String, value: Variant) -> void:
+	EditorInterface.get_editor_settings().set_project_metadata(KEPT, what, value)
 
 
 func _fill(list: OptionButton, names: PackedStringArray, chosen: String) -> void:

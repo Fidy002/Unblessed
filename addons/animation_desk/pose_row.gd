@@ -6,10 +6,13 @@ extends Control
 
 signal retimed(from: PackedFloat64Array, to: PackedFloat64Array, length: float)
 signal jumped(time: float)
+signal marked(marker: StringName, time: float) # one of the moments of the blow was pulled
 signal seen(pose: int) # which one the pointer is on, -1: none
 
-enum { NONE, POSE, GAP, END }
+enum { NONE, POSE, GAP, END, MARK }
 
+const HURTS := Color(1.0, 0.25, 0.2)
+const DRAWN := Color(0.45, 0.8, 1.0)
 const SAME := 0.003 # seconds: keys this close to each other are one pose
 const LEAST := 0.01 # seconds between two poses, so none passes another
 const ROOM := 1.35 # how much more time than the movement has is there to pull things into
@@ -21,6 +24,8 @@ var poses := PackedFloat64Array()
 var parts: Array[Array] = [] # for each pose the tracks that have a key in it
 var moving := 0 # how many tracks have more than one key
 var markers := {}
+var fixed := PackedVector2Array() # from when to when it hurts, if that is not said by markers in here
+var over_mark := &""
 var length := 1.0
 var loops := false
 var now := 0.0
@@ -32,12 +37,13 @@ var from_x := 0.0
 var far := false # it was really pulled, not just clicked
 var before := PackedFloat64Array()
 var length_before := 1.0
+var marks_before := {}
 var span := 1.0
 
 
 func _init(group := false) -> void:
 	small = group
-	custom_minimum_size.y = (22.0 if small else 58.0) * EditorInterface.get_editor_scale()
+	custom_minimum_size.y = (22.0 if small else 62.0) * EditorInterface.get_editor_scale()
 	mouse_exited.connect(func() -> void:
 		if pulled == NONE:
 			over = NONE
@@ -113,7 +119,9 @@ func _stretch(seconds: float, whole: float) -> void:
 
 
 func _done() -> void:
-	if poses != before or not is_equal_approx(length, length_before):
+	if pulled == MARK:
+		marked.emit(over_mark, markers[over_mark])
+	elif poses != before or not is_equal_approx(length, length_before):
 		retimed.emit(before, poses.duplicate(), length)
 
 
@@ -135,6 +143,7 @@ func _gui_input(event: InputEvent) -> void:
 			from_x = event.position.x
 			before = poses.duplicate()
 			length_before = length
+			marks_before = markers.duplicate()
 			if pulled == NONE:
 				jumped.emit(poses[over_at] if over == POSE else clampf(_time(event.position.x), 0.0, length))
 		elif pulled != NONE:
@@ -147,6 +156,7 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and pulled != NONE:
 		poses = before.duplicate() # taken back while it is still held
+		markers = marks_before.duplicate()
 		length = length_before
 		pulled = NONE
 		queue_redraw()
@@ -165,6 +175,8 @@ func _pull(x: float) -> void:
 	var last := before.size() - 1
 	var at_end := length_before - before[-1] < 0.005 # the movement ends with its last pose
 	match pulled:
+		MARK:
+			markers[over_mark] = _between(over_mark, _near(marks_before[over_mark] + by))
 		POSE:
 			var i := over_at
 			var to := maxf(_near(before[i] + by), minf(before[i], before[i - 1] + LEAST) if i > 0 else 0.0)
@@ -181,6 +193,50 @@ func _pull(x: float) -> void:
 			length = length_before + by if (at_end or loops) and not small else maxf(length_before, poses[-1])
 		END:
 			_stretch(_round(length_before + by), length_before)
+	if pulled != MARK:
+		for marker: StringName in marks_before:
+			markers[marker] = minf(moved(marks_before[marker], before, poses, length_before, length), length)
+
+
+## Where a moment goes when the poses around it are moved.
+static func moved(time: float, from: PackedFloat64Array, to: PackedFloat64Array, was: float, now: float) -> float:
+	for i in from.size():
+		if absf(time - from[i]) < SAME:
+			return to[i] + time - from[i]
+		if time < from[i]:
+			return to[i] - (from[i] - time) if i == 0 else remap(time, from[i - 1], from[i], to[i - 1], to[i])
+	return to[-1] + time - from[-1] if was - from[-1] < SAME else remap(time, from[-1], was, to[-1], now)
+
+
+## Drawn back, then it begins to hurt, then it ceases to: none passes another.
+func _between(marker: StringName, time: float) -> float:
+	var of := str(marker)
+	var number := of.get_slice(" ", 1) if " " in of else ""
+	var least := 0.0
+	var most := length
+	if of.begins_with("hit_to"):
+		least = markers.get(StringName(of.replace("hit_to", "hit_from")), 0.0) + LEAST
+		if number == "":
+			most = markers.get(&"hit_from 2", length)
+	elif of.begins_with("hit_from"):
+		most = markers.get(StringName(of.replace("hit_from", "hit_to")), length) - LEAST
+		if number == "":
+			least = markers.get(&"raised", 0.0) + LEAST
+		else:
+			least = markers.get(&"hit_to" if number == "2" else StringName("hit_to %d" % (int(number) - 1)), 0.0)
+	elif of == "raised":
+		most = markers.get(&"hit_from", length) - LEAST
+	return clampf(time, least, maxf(least, most))
+
+
+## From when to when it hurts.
+func hurting() -> PackedVector2Array:
+	var all := fixed.duplicate()
+	for marker: StringName in markers:
+		var end := StringName(str(marker).replace("hit_from", "hit_to"))
+		if str(marker).begins_with("hit_from") and markers.has(end):
+			all.append(Vector2(markers[marker], markers[end]))
+	return all
 
 
 func _find(at: Vector2) -> void:
@@ -195,13 +251,22 @@ func _find(at: Vector2) -> void:
 			which = i
 	if not small and poses.size() > 1 and at.x - _x(length) > (0.0 if what == POSE else -6.0 * EditorInterface.get_editor_scale()) and at.x - _x(length) < 16.0 * EditorInterface.get_editor_scale():
 		what = END
+	over_mark = &""
+	if not small and at.y < _top():
+		near = 8.0 * EditorInterface.get_editor_scale()
+		for marker: StringName in markers:
+			if absf(at.x - _x(markers[marker])) < near:
+				near = absf(at.x - _x(markers[marker]))
+				what = MARK
+				which = markers.keys().find(marker)
+				over_mark = marker
 	if what == NONE:
 		for i in range(1, poses.size()):
 			if at.x > _x(poses[i - 1]) and at.x < _x(poses[i]):
 				what = GAP
 				which = i
-	var fixed := what == POSE and poses[which] < SAME
-	if fixed:
+	var first := what == POSE and poses[which] < SAME
+	if first:
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	else:
 		mouse_default_cursor_shape = CURSOR_ARROW if what == NONE else CURSOR_MOVE if what == POSE else CURSOR_HSIZE
@@ -210,15 +275,29 @@ func _find(at: Vector2) -> void:
 		over_at = which
 		tooltip_text = {
 			NONE: "Click: go there",
-			POSE: "The first pose stays where it is. Click: go there" if fixed else "Pull: this pose comes earlier or later, all bones of this row together. Click: go there",
+			POSE: "The first pose stays where it is. Click: go there" if first else "Pull: this pose comes earlier or later, all bones of this row together. Click: go there",
 			GAP: "Pull: more or less time between these two poses, all later ones move along",
 			END: "Pull: stretch everything",
+			MARK: "%s, %s s. Pull to move it" % [_means(over_mark), _said(markers.get(over_mark, 0.0))],
 		}[what]
 		seen.emit(which if what == POSE else -1)
 		queue_redraw()
 
 
 # ---------- what is seen ----------
+
+func _means(marker: StringName) -> String:
+	if str(marker).begins_with("hit_from"):
+		return "From here on the blow hurts"
+	if str(marker).begins_with("hit_to"):
+		return "Until here the blow hurts"
+	return { &"raised": "Drawn back as far as it goes", &"free": "From here on the next thing can be done", &"jump": "The feet leave the ground" }.get(marker, str(marker))
+
+
+## Under the strip with the moments of the blow.
+func _top() -> float:
+	return (2.0 if small else 20.0) * EditorInterface.get_editor_scale()
+
 
 func _scale() -> float:
 	return (size.x - 24.0 * EditorInterface.get_editor_scale()) / span
@@ -263,10 +342,12 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var letters := int(12 * unit)
 	var accent := get_theme_color(&"accent_color", &"Editor")
-	var top := (2.0 if small else 16.0) * unit
+	var top := _top()
 	var high := (18.0 if small else 26.0) * unit
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.25))
 	draw_rect(Rect2(_x(0.0), top, length * _scale(), high), Color(1, 1, 1, 0.07))
+	for hurt in hurting():
+		draw_rect(Rect2(_x(hurt.x), top, (hurt.y - hurt.x) * _scale(), high), Color(HURTS, 0.3))
 	for i in range(1, poses.size()):
 		var left := _x(poses[i - 1])
 		var right := _x(poses[i])
@@ -295,11 +376,22 @@ func _draw() -> void:
 		if at > free_from or i == over_at and over == POSE:
 			draw_string(font, Vector2(at, top + high + letters + 1.0), says, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, Color(1, 1, 1, 0.8))
 			free_from = at + wide + 5.0
+	for hurt in hurting():
+		var strip := Rect2(_x(hurt.x), unit, (hurt.y - hurt.x) * _scale(), top - 3.0 * unit)
+		draw_rect(strip, Color(HURTS, 0.85))
+		var says := "hits %s to %s" % [_said(hurt.x), _said(hurt.y)]
+		if font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > strip.size.x - 6.0 * unit:
+			says = "hits"
+		if font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x < strip.size.x - 6.0 * unit:
+			draw_string(font, Vector2(strip.position.x + 5.0 * unit, letters + unit), says, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, Color.WHITE)
 	for marker: StringName in markers:
-		if pulled == NONE:
-			var x := _x(markers[marker])
-			draw_line(Vector2(x, 0), Vector2(x, top + high), Color(0.4, 1.0, 0.5, 0.8), unit)
-			draw_string(font, Vector2(x + 3.0, letters - 1.0), marker, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, Color(0.4, 1.0, 0.5))
+		var x := _x(markers[marker])
+		var hurts := str(marker).begins_with("hit_")
+		var colour := HURTS if hurts else DRAWN
+		draw_line(Vector2(x, 0), Vector2(x, top + high), Color.WHITE if over == MARK and over_mark == marker else colour, (3.0 if hurts else 2.0) * unit)
+		if not hurts:
+			var wide := font.get_string_size(marker, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
+			draw_string(font, Vector2(x - wide - 4.0 * unit if x - wide > 4.0 * unit else x + 4.0 * unit, letters + unit), marker, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, colour)
 	var end := _x(length)
 	draw_rect(Rect2(end + 3.0 * unit, top - 4.0 * unit, 6.0 * unit, high + 8.0 * unit), Color.WHITE if over == END else Color(1, 1, 1, 0.55))
 	draw_string(font, Vector2(end + 14.0 * unit, top + high * 0.5 + letters * 0.35), _said(length) + " s", HORIZONTAL_ALIGNMENT_LEFT, -1, letters)

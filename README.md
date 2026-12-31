@@ -69,7 +69,11 @@ None of this makes keys, and no pose passes another. Weapon blows with their own
 
 The game only lays on top what it cannot know beforehand: where somebody aims, how far away the wall or the ground is, how long the limbs of this one have grown, where a blow has to land. How far a step or a grip carries is measured from the movement, so feet and hands stay where they are however it is changed.
 
-The markers above the keys of a blow say what happens when: `raised` drawn back as far as it goes, in a leap `jump` for the feet leaving the ground, `hit_from` and `hit_to` for when it cuts. Drag them along if you move those poses. The clips run as fast as a man would strike; the game stretches them for giants. For the hero these moments are fixed: `Strike` in the code says which seconds of the clip they are.
+The markers above the keys of a blow say what happens when: `raised` drawn back as far as it goes, in a leap `jump` for the feet leaving the ground, `hit_from` and `hit_to` for when it cuts. Drag them along if you move those poses. The clips run as fast as a man would strike; the game stretches them for giants. The light blows of the sword have a second half, `Regular_A_Rec`; there, or in a blow that is longer than it needs to be, `free` says from when on he can do something else. Only those of the hero that are cut out of a longer clip, such as `Sword/Heavy_Combo`, have these moments in `Data/Weapons`.
+
+In `Poses` they lie above the row: red from when to when it hurts, blue for the others. Pull them; they go along when poses are pulled or stretched.
+
+`Hit area` shows where a blow of the hero hurts, worked out as the game does it (`BladeTrace`): red is all the blade passes through while it cuts, as thick as it counts, yellow where it is too slow to hurt. Beside it is whom it is to hit, a man or a boss as large as in the game. Pull him by the green ring; what is hit lights up, and the text says when. In the game a blow carries whoever strikes forward. On the desk he stays, and the target comes closer by that step. Blows of foes and shots do not show this yet, and a finisher always hits.
 
 A new movement can start as a few written poses, `Bake.tscn -- Pose Hero Shoulder_Idle poses.json` (several at once, with the weapon in hand: `Poses Hero many.json`): where hips, feet and fists are, where the blade points. All bones get their keys at the same moments, and the rest is done in the editor. That one is how he stands with his sword when nobody is after him (`Ease` of the weapon).
 

@@ -19,9 +19,11 @@ const SIDES := ["Left", "Right", "Middle"]
 const NAMES_WIDE := 190.0
 const RIGHT_WIDE := 165.0
 const HIGHEST := 230.0 # of all groups together under the 3D view, from there on they scroll. In the panel they get all there is
+const LOWEST := 100.0 # of them in the panel, so that it never hides them
 const KEPT := ["animation_desk", "poses"] # where the editor remembers which of the two was seen last
 
 var undo: EditorUndoRedoManager
+var view: Node3D # the doll with its weapon, see DollView.cs. It knows when a blow hurts that has no markers
 var row: Row
 var open: Button
 var title: Label
@@ -200,8 +202,13 @@ func _process(_delta: float) -> void:
 		if not is_instance_valid(cursor):
 			cursor = _cursor()
 		var at := cursor.value if cursor else 0.0
+		var hurts: PackedVector2Array = view.Fixed() if is_instance_valid(view) else PackedVector2Array()
 		for one: Row in [row] + rows:
 			one.show_now(at)
+			var there := hurts if one == row else row.hurting()
+			if one.fixed != there:
+				one.fixed = there
+				one.queue_redraw()
 
 
 func _row(small: bool) -> Row:
@@ -209,6 +216,7 @@ func _row(small: bool) -> Row:
 	made.size_flags_horizontal = SIZE_EXPAND_FILL
 	made.retimed.connect(_retime.bind(made))
 	made.jumped.connect(_jump)
+	made.marked.connect(_mark)
 	made.seen.connect(_say.bind(made))
 	return made
 
@@ -348,8 +356,7 @@ func _lay() -> void:
 		for kind: String in there:
 			_line(side + kind, kind, all.filter(func(track: int) -> bool: return kinds[track][1] == kind), 1)
 	var unit := EditorInterface.get_editor_scale()
-	if switch == null:
-		folds.custom_minimum_size.y = minf(lines.get_combined_minimum_size().y, HIGHEST * unit)
+	folds.custom_minimum_size.y = minf(lines.get_combined_minimum_size().y, (HIGHEST if switch == null else LOWEST) * unit)
 	folds.set_deferred(&"scroll_vertical", here)
 
 
@@ -432,25 +439,28 @@ func _retime(from: PackedFloat64Array, to: PackedFloat64Array, length: float, of
 	for track: int in of.tracks:
 		var times: PackedFloat64Array = now.keys[track]
 		for key in times.size():
-			times[key] = _moved(times[key], from, to, was.length, length)
+			times[key] = Row.moved(times[key], from, to, was.length, length)
 		now.keys[track] = times
-	for marker: StringName in of.markers:
-		now.markers[marker] = minf(_moved(now.markers[marker], from, to, was.length, length), length)
-	undo.create_action("Change when poses happen", UndoRedo.MERGE_DISABLE, EditorInterface.get_edited_scene_root())
+	for marker: StringName in of.markers if not of.small else {}:
+		now.markers[marker] = minf(Row.moved(now.markers[marker], from, to, was.length, length), length)
+	_change("Change when poses happen", was, now)
+
+
+## A moment of the blow alone.
+func _mark(marker: StringName, time: float) -> void:
+	var was := _times(movement)
+	var now := was.duplicate(true)
+	now.markers[marker] = time
+	_change("Change when the blow hurts", was, now)
+
+
+func _change(what: String, was: Dictionary, now: Dictionary) -> void:
+	undo.create_action(what, UndoRedo.MERGE_DISABLE, EditorInterface.get_edited_scene_root())
 	undo.add_do_method(self, &"_put", movement, now)
 	undo.add_do_method(movement, &"emit_changed") # so the editor knows that this file has to be saved
 	undo.add_undo_method(self, &"_put", movement, was)
 	undo.add_undo_method(movement, &"emit_changed")
 	undo.commit_action()
-
-
-func _moved(time: float, from: PackedFloat64Array, to: PackedFloat64Array, was: float, now: float) -> float:
-	for i in from.size():
-		if absf(time - from[i]) < Row.SAME:
-			return to[i] + time - from[i]
-		if time < from[i]:
-			return to[i] - (from[i] - time) if i == 0 else remap(time, from[i - 1], from[i], to[i - 1], to[i])
-	return to[-1] + time - from[-1] if was - from[-1] < Row.SAME else remap(time, from[-1], was, to[-1], now)
 
 
 func _times(of: Animation) -> Dictionary:

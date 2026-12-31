@@ -74,13 +74,7 @@ public sealed partial class DollView : Node3D
     {
         Drop();
         bones?.QueueFree();
-        AddChild(bones = new Skeleton3D(), false, InternalMode.Back);
-        for (int i = 0; i < follows.GetBoneCount(); i++) bones.AddBone(follows.GetBoneName(i));
-        for (int i = 0; i < follows.GetBoneCount(); i++)
-        {
-            bones.SetBoneParent(i, follows.GetBoneParent(i));
-            bones.SetBoneRest(i, follows.GetBoneRest(i));
-        }
+        AddChild(bones = Copy(follows), false, InternalMode.Back);
         figure = new Figure(bones);
         fitting = figure.Shape(Differs ? Stature.Called(doll) : null);
         if (hero && doll != Himself) bones.AddChild(Wardrobe.Doll(doll));
@@ -93,6 +87,7 @@ public sealed partial class DollView : Node3D
         foreach ((Joint _, Node3D node) in carried) node.QueueFree();
         carried.Clear();
         shown = null;
+        ForgetGhost();
     }
 
     /// As holds.gd has it: for Maul/Side the maul, for Bow/Draw the bow.
@@ -162,10 +157,15 @@ public sealed partial class DollView : Node3D
         fitting?.Hands(held);
         figure.Show();
         foreach ((Joint joint, Node3D node) in carried) node.GlobalTransform = joint.World;
-        if (held == null) return;
+        if (held != null) Hang((float)delta, stands);
+        Hits();
+    }
+
+    void Hang(float delta, Transform3D stands)
+    {
         Shoot();
         // Nobody swings it here: it hangs and goes along.
-        held.Flail?.Swing(Mathf.Min((float)delta, 0.05f), 0f, false, stands.Origin, stands.Basis.GetRotationQuaternion());
+        held.Flail?.Swing(Mathf.Min(delta, 0.05f), 0f, false, stands.Origin, stands.Basis.GetRotationQuaternion());
         held.Show();
     }
 
@@ -206,6 +206,8 @@ public sealed partial class DollView : Node3D
     {
         if (IsInstanceValid(follows) && follows.IsInsideTree()) Hide(true);
         follows = null;
+        if (reads != null) reads.Changed -= Renew;
+        reads = null;
         QueueFree();
     }
 }

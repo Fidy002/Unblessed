@@ -2,6 +2,19 @@
 
 [resource]
 resource_name = "Regular_B"
+markers = [{
+"color": Color(1, 1, 1, 1),
+"name": &"raised",
+"time": 0.16
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"hit_from",
+"time": 0.2
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"hit_to",
+"time": 0.325
+}]
 length = 0.53333336
 tracks/0/type = "position_3d"
 tracks/0/imported = false

@@ -5,7 +5,7 @@ using Godot;
 namespace Unblessed;
 
 /// A leg: two bones and what stands on the ground, and the way its knee goes if it is stretched so far that nobody can tell.
-[GlobalClass]
+[Tool, GlobalClass]
 public sealed partial class BodyLeg : Resource
 {
     [Export] public string Upper = "", Lower = "", Foot = "";

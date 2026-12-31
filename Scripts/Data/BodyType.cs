@@ -9,7 +9,7 @@ public enum GripKind : byte { Hand, Maw, Own }
 
 /// All there is to know about one sort of body: a file in Data/Bodies and nothing else. Its movements lie in Animations, in a folder of
 /// the same name. What it holds, and what it does with that, is up to the weapon.
-[GlobalClass]
+[Tool, GlobalClass]
 public sealed partial class BodyType : Resource
 {
     const string Folder = "res://Data/Bodies/";

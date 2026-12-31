@@ -7,7 +7,7 @@ namespace Unblessed;
 /// One blow. How long it is drawn and how long it cuts is not said here: that is what the markers in its animation are for.
 ///   raised: drawn back as far as it goes (jump: its feet leave the ground). hit_from, hit_to: from here to there it can hurt.
 ///   hit_from 2, hit_to 2 and so on: the next cut of the same blow, with something else it strikes with.
-[GlobalClass]
+[Tool, GlobalClass]
 public sealed partial class MovesetMove : Resource
 {
     /// Also that of its animation.
