@@ -116,7 +116,8 @@ public sealed partial class DollView
             blows.Clear();
             if (clip != null) Collect(clip, open);
             Aim();
-            foreach (Blow blow in blows) Run(blow, clip);
+            Animation played = clip == null ? null : ClipLibrary.AsPlayed(clip, follows);
+            foreach (Blow blow in blows) Run(blow, played);
             Draw();
         }
         seen.Visible = hits;
@@ -185,7 +186,7 @@ public sealed partial class DollView
     {
         Ghost();
         AttackDef def = blow.Def;
-        Animation rest = blow.Show.Recovery == null ? null : GD.Load<Animation>(ClipLibrary.FileOf("Hero", blow.Show.Recovery));
+        Animation rest = blow.Show.Recovery == null ? null : ClipLibrary.AsPlayed(GD.Load<Animation>(ClipLibrary.FileOf("Hero", blow.Show.Recovery)), follows);
         (int turn, int place)[] first = Tracks(clip), second = rest == null ? null : Tracks(rest);
         Transform3D stands = follows.GlobalTransform;
         Quaternion facing = stands.Basis.GetRotationQuaternion();
