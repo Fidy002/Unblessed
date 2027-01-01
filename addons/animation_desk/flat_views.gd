@@ -87,6 +87,10 @@ func _process(_delta: float) -> void:
 		panes[i].queue_redraw()
 
 
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.1, 0.11)) # between the two
+
+
 func _entered(pane: Control) -> void:
 	pointed = pane
 	var writes := get_viewport().gui_get_focus_owner()

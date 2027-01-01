@@ -122,7 +122,7 @@ func _flat_under() -> Control:
 	var container: Control = EditorInterface.get_editor_viewport_2d().get_parent()
 	var hovered := get_viewport().gui_get_hovered_control()
 	for pane in flats:
-		if pane.is_visible_in_tree() and hovered == pane:
+		if pane.is_visible_in_tree() and (hovered == null or hovered == pane) and pane.get_global_rect().has_point(at):
 			return pane
 	if container.is_visible_in_tree() and (hovered == null or hovered == container or container.get_parent().is_ancestor_of(hovered)) and container.get_global_rect().has_point(at):
 		return container
