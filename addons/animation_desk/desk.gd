@@ -15,6 +15,7 @@ const PoseBar := preload("pose_bar.gd")
 const Precise := preload("precise.gd")
 const Numbers := preload("numbers.gd")
 const Fly := preload("fly.gd")
+const Library := preload("pose_library.gd")
 const HIT_AREA := "Where the blow hurts, exactly as in the game: all the weapon and the arm that holds it pass through from hit_from to hit_to. It is thicker than the steel: HitThick and HitOver in Data/Weapons"
 
 var bare: Button
@@ -49,6 +50,7 @@ var target: OptionButton # whom it is to hit
 var pulls := false # the target is being moved
 var pulled_by := Vector3.ZERO # where on the ring, seen from his feet
 var needs: Button # what each weapon has and lacks
+var library: Button # poses to begin with
 var owns: Button # movements for one class, weapon or foe alone
 var chosen := "" # the weapon somebody picked; it stays for as long as it goes with the movement
 var armed := " " # the movement the list of weapons was made for
@@ -120,6 +122,13 @@ func _enter_tree() -> void:
 	whole.tooltip_text = "Put what you have changed into the movement, at the moment the timeline is at. Bones you have not touched get no key. Shift+K keys them all"
 	whole.pressed.connect(_key_pose)
 	bar.add_child(whole)
+	library = Button.new()
+	library.theme_type_variation = &"FlatButton"
+	library.text = "Poses"
+	library.icon = _icon("poses")
+	library.tooltip_text = "Poses to begin with: keep the one he is in, or click one to put it into the movement where the timeline is. Those of every movement can be taken as well"
+	library.pressed.connect(_show_library)
+	bar.add_child(library)
 	doll = _list("body", "Who is seen: the hero, the white jointed mannequin, or the mannequin in the stature of a class. The movement stays the same and is always that of the hero, also when it is changed on a class", func(_at: int) -> void: _wear())
 	weapon = _list("weapon", "What is in the hands. It goes with the movement that is open: offered are the weapons that play it, or all where it belongs to none. The mannequins hold white stand-ins", func(at: int) -> void:
 		chosen = weapon.get_item_metadata(at)
@@ -376,6 +385,15 @@ func _forward_3d_draw_over_viewport(over: Control) -> void:
 func _pulled(it: Skeleton3D, was: Array[Transform3D]) -> void:
 	var undo := get_undo_redo()
 	undo.create_action("Pull the body into a pose", UndoRedo.MERGE_DISABLE, it)
+	_stand(undo, it, was)
+	var made := _keyed() if auto and _is_open() else null
+	if made:
+		_add(undo, made)
+	undo.commit_action()
+
+
+## The body as it is now, and back to how it was.
+func _stand(undo: EditorUndoRedoManager, it: Skeleton3D, was: Array[Transform3D]) -> void:
 	for bone in it.get_bone_count():
 		var now := it.get_bone_pose(bone)
 		if not now.origin.is_equal_approx(was[bone].origin):
@@ -384,9 +402,49 @@ func _pulled(it: Skeleton3D, was: Array[Transform3D]) -> void:
 		if not now.basis.is_equal_approx(was[bone].basis):
 			undo.add_do_method(it, &"set_bone_pose_rotation", bone, now.basis.get_rotation_quaternion())
 			undo.add_undo_method(it, &"set_bone_pose_rotation", bone, was[bone].basis.get_rotation_quaternion())
-	var made := _keyed() if auto and _is_open() else null
-	if made:
-		_add(undo, made)
+
+
+# ---------- poses to begin with ----------
+
+func _show_library() -> void:
+	if not is_instance_valid(body):
+		return
+	var open := String(_player().assigned_animation) if _is_open() else ""
+	var held: String = weapon.get_selected_metadata() if weapon.visible and weapon.selected >= 0 else ""
+	var panel := Library.new(body, _player(), view if is_instance_valid(view) else null, held, open, _player().current_animation_position if open else 0.0)
+	panel.wanted.connect(_put_pose)
+	panel.popup_hide.connect(panel.queue_free)
+	bar.add_child(panel)
+	var scale := EditorInterface.get_editor_scale()
+	panel.popup(Rect2i(Vector2i(library.get_screen_position() + Vector2(0, library.size.y)), Vector2i(Vector2(780, 620) * scale)))
+
+
+## Every bone gets a key where the timeline is, so this pose stays as it is whatever comes before and after it.
+func _put_pose(pose: Resource, name: String) -> void:
+	if not _is_open():
+		EditorInterface.get_editor_toaster().push_toast("Open a movement in the animation panel first")
+		return
+	var was: Array[Transform3D] = []
+	for bone in body.get_bone_count():
+		was.append(body.get_bone_pose(bone))
+	pose.put(body)
+	var now := _player().get_animation(_player().assigned_animation)
+	var made: Animation = now.duplicate(true)
+	var at := _moment(now)
+	var there := EditorInterface.get_edited_scene_root().get_path_to(body)
+	for bone in body.get_bone_count():
+		var path := NodePath("%s:%s" % [there, body.get_bone_name(bone)])
+		var rest := body.get_bone_rest(bone)
+		var turn := body.get_bone_pose_rotation(bone).normalized()
+		if now.find_track(path, Animation.TYPE_ROTATION_3D) >= 0 or turn.angle_to(rest.basis.get_rotation_quaternion()) > 0.002:
+			_key(made, path, Animation.TYPE_ROTATION_3D, at, turn, rest.basis.get_rotation_quaternion())
+		var place := body.get_bone_pose_position(bone)
+		if now.find_track(path, Animation.TYPE_POSITION_3D) >= 0 or place.distance_to(rest.origin) > 0.0005:
+			_key(made, path, Animation.TYPE_POSITION_3D, at, place, rest.origin)
+	var undo := get_undo_redo()
+	undo.create_action("Put the pose %s" % name, UndoRedo.MERGE_DISABLE, body)
+	_stand(undo, body, was)
+	_add(undo, made)
 	undo.commit_action()
 
 
@@ -492,24 +550,31 @@ func _add(undo: EditorUndoRedoManager, made: Animation) -> void:
 	undo.add_undo_method(now, &"emit_changed")
 
 
-## The movement with keys for the bones that are not where it has them at this moment. All others are left alone.
-## Close to a pose that is there the keys go into that one. whole: every bone that moves gets one. Null: nothing to key.
-func _keyed(whole := false) -> Animation:
-	var now := _player().get_animation(_player().assigned_animation)
-	var made: Animation = now.duplicate(true)
+## Where the timeline is, or the pose that is right beside it.
+func _moment(now: Animation) -> float:
 	var shown := _player().current_animation_position
 	var at := shown
-	if made.loop_mode == Animation.LOOP_LINEAR and at > made.length - 0.01:
+	if now.loop_mode == Animation.LOOP_LINEAR and at > now.length - 0.01:
 		at = 0.0 # its end is its beginning
-	var stands := _played() # what he stands in while nobody has pulled him
-	if stands == null:
-		stands = now
 	var least := maxf(0.01, now.step * 0.75) # the timeline of the editor stops up to half a step beside a pose
 	for track in now.get_track_count():
 		var key := PoseBar.nearest(now, track, shown)
 		if key >= 0 and absf(now.track_get_key_time(track, key) - shown) < least:
 			least = absf(now.track_get_key_time(track, key) - shown)
 			at = now.track_get_key_time(track, key)
+	return at
+
+
+## The movement with keys for the bones that are not where it has them at this moment. All others are left alone.
+## Close to a pose that is there the keys go into that one. whole: every bone that moves gets one. Null: nothing to key.
+func _keyed(whole := false) -> Animation:
+	var now := _player().get_animation(_player().assigned_animation)
+	var made: Animation = now.duplicate(true)
+	var shown := _player().current_animation_position
+	var at := _moment(now)
+	var stands := _played() # what he stands in while nobody has pulled him
+	if stands == null:
+		stands = now
 	var there := EditorInterface.get_edited_scene_root().get_path_to(body)
 	var any := false
 	var always := _is_whole()
