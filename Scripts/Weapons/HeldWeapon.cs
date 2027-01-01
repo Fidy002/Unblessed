@@ -63,12 +63,14 @@ public sealed class HeldWeapon
             return part;
         }
 
-        // The grip runs from the little finger to the index finger, and an edge leads with the knuckles.
+        // The grip runs from the little finger to the index finger, leaning a little towards the fingers, and an edge leads with the knuckles.
         if (fist != null) Grip = new Joint("held", fist.Parent) { LocalPosition = fist.LocalPosition, LocalRotation = fist.LocalRotation * Arming.Seat(type.Hands), LocalScale = fist.LocalScale };
         else Grip = InHand();
+        Vector3 Leaning(Vector3 up, Vector3 along) => type.Lean == 0f ? up : new Quaternion(up.Cross(along).Normalized(), type.Lean * Mathx.Rad) * up;
         Joint InHand()
         {
             Vector3 up = (Rest("index_01_" + side) - Rest("pinky_01_" + side)).Normalized(), along = (Rest("middle_01_" + side) - Rest("hand_" + side)).Normalized();
+            up = Leaning(up, along);
             return Held(side, Rest("hand_" + side).Lerp(Rest("middle_01_" + side), 0.85f) + Vector3.Down * 0.03f, type.Hands switch
             {
                 Hands.Either => Mathx.Look(up, along),
@@ -84,7 +86,7 @@ public sealed class HeldWeapon
         if (type.OffHand != null && fist == null)
         {
             Vector3 upL = (Rest("index_01_l") - Rest("pinky_01_l")).Normalized(), alongL = (Rest("middle_01_l") - Rest("hand_l")).Normalized();
-            Guard = type.Hands == Hands.Pair ? Held("l", Rest("hand_l").Lerp(Rest("middle_01_l"), 0.85f) + Vector3.Down * 0.03f, Mathx.Look(upL, Mathx.Cross(alongL, upL)))
+            Guard = type.Hands == Hands.Pair ? Held("l", Rest("hand_l").Lerp(Rest("middle_01_l"), 0.85f) + Vector3.Down * 0.03f, Mathx.Look(Leaning(upL, alongL), Mathx.Cross(alongL, upL)))
                 : Held("l", Rest("hand_l") + Vector3.Up * 0.07f, Quaternion.Identity); // it lies on the forearm
             guardHome = new Transform3D(new Basis(Guard.LocalRotation), Guard.LocalPosition);
             home.AddChild(Shield = new Node3D { Name = "Shield", TopLevel = true });

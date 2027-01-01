@@ -960,14 +960,14 @@ func _restore() -> void:
 		return
 	var now := player.get_animation(player.assigned_animation)
 	var before: String = now.get_meta(&"replaces", "")
-	if before: # one begun anew: the one before it is only looked at
+	var file := now.resource_path.replace("res://Animations/", "res://Animations/Originals/")
+	if before and not FileAccess.file_exists(file): # one begun anew: the one before it is only looked at
 		anew = player.assigned_animation
 		_play(before)
 		return
 	if anew and player.assigned_animation.begins_with("Old/"):
 		_play(anew)
 		return
-	var file := now.resource_path.replace("res://Animations/", "res://Animations/Originals/")
 	if not FileAccess.file_exists(file):
 		EditorInterface.get_editor_toaster().push_toast("%s was never thinned out, there is nothing to put back" % player.assigned_animation)
 		return

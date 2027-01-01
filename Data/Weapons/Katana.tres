@@ -165,6 +165,7 @@ Model = ExtResource("Katana")
 Hands = 1
 Bound = true
 Tip = 0.98
+Lean = 25.0
 Ease = "Shoulder_Idle"
 Bleed = 0.6
 ChargeClip = "Katana/Charge"

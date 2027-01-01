@@ -65,6 +65,8 @@ public sealed partial class ClipBaker
             foreach ((Variant mark, Variant at) in marks.AsGodotDictionary()) made.AddMarker(mark.AsString(), at.AsSingle());
         string file = ClipLibrary.FileOf(kind, name);
         made.ResourceName = name.GetFile();
+        // One made anew stays one: what it stands in for is written in the file, see WeaponMove.Made.
+        if (ResourceLoader.Exists(file) && GD.Load<Animation>(file) is { } was && was.HasMeta(ClipLibrary.Replaces)) made.SetMeta(ClipLibrary.Replaces, was.GetMeta(ClipLibrary.Replaces));
         DirAccess.MakeDirRecursiveAbsolute(file.GetBaseDir());
         GD.Print(name, " ", poses.Count, " poses ", ResourceSaver.Save(made, file));
         model.Free();

@@ -1512,7 +1512,7 @@ visible = false
 bone_name = "hand_r"
 
 [node name="Held" parent="Model/UnblessedRig/Skeleton3D/SwordAndShield" unique_id=2047197418 instance=ExtResource("9_jvi28")]
-transform = Transform3D(0.99919426, -0.037440185, -0.014460251, 0.039833616, 0.9691909, 0.24306847, 0.0049142144, -0.24344863, 0.9699013, -0.033980384, 0.098259374, 0.012846328)
+transform = Transform3D(0.99919426, -0.027821265, -0.028928364, 0.039833702, 0.7756601, 0.6298926, 0.0049141664, -0.6305374, 0.7761433, -0.033980384, 0.098259374, 0.012846328)
 
 [node name="Shield" type="BoneAttachment3D" parent="Model/UnblessedRig/Skeleton3D" parent_id_path=PackedInt32Array(1852429145, 400152799) index="46" unique_id=1695673456]
 bone_name = "hand_l"

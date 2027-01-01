@@ -81,7 +81,8 @@ public sealed partial class Player : CharacterBody3D
     int ailing; // see Ailments.Mask
     readonly bool[] elements = new bool[Elements.Count]; // those he has taken from warlords
     Element chosen = Element.None;
-    float defianceLeft, shockIn;
+    float defianceLeft, shockIn, swingIn; // swingIn: until the swing is heard
+    bool swingHeavy;
     bool drained, wantsMana, drinksMana, winded; // drained: no mana left for his blade. winded: he has to land before he can hold on again
     Warlord victim;
     PlayerInputs input;
@@ -167,6 +168,7 @@ public sealed partial class Player : CharacterBody3D
         if (dt <= 0f) return;
         if (Mine) Play(dt);
         else Follow(dt);
+        if (swingIn > 0f && (swingIn -= dt) <= 0f) Whoosh(swingHeavy);
         if (shockIn > 0f && (shockIn -= dt) <= 0f) SendShock(MoveOf(Action)?.Shock ?? 0f);
         rig.Calm = Action == PlayerAction.Free && !Aiming && Focus == null && !Hunted();
         rig.Step(dt, GlobalPosition, Yaw);
@@ -201,13 +203,15 @@ public sealed partial class Player : CharacterBody3D
         rig.Suit(calling, against);
         rig.SetDown(now == PlayerAction.Down);
         armour.Begin(now, def.Heavy);
-        shockIn = 0f;
+        shockIn = swingIn = 0f;
         Vector3 at = GlobalPosition;
         float pitch = Type.Pitch;
         if (PlayerMoves.IsAttack(now))
         {
             rig.Attack(MoveOf(now), def);
-            Sfx.Play(Type.Looses(now) ? Sound.Draw : def.Heavy ? Sound.HeavySwing : Sound.Swing, at, 0.5f, pitch);
+            if (Type.Looses(now)) Sfx.Play(Sound.Draw, at, 0.5f, pitch);
+            else if (Type.Heard >= 0f && def.Windup > Type.Heard) (swingIn, swingHeavy) = (def.Windup - Type.Heard, def.Heavy);
+            else Whoosh(def.Heavy);
             if (now is PlayerAction.Ultimate or PlayerAction.Defiance or PlayerAction.Skill) Sfx.Play(Sound.Magic, at, now == PlayerAction.Skill ? 0.35f : 0.7f);
             if (def.Shock > 0f && !Mine) shockIn = def.Lands; // his own comes when his own blow lands
             return;
@@ -244,6 +248,8 @@ public sealed partial class Player : CharacterBody3D
             default: rig.Rest(); break;
         }
     }
+
+    void Whoosh(bool heavy) => Sfx.Play(heavy ? Sound.HeavySwing : Sound.Swing, GlobalPosition, 0.5f, Type.Pitch);
 
     // ---------- the owner's own body ----------
 
@@ -1089,11 +1095,11 @@ public sealed partial class Player : CharacterBody3D
 
     void Impact(Vector3 at, IHitStop other)
     {
-        float stop = held = attack.Heavy ? 0.09f : 0.05f;
+        float stop = held = attack.Heavy ? Type.StopHeavy : Type.Stop;
         rig.Freeze(stop);
         other.Freeze(stop);
         Sfx.Play(attack.Heavy ? Sound.HeavyHit : Sound.Hit, at, 0.8f);
-        PlayerCamera.Instance?.Kick(attack.Heavy ? 0.35f : 0.15f);
+        PlayerCamera.Instance?.Kick(attack.Heavy ? Type.PushHeavy : Type.Push);
     }
 
     // ---------- what he takes ----------

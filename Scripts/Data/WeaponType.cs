@@ -21,6 +21,10 @@ public sealed partial class WeaponType : Resource
     /// Belongs to a class, see Classes. Nobody finds it.
     [Export] public bool Bound;
 
+    /// Degrees. The grip lies across the palm, so that the weapon leans this far from the line of the knuckles towards the fingers. With 0 the
+    /// wrist has to bend by 55 degrees to point straight ahead with the arm, with 25 only by 30. Whoever changes it turns the weapon in every movement.
+    [Export(PropertyHint.Range, "0,45,1")] public float Lean;
+
     [ExportGroup("Steel, in metres")]
     /// From the fist to where it begins to cut, and to its point.
     [Export] public float Heel = 0.12f, Tip = 0.93f;
@@ -44,6 +48,12 @@ public sealed partial class WeaponType : Resource
     /// See Force.
     [Export] public float Jolt = 1f, Bleed;
     [Export] public bool Blunt;
+
+    /// What a blow with it weighs, each for a light and for a heavy one: seconds for which both stand still when it lands, and how hard it pushes the picture.
+    [ExportGroup("Weight")]
+    [Export] public float Stop = 0.05f, StopHeavy = 0.09f, Push = 0.15f, PushHeavy = 0.35f;
+    /// So many seconds before it cuts the swing is heard. Below 0: as soon as he draws back.
+    [Export] public float Heard = -1f;
 
     /// How he draws back for a strong blow. As long as that takes at most, Player.ChargeFull, and moving until its end: never a statue.
     [ExportGroup("Charge")]
