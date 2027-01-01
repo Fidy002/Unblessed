@@ -68,6 +68,7 @@ func _process(_delta: float) -> void:
 		return
 	var handle: Dictionary = precise.handles.handles_of(body)[precise.chosen]
 	title.text = handle.name
+	room.visible = not precise.handles.flat # there it is always the two axes of the view
 	for one in places:
 		one.visible = precise.moves(handle)
 	for one in angles:
@@ -76,6 +77,9 @@ func _process(_delta: float) -> void:
 	if at != shown and not fields.any(func(field: SpinBox) -> bool: return field.get_line_edit().has_focus()):
 		_tell(at)
 	size = Vector2.ZERO # no larger than it has to be
+	if precise.handles.flat: # over his head, his feet are down there
+		position = Vector2(10, 34) * EditorInterface.get_editor_scale()
+		return
 	position = Vector2(10, get_parent_area_size().y - size.y - 10) if get_parent() is Control else position
 
 

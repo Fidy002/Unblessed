@@ -124,6 +124,7 @@ public sealed partial class DollView
         target.AddChild(ring = new MeshInstance3D { Mesh = new TorusMesh { InnerRadius = Mathf.Max(wide, 0.3f), OuterRadius = Mathf.Max(wide, 0.3f) + 0.05f }, MaterialOverride = Glass(0.9f) });
         ((StandardMaterial3D)ring.MaterialOverride).AlbedoColor = new Color(0.4f, 1f, 0.5f);
         ((StandardMaterial3D)ring.MaterialOverride).NoDepthTest = true;
+        foreach (Node mesh in target.FindChildren("*", "MeshInstance3D", true, false)) ((MeshInstance3D)mesh).Layers = 1 << 19; // see flat_views.gd
     }
 
     /// His feet at the beginning of the blow, turned to whoever strikes.
