@@ -8,7 +8,6 @@ const KEPT := "animation_desk" # where the editor remembers what is not part of 
 # Where the 3D editor draws what is not part of the scene: bones and frames, and from there on the rings of each of its views.
 const GIZMOS := 26
 const VIEWS := 4
-const WHOLE := &"whole_poses"
 const FREE := &"free_joints"
 const HERO := "res://Art/Hero/Models/Hero.glb"
 const Handles := preload("handles.gd")
@@ -29,7 +28,10 @@ var poses: PoseBar # the rows of poses in the animation panel
 var auto := false
 var anew := "" # the movement from which somebody went to look at the one before it
 var tip_arm: Button
-var wholes: Button # K means the whole body in this movement
+var wholes: Button # K means the whole body
+var whole_on := false # only ever by a click on that button, and never kept: see _forget_wholes
+var whole_for := [] # the scene and the movement it was clicked in
+var posed := false # the button for the joints was down
 var limits: Button # his joints go only as far as those of a man
 var made_of: Animation # the movement that is open
 var as_played: Animation # and how the game plays it, see human.gd. Null: to be worked out anew
@@ -110,7 +112,7 @@ func _enter_tree() -> void:
 		handles.tip_arm = yes
 		_keep("tip_arm", yes))
 	_switch("auto_key", "Auto key", "Whatever is pulled is put into the movement at once, at the moment the timeline is at", auto, func(yes: bool) -> void: auto = yes)
-	wholes = _switch("whole_poses", "Whole poses", "For a movement made from nothing: K always sets all bones, so no pose changes when a later one is made. Off, only those you have changed. It is kept with the movement that is open", false, _set_wholes)
+	wholes = _switch("whole_poses", "Whole poses", "For a movement made from nothing: K always sets all bones, so no pose changes when a later one is made. Off, only those you have changed. It is always off until you click it, and off again with the next movement", false, _set_wholes)
 	var whole := Button.new()
 	whole.theme_type_variation = &"FlatButton"
 	whole.icon = EditorInterface.get_editor_theme().get_icon(&"Key", &"EditorIcons")
@@ -413,18 +415,22 @@ func _is_open() -> bool:
 
 
 func _is_whole() -> bool:
-	return _is_open() and _player().get_animation(_player().assigned_animation).get_meta(WHOLE, false)
+	return whole_on and _is_open()
 
 
 func _set_wholes(yes: bool) -> void:
-	if not _is_open():
-		return
-	var now := _player().get_animation(_player().assigned_animation)
-	if yes:
-		now.set_meta(WHOLE, true)
-	else:
-		now.remove_meta(WHOLE)
-	now.emit_changed()
+	whole_on = yes
+
+
+## Another scene, another movement or going into the pose mode anew: it is off again.
+func _forget_wholes() -> void:
+	var player := _player()
+	var now := [EditorInterface.get_edited_scene_root(), player.assigned_animation if player else &""]
+	var poses_now := is_instance_valid(joints) and joints.button_pressed
+	if now != whole_for or poses_now and not posed:
+		whole_on = false
+	whole_for = now
+	posed = poses_now
 
 
 func _set_limits(yes: bool) -> void:
@@ -617,6 +623,7 @@ func _fill(list: OptionButton, names: PackedStringArray, chosen: String) -> void
 # ---------- weapons ----------
 
 func _process(_delta: float) -> void:
+	_forget_wholes()
 	wholes.disabled = not _is_open()
 	wholes.set_pressed_no_signal(_is_whole())
 	handles.free = _is_open() and _player().get_animation(_player().assigned_animation).get_meta(FREE, false)
