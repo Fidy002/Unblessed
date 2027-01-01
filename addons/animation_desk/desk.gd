@@ -117,6 +117,7 @@ func _enter_tree() -> void:
 				_keep(what, yes)
 			else:
 				flat_shows[i].set_pressed_no_signal(true))
+		shows.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		shows.hide()
 		flat_shows.append(shows)
 		flat.show_view(i, shows.button_pressed)
