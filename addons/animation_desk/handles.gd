@@ -32,6 +32,7 @@ var fingers := false
 var hold_feet := true
 var hold_hands := false
 var both_hands := false
+var flat := false # pulled in a view without depth: only within that view, see flat_views.gd
 var tip_arm := false # the tip of the weapon takes the whole arm along, not only the wrist
 
 var known := {} # skeleton: its handles
@@ -484,7 +485,9 @@ func take(body: Skeleton3D, camera: Camera3D, point: Vector2, id: int) -> void:
 func drag(body: Skeleton3D, point: Vector2, turning: bool) -> void:
 	var handle: Dictionary = handles_of(body)[held]
 	var to := held_start
-	if turning or handle.kind == TURN and held_at.distance_to(held_start.origin) < 0.005:
+	if flat and (turning or handle.kind == TURN or handle.kind == TIP and not (tip_arm and handle.has("limb"))):
+		to.basis = Basis(_flat_turn(body, handle, point)) * to.basis
+	elif turning or handle.kind == TURN and held_at.distance_to(held_start.origin) < 0.005:
 		var by := (point - held_from) * 0.5
 		var inside := body.global_basis.orthonormalized().inverse() * held_view.global_basis.orthonormalized()
 		to.basis = Basis(inside.y.normalized(), deg_to_rad(by.x)) * Basis(inside.x.normalized(), deg_to_rad(by.y)) * to.basis
@@ -503,6 +506,22 @@ func drag(body: Skeleton3D, point: Vector2, turning: bool) -> void:
 				way.y = 0.0
 			to.origin += way
 	pull(body, held, to)
+
+
+## Like a hand of a clock: around the line of sight, through the joint it hangs on.
+func _flat_turn(body: Skeleton3D, handle: Dictionary, point: Vector2) -> Quaternion:
+	var joint := before_seen[handle.bone].origin if before_seen else _seen_pose(body, handle.bone).origin
+	var middle := held_view.unproject_position(body.global_transform * (joint if handle.kind == TIP else held_start.origin))
+	var lever := held_from - middle
+	var least := 30.0 * EditorInterface.get_editor_scale()
+	if lever.length() < least: # taken hold of right at the joint: as if it were by the far end of the bone
+		var on_to := Vector3.UP * 0.1
+		if handle.has("along"):
+			on_to = held_start.basis * handle.along
+		lever = held_view.unproject_position(body.global_transform * (held_start.origin + on_to)) - held_view.unproject_position(body.global_transform * held_start.origin)
+		lever = (lever.normalized() if lever.length() > 2.0 else Vector2.UP) * least * 2.0
+	var sight := body.global_basis.orthonormalized().inverse() * held_view.global_basis.z.normalized()
+	return Quaternion(sight.normalized(), -lever.angle_to(lever + point - held_from))
 
 
 func let_go(body: Skeleton3D, cancel: bool) -> void:

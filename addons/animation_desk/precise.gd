@@ -62,7 +62,7 @@ func put(body: Skeleton3D, to: Transform3D) -> void:
 
 
 func _axes(body: Skeleton3D) -> Basis:
-	return Basis.IDENTITY if globally else now(body).basis.orthonormalized()
+	return body.global_basis.orthonormalized() if handles.flat else Basis.IDENTITY if globally else now(body).basis.orthonormalized()
 
 
 # ---------- what is where on the screen ----------
@@ -88,7 +88,8 @@ func _parts(body: Skeleton3D, camera: Camera3D) -> Array:
 	var towards := (camera.global_position - here.origin).normalized() if camera.projection == Camera3D.PROJECTION_PERSPECTIVE else camera.global_basis.z.normalized()
 	for axis in 3:
 		var way: Vector3 = by[axis]
-		if turns(handle):
+		var ahead := absf(way.dot(towards)) > 0.7 # along the line of sight
+		if turns(handle) and (ahead or not handles.flat):
 			var side := by[(axis + 1) % 3]
 			var points := PackedVector2Array()
 			var near := []
@@ -100,7 +101,7 @@ func _parts(body: Skeleton3D, camera: Camera3D) -> Array:
 		if moves(handle):
 			var one := by[(axis + 1) % 3]
 			var other := by[(axis + 2) % 3]
-			if absf(way.dot(towards)) > 0.2: # or else it is seen from the edge
+			if absf(way.dot(towards)) > 0.2 and (ahead or not handles.flat): # or else it is seen from the edge
 				var points := PackedVector2Array()
 				for corner: Vector2 in [Vector2(SQUARES.x, SQUARES.x), Vector2(SQUARES.y, SQUARES.x), Vector2(SQUARES.y, SQUARES.y), Vector2(SQUARES.x, SQUARES.y)]:
 					points.append(camera.unproject_position(here.origin + (one * corner.x + other * corner.y) * unit))

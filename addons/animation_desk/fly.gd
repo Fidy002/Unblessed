@@ -3,6 +3,7 @@ extends Node
 ## W, A, S and D move the camera of the 3D view the pointer is over, E and Q up and down, Shift faster, without any button held.
 ## It is the editor's own flying, which it otherwise only does while the right button is down: this holds that button for it.
 ## In the 2D view W, A, S and D move the view the same way, Shift faster, and do nothing else there. Q and E keep their tools.
+## So they do in the two flat views of the desk.
 ## With Ctrl or Alt, in a text field or beside the view the keys are what they always were.
 
 const KEYS: Array[Key] = [KEY_W, KEY_A, KEY_S, KEY_D, KEY_Q, KEY_E]
@@ -13,6 +14,7 @@ const SOFT := 14.0 # how quickly it gets there and stops, a second
 
 var view: Control # the one it flies in
 var at := Vector2.ZERO # where the pointer was
+var flats: Array[Control] = [] # the flat views of the desk
 var flat: Control # the 2D view that is moved
 var drift := Vector2.ZERO # and how fast, in pixels a second
 var passing := false # what comes by now was sent from here
@@ -119,6 +121,9 @@ func _flat_under() -> Control:
 		return null
 	var container: Control = EditorInterface.get_editor_viewport_2d().get_parent()
 	var hovered := get_viewport().gui_get_hovered_control()
+	for pane in flats:
+		if pane.is_visible_in_tree() and hovered == pane:
+			return pane
 	if container.is_visible_in_tree() and (hovered == null or hovered == container or container.get_parent().is_ancestor_of(hovered)) and container.get_global_rect().has_point(at):
 		return container
 	return null

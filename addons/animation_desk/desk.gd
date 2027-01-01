@@ -15,6 +15,7 @@ const PoseBar := preload("pose_bar.gd")
 const Precise := preload("precise.gd")
 const Numbers := preload("numbers.gd")
 const Fly := preload("fly.gd")
+const Flat := preload("flat_views.gd")
 const Library := preload("pose_library.gd")
 const HIT_AREA := "Where the blow hurts, exactly as in the game: all the weapon and the arm that holds it pass through from hit_from to hit_to. It is thicker than the steel: HitThick and HitOver in Data/Weapons"
 
@@ -50,6 +51,8 @@ var target: OptionButton # whom it is to hit
 var pulls := false # the target is being moved
 var pulled_by := Vector3.ZERO # where on the ring, seen from his feet
 var needs: Button # what each weapon has and lacks
+var flat: Flat # from ahead and from the side, over the 3D view
+var flat_on: Button
 var library: Button # poses to begin with
 var owns: Button # movements for one class, weapon or foe alone
 var chosen := "" # the weapon somebody picked; it stays for as long as it goes with the movement
@@ -59,7 +62,8 @@ var stands: Array[Transform3D] = [] # where the bones of a doll with its own sta
 
 
 func _enter_tree() -> void:
-	add_child(Fly.new())
+	var fly := Fly.new()
+	add_child(fly)
 	bare = Button.new()
 	bare.toggle_mode = true
 	bare.theme_type_variation = &"FlatButton"
@@ -84,6 +88,12 @@ func _enter_tree() -> void:
 	precise = Precise.new(handles)
 	numbers = Numbers.new(precise)
 	EditorInterface.get_editor_viewport_3d(0).get_parent().get_parent().add_child(numbers)
+	flat = Flat.new(1 << Handles.LAYER)
+	flat.hide()
+	flat.happened.connect(_forward_3d_gui_input)
+	flat.drawn.connect(_draw_over_flat)
+	EditorInterface.get_editor_viewport_3d(0).get_parent().get_parent().get_parent().add_child(flat)
+	fly.flats = flat.panes
 	poses = PoseBar.new(get_undo_redo())
 	_place_poses()
 	bar = HFlowContainer.new()
@@ -98,6 +108,7 @@ func _enter_tree() -> void:
 	bar.add_child(bare)
 	bar.add_child(back)
 	_switch("rig", "Rig", "Frames to move hips, hands and feet, rings to turn chest and head, the ring on the ground for the whole body. Click one for its arrows, rings and numbers, and for what belongs to it: with a hand its elbow and shoulder, with the chest each part of the back. Shift is ten times as fine, Ctrl goes in steps. Ctrl while pulling a frame turns it", handles.on, _show_handles)
+	flat_on = _switch("flat_views", "2D posing", "See the body from ahead and from the side at once, without perspective. Whatever is pulled moves only within that view, how near or far it is stays as it was. The views cannot be turned: the wheel goes nearer, W, A, S, D or the middle button move them, F shows the whole body", _kept("flat_views", false), func(yes: bool) -> void: _keep("flat_views", yes))
 	handles.everything = _kept("all_handles", false)
 	_switch("all_handles", "All handles", "Show every handle at once, not only the main ones and what belongs to the one you clicked", handles.everything, func(yes: bool) -> void:
 		handles.everything = yes
@@ -177,6 +188,7 @@ func _exit_tree() -> void:
 	remove_node_3d_gizmo_plugin(handles)
 	handles.grips.queue_free()
 	numbers.queue_free()
+	flat.queue_free()
 	bar.queue_free()
 	if poses:
 		if poses.switch == null:
@@ -362,13 +374,42 @@ func _pulls_target(camera: Camera3D, event: InputEvent) -> bool:
 	return false
 
 
-## The name of what is under the pointer.
+## The two flat views in place of the one in space, or back.
+func _show_flat(yes: bool) -> void:
+	if yes and flat.body != body:
+		handles.handles_of(body)
+		flat.show_body(body, handles.tall[body.get_instance_id()] * body.global_basis.get_scale().y)
+	if yes == flat.visible:
+		return
+	if handles.held >= 0:
+		handles.let_go(body, true)
+	if precise.held[0] != Precise.NONE:
+		precise.let_go(body, true)
+	taken = -1
+	flat.visible = yes
+	handles.flat = yes
+	numbers.reparent(flat.panes[0] if yes else EditorInterface.get_editor_viewport_3d(0).get_parent().get_parent(), false)
+	update_overlays()
+
+
+func _draw_over_flat(over: Control, camera: Camera3D) -> void:
+	if is_instance_valid(body) and handles.on and handles.held < 0:
+		precise.draw(over, body, camera)
+	if flat.pointed == over:
+		_draw_name(over)
+
+
 func _forward_3d_draw_over_viewport(over: Control) -> void:
 	if is_instance_valid(body) and handles.on and handles.held < 0:
 		for i in VIEWS:
 			var view := EditorInterface.get_editor_viewport_3d(i)
 			if view.get_parent().get_parent().is_ancestor_of(over):
 				precise.draw(over, body, view.get_camera_3d())
+	_draw_name(over)
+
+
+## The name of what is under the pointer.
+func _draw_name(over: Control) -> void:
 	said = is_instance_valid(body) and handles.on and handles.hovered >= 0 and handles.held < 0
 	if not said:
 		return
@@ -688,6 +729,7 @@ func _fill(list: OptionButton, names: PackedStringArray, chosen: String) -> void
 # ---------- weapons ----------
 
 func _process(_delta: float) -> void:
+	_show_flat(flat_on.button_pressed and is_instance_valid(body))
 	_forget_wholes()
 	wholes.disabled = not _is_open()
 	wholes.set_pressed_no_signal(_is_whole())

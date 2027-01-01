@@ -68,6 +68,7 @@ func _process(_delta: float) -> void:
 		return
 	var handle: Dictionary = precise.handles.handles_of(body)[precise.chosen]
 	title.text = handle.name
+	room.visible = not precise.handles.flat # there it is always the two axes of the view
 	for one in places:
 		one.visible = precise.moves(handle)
 	for one in angles:
