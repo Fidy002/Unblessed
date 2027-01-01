@@ -7,11 +7,11 @@ step = 0.016666668
 markers = [{
 "color": Color(1, 1, 1, 1),
 "name": &"raised",
-"time": 0.301
+"time": 0.18333334
 }, {
 "color": Color(1, 1, 1, 1),
 "name": &"hit_from",
-"time": 0.42999998
+"time": 0.35
 }, {
 "color": Color(1, 1, 1, 1),
 "name": &"hit_to",
@@ -35,14 +35,14 @@ tracks/0/enabled = true
 tracks/0/path = NodePath("Model/UnblessedRig/Skeleton3D:pelvis")
 tracks/0/interp = 2
 tracks/0/loop_wrap = false
-tracks/0/keys = PackedFloat32Array(0, 1, 0.0042739916, -0.0003738067, 0.99636996)
+tracks/0/keys = PackedFloat32Array(0, 1, 0.0042739916, -0.0003738067, 0.99636996, 0.53333336, 1, 0.0042739916, -0.024596173, 0.5522994)
 tracks/1/type = "rotation_3d"
 tracks/1/imported = false
 tracks/1/enabled = true
 tracks/1/path = NodePath("Model/UnblessedRig/Skeleton3D:pelvis")
 tracks/1/interp = 2
 tracks/1/loop_wrap = false
-tracks/1/keys = PackedFloat32Array(0, 1, 0.7673678, -0.08962464, -0.073546305, 0.6306386)
+tracks/1/keys = PackedFloat32Array(0, 1, 0.6963588, -0.33461994, -0.27489436, 0.57231724, 0.53333336, 1, 0.5659957, 0.5258659, 0.432238, 0.4650637)
 tracks/2/type = "rotation_3d"
 tracks/2/imported = false
 tracks/2/enabled = true
@@ -343,21 +343,21 @@ tracks/44/enabled = true
 tracks/44/path = NodePath("Model/UnblessedRig/Skeleton3D:thigh_l")
 tracks/44/interp = 2
 tracks/44/loop_wrap = false
-tracks/44/keys = PackedFloat32Array(0, 1, 0.95443326, 0.11531214, -0.01499556, 0.27483726)
+tracks/44/keys = PackedFloat32Array(0, 1, 0.95443326, 0.11531214, -0.01499556, 0.27483726, 0.33333334, 1, 0.8333077, 0.32321832, 0.20762378, 0.3975181, 0.53333336, 1, 0.7440464, 0.46437573, 0.37658393, 0.29821926)
 tracks/45/type = "rotation_3d"
 tracks/45/imported = false
 tracks/45/enabled = true
 tracks/45/path = NodePath("Model/UnblessedRig/Skeleton3D:calf_l")
 tracks/45/interp = 2
 tracks/45/loop_wrap = false
-tracks/45/keys = PackedFloat32Array(0, 1, 0.22806637, -0.10920115, 0.02580822, 0.96715814)
+tracks/45/keys = PackedFloat32Array(0, 1, 0.22806637, -0.10920115, 0.02580822, 0.96715814, 0.53333336, 1, 0.5697691, -0.091918044, 0.064474955, 0.814099)
 tracks/46/type = "rotation_3d"
 tracks/46/imported = false
 tracks/46/enabled = true
 tracks/46/path = NodePath("Model/UnblessedRig/Skeleton3D:foot_l")
 tracks/46/interp = 2
 tracks/46/loop_wrap = false
-tracks/46/keys = PackedFloat32Array(0, 1, -0.5487442, 0.019917745, 0.09330313, 0.8305285)
+tracks/46/keys = PackedFloat32Array(0, 1, -0.5487442, 0.019917745, 0.09330313, 0.8305285, 0.33333334, 1, -0.6492907, -0.13669528, 0.2141137, 0.71686214, 0.53333336, 1, -0.45734707, 0.26606694, 0.19317012, 0.8262732)
 tracks/47/type = "rotation_3d"
 tracks/47/imported = false
 tracks/47/enabled = true
@@ -371,21 +371,21 @@ tracks/48/enabled = true
 tracks/48/path = NodePath("Model/UnblessedRig/Skeleton3D:thigh_r")
 tracks/48/interp = 2
 tracks/48/loop_wrap = false
-tracks/48/keys = PackedFloat32Array(0, 1, 0.99115163, -0.12661715, 0.016473811, 0.036265712)
+tracks/48/keys = PackedFloat32Array(0, 1, 0.99115163, -0.12661715, 0.016473811, 0.036265712, 0.31666666, 1, 0.8181034, -0.43921584, -0.35637563, 0.10388904, 0.53333336, 1, 0.76624095, -0.6095484, 0.017345704, 0.20254579)
 tracks/49/type = "rotation_3d"
 tracks/49/imported = false
 tracks/49/enabled = true
 tracks/49/path = NodePath("Model/UnblessedRig/Skeleton3D:calf_r")
 tracks/49/interp = 2
 tracks/49/loop_wrap = false
-tracks/49/keys = PackedFloat32Array(0, 1, 0.1459569, 0.35446793, -0.056065343, 0.9219033)
+tracks/49/keys = PackedFloat32Array(0, 1, 0.1459569, 0.35446793, -0.056065343, 0.9219033, 0.3166667, 1, 0.758558, 0.20916568, -0.2913798, 0.5440014, 0.53333336, 1, 0.6472255, 0.25861633, -0.24861427, 0.67261255)
 tracks/50/type = "rotation_3d"
 tracks/50/imported = false
 tracks/50/enabled = true
 tracks/50/path = NodePath("Model/UnblessedRig/Skeleton3D:foot_r")
 tracks/50/interp = 2
 tracks/50/loop_wrap = false
-tracks/50/keys = PackedFloat32Array(0, 1, -0.62149376, -0.043421768, -0.16842471, 0.76386726)
+tracks/50/keys = PackedFloat32Array(0, 1, -0.62149376, -0.043421768, -0.16842471, 0.76386726, 0.31666666, 1, -0.6158702, -0.06665202, -0.33514112, 0.7098887, 0.53333336, 1, -0.59458244, -0.108438164, -0.3701603, 0.7054745)
 tracks/51/type = "rotation_3d"
 tracks/51/imported = false
 tracks/51/enabled = true
@@ -393,5 +393,11 @@ tracks/51/path = NodePath("Model/UnblessedRig/Skeleton3D:spine_01")
 tracks/51/interp = 2
 tracks/51/loop_wrap = false
 tracks/51/keys = PackedFloat32Array(0, 1, -0.085157946, 3.7117578e-09, -5.393045e-09, 0.9963676)
-metadata/whole_poses = true
+tracks/52/type = "rotation_3d"
+tracks/52/imported = false
+tracks/52/enabled = true
+tracks/52/path = NodePath("Model/UnblessedRig/Skeleton3D:ball_r")
+tracks/52/interp = 2
+tracks/52/loop_wrap = false
+tracks/52/keys = PackedFloat32Array(0, 1, -1.1325796e-07, 0.9731198, -0.23029946, 4.2536414e-08)
 metadata/replaces = "Old/Sword_Light1"

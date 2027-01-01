@@ -1,29 +1,15 @@
-[gd_resource type="Resource" script_class="WeaponType" format=3]
+[gd_resource type="Resource" script_class="WeaponType" format=3 uid="uid://dhx1gxjc1g7e5"]
 
-[ext_resource type="Script" path="res://Scripts/Data/WeaponType.cs" id="type"]
-[ext_resource type="Script" path="res://Scripts/Data/WeaponMove.cs" id="move"]
-[ext_resource type="Script" path="res://Scripts/Data/Shot.cs" id="shot"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Bow.glb" id="Bow"]
-[ext_resource type="PackedScene" path="res://Art/Weapons/Arrow.glb" id="Arrow"]
+[ext_resource type="PackedScene" uid="uid://bmk2wwnh81phi" path="res://Art/Weapons/Arrow.glb" id="Arrow"]
+[ext_resource type="PackedScene" uid="uid://ceb2ye4fji47d" path="res://Art/Weapons/Bow.glb" id="Bow"]
+[ext_resource type="Script" uid="uid://d2haoyimb6hqw" path="res://Scripts/Data/WeaponMove.cs" id="move"]
+[ext_resource type="Script" uid="uid://cvce83stj1bwu" path="res://Scripts/Data/Shot.cs" id="shot"]
+[ext_resource type="Script" uid="uid://cys58j1ot08av" path="res://Scripts/Data/WeaponType.cs" id="type"]
 
 [sub_resource type="Resource" id="Draw"]
 script = ExtResource("move")
 Action = 24
-Swing = 0
-Windup = 0.0
-Active = 0.0
-Recovery = 0.0
-Damage = 0.0
-Lunge = 0.0
-Heavy = false
 Breath = 12.0
-Clip = ""
-From = 0.0
-Draw = 0.0
-Hit = 0.0
-HitEnd = 0.0
-To = 0.0
-Rest = ""
 
 [sub_resource type="Resource" id="Bash"]
 script = ExtResource("move")
@@ -31,7 +17,6 @@ Action = 26
 Swing = 2
 Damage = 9.0
 Lunge = 1.0
-Heavy = false
 Breath = 14.0
 Clip = "Bow/Bash"
 
@@ -40,32 +25,21 @@ script = ExtResource("move")
 Action = 11
 Swing = 2
 Damage = 16.0
-Lunge = 0.0
-Heavy = false
 Breath = 28.0
-Arrows = 5
-Fan = 26
-Costless = false
-Pierces = false
 Clip = "Bow/Skill"
+Arrows = 5
+Fan = 26.0
 
 [sub_resource type="Resource" id="Ultimate"]
 script = ExtResource("move")
 Action = 20
 Swing = 2
 Damage = 150.0
-Lunge = 0.0
 Heavy = true
-Breath = 0.0
+Clip = "Bow/Ultimate"
 Arrows = 1
-Fan = 0
 Costless = true
 Pierces = true
-Clip = "Bow/Ultimate"
-
-[sub_resource type="Resource" id="Shot"]
-script = ExtResource("shot")
-Arrow = ExtResource("Arrow")
 
 [sub_resource type="Resource" id="Defiance"]
 script = ExtResource("move")
@@ -84,17 +58,21 @@ Damage = 120.0
 Heavy = true
 Clip = "Bow/Finisher"
 
+[sub_resource type="Resource" id="Shot"]
+script = ExtResource("shot")
+Arrow = ExtResource("Arrow")
+
 [resource]
 script = ExtResource("type")
 Title = "Bow"
 Model = ExtResource("Bow")
 Hands = 3
+Heel = -0.6
 Tip = 0.8
 Thickness = 0.16
-Heel = -0.6
+Idle = "Bow/Idle"
 Blunt = true
+Moves = [SubResource("Draw"), SubResource("Bash"), SubResource("Skill"), SubResource("Ultimate"), SubResource("Defiance"), SubResource("Finisher")]
+Shot = SubResource("Shot")
 Top = Vector3(-0.0018, 0.7506, -0.284)
 Bottom = Vector3(-0.0005, -0.7502, -0.2578)
-Shot = SubResource("Shot")
-Idle = "Bow/Idle"
-Moves = [SubResource("Draw"), SubResource("Bash"), SubResource("Skill"), SubResource("Ultimate"), SubResource("Defiance"), SubResource("Finisher")]
