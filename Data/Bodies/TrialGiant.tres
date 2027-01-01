@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="BodyType" format=3]
+[gd_resource type="Resource" script_class="BodyType" format=3 uid="uid://7a5rtck05sbl"]
 
-[ext_resource type="Script" path="res://Scripts/Data/BodyPart.cs" id="1_lljun"]
-[ext_resource type="Script" path="res://Scripts/Data/BodyGrip.cs" id="2_b7bup"]
-[ext_resource type="Script" path="res://Scripts/Data/BodyLeg.cs" id="3_v7ifa"]
-[ext_resource type="PackedScene" path="res://Art/Trials/TrialGiant.glb" id="4_7gi5f"]
-[ext_resource type="Resource" path="res://Data/Movesets/TrialGiant.tres" id="5_33svs"]
-[ext_resource type="Script" path="res://Scripts/Data/BodyType.cs" id="6_iklvj"]
+[ext_resource type="Script" uid="uid://bac5gij3rvjdb" path="res://Scripts/Data/BodyPart.cs" id="1_lljun"]
+[ext_resource type="Script" uid="uid://ck78wim0tjm3t" path="res://Scripts/Data/BodyGrip.cs" id="2_b7bup"]
+[ext_resource type="Script" uid="uid://dmq8gpsfncwr2" path="res://Scripts/Data/BodyLeg.cs" id="3_v7ifa"]
+[ext_resource type="PackedScene" uid="uid://cmiwkop3nrfac" path="res://Art/Trials/TrialGiant.glb" id="4_7gi5f"]
+[ext_resource type="Resource" uid="uid://c0odvathxbuex" path="res://Data/Movesets/TrialGiant.tres" id="5_33svs"]
+[ext_resource type="Script" uid="uid://cnj75wgmfgccc" path="res://Scripts/Data/BodyType.cs" id="6_iklvj"]
 
 [sub_resource type="Resource" id="Resource_4asvg"]
 script = ExtResource("1_lljun")

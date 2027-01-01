@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="BodyType" format=3]
+[gd_resource type="Resource" script_class="BodyType" format=3 uid="uid://c516sfrxs6v10"]
 
-[ext_resource type="Script" path="res://Scripts/Data/BodyPart.cs" id="1_dkhbv"]
-[ext_resource type="Script" path="res://Scripts/Data/BodyGrip.cs" id="2_exfni"]
-[ext_resource type="Script" path="res://Scripts/Data/BodyLeg.cs" id="3_7sj0x"]
-[ext_resource type="PackedScene" path="res://Art/Trials/TrialKnuckles.glb" id="4_4228h"]
-[ext_resource type="Resource" path="res://Data/Movesets/TrialKnuckles.tres" id="5_5jydo"]
-[ext_resource type="Script" path="res://Scripts/Data/BodyType.cs" id="6_sn3hh"]
+[ext_resource type="Script" uid="uid://bac5gij3rvjdb" path="res://Scripts/Data/BodyPart.cs" id="1_dkhbv"]
+[ext_resource type="Script" uid="uid://ck78wim0tjm3t" path="res://Scripts/Data/BodyGrip.cs" id="2_exfni"]
+[ext_resource type="Script" uid="uid://dmq8gpsfncwr2" path="res://Scripts/Data/BodyLeg.cs" id="3_7sj0x"]
+[ext_resource type="PackedScene" uid="uid://by1dc5xtr2bwc" path="res://Art/Trials/TrialKnuckles.glb" id="4_4228h"]
+[ext_resource type="Resource" uid="uid://diyursa063yx8" path="res://Data/Movesets/TrialKnuckles.tres" id="5_5jydo"]
+[ext_resource type="Script" uid="uid://cnj75wgmfgccc" path="res://Scripts/Data/BodyType.cs" id="6_sn3hh"]
 
 [sub_resource type="Resource" id="Resource_fq34q"]
 script = ExtResource("1_dkhbv")
