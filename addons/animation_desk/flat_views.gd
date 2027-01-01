@@ -1,6 +1,6 @@
 @tool
-extends HSplitContainer
-## The body from ahead and from his right, side by side, without perspective. They lie over the 3D view and cannot be turned.
+extends Control
+## The body from ahead, from his right and from above, side by side, without perspective. Each can be hidden. They lie over the 3D view and cannot be turned.
 ## Whatever is pulled there moves only within that view: how near or far it is stays as it was. See "flat" in handles.gd and precise.gd.
 ## Wheel: nearer. Middle or right button, or W, A, S and D: move both views. F: the whole body again.
 
@@ -9,8 +9,10 @@ signal drawn(over: Control, camera: Camera3D)
 
 const TARGET := 19 # the layer of whom the blow is to hit, see DollView.Target.cs: from ahead he would stand in front of the body
 const ALL := (1 << 20) - 1
-const NAMES := ["Front", "Side, from his right"]
+const NAMES := ["Front", "Side, from his right", "Top, he looks down the screen"]
+const SHORT := ["Front", "Side", "Top"]
 
+var split := HSplitContainer.new()
 var panes: Array[Control] = [] # what takes the pointer and is drawn on
 var eyes: Array[Camera3D] = []
 var pointed: Control # the one the pointer is over
@@ -22,18 +24,20 @@ var tall := 1.8
 
 func _init(grips := 0) -> void:
 	auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	split.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(split)
 	var around := Environment.new()
 	around.background_mode = Environment.BG_COLOR
 	around.background_color = Color(0.2, 0.21, 0.23)
 	around.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	around.ambient_light_color = Color.WHITE
 	around.ambient_light_energy = 0.5
-	for i in 2:
+	for i in NAMES.size():
 		var holds := SubViewportContainer.new()
 		holds.stretch = true
 		holds.size_flags_horizontal = SIZE_EXPAND_FILL
 		holds.mouse_filter = MOUSE_FILTER_IGNORE
-		add_child(holds)
+		split.add_child(holds)
 		var view := SubViewport.new()
 		view.msaa_3d = Viewport.MSAA_4X
 		view.handle_input_locally = false
@@ -67,6 +71,18 @@ func show_body(of: Skeleton3D, size: float) -> void:
 	fit()
 
 
+func is_shown(i: int) -> bool:
+	return split.get_child(i).visible
+
+
+## False: it is the last one, and stays.
+func show_view(i: int, yes: bool) -> bool:
+	if not yes and range(NAMES.size()).all(func(other: int) -> bool: return other == i or not is_shown(other)):
+		return false
+	split.get_child(i).visible = yes
+	return true
+
+
 func fit() -> void:
 	if is_instance_valid(body):
 		middle = body.global_position + Vector3.UP * tall * 0.6
@@ -80,8 +96,9 @@ func _process(_delta: float) -> void:
 	position = Vector2.ZERO
 	size = room.size
 	var stands := body.global_basis.orthonormalized()
-	for i in 2:
-		var look := stands if i == 0 else stands * Basis(Vector3.UP, -PI / 2)
+	var looks := [stands, stands * Basis(Vector3.UP, -PI / 2), stands * Basis(Vector3.RIGHT, -PI / 2)] # from above left and right are where they are from ahead
+	for i in looks.size():
+		var look: Basis = looks[i]
 		eyes[i].size = high
 		eyes[i].global_transform = Transform3D(look, middle + look.z * 40.0)
 		panes[i].queue_redraw()

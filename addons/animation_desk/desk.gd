@@ -53,6 +53,7 @@ var pulled_by := Vector3.ZERO # where on the ring, seen from his feet
 var needs: Button # what each weapon has and lacks
 var flat: Flat # from ahead and from the side, over the 3D view
 var flat_on: Button
+var flat_shows: Array[Button] = [] # which of them
 var library: Button # poses to begin with
 var owns: Button # movements for one class, weapon or foe alone
 var chosen := "" # the weapon somebody picked; it stays for as long as it goes with the movement
@@ -108,7 +109,18 @@ func _enter_tree() -> void:
 	bar.add_child(bare)
 	bar.add_child(back)
 	_switch("rig", "Rig", "Frames to move hips, hands and feet, rings to turn chest and head, the ring on the ground for the whole body. Click one for its arrows, rings and numbers, and for what belongs to it: with a hand its elbow and shoulder, with the chest each part of the back. Shift is ten times as fine, Ctrl goes in steps. Ctrl while pulling a frame turns it", handles.on, _show_handles)
-	flat_on = _switch("flat_views", "2D posing", "See the body from ahead and from the side at once, without perspective. Whatever is pulled moves only within that view, how near or far it is stays as it was. The views cannot be turned: the wheel goes nearer, W, A, S, D or the middle button move them, F shows the whole body", _kept("flat_views", false), func(yes: bool) -> void: _keep("flat_views", yes))
+	flat_on = _switch("flat_views", "2D posing", "See the body from ahead, from the side and from above at once, without perspective. Whatever is pulled moves only within that view, how near or far it is stays as it was. The views cannot be turned: the wheel goes nearer, W, A, S, D or the middle button move them, F shows the whole body", _kept("flat_views", false), func(yes: bool) -> void: _keep("flat_views", yes))
+	for i in Flat.SHORT.size():
+		var what := "flat_" + String(Flat.SHORT[i]).to_lower()
+		var shows := _switch(what, Flat.SHORT[i], ["The view from ahead", "The view from his right", "The view from above, to twist hips and chest"][i] + ". The last one cannot be hidden", _kept(what, true), func(yes: bool) -> void:
+			if flat.show_view(i, yes):
+				_keep(what, yes)
+			else:
+				flat_shows[i].set_pressed_no_signal(true))
+		shows.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		shows.hide()
+		flat_shows.append(shows)
+		flat.show_view(i, shows.button_pressed)
 	handles.everything = _kept("all_handles", false)
 	_switch("all_handles", "All handles", "Show every handle at once, not only the main ones and what belongs to the one you clicked", handles.everything, func(yes: bool) -> void:
 		handles.everything = yes
@@ -387,8 +399,10 @@ func _show_flat(yes: bool) -> void:
 		precise.let_go(body, true)
 	taken = -1
 	flat.visible = yes
+	for shows in flat_shows:
+		shows.visible = yes
 	handles.flat = yes
-	numbers.reparent(flat.panes[0] if yes else EditorInterface.get_editor_viewport_3d(0).get_parent().get_parent(), false)
+	numbers.reparent(flat if yes else EditorInterface.get_editor_viewport_3d(0).get_parent().get_parent(), false)
 	update_overlays()
 
 
