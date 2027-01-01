@@ -34,8 +34,9 @@ Clip = "Sword/Light3"
 [sub_resource type="Resource" id="Heavy"]
 script = ExtResource("move")
 Action = 5
+Swing = 1
 Damage = 34.0
-Lunge = 1.4
+Lunge = 1.0
 Heavy = true
 Clip = "Sword/Heavy"
 
@@ -43,7 +44,7 @@ Clip = "Sword/Heavy"
 script = ExtResource("move")
 Action = 6
 Damage = 38.0
-Lunge = 1.4
+Lunge = 0.8
 Heavy = true
 Breath = 26.0
 Clip = "Sword/Heavy2"
@@ -53,7 +54,7 @@ script = ExtResource("move")
 Action = 7
 Swing = 1
 Damage = 62.0
-Lunge = 1.8
+Lunge = 1.5
 Heavy = true
 Clip = "Sword/ChargedHeavy"
 
@@ -62,7 +63,7 @@ script = ExtResource("move")
 Action = 8
 Swing = 1
 Damage = 46.0
-Lunge = 1.4
+Lunge = 1.0
 Heavy = true
 Breath = 26.0
 Clip = "Sword/GuardCounter"
@@ -102,8 +103,9 @@ Clip = "Sword/DashAttack"
 [sub_resource type="Resource" id="RollAttack"]
 script = ExtResource("move")
 Action = 27
+Swing = 2
 Damage = 16.0
-Lunge = 1.0
+Lunge = 1.2
 Breath = 14.0
 Clip = "Sword/RollAttack"
 
